@@ -17,7 +17,7 @@ tests/fixtures/round/twowiki/bundle.json (its corporate_legal_forms list)
   Licence: CC0-1.0
 
 This repository includes no gold-standard or benchmark evaluation data. The demo, with its
-passages, gold and graphs, lives in kgspin-examples (deterministic-extract-demo/), under its
+passages, gold and graphs, lives in kgspin-examples (extract-demo/), under its
 own NOTICE.
 
 

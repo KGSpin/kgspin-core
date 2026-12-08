@@ -60,7 +60,7 @@ These are known and documented, not fixed, in this release.
 - **The flows in `tests/fixtures/flows/v63/` are an earlier version.** They are public copies of the v6.3 flows
   from before the `self_reference_key` setting was added to `register_doc_aliases`, and the test suite compiles
   against them. To run extraction, use kgspin-blueprint's `references/flows/`, the flows the 2Wiki benchmark ran
-  and the ones the demo in kgspin-examples (`deterministic-extract-demo/`) uses.
+  and the ones the demo in kgspin-examples (`extract-demo/`) uses.
 - **Internal ticket identifiers.** Test file names carry internal ticket and date identifiers
   (`test_bug977_…_20261127.py`), and comments, docstrings and some messages cite internal tickets and design
   records (`BUG-412`, `ADR-106`, `FLEET-ADR-108`). They refer to an issue tracker and design records that are not
