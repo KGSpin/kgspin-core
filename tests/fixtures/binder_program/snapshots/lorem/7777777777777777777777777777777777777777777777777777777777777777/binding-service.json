@@ -1,0 +1,104 @@
+{
+ "domain": "lorem",
+ "hierarchy": [
+  {
+   "parent_seat": "object",
+   "predicate": "part_of"
+  },
+  {
+   "parent_seat": "subject",
+   "predicate": "makes"
+  }
+ ],
+ "key_shapes": {
+  "adjacency_max_gap": 3,
+  "corroboration_kinds": [
+   "short"
+  ],
+  "identity_kinds": {
+   "aa": {
+    "zero_pad": 4
+   },
+   "tk": {
+    "requires_qualifier": true
+   }
+  },
+  "structured_fields": {
+   "filer_key": "aa"
+  }
+ },
+ "name_alias_guards": {
+  "holding_company_markers": [
+   "group"
+  ]
+ },
+ "provenance": {
+  "rule": "lorem fixture"
+ },
+ "schema": "kgspin.blueprint.masterdata-binding-service/1",
+ "suffix_tiers": {
+  "ambiguous": [
+   "group"
+  ],
+  "safe": [
+   "corp",
+   "corporation",
+   "inc"
+  ]
+ },
+ "types": {
+  "ORG": {
+   "authorities": [
+    "aa"
+   ],
+   "identity_attributes": [
+    {
+     "kind": "trailing_token",
+     "name": "legal_form",
+     "tokens": [
+      "inc",
+      "corp",
+      "xg",
+      "qs"
+     ]
+    },
+    {
+     "kind": "recorded",
+     "name": "seat"
+    }
+   ],
+   "out_of_coverage": [
+    {
+     "id": "foreign_form",
+     "kind": "trailing_token",
+     "tokens": [
+      "xg",
+      "qs"
+     ]
+    },
+    {
+     "id": "child_seat",
+     "kind": "hierarchy_child_seat",
+     "predicates": [
+      "part_of"
+     ]
+    },
+    {
+     "id": "school_route",
+     "kind": "token_route",
+     "to_authorities": [
+      "bb"
+     ],
+     "tokens": [
+      "schola"
+     ]
+    }
+   ]
+  },
+  "WORK": {
+   "authorities": []
+  }
+ },
+ "uncovered_condition": "type_not_covered",
+ "version": 1
+}

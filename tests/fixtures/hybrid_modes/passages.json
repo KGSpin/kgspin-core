@@ -1,0 +1,442 @@
+{
+ "_note": "Lorem passages (ASCII, invented names) for the prose selector (M3) and the corrector (M4), with recorded model replies for no-network tests. Sentence numbers are 0-based document-level (prompting/numbered.py).",
+ "passages": {
+  "HM-SEL-1": {
+   "passage": "HM-SEL-1",
+   "text": "Vexora Holdings acquired Quintal Technologies in a cash transaction. The lorem ipsum dolor sit amet was noted by observers. Consectetur adipiscing elit sed do eiusmod tempor. Incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam quis nostrud exercitation. Marlo Ventures competes with Ostrel Capital in every region. Ullamco laboris nisi ut aliquip ex ea commodo. Duis aute irure dolor in reprehenderit in voluptate. Velit esse cillum dolore eu fugiat nulla pariatur. Pellar Group and Tessin Solutions both reported results.",
+   "sentences": [
+    [
+     0,
+     0,
+     68
+    ],
+    [
+     1,
+     69,
+     123
+    ],
+    [
+     2,
+     124,
+     174
+    ],
+    [
+     3,
+     175,
+     219
+    ],
+    [
+     4,
+     220,
+     270
+    ],
+    [
+     5,
+     271,
+     331
+    ],
+    [
+     6,
+     332,
+     378
+    ],
+    [
+     7,
+     379,
+     431
+    ],
+    [
+     8,
+     432,
+     482
+    ],
+    [
+     9,
+     483,
+     539
+    ]
+   ],
+   "selector_inputs": {
+    "_note": "r1.2: the REAL post_typing cut of A0 fan_out_deep@6.3.6 on this passage (lorem v6.3.8-v26, lorem genre, engine 6b030cfb1): every candidate the NLP layer found, no verdicts (observe_type runs after the cut), and the rel_signal sentences. r1 carried typed_entities (6 typed COMPANY mentions).",
+    "source_export_sha256": "590bc3122187eab1e4e1558d1c42d9567a72f163b8e3d43f76e5aeebbf14f762",
+    "candidates": [
+     {
+      "object_id": "default:vexora holdings",
+      "surface": "Vexora Holdings",
+      "all_spans": [
+       [
+        0,
+        15
+       ]
+      ]
+     },
+     {
+      "object_id": "default:quintal technologies",
+      "surface": "Quintal Technologies",
+      "all_spans": [
+       [
+        25,
+        45
+       ]
+      ]
+     },
+     {
+      "object_id": "default:the",
+      "surface": "The",
+      "all_spans": [
+       [
+        69,
+        72
+       ]
+      ]
+     },
+     {
+      "object_id": "default:consectetur",
+      "surface": "Consectetur",
+      "all_spans": [
+       [
+        124,
+        135
+       ]
+      ]
+     },
+     {
+      "object_id": "default:incididunt",
+      "surface": "Incididunt",
+      "all_spans": [
+       [
+        175,
+        185
+       ]
+      ]
+     },
+     {
+      "object_id": "default:ut",
+      "surface": "Ut",
+      "all_spans": [
+       [
+        220,
+        222
+       ]
+      ]
+     },
+     {
+      "object_id": "default:marlo ventures",
+      "surface": "Marlo Ventures",
+      "all_spans": [
+       [
+        271,
+        285
+       ]
+      ]
+     },
+     {
+      "object_id": "default:ostrel capital",
+      "surface": "Ostrel Capital",
+      "all_spans": [
+       [
+        300,
+        314
+       ]
+      ]
+     },
+     {
+      "object_id": "default:ullamco",
+      "surface": "Ullamco",
+      "all_spans": [
+       [
+        332,
+        339
+       ]
+      ]
+     },
+     {
+      "object_id": "default:duis",
+      "surface": "Duis",
+      "all_spans": [
+       [
+        379,
+        383
+       ]
+      ]
+     },
+     {
+      "object_id": "default:velit",
+      "surface": "Velit",
+      "all_spans": [
+       [
+        432,
+        437
+       ]
+      ]
+     },
+     {
+      "object_id": "default:pellar group and tessin solutions",
+      "surface": "Pellar Group and Tessin Solutions",
+      "all_spans": [
+       [
+        483,
+        516
+       ]
+      ]
+     },
+     {
+      "object_id": "default:tessin solutions",
+      "surface": "Tessin Solutions",
+      "all_spans": [
+       [
+        500,
+        516
+       ]
+      ]
+     }
+    ],
+    "rel_signal_sentences": [
+     0,
+     5
+    ]
+   },
+   "expected": {
+    "kept_sentences": [
+     0,
+     1,
+     4,
+     5,
+     6,
+     8,
+     9
+    ],
+    "dropped_sentences": [
+     2,
+     3,
+     7
+    ],
+    "why": {
+     "0": "rel_signal (acquired); window clipped at document start",
+     "5": "rel_signal (competes with)",
+     "9": "two candidate mentions (Pellar Group and Tessin Solutions, Tessin Solutions), no rel_signal; window clipped at document end",
+     "2,3,7": "no signal and one candidate mention each (< 2), outside every +-1 window"
+    },
+    "rule": "seed = a rel_signal sentence or >= 2 candidate mentions; keep +-1, clipped (agentic_m3)",
+    "kept_sentences_m3w": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "recorded_m3_reply": {
+    "entities": [
+     {
+      "text": "Marlo Ventures",
+      "entity_type": "COMPANY"
+     },
+     {
+      "text": "Ostrel Capital",
+      "entity_type": "COMPANY"
+     }
+    ],
+    "relationships": [
+     {
+      "subject": {
+       "text": "Marlo Ventures",
+       "entity_type": "COMPANY"
+      },
+      "predicate": "competes_with",
+      "object": {
+       "text": "Ostrel Capital",
+       "entity_type": "COMPANY"
+      },
+      "evidence": {
+       "quote": "Marlo Ventures competes with Ostrel Capital",
+       "sentence_index": 5,
+       "char_start": 0,
+       "char_end": 43
+      }
+     },
+     {
+      "subject": {
+       "text": "Consectetur",
+       "entity_type": "COMPANY"
+      },
+      "predicate": "acquired",
+      "object": {
+       "text": "eiusmod tempor",
+       "entity_type": "COMPANY"
+      },
+      "evidence": {
+       "quote": "Consectetur adipiscing elit sed do eiusmod tempor",
+       "sentence_index": 2,
+       "char_start": 0,
+       "char_end": 49
+      }
+     }
+    ]
+   },
+   "expected_m3_verdicts": [
+    {
+     "predicate": "competes_with",
+     "verified": true,
+     "layout_span": [
+      271,
+      314
+     ]
+    },
+    {
+     "predicate": "acquired",
+     "verified": false,
+     "reason": "position_out_of_bounds",
+     "detail": "outside_shown_sentences"
+    }
+   ]
+  },
+  "HM-COR-1": {
+   "passage": "HM-COR-1",
+   "text": "Brannic Holdings acquired Selvor Technologies last year. Brannic Holdings competes with Kettle Ventures in lorem markets. Selvor Technologies sells the Ardent Solution to dolor customers.",
+   "sentences": [
+    [
+     0,
+     0,
+     56
+    ],
+    [
+     1,
+     57,
+     121
+    ],
+    [
+     2,
+     122,
+     187
+    ]
+   ],
+   "a0_extract": {
+    "relationships": [
+     {
+      "subject": "Brannic Holdings",
+      "predicate": "acquired",
+      "object": "Selvor Technologies",
+      "provenance": {
+       "source_span": [
+        0,
+        45
+       ],
+       "source_sentence": 0
+      }
+     },
+     {
+      "subject": "Brannic Holdings",
+      "predicate": "competes_with",
+      "object": "Selvor Technologies",
+      "provenance": {
+       "source_span": [
+        57,
+        121
+       ],
+       "source_sentence": 1
+      }
+     }
+    ]
+   },
+   "recorded_m4_reply": {
+    "drop": [
+     {
+      "subject": "Brannic Holdings",
+      "predicate": "competes_with",
+      "object": "Selvor Technologies",
+      "reason": "sentence 1 names Kettle Ventures as the competitor, not Selvor Technologies"
+     },
+     {
+      "subject": "Brannic Holdings",
+      "predicate": "acquired",
+      "object": "Selvor Technologies"
+     }
+    ],
+    "add": [
+     {
+      "subject": {
+       "text": "Brannic Holdings",
+       "entity_type": "COMPANY"
+      },
+      "predicate": "competes_with",
+      "object": {
+       "text": "Kettle Ventures",
+       "entity_type": "COMPANY"
+      },
+      "evidence": {
+       "quote": "Brannic Holdings competes with Kettle Ventures",
+       "sentence_index": 1,
+       "char_start": 0,
+       "char_end": 46
+      }
+     },
+     {
+      "subject": {
+       "text": "Selvor Technologies",
+       "entity_type": "COMPANY"
+      },
+      "predicate": "offers",
+      "object": {
+       "text": "Ardent Solution",
+       "entity_type": "COMMERCIAL_OFFERING"
+      }
+     },
+     {
+      "subject": {
+       "text": "Selvor Technologies",
+       "entity_type": "COMPANY"
+      },
+      "predicate": "offers",
+      "object": {
+       "text": "Ardent Solution",
+       "entity_type": "COMMERCIAL_OFFERING"
+      },
+      "evidence": {
+       "quote": "Selvor Technologies ships the Ardent Solution",
+       "sentence_index": 2,
+       "char_start": 0,
+       "char_end": 45
+      }
+     }
+    ]
+   },
+   "expected_m4": {
+    "drops_kept": 1,
+    "drops_refused": [
+     {
+      "index": 1,
+      "reason": "drop_without_reason"
+     }
+    ],
+    "adds_kept": 2,
+    "adds_refused": [
+     {
+      "index": 1,
+      "reason": "add_without_evidence"
+     }
+    ],
+    "add_verdicts": [
+     {
+      "index": 0,
+      "verified": true,
+      "layout_span": [
+       57,
+       103
+      ]
+     },
+     {
+      "index": 2,
+      "verified": false
+     }
+    ],
+    "a0_unchanged": true
+   }
+  }
+ }
+}

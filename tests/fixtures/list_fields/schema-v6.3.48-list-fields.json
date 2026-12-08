@@ -1,0 +1,182 @@
+{
+ "_note": "extracted by docs/sprints/sprint-bundle-includes-20261124/artifacts/extract_schema_list_fields.py from a pinned blueprint checkout; never hand-edited",
+ "archive": "references/schemas/v6.3.48.yaml",
+ "archive_sha256": "a9d8c855605d2d274a1f3f457663c3ab19abacc392eb806242cd0a9432cc655d",
+ "blueprint_commit": "e9a673ba4467ff82d3181c52e2b58e25ae6a8799",
+ "fields": {
+  "abbreviations": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.abbreviations"
+  },
+  "agent_markers": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.agent_markers"
+  },
+  "all_capitals_patterns": {
+   "entry_type": "pattern",
+   "map_keys": [],
+   "path": "vocabulary.all_capitals_patterns"
+  },
+  "brand_symbols": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.brand_symbols"
+  },
+  "clause_punctuation": {
+   "entry_type": "map",
+   "map_keys": [
+    "appositive_delimiter",
+    "candidate_gap",
+    "clause_cut",
+    "clause_insertion",
+    "clause_licence"
+   ],
+   "path": "vocabulary.clause_punctuation"
+  },
+  "copulas": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.copulas"
+  },
+  "corporate_legal_forms": {
+   "entry_type": "legal_form",
+   "map_keys": [],
+   "path": "vocabulary.corporate_legal_forms"
+  },
+  "corporate_legal_forms_position": {
+   "entry_type": "single",
+   "map_keys": [],
+   "path": "vocabulary.corporate_legal_forms_position"
+  },
+  "definite_determiners": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.definite_determiners"
+  },
+  "dependency_roles": {
+   "entry_type": "map",
+   "map_keys": [
+    "adposition_tags",
+    "apposition",
+    "aside",
+    "aside_dependency_seating",
+    "aside_seat_choice",
+    "auxiliary_passive",
+    "auxiliary_tags",
+    "clausal_modifier",
+    "conjunct",
+    "copula_complement",
+    "determiner",
+    "governor_climb",
+    "inherits_subject",
+    "name_part",
+    "noun_tags",
+    "object",
+    "object_seat",
+    "passive_agent",
+    "passive_subject",
+    "possessor",
+    "preposition",
+    "prepositional_object",
+    "pronoun_tags",
+    "relative_clause",
+    "subject",
+    "subject_seat",
+    "verb_tags"
+   ],
+   "path": "ner_models.dependency_roles"
+  },
+  "determiners": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.determiners"
+  },
+  "function_words": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.function_words"
+  },
+  "honorifics": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.honorifics"
+  },
+  "indefinite_determiners": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.indefinite_determiners"
+  },
+  "list_delimiters": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.list_delimiters"
+  },
+  "list_introducers": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.list_introducers"
+  },
+  "name_connectives": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.name_connectives"
+  },
+  "name_token_patterns": {
+   "entry_type": "pattern",
+   "map_keys": [],
+   "path": "vocabulary.name_token_patterns"
+  },
+  "non_terminal_period_patterns": {
+   "entry_type": "pattern",
+   "map_keys": [],
+   "path": "vocabulary.non_terminal_period_patterns"
+  },
+  "office_titles": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.office_titles"
+  },
+  "office_titles_adjacency_requires": {
+   "entry_type": "single",
+   "map_keys": [],
+   "path": "vocabulary.office_titles_adjacency_requires"
+  },
+  "past_participle": {
+   "entry_type": "map",
+   "map_keys": [
+    "Tense",
+    "VerbForm"
+   ],
+   "path": "vocabulary.past_participle"
+  },
+  "possessive_clitics": {
+   "entry_type": "words",
+   "map_keys": [],
+   "path": "vocabulary.possessive_clitics"
+  },
+  "proper_noun_patterns": {
+   "entry_type": "pattern",
+   "map_keys": [],
+   "path": "vocabulary.proper_noun_patterns"
+  },
+  "relative_pronoun": {
+   "entry_type": "map",
+   "map_keys": [
+    "PronType"
+   ],
+   "path": "vocabulary.relative_pronoun"
+  },
+  "word_order": {
+   "entry_type": "single",
+   "map_keys": [],
+   "path": "vocabulary.word_order"
+  }
+ },
+ "retired_as_fields": [
+  "company_cue_words",
+  "mutations"
+ ],
+ "schema_version": "6.3.48"
+}

@@ -1,0 +1,347 @@
+{
+  "artifact_format": 4,
+  "bundle_schema_version": "6.3.44",
+  "linguistic_packs": {
+    "pinned": [
+      "linguistic/global@1.0.0",
+      "linguistic/en@7.0.0"
+    ],
+    "packs": [
+      {
+        "name": "global-linguistic",
+        "version": "1.0.0",
+        "included": [
+          "corporate_legal_forms"
+        ],
+        "imports": [
+          {
+            "pack": "linguistic/da@1.0.0",
+            "version": "1.0.0",
+            "block": "legal_forms"
+          },
+          {
+            "pack": "linguistic/de@1.0.0",
+            "version": "1.0.0",
+            "block": "legal_forms"
+          },
+          {
+            "pack": "linguistic/en@7.0.0",
+            "version": "7.0.0",
+            "block": "legal_forms"
+          },
+          {
+            "pack": "linguistic/es@1.0.0",
+            "version": "1.0.0",
+            "block": "legal_forms"
+          },
+          {
+            "pack": "linguistic/fr@1.0.0",
+            "version": "1.0.0",
+            "block": "legal_forms"
+          },
+          {
+            "pack": "linguistic/nl@1.0.0",
+            "version": "1.0.0",
+            "block": "legal_forms"
+          },
+          {
+            "pack": "linguistic/pt@1.0.0",
+            "version": "1.0.0",
+            "block": "legal_forms"
+          }
+        ]
+      },
+      {
+        "name": "en-linguistic",
+        "version": "7.0.0",
+        "included": [
+          "abbreviations",
+          "company_cue_words",
+          "function_words"
+        ]
+      }
+    ],
+    "included": [
+      "abbreviations",
+      "company_cue_words",
+      "corporate_legal_forms",
+      "function_words"
+    ],
+    "vocabulary": {
+      "abbreviations": [
+        "Dept",
+        "Esq",
+        "Intl",
+        "U.S.",
+        "etc",
+        "vs"
+      ],
+      "company_cue_words": [
+        "Association",
+        "Bancorp",
+        "Bank",
+        "Company",
+        "Partners"
+      ],
+      "corporate_legal_forms": [
+        {
+          "form": "A/S",
+          "case": "fold",
+          "enabled": true,
+          "elf_codes": [
+            "ZRPO"
+          ],
+          "languages": [
+            "da"
+          ],
+          "jurisdictions": [
+            "DK"
+          ],
+          "source": [
+            "gleif-elf-code-list@1.6"
+          ],
+          "source_kind": "published",
+          "override": false,
+          "aliases": []
+        },
+        {
+          "form": "AG",
+          "case": "fold",
+          "enabled": true,
+          "elf_codes": [
+            "EQOV",
+            "R85P"
+          ],
+          "languages": [
+            "de"
+          ],
+          "jurisdictions": [
+            "AT",
+            "BE"
+          ],
+          "source": [
+            "gleif-elf-code-list@1.6"
+          ],
+          "source_kind": "published",
+          "override": false,
+          "aliases": []
+        },
+        {
+          "form": "ApS",
+          "case": "fold",
+          "enabled": true,
+          "elf_codes": [
+            "H8VP"
+          ],
+          "languages": [
+            "da"
+          ],
+          "jurisdictions": [
+            "DK"
+          ],
+          "source": [
+            "gleif-elf-code-list@1.6"
+          ],
+          "source_kind": "published",
+          "override": false,
+          "aliases": []
+        },
+        {
+          "form": "Co., Ltd.",
+          "case": "fold",
+          "enabled": true,
+          "elf_codes": [],
+          "languages": [
+            "en"
+          ],
+          "jurisdictions": [],
+          "source": [
+            "corpus-observed:EV-1"
+          ],
+          "source_kind": "corpus-observed",
+          "override": false,
+          "aliases": [
+            "Co., Ltd"
+          ]
+        },
+        {
+          "form": "Inc.",
+          "case": "fold",
+          "enabled": true,
+          "elf_codes": [
+            "BC38",
+            "TGLV",
+            "UDLA"
+          ],
+          "languages": [
+            "en",
+            "fr"
+          ],
+          "jurisdictions": [
+            "AU",
+            "CA",
+            "CA-BC"
+          ],
+          "source": [
+            "gleif-elf-code-list@1.6"
+          ],
+          "source_kind": "published",
+          "override": false,
+          "aliases": [
+            "Inc",
+            "inc",
+            "inc."
+          ]
+        },
+        {
+          "form": "KG",
+          "case": "exact",
+          "enabled": true,
+          "elf_codes": [
+            "ONF1"
+          ],
+          "languages": [
+            "de"
+          ],
+          "jurisdictions": [
+            "AT"
+          ],
+          "source": [
+            "gleif-elf-code-list@1.6"
+          ],
+          "source_kind": "published",
+          "override": false,
+          "aliases": []
+        },
+        {
+          "form": "S.A.",
+          "case": "fold",
+          "enabled": true,
+          "elf_codes": [
+            "F0A6",
+            "X0SD"
+          ],
+          "languages": [
+            "es",
+            "pt"
+          ],
+          "jurisdictions": [
+            "AR",
+            "BR"
+          ],
+          "source": [
+            "gleif-elf-code-list@1.6",
+            "en-linguistic@6.6.1"
+          ],
+          "source_kind": "published",
+          "override": false,
+          "aliases": [
+            "S.A"
+          ]
+        },
+        {
+          "form": "SE",
+          "case": "exact",
+          "enabled": true,
+          "elf_codes": [
+            "36KV",
+            "O65B"
+          ],
+          "languages": [
+            "de",
+            "fr",
+            "nl"
+          ],
+          "jurisdictions": [
+            "AT",
+            "BE"
+          ],
+          "source": [
+            "gleif-elf-code-list@1.6"
+          ],
+          "source_kind": "published",
+          "override": false,
+          "aliases": []
+        }
+      ],
+      "function_words": [
+        "a",
+        "an",
+        "and",
+        "of",
+        "the"
+      ]
+    },
+    "vocabulary_digest": "9ac55843030f25dbe55a244e6850fa14096676ea89565578fbb419826bc619d2",
+    "refs_resolved": 2,
+    "literals": 0,
+    "attributes": {
+      "corporate_legal_forms": {
+        "position": "end_of_name",
+        "final_period": "optional",
+        "consolidated_from": [
+          "linguistic/da@1.0.0",
+          "linguistic/de@1.0.0",
+          "linguistic/en@7.0.0",
+          "linguistic/es@1.0.0",
+          "linguistic/fr@1.0.0",
+          "linguistic/nl@1.0.0",
+          "linguistic/pt@1.0.0"
+        ]
+      }
+    }
+  },
+  "compile_provenance": {
+    "source_digest": "1b9d7983f5535623",
+    "pack_digests": {
+      "linguistic/da@1.0.0": "85c98ae3f7879ed5",
+      "linguistic/de@1.0.0": "76e3782754880a88",
+      "linguistic/en@7.0.0": "e7a48ddb9e420b2d",
+      "linguistic/es@1.0.0": "3bdaf1dd20952405",
+      "linguistic/fr@1.0.0": "20d24822bc37ab01",
+      "linguistic/global@1.0.0": "c68adfccdc8fec37",
+      "linguistic/nl@1.0.0": "bb76462d2cc3263d",
+      "linguistic/pt@1.0.0": "b468ff83d12cd9e9"
+    }
+  },
+  "ontology": {
+    "effective_lists": {
+      "COMPANY": {
+        "anchors": [
+          {
+            "tokens": [
+              "A/S",
+              "AG",
+              "ApS",
+              "Co., Ltd.",
+              "Co., Ltd",
+              "Inc.",
+              "Inc",
+              "inc",
+              "inc.",
+              "KG",
+              "S.A.",
+              "S.A",
+              "SE"
+            ],
+            "source": "linguistic/vocabulary/corporate_legal_forms",
+            "position": "trailing",
+            "surface": "strip"
+          },
+          {
+            "tokens": [
+              "Association",
+              "Bancorp",
+              "Bank",
+              "Company",
+              "Partners"
+            ],
+            "source": "linguistic/vocabulary/company_cue_words",
+            "position": "trailing",
+            "surface": "keep"
+          }
+        ]
+      }
+    }
+  }
+}

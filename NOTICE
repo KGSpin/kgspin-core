@@ -1,0 +1,102 @@
+kgspin-core
+Copyright 2026 Pireno, LLC
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes or downloads third-party material listed below. Each item
+keeps its own licence; that licence, not the Apache License, governs the item.
+
+
+1. Data files included in this repository
+=========================================
+
+tests/fixtures/round/twowiki/bundle.json (its corporate_legal_forms list)
+  What:    corporate legal-form names (test fixture: the compiled 2Wiki example bundle)
+  Source:  GLEIF, ISO 20275 Entity Legal Forms (ELF) code list, version 1.6,
+           https://www.gleif.org/en/about-lei/code-lists/iso-20275-entity-legal-forms-code-list
+  Licence: CC0-1.0
+
+This repository includes no gold-standard or benchmark evaluation data. The demo, with its
+passages, gold and graphs, lives in kgspin-examples (deterministic-extract-demo/), under its
+own NOTICE.
+
+
+2. Models downloaded at run time (not included in this repository)
+==================================================================
+
+The software downloads the model weights below from third-party endpoints the
+first time they are used. They are not part of this repository and are not
+covered by the Apache License. Your use of each model is governed by its own
+licence.
+
+urchade/gliner_medium-v2.1
+  Source:   https://huggingface.co/urchade/gliner_medium-v2.1
+  Revision: not pinned (latest at download time)
+  Licence:  Apache-2.0
+  Used for: entity mention detection
+
+knowledgator/gliner-relex-large-v1.0
+  Source:   https://huggingface.co/knowledgator/gliner-relex-large-v1.0
+  Revision: 4aedc9226a5ac9e2f6b5ea3e91c1ee577c88a290 (pinned)
+  Licence:  Apache-2.0
+  Used for: relation extraction (the default relation model)
+
+sentence-transformers/all-MiniLM-L6-v2
+  Source:   https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
+  Revision: not pinned (latest at download time)
+  Licence:  Apache-2.0
+  Used for: sentence embeddings
+
+cross-encoder/nli-deberta-v3-small
+  Source:   https://huggingface.co/cross-encoder/nli-deberta-v3-small
+  Revision: not pinned (latest at download time)
+  Licence:  Apache-2.0
+  Used for: natural-language inference checks
+
+en_core_web_sm 3.8.0 (spaCy)
+  Source:   https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+  Revision: 3.8.0 (sha256 pinned in uv.lock)
+  Licence:  MIT (Copyright 2021 ExplosionAI GmbH); trained on OntoNotes 5
+            (licensed by Explosion), the ClearNLP dependency conversion and
+            WordNet 3.0. Installed as a package dependency, not vendored.
+  Used for: named-entity recognition and parsing
+
+
+3. Other attributions
+=====================
+
+src/kgspin_core/execution/_ordinary_lexicon.py
+  The suffix-detachment rules in this module restate those of WordNet's
+  morph.c. WordNet 3.0 is distributed under the following licence:
+
+  WordNet Release 3.0
+
+  This software and database is being provided to you, the LICENSEE, by
+  Princeton University under the following license.  By obtaining, using
+  and/or copying this software and database, you agree that you have
+  read, understood, and will comply with these terms and conditions.:
+
+  Permission to use, copy, modify and distribute this software and
+  database and its documentation for any purpose and without fee or
+  royalty is hereby granted, provided that you agree to comply with
+  the following copyright notice and statements, including the disclaimer,
+  and that the same appear on ALL copies of the software, database and
+  documentation, including modifications that you make for internal
+  use or for distribution.
+
+  WordNet 3.0 Copyright 2006 by Princeton University.  All rights reserved.
+
+  THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON
+  UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+  IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON
+  UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-
+  ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+  OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT
+  INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR
+  OTHER RIGHTS.
+
+  The name of Princeton University or Princeton may not be used in
+  advertising or publicity pertaining to distribution of the software
+  and/or database.  Title to copyright in this software, database and
+  any associated documentation shall at all times remain with
+  Princeton University and LICENSEE agrees to preserve same.

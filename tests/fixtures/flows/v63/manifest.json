@@ -1,0 +1,50 @@
+{
+  "_generated_by": "scripts/spec/sync_v63_flows.py",
+  "_public_copy": "kgspin-blueprint scripts/schema/public_flows.py at 47cea278, over the records at _source_sha: comments scrubbed, every key and value the record's",
+  "_source_dir": "docs/reviews/cto-v63-design/flows",
+  "_source_repo": "kgspin-blueprint",
+  "_source_sha": "fa04e7daa73b90d3d33a1dbd74d49a752cb7af23",
+  "_why": "The eight ratified v6.3 flows are blueprint artifacts.  Core vendors them as compile fixtures; these digests are what makes drift from the source detectable.",
+  "flows": {
+    "agentic_analyst.FLOW-v6.3.yaml": {
+      "record_sha256": "cc8d8d18d7d93dbf2c00fd80f1168a26b145ae79f2406d076653c4ec6cb93957",
+      "sha256": "9cbbb7a1fbbc8fef0d79bcad9109ef65ea7dddca846b65d680e934cbe048cabd",
+      "source": "docs/reviews/cto-v63-design/flows/agentic_analyst.FLOW-v6.3.yaml"
+    },
+    "agentic_flash.FLOW-v6.3.yaml": {
+      "record_sha256": "dc7213d28f1bf9ecbec5e7390ffe9814163c8d4281c35c2a67e3156da52e81da",
+      "sha256": "5ddb727cec12f238fe9e85d5042756019c0e72f68fad46508792fff64bbdfb66",
+      "source": "docs/reviews/cto-v63-design/flows/agentic_flash.FLOW-v6.3.yaml"
+    },
+    "discovery_balanced.FLOW-v6.3.yaml": {
+      "record_sha256": "10e86527ecc0d839c448cf37e3ce8bd7fce81076c0169494bc49c15afeb227e1",
+      "sha256": "c5ce8bccb7129f5896bd1eff9906e623de437604006c040b298a1c7723cffd53",
+      "source": "docs/reviews/cto-v63-design/flows/discovery_balanced.FLOW-v6.3.yaml"
+    },
+    "discovery_deep.FLOW-v6.3.yaml": {
+      "record_sha256": "254a7fd985fab080af878c5de17ba4579028512c1badd397190b3bf08f792ddf",
+      "sha256": "9923aa45fe992ab6c859a4ae58b948b62a60af7c8c9f134a3c5e699349592e22",
+      "source": "docs/reviews/cto-v63-design/flows/discovery_deep.FLOW-v6.3.yaml"
+    },
+    "discovery_rapid.FLOW-v6.3.yaml": {
+      "record_sha256": "243f5868b5cfaa3480e9cbe292e32e57c125353ab14afa40713d12231685975c",
+      "sha256": "24eb8251f3f7d1c823137793f1a22f78a55075eb052892f20eaa2aa335b0be36",
+      "source": "docs/reviews/cto-v63-design/flows/discovery_rapid.FLOW-v6.3.yaml"
+    },
+    "fan_out_balanced.FLOW-v6.3.yaml": {
+      "record_sha256": "f1d4de2bc34f56c15cbd19e6953a8287fcf7a7e0a1df8e5f04713f78fbadf28b",
+      "sha256": "14a21294cae00c6fab96f6a03e5ced306adb22d2e52c539fdbd08ac7cb7a49b3",
+      "source": "docs/reviews/cto-v63-design/flows/fan_out_balanced.FLOW-v6.3.yaml"
+    },
+    "fan_out_deep.FLOW-v6.3.yaml": {
+      "record_sha256": "57c2b529a8cb81a38f3db18e42f4ab62121aece3a1a310740388694d29948110",
+      "sha256": "8405aba33179ff5ebb316b66b1926d8a2f9e39dd4fd0af6a1b9ec8a80cbcd7ca",
+      "source": "docs/reviews/cto-v63-design/flows/fan_out_deep.FLOW-v6.3.yaml"
+    },
+    "fan_out_rapid.FLOW-v6.3.yaml": {
+      "record_sha256": "56a2aeee25710278c362885d110cd26660166d87ead38622ec55723e311eb28e",
+      "sha256": "6312ffea9394fe4b34a5e03e98c739a8d60840830017162c244b22e20dbbdc11",
+      "source": "docs/reviews/cto-v63-design/flows/fan_out_rapid.FLOW-v6.3.yaml"
+    }
+  }
+}

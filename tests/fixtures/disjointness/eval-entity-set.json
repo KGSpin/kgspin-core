@@ -1,0 +1,14 @@
+{
+  "_comment": "Test fixture standing in for a published evaluation entity set. Same schema as a domain seed file: {entities:[{name,type,aliases}]}. Populated with the four production evaluation tickers (JNJ/MSFT/UNH/AAPL) plus a few of their executives/products/subsidiaries so the gate's alias + subsidiary + morphology matching is exercised. The gate hardcodes NONE of this; it is INPUT. When the real part-1 artifact lands, re-point callers at it — no code change.",
+  "domain": "financial",
+  "entities": [
+    {"name": "Apple Inc.", "type": "COMPANY", "aliases": ["Apple", "AAPL"]},
+    {"name": "Microsoft Corporation", "type": "COMPANY", "aliases": ["Microsoft", "MSFT"]},
+    {"name": "UnitedHealth Group", "type": "COMPANY", "aliases": ["UnitedHealth", "UNH", "Optum"]},
+    {"name": "Johnson & Johnson", "type": "COMPANY", "aliases": ["J&J", "JNJ", "Janssen", "Johnson and Johnson"]},
+    {"name": "Tom Avelin", "type": "CORPORATE_LEADER", "aliases": ["Thomas D. Avelin", "Timothy Cook"]},
+    {"name": "Sanjit Varrow", "type": "CORPORATE_LEADER", "aliases": []},
+    {"name": "iPhone", "type": "COMMERCIAL_OFFERING", "aliases": []},
+    {"name": "MacBook Air", "type": "COMMERCIAL_OFFERING", "aliases": ["MacBook"]}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "_about": "SYNTHETIC anchor entries, authored for these tests. A test arms ONE predicate of a fixture bundle with one of these entries, in memory; no bundle file is written. Placeholders and fabricated names only.",
+  "suffix_cue": {"tokens": ["-based"], "source": "literal"},
+  "suffix_cue_upper": {"tokens": ["-BASED"], "source": "literal"},
+  "whole_word": {"tokens": ["based"], "source": "literal"},
+  "prefix_cue": {"tokens": ["pre-"], "source": "literal"},
+  "internal_joiner_word": {"tokens": ["co-founder"], "source": "literal"},
+  "suffix_cue_bound": {"tokens": ["-based"], "source": "literal",
+                       "bind": {"subject": ["nsubj_via_head_verb"], "object": ["before_anchor"]}},
+  "unreachable_both_edges": {"tokens": ["-based-"], "source": "literal"},
+  "unreachable_joiner_only": {"tokens": ["-"], "source": "literal"},
+  "unreachable_terminal_punct": {"tokens": ["-based."], "source": "literal"},
+  "mixed_reachable_and_unreachable": {"tokens": ["-based", "-powered-"], "source": "literal"}
+}

@@ -1,0 +1,510 @@
+{
+  "_authority": "kgspin_core/capabilities/evidence_families.py",
+  "_authority_relationship_sources": "kgspin_core/capabilities/relationship_sources.py",
+  "_contract": "Every family core can produce or read a weight for, each with its SURFACE and the flows of record it can emit on.  A bootstrap emits ontology.<parent>.<T>.evidence_weights.<name> for every family in `bootstrap_families` (surface TUNABLE or FORMATION_CONFIDENCE); a validator refuses an artifact that omits one.  A family with surface AGENTIC is NOT in that set: it is not a sensitivity surface, the bootstrap emits no live weight for it and no lorem scenario is required.  Core holds no weight, so an omitted cell is not a default — it is a family that produces nothing and says so in the ledger.",
+  "_generated_by": "scripts/spec/export_evidence_families.py --write",
+  "_relationship_sources_contract": "relationships.<p>.confidence_floor is EITHER a scalar (legal; applies to every source) OR a map keyed by exactly these ids.  A map that omits an id is refused at load naming the missing cell, and a map carrying an id not in this list is refused naming it: an unread floor and an absent one are indistinguishable downstream, which is the failure the whole key is a remedy for.",
+  "bootstrap_families": [
+    "anchor",
+    "embedded_master",
+    "gliner",
+    "keyword",
+    "master_data",
+    "role",
+    "seat_prior",
+    "spacy",
+    "type_signature"
+  ],
+  "detector_families": [
+    "spacy",
+    "gliner"
+  ],
+  "families": [
+    {
+      "description": "The agentic family's model claim: ONE settled typing claim per candidate from source_id=agentic, raw_score = the model's confidence when it gives one, else 1.0 marked uncalibrated in the derivation. enforce_schema keeps it inside the ontology; no typing machinery runs beyond that.",
+      "detector": false,
+      "emits_marker": true,
+      "emitted_by_steps": [
+        "agentic_extract",
+        "enforce_schema"
+      ],
+      "emitted_on_flows": [
+        "agentic_analyst",
+        "agentic_flash"
+      ],
+      "name": "agentic",
+      "read_site": "kgspin_core/flow/agentic_bindings.py::agentic_extract",
+      "scored": true,
+      "sign": "positive",
+      "surface": "AGENTIC",
+      "weight_key": "ontology.{TYPE}.evidence_weights.agentic"
+    },
+    {
+      "description": "Anchor assertions and vetoes (anchor object: use: assert / suppress).",
+      "detector": false,
+      "emits_marker": true,
+      "emitted_by_steps": [
+        "evidence_anchors",
+        "bind_relationships",
+        "claim_spans",
+        "promote_types_from_relationships"
+      ],
+      "emitted_on_flows": [
+        "discovery_balanced",
+        "discovery_deep",
+        "discovery_rapid",
+        "fan_out_balanced",
+        "fan_out_deep",
+        "fan_out_rapid"
+      ],
+      "name": "anchor",
+      "read_site": "kgspin_core/flow/spine_bindings.py::evidence_anchors",
+      "scored": false,
+      "sign": "positive+veto",
+      "surface": "TUNABLE",
+      "weight_key": "ontology.{TYPE}.evidence_weights.anchor"
+    },
+    {
+      "description": "MID-SENTENCE CAPITALISATION as a corroborating signal. A candidate a model (spaCy / GLiNER) proposed, written capitalised mid-sentence (never a sentence's or a line's first word, never a Title-Case line), gets one vote toward each type the model proposed. The weight is `evidence_weights.<T>.capitalization`; a type declaring none gets no vote (no core default): undeclared is the bootstrap, and it changes nothing. A signal, never a birth: it votes only on a candidate a model already proposed.",
+      "detector": false,
+      "emits_marker": true,
+      "emitted_by_steps": [
+        "evidence_anchors"
+      ],
+      "emitted_on_flows": [
+        "discovery_balanced",
+        "discovery_deep",
+        "discovery_rapid",
+        "fan_out_balanced",
+        "fan_out_deep",
+        "fan_out_rapid"
+      ],
+      "name": "capitalization",
+      "read_site": "kgspin_core/flow/spine_bindings.py::_capitalisation_votes",
+      "scored": false,
+      "sign": "positive",
+      "surface": "TUNABLE",
+      "weight_key": "ontology.{TYPE}.evidence_weights.capitalization"
+    },
+    {
+      "description": "THE EMBEDDED-MASTER CLAIM. When a predicate declares `relationships.<P>.embedded_master: subj | obj`, a token-bounded longest-alias match of a master surface of the flagged seat's type, standing at the HEAD of a proper-noun run, births the whole run as a host and casts one vote toward each flagged predicate's OTHER-seat type. raw = naked-bound factor x common-alias penalty (the artifact's `embedded_master_factors`, each in [0, 1]); the weight is `evidence_weights.<T>.embedded_master`, refused when absent.\n\nIT IS ITS OWN FAMILY BECAUSE QUORUM COUNTS FAMILIES. Its independence claim: it observes THAT A MASTERED NAME HEADS THE RUN — neither the surface the models read (`gliner`, `spacy`), nor a seated position (`role`), nor an inferred relationship (`seat_prior`), nor the whole candidate snapping to a record (`master_data`). The claim is ASSERTED here; validating it against the other families is the A12 sprint's (DS-4). A host born this way is `endpoint_only`.",
+      "detector": false,
+      "emits_marker": true,
+      "emitted_by_steps": [
+        "coalesce_slugs",
+        "detect_entities"
+      ],
+      "emitted_on_flows": [
+        "discovery_balanced",
+        "discovery_deep",
+        "discovery_rapid",
+        "fan_out_balanced",
+        "fan_out_deep",
+        "fan_out_rapid"
+      ],
+      "name": "embedded_master",
+      "read_site": "kgspin_core/flow/spine_bindings.py::_cast_embedded_master_markers",
+      "scored": false,
+      "sign": "positive",
+      "surface": "TUNABLE",
+      "weight_key": "ontology.{TYPE}.evidence_weights.embedded_master"
+    },
+    {
+      "description": "The GLiNER producer.",
+      "detector": true,
+      "emits_marker": true,
+      "emitted_by_steps": [
+        "evidence_model_ner",
+        "detect_entities",
+        "claim_spans"
+      ],
+      "emitted_on_flows": [
+        "discovery_deep",
+        "fan_out_balanced",
+        "fan_out_deep",
+        "fan_out_rapid"
+      ],
+      "name": "gliner",
+      "read_site": "kgspin_core/flow/spine_bindings.py::evidence_model_ner",
+      "scored": true,
+      "sign": "positive",
+      "surface": "TUNABLE",
+      "weight_key": "ontology.{TYPE}.evidence_weights.gliner"
+    },
+    {
+      "description": "Keyword-walk capture evidence (anchor object: use: capture).",
+      "detector": false,
+      "emits_marker": true,
+      "emitted_by_steps": [
+        "evidence_keywords"
+      ],
+      "emitted_on_flows": [
+        "discovery_balanced",
+        "discovery_deep",
+        "discovery_rapid",
+        "fan_out_balanced",
+        "fan_out_deep",
+        "fan_out_rapid"
+      ],
+      "name": "keyword",
+      "read_site": "kgspin_core/flow/spine_bindings.py::evidence_keywords",
+      "scored": false,
+      "sign": "positive",
+      "surface": "TUNABLE",
+      "weight_key": "ontology.{TYPE}.evidence_weights.keyword"
+    },
+    {
+      "description": "Master-data identity evidence.  MODEL s4: NO FINALIZER CLASS -- master data emits evidence adjudicated by thresholds like everything else.",
+      "detector": false,
+      "emits_marker": true,
+      "emitted_by_steps": [
+        "identity_snap",
+        "register_doc_aliases"
+      ],
+      "emitted_on_flows": [
+        "discovery_balanced",
+        "discovery_deep",
+        "discovery_rapid",
+        "fan_out_balanced",
+        "fan_out_deep",
+        "fan_out_rapid"
+      ],
+      "name": "master_data",
+      "read_site": "kgspin_core/flow/spine_bindings.py::identity_snap",
+      "scored": false,
+      "sign": "positive",
+      "surface": "TUNABLE",
+      "weight_key": "ontology.{TYPE}.evidence_weights.master_data"
+    },
+    {
+      "description": "A DROPPED MODEL LABEL IS A VOTE AGAINST THE CANDIDATE, PER PAIR. A declared `ner` model's label that the artifact's `ner_models.<model>.label_map` maps to `drop` (a statute, a place, a date, a number, a work of art, ...), written on the SAME span as one of a candidate's recorded mentions (exact, or the same name-core span under the declared decorations), casts ONE vote AGAINST each type T in the candidate's pool whose row `evidence_weights.<T>.model_label_drop.<LABEL>` is above 0 — the strongest such row among the labels on the candidate's mentions (the family counts once per type). A label on part of a name, or on a span holding the name and more, casts nothing. The vote creates and removes no candidate; it lowers T's pooled and agreeing mass by the row's weight and the collapse decides. It is cast AT the collapse (`observe_type`), after every seat decision, and the seat steps after it never read it, so it costs exactly its weight. Absent row = 0 = today.",
+      "detector": false,
+      "emits_marker": true,
+      "emitted_by_steps": [
+        "observe_type"
+      ],
+      "emitted_on_flows": [
+        "discovery_balanced",
+        "discovery_deep",
+        "discovery_rapid",
+        "fan_out_balanced",
+        "fan_out_deep",
+        "fan_out_rapid"
+      ],
+      "name": "model_label_drop",
+      "read_site": "kgspin_core/flow/spine_bindings.py::_cast_label_votes",
+      "scored": false,
+      "sign": "against",
+      "surface": "TUNABLE",
+      "weight_key": "ontology.{TYPE}.evidence_weights.model_label_drop"
+    },
+    {
+      "description": "TYPING BY STRUCTURAL ROLE, as an independent family. A candidate seated as the OBJECT of a relationship whose anchor entry declares `bind.role_types: true` receives a marker for that predicate's declared object type, at the weight the artifact declares for (type, role). This is the document-internal, master-data-free typing path the offers RCA (2026-09-10) identified as the third root cause: no other family can say `product` without a registered-mark delimiter, so a drug brand in prose draws ONE observing family and abstains at `quorum_gate refused (1 of 2)`. With role in the universe the quorum is met by anchor + role.\n\nIT IS ITS OWN FAMILY BECAUSE QUORUM COUNTS FAMILIES. Emitting this as `anchor` (which is what the pre-existing `object_typing_by_role` seat does) makes the vote invisible to the quorum exactly when the candidate has no second observer — which is every case the vote is for. The independence claim is real: the anchor family observes the SURFACE (a mark, a suffix, a keyword) and this one observes the candidate's SYNTACTIC POSITION, and the two can disagree.",
+      "detector": false,
+      "emits_marker": true,
+      "emitted_by_steps": [
+        "extract_relationships_trigger"
+      ],
+      "emitted_on_flows": [
+        "discovery_balanced",
+        "discovery_deep",
+        "discovery_rapid"
+      ],
+      "name": "role",
+      "read_site": "kgspin_core/flow/spine_bindings.py::_role_vote",
+      "scored": false,
+      "sign": "positive",
+      "surface": "TUNABLE",
+      "weight_key": "ontology.{TYPE}.evidence_weights.role"
+    },
+    {
+      "description": "THE REL'S SEAT TYPES ARE THE PRIOR FOR ITS MEMBERS. Wherever a relationship FIXED POINT exists for a sentence — a cue claim (`claim_spans`), an H-module proposal, or a declared anchor — every member the rel seats receives the seat's declared type as one vote of this family, at the weight the artifact declares in `evidence_weights.<T>.seat_prior`. The vote is a CONSTANT (a prior is not an observation), so the artifact's weight is its only calibration.\n\nIT IS ITS OWN FAMILY BECAUSE QUORUM COUNTS FAMILIES, for the reason `role` is: the measured failure is a product name in prose that draws ONE observing family and abstains at `quorum_gate refused (1 of 2)`. Its independence claim is neither `role`'s nor `anchor`'s: `anchor` observes the SURFACE, `role` observes a candidate's SYNTACTIC POSITION inside one construction, and this observes THAT A RELATIONSHIP WAS INFERRED AT ALL and what its seats therefore expect. All three can disagree.\n\nIT RENAMES `span_claim`, which no artifact ever declared and which was therefore refused at every read site (`evidence_weights.<T>.span_claim` missing → 261 claimed sentences across GOOGL/MSFT/AMZN/GS typed nothing). `span_claim` is refused at load with a pointer to this name. It is also no longer cue-path-only: the prior lives in rel formation, so it applies on EVERY flow and to a model-proposed member as much as to a cue-claimed one.\n\nA candidate born this way is `endpoint_only` and graduates only where it is seated in an admitted relationship, so the family cannot put an un-adjudicated node in the graph on its own.",
+      "detector": false,
+      "emits_marker": true,
+      "emitted_by_steps": [
+        "bind_relationships",
+        "claim_spans",
+        "enrich_relation_model",
+        "extract_relationships_hmodule",
+        "extract_relationships_trigger"
+      ],
+      "emitted_on_flows": [
+        "discovery_balanced",
+        "discovery_deep",
+        "discovery_rapid",
+        "fan_out_balanced",
+        "fan_out_deep",
+        "fan_out_rapid"
+      ],
+      "name": "seat_prior",
+      "read_site": "kgspin_core/execution/_seat_prior.py::seat_prior_markers",
+      "scored": false,
+      "sign": "positive",
+      "surface": "TUNABLE",
+      "weight_key": "ontology.{TYPE}.evidence_weights.seat_prior"
+    },
+    {
+      "description": "LIST CO-TYPING (schema 6.3.42). A recognised colon or comma list is ONE structural unit with an EXPECTED TYPE: each member's OWN evidence (its live typing markers minus `seat_prior` and `sibling`) is normalised to per-type shares, the shares are averaged over the members that carry own evidence, and the argmax — when it passes `minimum_members` and `list_vote.min_margin` — is voted on EVERY member, raw score = the member's leave-one-out expected share. The weight is `evidence_weights.<T>.sibling`; an artifact declaring none runs on ONE neutral scalar, the same for every type.\n\nIT IS ITS OWN FAMILY BECAUSE QUORUM COUNTS FAMILIES: the list is an observer independent of the models (which read each member alone), of `seat_prior` (which says what the relationship expects, not what the other members are) and of `anchor` (the surface). A member whose own evidence outweighs the list keeps its own type, and admission then refuses its edge.",
+      "detector": false,
+      "emits_marker": true,
+      "emitted_by_steps": [
+        "bind_relationships",
+        "extract_relationships_trigger"
+      ],
+      "emitted_on_flows": [
+        "discovery_balanced",
+        "discovery_deep",
+        "discovery_rapid",
+        "fan_out_balanced",
+        "fan_out_deep",
+        "fan_out_rapid"
+      ],
+      "name": "sibling",
+      "read_site": "kgspin_core/execution/_list_unit.py::sibling_markers",
+      "scored": true,
+      "sign": "positive",
+      "surface": "TUNABLE",
+      "weight_key": "ontology.{TYPE}.evidence_weights.sibling"
+    },
+    {
+      "description": "The spaCy NER producer.",
+      "detector": true,
+      "emits_marker": true,
+      "emitted_by_steps": [
+        "evidence_model_ner",
+        "detect_entities"
+      ],
+      "emitted_on_flows": [
+        "discovery_balanced",
+        "discovery_deep",
+        "discovery_rapid",
+        "fan_out_balanced",
+        "fan_out_deep",
+        "fan_out_rapid"
+      ],
+      "name": "spacy",
+      "read_site": "kgspin_core/flow/spine_bindings.py::evidence_model_ner",
+      "scored": false,
+      "sign": "positive",
+      "surface": "TUNABLE",
+      "weight_key": "ontology.{TYPE}.evidence_weights.spacy"
+    },
+    {
+      "description": "THE ENT-FIRST FORMATION'S CARRIED CONFIDENCE, not a typing vote. A predicate that arms `formation.type_signature` forms an edge from the TYPES that co-occur in a sentence, and the edge's confidence is `evidence_weights.<OBJECT_TYPE>.type_signature`. Core holds no number: a predicate armed against an artifact that declares no such cell for any of its object types forms NOTHING and ledgers the refusal once per run. D4 narrows WHEN it contributes — it triangulates with a declared cue and never binds on co-occurrence alone — but not what the cell means.",
+      "detector": false,
+      "emits_marker": false,
+      "emitted_by_steps": [
+        "extract_relationships_trigger"
+      ],
+      "emitted_on_flows": [
+        "discovery_balanced",
+        "discovery_deep",
+        "discovery_rapid"
+      ],
+      "name": "type_signature",
+      "read_site": "kgspin_core/flow/spine_bindings.py::_form_by_type_signature",
+      "scored": false,
+      "sign": "positive",
+      "surface": "FORMATION_CONFIDENCE",
+      "weight_key": "ontology.{TYPE}.evidence_weights.type_signature"
+    }
+  ],
+  "field_dispositions": [
+    {
+      "code": [
+        "kgspin_core/algebra/calibration.py::Calibrator.calibrate",
+        "kgspin_core/flow/bindings.py::_ledger_evidence_weights",
+        "kgspin_core/flow/spine_bindings.py::admit"
+      ],
+      "disposition": "WIRED",
+      "fields": [
+        "evidence_weights.<T>.<family>.value",
+        "evidence_weights.<T>.<family>.normalization"
+      ],
+      "finding": "The calibrator multiplied every family weight into mass and named no leaf; producer events spelled `evidence_weights.<T>.seat_prior` and `.role` without `.value`, and normalization and type_signature refusals carried a literal `<T>`.",
+      "item": "B1",
+      "resolution": "`evidence_weight_applied` is emitted once per (type, family) per document by observe_type / re_observe from `Calibrator.consumed_cells`, carrying `evidence_weights.<T>.<family>.value`; normalization is keyed per type; producer keys carry `.value`; no event carries a template. The same contract on the floor surface: `admit` emits one `rel_confidence_floor` read (`reason_code: rel_confidence_floor_read`) per (predicate, source) that judged an edge, keyed `relationships.<p>.confidence_floor.<source>`, whether or not it refused — at 42d7018 only a refusal named the key, so a floor row could read LIVE or NOT-EXERCISED but never FLAT.",
+      "tests": [
+        "tests/flow/test_declared_vs_wired_20260915.py"
+      ]
+    },
+    {
+      "code": [
+        "kgspin_core/flow/spine_bindings.py::_form_by_type_signature",
+        "kgspin_core/execution/_seat_prior.py::seat_prior_markers",
+        "kgspin_core/algebra/calibration.py::Calibrator.calibrate"
+      ],
+      "disposition": "WIRED",
+      "fields": [
+        "evidence_weights.{COMMERCIAL_OFFERING,COMPANY,CORPORATE_LEADER,PERSON}.type_signature.value",
+        "evidence_weights.PERSON.seat_prior.value",
+        "evidence_weights.COMMERCIAL_OFFERING.anchor.value",
+        "evidence_weights.COMPANY.master_data.value",
+        "evidence_weights.PERSON.anchor.value",
+        "evidence_weights.COMMERCIAL_OFFERING.spacy.value"
+      ],
+      "finding": "Read-site defect candidates from rubric v9.0.1: no read site could be proven because no ledger event named the leaf (B1's cause).",
+      "item": "B2",
+      "resolution": "type_signature: `_form_by_type_signature` (edge confidence; `type_signature_weight_read` names the leaf). seat_prior: `_seat_prior.seat_prior_markers` -> calibrator. anchor / master_data / spacy: `Calibrator.calibrate`, now named by `evidence_weight_applied`.",
+      "tests": [
+        "tests/flow/test_declared_vs_wired_20260915.py"
+      ]
+    },
+    {
+      "code": [],
+      "disposition": "DEPRECATED",
+      "fields": [
+        "kgspin_core/execution/protagonist_binding.py"
+      ],
+      "finding": "No importer under src/ or scripts/; ADR-077's derived identification has no counterpart on the v6.3 path, which takes the protagonist from the `main_entity` service or `bundle.protagonist_name` and fails closed.",
+      "item": "B3",
+      "resolution": "Module and its two test files deleted. The `protagonist_binding` result field in models/lineage.py is a consumer-facing surface and is left for a breaking-change memo; `coreference.resolve_self_reference_endpoints` is now orphaned (follow-on).",
+      "tests": []
+    },
+    {
+      "code": [
+        "kgspin_core/capabilities/evidence_families.py::bootstrap_family_ids"
+      ],
+      "disposition": "OUT-OF-SCOPE-BY-RULING",
+      "fields": [
+        "evidence_weights.<T>.agentic.value"
+      ],
+      "finding": "No flow of record runs observe_type after agentic_extract, so no calibrator reads the cell.",
+      "item": "B4",
+      "resolution": "Ruled: surface AGENTIC — out of the tunable set, no lorem scenario required, not in `bootstrap_families`.",
+      "tests": [
+        "tests/architecture/test_core_evidence_families_export_20260912.py"
+      ]
+    },
+    {
+      "code": [
+        "kgspin_core/capabilities/contracts.py::validate_observation_policy"
+      ],
+      "disposition": "WIRED",
+      "fields": [
+        "execution/typing_policy.py::Q_MIN",
+        "observe_type.policy.quorum_min_families"
+      ],
+      "finding": "`Q_MIN = 2` belongs to the legacy QuorumConsensusPolicy chain, which the v6.3 flow path never imports.",
+      "item": "B5",
+      "resolution": "The flow policy is the one source: required inline by `validate_observation_policy`, no default. Q_MIN is annotated legacy-only and the import closure is pinned.",
+      "tests": [
+        "tests/flow/test_quorum_single_source_20260915.py"
+      ]
+    },
+    {
+      "code": [
+        "kgspin_core/flow/spine_bindings.py::birth_slugs"
+      ],
+      "disposition": "WIRED",
+      "fields": [
+        "birth_slugs.policy.top_k"
+      ],
+      "finding": "BUG-411: the cap sliced the first N slug MENTIONS in document order; on a long filing those are front matter and machine-readable header element names, so fan_out admitted 0 where discovery_deep admitted 4 on the pinned fixture. The legacy cap it ports sliced a score-sorted list.",
+      "item": "B6",
+      "resolution": "top_k bounds DISTINCT candidates ranked by mention count (ties by first occurrence); protagonist and self-reference surfaces are never cut. The pinned fixture's registrant is now admitted on fan_out_rapid / balanced / deep. Families' emitting flows are stated per family in this receipt.",
+      "tests": [
+        "tests/flow/test_bug411_fan_out_top_k_ranked_20260915.py"
+      ]
+    },
+    {
+      "code": [
+        "kgspin_core/flow/spine_bindings.py::_form_by_type_signature"
+      ],
+      "disposition": "WIRED",
+      "fields": [
+        "evidence_weights.<T>.type_signature.value"
+      ],
+      "finding": "The grid's MECHANISM-ABSENT treated the cell as a typing weight. It is the ent-first formation's carried confidence, read by the discovery trigger step; BUG-366's `type_signatures` (type_scorer.py) is an orphaned legacy key that shares the name.",
+      "item": "B7",
+      "resolution": "surface FORMATION_CONFIDENCE; emitted_on_flows = the discovery flows; the leaf is named where it becomes confidence. Not deprecated.",
+      "tests": [
+        "tests/flow/test_declared_vs_wired_20260915.py"
+      ]
+    },
+    {
+      "code": [
+        "kgspin_core/algebra/dedupe.py"
+      ],
+      "disposition": "WIRED",
+      "fields": [
+        "evidence_weights.PERSON.gliner.value"
+      ],
+      "finding": "Conditional item withdrawn: the amended passages L16c/L16d move the row LIVE, and on P42 GLiNER voted CORPORATE_LEADER, not PERSON, so there was no PERSON gliner marker to weigh. No PERSON-specific drop path exists.",
+      "item": "B8",
+      "resolution": "No change. Noted: under family_collapsed a family's votes for two types on one candidate dedupe to the higher-calibrated one, so a type weight can act as a switch rather than scale mass.",
+      "tests": []
+    },
+    {
+      "code": [
+        "kgspin_core/flow/spine_bindings.py::_form_by_type_signature",
+        "kgspin_core/execution/_cue_claim.py::score_sentence"
+      ],
+      "disposition": "WIRED",
+      "fields": [
+        "relationships.<p>.cues.tokens[]"
+      ],
+      "finding": "Multi-word cues DO match (a literal, word-bounded phrase over the lower-cased sentence with entity spans masked). `keyword_capture` counts ANCHOR hits, not cues. Cues form edges only on the claimed-span seat and the type-signature formation; a same-type predicate never reached its cue on the latter (`elif` seat split).",
+      "item": "B9",
+      "resolution": "Same-type seats are classified to both and oriented by the first cue; no cue or an empty side is refused and ledgered. A declared cue block that arms NEITHER seam on the running flow is refused once per run (`keyword_capture refused`, reason_code `cue_block_unread_on_flow`, key `relationships.<p>.cues.tokens`) — the grid-v7 ADD arm (`joined` on holds_position_at) was compiled, present and matched by the scorer, and scored by nothing. The trigger's `keyword_capture` summary now says it counts ANCHOR keywords only. The cue contract is stated on the cue_claim relationship source.",
+      "tests": [
+        "tests/flow/test_declared_vs_wired_20260915.py"
+      ]
+    },
+    {
+      "code": [
+        "kgspin_core/flow/spine_bindings.py::admit"
+      ],
+      "disposition": "WIRED",
+      "fields": [
+        "relationships.<p>.confidence_floor.cue_claim"
+      ],
+      "finding": "A claimed-span edge exists only when the cue sum reaches the threshold, and its confidence is min(1, sum/threshold) = exactly 1.0, so no floor in [0, 1] under a strict `<` can refuse it. The floor acts on type-signature edges, whose confidence is the declared weight plus the cue sum.",
+      "item": "B10",
+      "resolution": "Kept (field-level): it gates type-signature formation edges. Documented on the cue_claim source; pinned by a floor that refuses at 0.71 and admits at 0.69 the same 0.7 edge.",
+      "ruling_pending": "Keep with the documented scope (core's recommendation) or fold to BOOTSTRAP_ONLY",
+      "tests": [
+        "tests/flow/test_declared_vs_wired_20260915.py"
+      ]
+    }
+  ],
+  "relationship_sources": [
+    {
+      "confidence_meaning": "The anchor entry's declared `signal_strength`, carried through as the hit's confidence (0.0 where the entry declares none -- the officer-table row, whose evidence is the row itself).",
+      "description": "An edge bound from a DECLARED anchor: the trigger rule, the anchor binder's `bind` block (including its colon-list and enumeration continuations), and the officer-table row whose title cell carries the predicate's declared token.  The artifact named the token, the predicate and the direction; the engine seated it.",
+      "floor_key": "relationships.{PREDICATE}.confidence_floor.anchor",
+      "name": "anchor",
+      "produced_by": [
+        "kgspin_core/flow/spine_bindings.py::bind_relationships",
+        "kgspin_core/flow/spine_bindings.py::extract_relationships_trigger",
+        "kgspin_core/flow/spine_bindings.py::_emit_bound_edge",
+        "kgspin_core/flow/spine_bindings.py::_seat_officer_table_rows",
+        "kgspin_core/flow/spine_bindings.py::_seat_possessive_claims"
+      ]
+    },
+    {
+      "confidence_meaning": "A CUE-SUM RATIO -- the sentence's summed cue weights over the block's declared threshold, capped at 1.0 -- or, on the type-signature seam, the declared `evidence_weights.<T>.type_signature` plus that sum.  Both are quantities the ARTIFACT calibrated; neither is a probability.  THE FLOOR'S SCOPE (B10): a claimed-span edge exists only when the sum reaches the threshold, so its confidence is exactly 1.0 and no `confidence_floor.cue_claim` in [0, 1] (compared with a strict `<`) can refuse it; the floor acts on TYPE-SIGNATURE edges, whose confidence is the weight plus the sum.",
+      "description": "An edge formed by the CUE families over a sentence the artifact's `relationships.<p>.cues` block scored: the claimed-span seat (`typed_offerings_in_span`) and the ent-first type signature (`type_signature`), which triangulates a cue with the types that co-occur and never binds on co-occurrence alone.\n\nTHE CUE CONTRACT (B9).  A cue token is matched as a LITERAL, word-bounded phrase over the lower-cased sentence, with detected entity spans and proper-noun runs masked first: no tokenisation, no lemmas, no stopword stripping, no phrase-length limit, and internal spacing must match (`head to head` does not match `head-to-head`); `stem: true` makes it a word-initial prefix.  Cues are read on exactly two seams — the claimed-span seat (`claim_spans` + `formation.object_seat`) and the type-signature formation (`formation.type_signature`, discovery trigger step) — and nowhere else.  The `keyword_capture` 'trigger keyword(s) matched' event counts ANCHOR hits, not cues.  Where a predicate's seats share a type, the type-signature seam orients the edge by the first cue (subject before it, object after it) and refuses a sentence it cannot orient.",
+      "floor_key": "relationships.{PREDICATE}.confidence_floor.cue_claim",
+      "name": "cue_claim",
+      "produced_by": [
+        "kgspin_core/flow/spine_bindings.py::_seat_claimed_spans",
+        "kgspin_core/flow/spine_bindings.py::_form_by_type_signature"
+      ]
+    },
+    {
+      "confidence_meaning": "The model's own probability for the pair (agentic: the LLM's stated confidence, or 1.0 marked uncalibrated).  It is NOT commensurable with a cue sum, and on the artifact of record it does not separate real edges from junk inside 0.30-0.40.",
+      "description": "An edge a MODEL proposed over a pair it was shown: GLiREL on both the fan-out (`glirel`) and discovery (`hmodule`) bindings, and the agentic family's template claim.  Nothing in the artifact said the relation was there; the model did, and the engine took it.",
+      "floor_key": "relationships.{PREDICATE}.confidence_floor.model_proposal",
+      "name": "model_proposal",
+      "produced_by": [
+        "kgspin_core/flow/spine_bindings.py::_relation_model_propose",
+        "kgspin_core/flow/agentic_bindings.py::agentic_extract"
+      ]
+    }
+  ],
+  "renamed": {
+    "span_claim": "renamed to 'seat_prior' (D1). No artifact ever declared evidence_weights.<T>.span_claim, so the family failed closed at every read site and 261 claimed sentences typed nothing; the prior it stands for is now applied wherever a rel fixed point exists, on every flow, and its weight cell is evidence_weights.<T>.seat_prior"
+  },
+  "schema_version": 1
+}

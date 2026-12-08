@@ -1,0 +1,26 @@
+{
+ "binding_service": {
+  "file": "binding-service.json",
+  "sha256": "b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890"
+ },
+ "domain": "lorem",
+ "format_version": 1,
+ "rule_set": {
+  "file": "rule-set.lorem.yaml",
+  "version": "lorem-rules-v1"
+ },
+ "sets": {
+  "master/lorem/org": [
+   {
+    "source": "aa"
+   },
+   {
+    "source": "bb"
+   }
+  ]
+ },
+ "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777",
+ "stoplist": {
+  "file": "stoplist.lorem-p1.json"
+ }
+}

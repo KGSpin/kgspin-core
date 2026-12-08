@@ -1,0 +1,8 @@
+{
+ "_note": "The compiled-artifact half the binder program reads with --artifact (relationships.<REL>.hierarchy and direction), written in the compiled shape for this fixture's synthetic predicates; it says what the snapshot's declaration says",
+ "relationships": {
+  "makes": {"direction": "directed", "hierarchy": {"parent_seat": "subject"}},
+  "part_of": {"direction": "directed", "hierarchy": {"parent_seat": "object"}},
+  "uses": {"direction": "directed"}
+ }
+}

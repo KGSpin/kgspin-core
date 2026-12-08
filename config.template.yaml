@@ -1,0 +1,66 @@
+# config.template.yaml — kgspin-core
+#
+# On first run of `kgspin <cmd>`, this file is copied to ./config.yaml.
+# Edit ./config.yaml (gitignored) with real values for your deployment.
+# Never commit config.yaml.
+#
+# Override the config path at runtime with KGSPIN_CORE_CONFIG=<path>.
+#
+# Secrets (API keys) stay as environment variables; they are never in
+# this file.
+
+plugins:
+  # Local cache directory for plugin payloads fetched from the admin server (KGSPIN_ADMIN_URL).
+  # null ⇒ default ~/.cache/kgspin/plugins.
+  cache_dir: null
+
+entity_lists:
+  # Root directory the extractor searches for bundle-referenced entity
+  # lists when the bundle stores a relative path. null keeps the
+  # pre-config behaviour (bundle-local lookup only).
+  path: null
+
+features:
+  # Extractor dev-mode: downgrade strict hash/presence checks to
+  # warnings. Production deployments leave this false.
+  dev_mode: false
+
+llm:
+  # Default backend when callers don't pass one and `--backend` is
+  # omitted. Must be one of: anthropic, gemini, ollama, openai,
+  # mistral, nexa, gliner.
+  default_backend: "gliner"
+
+  # Alias resolution for PipelineStage backend strings. Map each alias
+  # to a literal vendor name or leave null; a null alias fails fast at
+  # pipeline dispatch if referenced.
+  fleet_aliases:
+    primary: null    # e.g. "anthropic" — maps `backend: primary_llm`
+    fallback: null   # e.g. "ollama"    — maps `backend: fallback_llm`
+    fast: null       # e.g. "gemini"    — maps `backend: fast_llm`
+
+  # Per-vendor non-secret defaults (the model names are examples). API
+  # keys are never here; they stay in environment variables.
+  ollama:
+    base_url: "http://localhost:11434"
+    model: "qwen2.5:32b"
+
+  openai:
+    # OPENAI_API_KEY stays env-only.
+    model: "gpt-4o-mini"
+
+  anthropic:
+    # ANTHROPIC_API_KEY stays env-only.
+    model: "claude-sonnet-4-20250514"
+
+  gemini:
+    # GEMINI_API_KEY / GOOGLE_GENAI_API_KEY stay env-only.
+    model: "gemini-2.5-flash"
+
+  mistral:
+    # MISTRAL_API_KEY stays env-only.
+    model: "mistral-large-latest"
+
+  nexa:
+    base_url: "http://localhost:8000/v1"
+    model: "model"

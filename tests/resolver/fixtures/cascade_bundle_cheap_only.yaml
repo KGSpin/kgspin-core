@@ -1,0 +1,14 @@
+# Alternate cascade config — proves the executor is purely YAML-driven.
+# Same core engine code, different stage list: no learned tier at all, so
+# an exact-alias miss falls through to cheap_retrieve and ends corpus_local.
+# Demonstrates PRD req 2 (model-agnostic, swappable via YAML) and req 1
+# (config-driven ordering) with zero changes to src/.
+bundle_schema_version: '3.0'
+domain: resolver-foundation-fixture
+version: cascade-cheap-only-v1
+
+resolution_cascade:
+  stages:
+    - exact_alias
+    - cheap_retrieve
+  top_k: 5

@@ -1,0 +1,29 @@
+schema_version: 1
+name: agentic_flash_test
+version: 1.0.0
+description: >
+  Sprint 18 T8 e2e smoke fixture — 1-stage full_shot pipeline. Uses an
+  inline prompt template (no prompt_template_pointer round-trip this
+  fixture). Identical in shape to the seed content kgspin-blueprint
+  will ship as agentic_flash-1.0.0.yaml.
+stages:
+  - name: full_shot_stage
+    agent: orchestrator
+    backend: anthropic
+    prompt_template: |
+      Extract entities and relationships from the text.
+      Main entity: {main_entity}
+      Text:
+      {text}
+      Return JSON.
+    max_tokens: 4096
+    temperature: 0.0
+    chunk_strategy: by_chars
+    chunk_max_chars: 30000
+    chunk_overlap: 0.10
+    retry_on_parse_error: 1
+    output_schema: entities_and_relationships
+fusion_policy: union
+diagnostics:
+  historical_name: llm_full_shot
+  sprint: "18 T8 smoke"

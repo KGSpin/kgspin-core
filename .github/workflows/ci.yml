@@ -1,0 +1,51 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out kgspin-core
+        uses: actions/checkout@v4
+        with:
+          path: kgspin-core
+
+      - name: Check out kgspin-errors
+        uses: actions/checkout@v4
+        with:
+          repository: kgspin/kgspin-errors
+          path: kgspin-errors
+
+      - name: Check out kgspin-interface
+        uses: actions/checkout@v4
+        with:
+          repository: kgspin/kgspin-interface
+          path: kgspin-interface
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install (CPU-only PyTorch)
+        working-directory: kgspin-core
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install -e ../kgspin-errors -e ../kgspin-interface -e ".[dev]"
+
+      - name: Lint
+        working-directory: kgspin-core
+        run: .venv/bin/ruff check src
+
+      - name: Tests
+        working-directory: kgspin-core
+        run: .venv/bin/python -m pytest tests/unit -q

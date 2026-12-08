@@ -1,0 +1,812 @@
+{
+ "_about": "BUG-489 absent-switch canonical run, RE-RECORDED AT THE FIX-WINDOW A-F MERGED HEAD (integration/fixwin-A-F-20261012 @ 5064348cc) with tests/fixtures/lever_mechanics/harness.py, flow probe d at quorum 2, the probe artifact with formation.subject_typing_by_role ABSENT, text UNSETTLED_SUBJECT. CTO ruling (1) 2026-10-10: absent = today's behaviour. graph = admitted entities + edges; ledger = (step, mechanism, outcome, inputs json) per event.",
+ "graph": "{\"edges\": [], \"entities\": [[\"default:kestrel analytics\", \"UNKNOWN\"], [\"default:orlith corporation\", \"COMPANY\"], [\"default:pellwater corporation\", \"COMPANY\"]]}",
+ "ledger": [
+  [
+   "preprocess_layout",
+   "genre_identity",
+   "no_op",
+   "{\"genre_digest\": \"\", \"genre_name\": \"\", \"genre_version\": \"\", \"genre_version_declared\": false, \"sections\": []}"
+  ],
+  [
+   "preprocess_layout",
+   "linguistic_pack_provenance",
+   "applied",
+   "{\"linguistic_pack\": {\"included\": [\"abbreviations\", \"brand_symbols\", \"corporate_suffixes\", \"definite_determiners\", \"function_words\", \"honorifics\", \"list_delimiters\"], \"name\": \"en-linguistic\", \"version\": \"6.3.1\", \"vocabulary_digest\": \"b85125af21d9f4533910559ff07cd1b3df0a8e25705c4b1c4dca0f5200ab42ea\"}}"
+  ],
+  [
+   "preprocess_layout",
+   "layout_normalization",
+   "no_op",
+   "{\"masked\": false, \"multi_dot\": 0, \"protected\": 7}"
+  ],
+  [
+   "chunk_text",
+   "chunk_boundary",
+   "applied",
+   "{\"chunks\": 1, \"chunks_spanning_sections\": 0, \"max_chars\": 4000, \"overlap\": 200}"
+  ],
+  [
+   "chunk_text",
+   "declared_input",
+   "applied",
+   "{\"chunks\": 1, \"policy_key\": \"chunk_text.max_chars\", \"value_used\": 4000}"
+  ],
+  [
+   "chunk_text",
+   "declared_input",
+   "applied",
+   "{\"chunks\": 1, \"policy_key\": \"chunk_text.overlap\", \"value_used\": 200}"
+  ],
+  [
+   "detect_entities",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"detect_entities.components\", \"value_used\": [\"spacy\"]}"
+  ],
+  [
+   "detect_entities",
+   "mention_index",
+   "no_op",
+   "{\"absorbed\": [], \"clusters\": 3, \"clusters_merged\": 0, \"decoration_votes\": {}, \"decorations_declared\": {\"honorifics\": true, \"roles\": false}, \"maker_splits\": {}, \"mentions_indexed\": 3, \"nested_names_kept\": 0, \"reason_code\": \"cluster_merged_variants\", \"spans_over_several\": 0, \"spans_over_several_code\": \"mention_spans_several\", \"variant_keys_absorbed\": 0, \"variant_mentions_merged\": 0, \"votes_pooled_by_family\": {}}"
+  ],
+  [
+   "detect_entities",
+   "vote_attribution",
+   "no_op",
+   "{\"compound_owner_default\": \"lead\", \"counted\": 1, \"counted_marker_ids\": [1], \"excluded\": 0, \"excluded_by_reason\": {}, \"excluded_votes\": [], \"reason_code\": \"vote_attribution\", \"redirected_in\": 0}"
+  ],
+  [
+   "detect_entities",
+   "vote_attribution",
+   "no_op",
+   "{\"compound_owner_default\": \"lead\", \"counted\": 1, \"counted_marker_ids\": [1], \"excluded\": 0, \"excluded_by_reason\": {}, \"excluded_votes\": [], \"reason_code\": \"vote_attribution\", \"redirected_in\": 0}"
+  ],
+  [
+   "detect_entities",
+   "vote_attribution",
+   "no_op",
+   "{\"compound_owner_default\": \"lead\", \"counted\": 1, \"counted_marker_ids\": [1], \"excluded\": 0, \"excluded_by_reason\": {}, \"excluded_votes\": [], \"reason_code\": \"vote_attribution\", \"redirected_in\": 0}"
+  ],
+  [
+   "detect_entities",
+   "model_detection",
+   "applied",
+   "{\"candidates\": 3, \"chunks\": 1, \"components\": [\"spacy\"]}"
+  ],
+  [
+   "detect_entities",
+   "model_detection",
+   "applied",
+   "{\"occurrences\": 3, \"span_inventory\": \"first_per_chunk\", \"spans_duplicate\": 0, \"spans_recorded\": 3, \"spans_straddling_a_sentence_join\": 0, \"spans_suppressed\": 0}"
+  ],
+  [
+   "detect_entities",
+   "vote_attribution",
+   "no_op",
+   "{\"by_type\": {\"COMPANY\": {\"compound_to_lead\": 0, \"counted\": 3, \"span_mismatch\": 0}}, \"compound_owner_default\": \"lead\", \"reason_code\": \"vote_attribution\", \"residual_unpositioned_moved\": 0, \"scope\": \"document\", \"totals\": {\"compound_to_lead\": 0, \"counted\": 3, \"span_mismatch\": 0}}"
+  ],
+  [
+   "clean_candidates",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"clean_candidates.policy.sieves\", \"value_used\": [\"lowercase_multiword\", \"span_shape\", \"sentence_initial_function_word\", \"ixbrl_camelcase_residue\"]}"
+  ],
+  [
+   "clean_candidates",
+   "candidate_sieve",
+   "no_op",
+   "{\"missing_pack_blocks\": {}, \"policy_key\": \"clean_candidates.policy.sieves\", \"refused\": 0, \"unavailable\": 0, \"value_used\": [\"lowercase_multiword\", \"span_shape\", \"sentence_initial_function_word\", \"ixbrl_camelcase_residue\"]}"
+  ],
+  [
+   "clean_candidates",
+   "sieve_exemption",
+   "no_op",
+   "{\"declared_surfaces\": 7, \"exempted\": 0, \"reason_code\": \"declared_surface\"}"
+  ],
+  [
+   "evidence_keywords",
+   "keyword_capture",
+   "no_op",
+   "{\"types_declared\": 2}"
+  ],
+  [
+   "evidence_anchors",
+   "protagonist_resolution",
+   "applied",
+   "{\"aliases\": [], \"anchored\": true, \"basis\": \"exact\", \"candidates\": 3, \"competitors\": 1, \"identity\": null, \"main_entity\": \"Pellwater Corporation\", \"matched_name\": \"Pellwater Corporation\", \"matched_surface\": \"Pellwater Corporation\", \"protagonist\": \"default:pellwater corporation\", \"reason_code\": \"matched_candidate\"}"
+  ],
+  [
+   "evidence_anchors",
+   "use_precedence",
+   "no_op",
+   "{\"surface\": \"Pellwater Corporation\"}"
+  ],
+  [
+   "evidence_anchors",
+   "anchor_assert",
+   "refused",
+   "{\"requested_match\": \"word_boundary\", \"requested_position\": \"trailing\", \"requested_role\": null, \"source\": \"literal\", \"token\": \"Corp\", \"type_name\": \"COMPANY\"}"
+  ],
+  [
+   "evidence_anchors",
+   "anchor_assert",
+   "applied",
+   "{\"match\": \"word_boundary\", \"matched_surface\": \"Pellwater Corporation\", \"position\": \"trailing\", \"position_enforced\": true, \"requested_match\": \"word_boundary\", \"requested_position\": \"trailing\", \"requested_role\": null, \"source\": \"literal\", \"token\": \"Corporation\", \"type_name\": \"COMPANY\"}"
+  ],
+  [
+   "evidence_anchors",
+   "use_precedence",
+   "no_op",
+   "{\"surface\": \"Kestrel Analytics\"}"
+  ],
+  [
+   "evidence_anchors",
+   "use_precedence",
+   "no_op",
+   "{\"surface\": \"Orlith Corporation\"}"
+  ],
+  [
+   "evidence_anchors",
+   "anchor_assert",
+   "refused",
+   "{\"requested_match\": \"word_boundary\", \"requested_position\": \"trailing\", \"requested_role\": null, \"source\": \"literal\", \"token\": \"Corp\", \"type_name\": \"COMPANY\"}"
+  ],
+  [
+   "evidence_anchors",
+   "anchor_assert",
+   "applied",
+   "{\"match\": \"word_boundary\", \"matched_surface\": \"Orlith Corporation\", \"position\": \"trailing\", \"position_enforced\": true, \"requested_match\": \"word_boundary\", \"requested_position\": \"trailing\", \"requested_role\": null, \"source\": \"literal\", \"token\": \"Corporation\", \"type_name\": \"COMPANY\"}"
+  ],
+  [
+   "evidence_anchors",
+   "type_negation",
+   "no_op",
+   "{}"
+  ],
+  [
+   "evidence_anchors",
+   "anchor_assert",
+   "applied",
+   "{\"adjacent_asserts\": 0, \"asserted\": 2, \"layout_asserts\": 0, \"layout_near_misses\": 0, \"pre_strip_candidates\": 0, \"refused_asserts\": 2, \"type_negated\": 0, \"unenforced_positions\": 0}"
+  ],
+  [
+   "evidence_anchors",
+   "self_reference_match",
+   "no_op",
+   "{\"bundle_key\": \"identity.linguistic_pack.vocabulary.definite_determiners\", \"declared_tokens\": 2, \"definite_determiners\": 13, \"function_words\": 22, \"hits\": [], \"indefinite_determiners\": 0, \"reason_code\": \"anchor_qualified\", \"refusals\": [], \"refused\": 0, \"residue_class\": \"definite_determiners\", \"resolved\": 0, \"value_used\": 13}"
+  ],
+  [
+   "evidence_anchors",
+   "name_token_gate",
+   "no_op",
+   "{\"adjacent_heads\": 0, \"refused\": 0, \"strip_tokens\": 7}"
+  ],
+  [
+   "evidence_anchors",
+   "anchor_adjacency",
+   "no_op",
+   "{\"reason_code\": \"row_adjacency\", \"row_asserts\": 0, \"rows\": 0}"
+  ],
+  [
+   "register_doc_aliases",
+   "doc_alias_registration",
+   "refused",
+   "{\"alias\": \"pellwater\", \"alias_kind\": \"legal_suffix\"}"
+  ],
+  [
+   "register_doc_aliases",
+   "doc_alias_registration",
+   "refused",
+   "{\"alias\": \"orlith\", \"alias_kind\": \"legal_suffix\"}"
+  ],
+  [
+   "register_doc_aliases",
+   "doc_alias_registration",
+   "refused",
+   "{\"alias\": \"pellwater\", \"alias_kind\": \"head\"}"
+  ],
+  [
+   "register_doc_aliases",
+   "doc_alias_registration",
+   "refused",
+   "{\"alias\": \"kestrel\", \"alias_kind\": \"head\"}"
+  ],
+  [
+   "register_doc_aliases",
+   "doc_alias_registration",
+   "refused",
+   "{\"alias\": \"orlith\", \"alias_kind\": \"head\"}"
+  ],
+  [
+   "register_doc_aliases",
+   "doc_alias_registration",
+   "no_op",
+   "{}"
+  ],
+  [
+   "register_doc_aliases",
+   "doc_alias_registration",
+   "registered",
+   "{\"bundle_key\": \"protagonist.declaration_type\", \"type_name\": \"COMPANY\", \"value_used\": \"COMPANY\"}"
+  ],
+  [
+   "register_doc_aliases",
+   "provenance_dedupe",
+   "no_op",
+   "{}"
+  ],
+  [
+   "observe_type",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"observe_type.policy.quorum_min_families\", \"value_used\": 2}"
+  ],
+  [
+   "observe_type",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"observe_type.policy.dominance.test\", \"value_used\": \"ratio\"}"
+  ],
+  [
+   "observe_type",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"observe_type.policy.dominance.threshold\", \"value_used\": 1.25}"
+  ],
+  [
+   "observe_type",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"observe_type.policy.abstention\", \"value_used\": [\"UNKNOWN\", \"AMBIGUOUS\"]}"
+  ],
+  [
+   "observe_type",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"observe_type.policy.protection\", \"value_used\": [\"identity_confirmed_entropy_lock\"]}"
+  ],
+  [
+   "observe_type",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"observe_type.policy.k_truncation\", \"value_used\": 3}"
+  ],
+  [
+   "observe_type",
+   "aggregation_policy",
+   "applied",
+   "{\"aggregation\": \"family_collapsed\", \"claim_class\": \"typing\", \"counted\": 3, \"markers\": 3}"
+  ],
+  [
+   "observe_type",
+   "provenance_dedupe",
+   "no_op",
+   "{\"aggregation\": \"family_collapsed\", \"claim_class\": \"typing\", \"markers_seen\": 3, \"suppressed\": []}"
+  ],
+  [
+   "observe_type",
+   "quorum_gate",
+   "applied",
+   "{\"active_families\": [\"anchor\", \"master_data\", \"spacy\"], \"agreeing\": 3, \"agreeing_families\": [\"anchor\", \"master_data\", \"spacy\"], \"agreeing_mass\": 2.0, \"agreeing_mass_by_family\": {\"anchor\": 0.85, \"master_data\": 0.8, \"spacy\": 0.35}, \"bundle_key\": \"ontology.ORG.COMPANY.confidence_floor\", \"candidate_type\": \"COMPANY\", \"count_met\": true, \"mass_met\": true, \"present\": 3, \"quorum_min_families\": 2, \"same_family_votes_not_added\": {}, \"value_used\": 0.5}"
+  ],
+  [
+   "observe_type",
+   "k_truncation",
+   "no_op",
+   "{\"dropped\": [], \"k\": 3}"
+  ],
+  [
+   "observe_type",
+   "dominance_test",
+   "applied",
+   "{\"epsilon\": 1e-06, \"near_tie\": false, \"test\": \"ratio\", \"threshold\": 1.25, \"top\": [\"COMPANY\"], \"value\": null, \"value_reason\": \"uncontested\"}"
+  ],
+  [
+   "observe_type",
+   "protection_lock",
+   "applied",
+   "{\"rules\": [\"identity_confirmed_entropy_lock\"], \"verdict\": \"COMPANY\"}"
+  ],
+  [
+   "observe_type",
+   "aggregation_policy",
+   "applied",
+   "{\"aggregation\": \"family_collapsed\", \"claim_class\": \"typing\", \"counted\": 1, \"markers\": 1}"
+  ],
+  [
+   "observe_type",
+   "provenance_dedupe",
+   "no_op",
+   "{\"aggregation\": \"family_collapsed\", \"claim_class\": \"typing\", \"markers_seen\": 1, \"suppressed\": []}"
+  ],
+  [
+   "observe_type",
+   "quorum_gate",
+   "refused",
+   "{\"active_families\": [\"spacy\"], \"agreeing\": 1, \"agreeing_families\": [\"spacy\"], \"agreeing_mass\": 0.35, \"agreeing_mass_by_family\": {\"spacy\": 0.35}, \"bundle_key\": \"ontology.ORG.COMPANY.confidence_floor\", \"candidate_type\": \"COMPANY\", \"count_met\": false, \"mass_met\": false, \"present\": 1, \"quorum_min_families\": 2, \"same_family_votes_not_added\": {}, \"score\": 0.35, \"threshold\": 0.5, \"value_used\": 0.5}"
+  ],
+  [
+   "observe_type",
+   "k_truncation",
+   "no_op",
+   "{\"dropped\": [], \"k\": 3}"
+  ],
+  [
+   "observe_type",
+   "abstention",
+   "applied",
+   "{\"verdict\": \"UNKNOWN\"}"
+  ],
+  [
+   "observe_type",
+   "aggregation_policy",
+   "applied",
+   "{\"aggregation\": \"family_collapsed\", \"claim_class\": \"typing\", \"counted\": 2, \"markers\": 2}"
+  ],
+  [
+   "observe_type",
+   "provenance_dedupe",
+   "no_op",
+   "{\"aggregation\": \"family_collapsed\", \"claim_class\": \"typing\", \"markers_seen\": 2, \"suppressed\": []}"
+  ],
+  [
+   "observe_type",
+   "quorum_gate",
+   "applied",
+   "{\"active_families\": [\"anchor\", \"spacy\"], \"agreeing\": 2, \"agreeing_families\": [\"anchor\", \"spacy\"], \"agreeing_mass\": 1.2, \"agreeing_mass_by_family\": {\"anchor\": 0.85, \"spacy\": 0.35}, \"bundle_key\": \"ontology.ORG.COMPANY.confidence_floor\", \"candidate_type\": \"COMPANY\", \"count_met\": true, \"mass_met\": true, \"present\": 2, \"quorum_min_families\": 2, \"same_family_votes_not_added\": {}, \"value_used\": 0.5}"
+  ],
+  [
+   "observe_type",
+   "k_truncation",
+   "no_op",
+   "{\"dropped\": [], \"k\": 3}"
+  ],
+  [
+   "observe_type",
+   "dominance_test",
+   "applied",
+   "{\"epsilon\": 1e-06, \"near_tie\": false, \"test\": \"ratio\", \"threshold\": 1.25, \"top\": [\"COMPANY\"], \"value\": null, \"value_reason\": \"uncontested\"}"
+  ],
+  [
+   "observe_type",
+   "protection_lock",
+   "no_op",
+   "{\"rules\": [\"identity_confirmed_entropy_lock\"], \"verdict\": \"COMPANY\"}"
+  ],
+  [
+   "observe_type",
+   "family_normalization",
+   "applied",
+   "{\"bundle_key\": \"ontology.ORG.COMPANY.evidence_weights.spacy.normalization\", \"family\": \"spacy\", \"normalization\": 0.5, \"reason_code\": \"family_normalization\", \"type_name\": \"COMPANY\", \"value_used\": 0.5}"
+  ],
+  [
+   "observe_type",
+   "evidence_weight_applied",
+   "applied",
+   "{\"bundle_key\": \"ontology.ORG.COMPANY.evidence_weights.anchor.value\", \"family\": \"anchor\", \"lineage\": \"bootstrap\", \"reason_code\": \"evidence_weight_applied\", \"type_name\": \"COMPANY\", \"value_used\": 0.85}"
+  ],
+  [
+   "observe_type",
+   "evidence_weight_applied",
+   "applied",
+   "{\"bundle_key\": \"ontology.ORG.COMPANY.evidence_weights.master_data.value\", \"family\": \"master_data\", \"lineage\": \"bootstrap\", \"reason_code\": \"evidence_weight_applied\", \"type_name\": \"COMPANY\", \"value_used\": 0.8}"
+  ],
+  [
+   "observe_type",
+   "evidence_weight_applied",
+   "applied",
+   "{\"bundle_key\": \"ontology.ORG.COMPANY.evidence_weights.spacy.value\", \"family\": \"spacy\", \"lineage\": \"bootstrap\", \"reason_code\": \"evidence_weight_applied\", \"type_name\": \"COMPANY\", \"value_used\": 0.7}"
+  ],
+  [
+   "identity_snap",
+   "master_data_match",
+   "no_op",
+   "{}"
+  ],
+  [
+   "identity_snap",
+   "mention_projection",
+   "no_op",
+   "{\"already_placed\": 2, \"objects_projected\": 0, \"policy_key\": \"identity_snap.project_mentions\", \"projected\": 0, \"refused_by_reason\": {\"form_never_detected\": 0, \"inside_other_mention\": 0, \"not_name_shaped_as_written\": 0, \"not_proper_noun_shaped\": 0, \"surface_of_several_objects\": 0}, \"untyped\": 1, \"value_used\": true}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "keyword_capture",
+   "applied",
+   "{\"counts\": \"anchors\", \"predicates\": [\"acquired\"], \"tokens\": [\"acquired\"]}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "nominal_seating",
+   "no_op",
+   "{\"bundle_key\": \"identity.linguistic_pack.vocabulary.agent_markers\", \"reason_code\": \"agent_markers_absent\", \"value_used\": null}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "anchor_bind",
+   "no_op",
+   "{\"bundle_key\": \"relationships\", \"module\": \"trigger\", \"predicates\": [\"acquired\"], \"value_used\": null}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "seat_basis",
+   "refused",
+   "{\"basis\": \"dep:nsubj\", \"fallback_reason\": null, \"module\": \"trigger\", \"predicate\": \"acquired\", \"reason_code\": \"role_without_candidate\", \"seat\": \"subject\", \"sentence_index\": 1, \"via\": null}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "clause_licence",
+   "no_op",
+   "{\"arming\": \"declared\", \"bundle_key\": \"relationships.acquired.formation.acquirer_clause_licence\", \"licensed\": [], \"predicate\": \"acquired\", \"reason_code\": \"clause_licence_read\", \"sentence_index\": 1, \"value_used\": \"true\"}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "endpoint_type_binding",
+   "refused",
+   "{\"bundle_key\": \"relationships.acquired.anchors\", \"predicate\": \"acquired\", \"seat\": \"subject\", \"self_reference_unseated\": null, \"sentence_index\": 1, \"token\": \"acquired\", \"value_used\": \"acquired\"}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "type_signature",
+   "refused",
+   "{\"bundle_key\": \"relationships.acquired.cues.tokens\", \"module\": \"trigger\", \"objects\": [\"Pellwater Corporation\"], \"predicate\": \"acquired\", \"reason_code\": \"no_cue_to_triangulate\", \"sentence_index\": 0, \"subjects\": [\"Pellwater Corporation\"], \"value_used\": [\"took over\"]}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "type_signature",
+   "refused",
+   "{\"bundle_key\": \"relationships.acquired.cues.tokens\", \"module\": \"trigger\", \"objects\": [\"Orlith Corporation\"], \"predicate\": \"acquired\", \"reason_code\": \"no_cue_to_triangulate\", \"sentence_index\": 1, \"subjects\": [\"Orlith Corporation\"], \"value_used\": [\"took over\"]}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "type_signature",
+   "refused",
+   "{\"bundle_key\": \"relationships.offers.object_types\", \"module\": \"trigger\", \"predicate\": \"offers\", \"reason_code\": \"object_type_not_admitted\", \"seat\": \"object\", \"sentence_index\": 0, \"settled_type\": \"COMPANY\", \"value_used\": [\"COMMERCIAL_OFFERING\"]}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "type_signature",
+   "refused",
+   "{\"bundle_key\": \"relationships.offers.object_types\", \"module\": \"trigger\", \"predicate\": \"offers\", \"reason_code\": \"object_type_not_admitted\", \"seat\": \"object\", \"sentence_index\": 1, \"settled_type\": \"COMPANY\", \"value_used\": [\"COMMERCIAL_OFFERING\"]}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "type_signature",
+   "no_op",
+   "{\"edges\": 0, \"module\": \"trigger\", \"predicates\": [\"acquired\", \"offers\"], \"reason_code\": \"type_signature\"}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "list_unit",
+   "no_op",
+   "{\"below_minimum_sizes\": {}, \"below_minimum_units\": 0, \"bound_units\": 0, \"by_kind\": {}, \"minimum_settled_siblings\": 3, \"module\": \"trigger\", \"reason_code\": \"list_unit_indexed\", \"sizes\": {}, \"small_unit_votes\": 0, \"units\": 0, \"votes\": 0}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "possessive_fixed_point",
+   "no_op",
+   "{\"constructions\": 0, \"module\": \"trigger\", \"possessed_born_count\": 0, \"predicates\": [\"offers\"], \"reason_code\": \"possessive_fixed_point\", \"refused_registrant\": 0}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "rel_endpoint_binding",
+   "no_op",
+   "{\"anchor_bind_applied\": 0, \"anchor_bind_refused\": 0, \"anchor_bind_unbound_hits\": 0, \"bound\": 0, \"by_role\": 0, \"colon_list_continuation\": false, \"continued\": 0, \"corroborated\": 0, \"enumeration_fanned_out\": 0, \"formation_armed\": {}, \"gated\": 0, \"hits\": 1, \"list_member_born\": 0, \"module\": \"trigger\", \"object_seats_from_self_reference\": 0, \"pool_typed\": 2, \"role_votes\": 0, \"seating\": \"surface_occurrence\", \"seats_surface_only\": 0, \"synthesized\": 0, \"synthesized_object_refused\": 0}"
+  ],
+  [
+   "extract_relationships_trigger",
+   "list_member_birth",
+   "no_op",
+   "{\"born\": 0, \"module\": \"trigger\", \"reason_code\": \"list_member\"}"
+  ],
+  [
+   "sieve_relationships",
+   "precision_lever",
+   "no_op",
+   "{\"judged\": 0, \"reason_code\": \"sieve_summary\", \"refusals\": {}, \"removed\": 0, \"survivors\": 0, \"unresolved\": 0}"
+  ],
+  [
+   "re_observe",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"observe_type.policy.quorum_min_families\", \"value_used\": 2}"
+  ],
+  [
+   "re_observe",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"observe_type.policy.dominance.test\", \"value_used\": \"ratio\"}"
+  ],
+  [
+   "re_observe",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"observe_type.policy.dominance.threshold\", \"value_used\": 1.25}"
+  ],
+  [
+   "re_observe",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"observe_type.policy.abstention\", \"value_used\": [\"UNKNOWN\", \"AMBIGUOUS\"]}"
+  ],
+  [
+   "re_observe",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"observe_type.policy.protection\", \"value_used\": [\"identity_confirmed_entropy_lock\"]}"
+  ],
+  [
+   "re_observe",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"observe_type.policy.k_truncation\", \"value_used\": 3}"
+  ],
+  [
+   "re_observe",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"re_observe.passes\", \"value_used\": 1}"
+  ],
+  [
+   "re_observe",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"re_observe.monotone\", \"value_used\": \"strictly_improving\"}"
+  ],
+  [
+   "re_observe",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"re_observe.retraction\", \"value_used\": \"derived_markers\"}"
+  ],
+  [
+   "re_observe",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"re_observe.min_independent_sources\", \"value_used\": 2}"
+  ],
+  [
+   "re_observe",
+   "marker_retraction",
+   "no_op",
+   "{\"marker_ids\": [], \"pass_index\": 1}"
+  ],
+  [
+   "re_observe",
+   "aggregation_policy",
+   "applied",
+   "{\"aggregation\": \"family_collapsed\", \"claim_class\": \"typing\", \"counted\": 3, \"markers\": 3}"
+  ],
+  [
+   "re_observe",
+   "provenance_dedupe",
+   "no_op",
+   "{\"aggregation\": \"family_collapsed\", \"claim_class\": \"typing\", \"markers_seen\": 3, \"suppressed\": []}"
+  ],
+  [
+   "re_observe",
+   "quorum_gate",
+   "applied",
+   "{\"active_families\": [\"anchor\", \"master_data\", \"spacy\"], \"agreeing\": 3, \"agreeing_families\": [\"anchor\", \"master_data\", \"spacy\"], \"agreeing_mass\": 2.0, \"agreeing_mass_by_family\": {\"anchor\": 0.85, \"master_data\": 0.8, \"spacy\": 0.35}, \"bundle_key\": \"ontology.ORG.COMPANY.confidence_floor\", \"candidate_type\": \"COMPANY\", \"count_met\": true, \"mass_met\": true, \"present\": 3, \"quorum_min_families\": 2, \"same_family_votes_not_added\": {}, \"value_used\": 0.5}"
+  ],
+  [
+   "re_observe",
+   "k_truncation",
+   "no_op",
+   "{\"dropped\": [], \"k\": 3}"
+  ],
+  [
+   "re_observe",
+   "dominance_test",
+   "applied",
+   "{\"epsilon\": 1e-06, \"near_tie\": false, \"test\": \"ratio\", \"threshold\": 1.25, \"top\": [\"COMPANY\"], \"value\": null, \"value_reason\": \"uncontested\"}"
+  ],
+  [
+   "re_observe",
+   "protection_lock",
+   "applied",
+   "{\"rules\": [\"identity_confirmed_entropy_lock\"], \"verdict\": \"COMPANY\"}"
+  ],
+  [
+   "re_observe",
+   "monotone_gate",
+   "refused",
+   "{\"challenger\": \"typed:COMPANY\", \"incumbent\": \"typed:COMPANY\", \"monotone\": \"strictly_improving\"}"
+  ],
+  [
+   "re_observe",
+   "marker_retraction",
+   "no_op",
+   "{\"marker_ids\": [], \"pass_index\": 1}"
+  ],
+  [
+   "re_observe",
+   "aggregation_policy",
+   "applied",
+   "{\"aggregation\": \"family_collapsed\", \"claim_class\": \"typing\", \"counted\": 1, \"markers\": 1}"
+  ],
+  [
+   "re_observe",
+   "provenance_dedupe",
+   "no_op",
+   "{\"aggregation\": \"family_collapsed\", \"claim_class\": \"typing\", \"markers_seen\": 1, \"suppressed\": []}"
+  ],
+  [
+   "re_observe",
+   "quorum_gate",
+   "refused",
+   "{\"active_families\": [\"spacy\"], \"agreeing\": 1, \"agreeing_families\": [\"spacy\"], \"agreeing_mass\": 0.35, \"agreeing_mass_by_family\": {\"spacy\": 0.35}, \"bundle_key\": \"ontology.ORG.COMPANY.confidence_floor\", \"candidate_type\": \"COMPANY\", \"count_met\": false, \"mass_met\": false, \"present\": 1, \"quorum_min_families\": 2, \"same_family_votes_not_added\": {}, \"score\": 0.35, \"threshold\": 0.5, \"value_used\": 0.5}"
+  ],
+  [
+   "re_observe",
+   "k_truncation",
+   "no_op",
+   "{\"dropped\": [], \"k\": 3}"
+  ],
+  [
+   "re_observe",
+   "abstention",
+   "applied",
+   "{\"verdict\": \"UNKNOWN\"}"
+  ],
+  [
+   "re_observe",
+   "monotone_gate",
+   "no_op",
+   "{\"challenger\": \"UNKNOWN\", \"incumbent\": \"UNKNOWN\", \"monotone\": \"strictly_improving\"}"
+  ],
+  [
+   "re_observe",
+   "marker_retraction",
+   "no_op",
+   "{\"marker_ids\": [], \"pass_index\": 1}"
+  ],
+  [
+   "re_observe",
+   "aggregation_policy",
+   "applied",
+   "{\"aggregation\": \"family_collapsed\", \"claim_class\": \"typing\", \"counted\": 2, \"markers\": 2}"
+  ],
+  [
+   "re_observe",
+   "provenance_dedupe",
+   "no_op",
+   "{\"aggregation\": \"family_collapsed\", \"claim_class\": \"typing\", \"markers_seen\": 2, \"suppressed\": []}"
+  ],
+  [
+   "re_observe",
+   "quorum_gate",
+   "applied",
+   "{\"active_families\": [\"anchor\", \"spacy\"], \"agreeing\": 2, \"agreeing_families\": [\"anchor\", \"spacy\"], \"agreeing_mass\": 1.2, \"agreeing_mass_by_family\": {\"anchor\": 0.85, \"spacy\": 0.35}, \"bundle_key\": \"ontology.ORG.COMPANY.confidence_floor\", \"candidate_type\": \"COMPANY\", \"count_met\": true, \"mass_met\": true, \"present\": 2, \"quorum_min_families\": 2, \"same_family_votes_not_added\": {}, \"value_used\": 0.5}"
+  ],
+  [
+   "re_observe",
+   "k_truncation",
+   "no_op",
+   "{\"dropped\": [], \"k\": 3}"
+  ],
+  [
+   "re_observe",
+   "dominance_test",
+   "applied",
+   "{\"epsilon\": 1e-06, \"near_tie\": false, \"test\": \"ratio\", \"threshold\": 1.25, \"top\": [\"COMPANY\"], \"value\": null, \"value_reason\": \"uncontested\"}"
+  ],
+  [
+   "re_observe",
+   "protection_lock",
+   "no_op",
+   "{\"rules\": [\"identity_confirmed_entropy_lock\"], \"verdict\": \"COMPANY\"}"
+  ],
+  [
+   "re_observe",
+   "monotone_gate",
+   "no_op",
+   "{\"challenger\": \"typed:COMPANY\", \"incumbent\": \"typed:COMPANY\", \"monotone\": \"strictly_improving\"}"
+  ],
+  [
+   "re_observe",
+   "re_entry_fixed_point",
+   "applied",
+   "{\"abstaining\": [\"default:kestrel analytics\"], \"pass_index\": 1, \"passes_declared\": 1}"
+  ],
+  [
+   "admit",
+   "declared_input",
+   "applied",
+   "{\"policy_key\": \"admit.graduation.min_rel_support\", \"value_used\": 0}"
+  ],
+  [
+   "admit",
+   "seat_verdict",
+   "no_op",
+   "{\"differs_from_global\": 0, \"judged\": 0, \"reason_code\": \"seat_verdict_summary\"}"
+  ],
+  [
+   "admit",
+   "endpoint_untyped",
+   "no_op",
+   "{\"reason_code\": \"endpoint_untyped\"}"
+  ],
+  [
+   "admit",
+   "name_token_gate",
+   "no_op",
+   "{\"reason_code\": \"not_a_person_shape\"}"
+  ],
+  [
+   "admit",
+   "precision_lever",
+   "no_op",
+   "{\"bundle_key\": \"ontology.ORG.COMPANY.span_completion\", \"completed\": \"Pellwater Corporation\", \"reason_code\": \"span_completion\", \"value_used\": true}"
+  ],
+  [
+   "admit",
+   "confidence_floor_gate",
+   "applied",
+   "{\"bundle_key\": \"ontology.ORG.COMPANY.confidence_floor\", \"score\": 2.0, \"value_used\": 0.5}"
+  ],
+  [
+   "admit",
+   "graduation_gate",
+   "applied",
+   "{\"floor\": 0, \"support\": 0}"
+  ],
+  [
+   "admit",
+   "graduation_gate",
+   "applied",
+   "{\"floor\": 0, \"support\": 0}"
+  ],
+  [
+   "admit",
+   "precision_lever",
+   "no_op",
+   "{\"bundle_key\": \"ontology.ORG.COMPANY.span_completion\", \"completed\": \"Orlith Corporation\", \"reason_code\": \"span_completion\", \"value_used\": true}"
+  ],
+  [
+   "admit",
+   "confidence_floor_gate",
+   "applied",
+   "{\"bundle_key\": \"ontology.ORG.COMPANY.confidence_floor\", \"score\": 1.2, \"value_used\": 0.5}"
+  ],
+  [
+   "admit",
+   "graduation_gate",
+   "applied",
+   "{\"floor\": 0, \"support\": 0}"
+  ],
+  [
+   "admit",
+   "rel_confidence_floor",
+   "no_op",
+   "{\"reason_code\": \"rel_confidence_floor\"}"
+  ],
+  [
+   "admit",
+   "relation_direction",
+   "no_op",
+   "{\"direction_sources\": {\"competes_with\": \"symmetric_alias\"}, \"edges_in\": 0, \"edges_written\": 0, \"predicates\": [\"competes_with\"], \"reason_code\": \"undirected_write_once\"}"
+  ],
+  [
+   "admit",
+   "provenance_invariant",
+   "no_op",
+   "{\"edges_refused\": 0, \"entities_refused\": 0, \"reason_code\": \"provenance_invariant\", \"synthetic_sentences\": 0}"
+  ],
+  [
+   "admit",
+   "evidence_offsets",
+   "applied",
+   "{\"entities_mapped\": 3, \"entities_unmapped\": 0, \"input_chars\": 111, \"mapped\": 0, \"methods\": {\"entity_span\": 3}, \"multiple\": 0, \"surfaces\": 0, \"unmapped\": 0}"
+  ],
+  [
+   "suppressed_entity_registry",
+   "suppression_registration",
+   "registered",
+   "{}"
+  ]
+ ],
+ "named_reversal": "CTO ruling (2) 2026-10-12, sprint-fixwin-merge-A-F-20261012: second named re-baseline. Graph identical; the event sequence gains exactly one event, admit|relation_direction|no_op (lane D's FLEET-ADR-099 undirected_write_once summary \u2014 the probe artifact declares symmetric predicates); every other event's inputs identical once lane B's read keys are set aside.",
+ "supersedes": "bug489_absent_switch_canonical.json (base engine 24095155f; kept as provenance)"
+}

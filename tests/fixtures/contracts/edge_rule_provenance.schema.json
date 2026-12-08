@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "kgspin-core/edge_rule_provenance/1.1.0",
+  "title": "Admitted edge rule_provenance (FLEET-ADR-106 block)",
+  "description": "The `rule_provenance` object every admitted relationship carries in the graph core exports (state_export.graph_of / -output.json `relationships[]`). kgspin-interface 0.46.0 does not type this block; this fixture is the contract downstream readers diff against. 1.1.0 adds the OPTIONAL `direction` object; a record without it (an edge admitted before 1.1.0) stays valid.",
+  "type": "object",
+  "required": ["event_id", "mechanism", "step", "reads"],
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+    "mechanism": {"type": "string"},
+    "step": {"type": "string"},
+    "formation_step": {"type": "string"},
+    "reads": {"type": "array", "items": {"type": "string"}},
+    "direction": {
+      "type": "object",
+      "required": ["basis", "determined"],
+      "additionalProperties": false,
+      "properties": {
+        "basis": {"type": "string",
+                  "enum": ["bind", "protagonist", "parse", "reading_order", "model", "none"]},
+        "determined": {"type": "boolean"},
+        "first_seat": {"type": "string", "enum": ["subject", "object"]}
+      }
+    }
+  }
+}

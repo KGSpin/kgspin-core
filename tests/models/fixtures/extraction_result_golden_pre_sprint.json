@@ -1,0 +1,174 @@
+{
+  "derived_facts": [],
+  "entities": [
+    {
+      "canonical_id": null,
+      "confidence": 0.95,
+      "coreference_source": null,
+      "entity_type": "ORG",
+      "evidence": {
+        "character_span": [
+          0,
+          9
+        ],
+        "chunk_id": "chunk-0",
+        "sentence_index": 0,
+        "sentence_text": "Acme Corp announced earnings.",
+        "source_document": "doc-001"
+      },
+      "extraction_method": "semantic_fingerprint",
+      "extractor_version": "v1.0.0",
+      "fingerprint_similarity": null,
+      "h_module_identifier": null,
+      "id": "ent-aaaaaaaaaaaa",
+      "metadata": {},
+      "normalized_text": "acme corp",
+      "recall_tier": "CORE",
+      "text": "Acme Corp",
+      "timestamp": "2026-04-29T12:00:00+00:00"
+    },
+    {
+      "canonical_id": null,
+      "confidence": 0.8,
+      "coreference_source": null,
+      "entity_type": "EVENT",
+      "evidence": {
+        "character_span": [
+          20,
+          28
+        ],
+        "chunk_id": "chunk-0",
+        "sentence_index": 0,
+        "sentence_text": "Acme Corp announced earnings.",
+        "source_document": "doc-001"
+      },
+      "extraction_method": "semantic_fingerprint",
+      "extractor_version": "v1.0.0",
+      "fingerprint_similarity": null,
+      "h_module_identifier": null,
+      "id": "ent-bbbbbbbbbbbb",
+      "metadata": {},
+      "normalized_text": "earnings",
+      "recall_tier": "CORE",
+      "text": "earnings",
+      "timestamp": "2026-04-29T12:00:00+00:00"
+    }
+  ],
+  "provenance": {
+    "bundle_version_hash": "cafef00d",
+    "bundle_yaml_hash": "cafef00d",
+    "core_code_hash": "deadbeef",
+    "embedding_model": "all-MiniLM-L6-v2-int8",
+    "embedding_model_hash": "",
+    "extraction_bundle_version": "bundle-v1.0.0",
+    "extractor_versions": {
+      "fan_out": "v1.0.0",
+      "h_module": "v1.0.0"
+    },
+    "global_context": null,
+    "h_module_version": "v1.0.0",
+    "installation_version_hash": "feedface",
+    "installation_yaml_hash": "feedface",
+    "interface_code_hash": "",
+    "llm_calls": 0,
+    "pipeline_version_hash": "deadbeef",
+    "pipeline_yaml_hash": "",
+    "q_head_validations": 0,
+    "resolved_models": [],
+    "source_document": "doc-001",
+    "timestamp": "2026-04-29T12:00:00+00:00",
+    "tokens_used": 0,
+    "total_derived": 0,
+    "total_entities": 2,
+    "total_relationships": 1
+  },
+  "rejected_relationships": [],
+  "relationships": [
+    {
+      "confidence": 0.85,
+      "evidence": {
+        "character_span": [
+          0,
+          29
+        ],
+        "chunk_id": "chunk-0",
+        "sentence_index": 0,
+        "sentence_text": "Acme Corp announced earnings.",
+        "source_document": "doc-001"
+      },
+      "extraction_bundle": "bundle-v1.0.0",
+      "extraction_method": "semantic_fingerprint",
+      "extractor_version": "v1.0.0",
+      "fingerprint_similarity": null,
+      "id": "rel-cccccccccccc",
+      "metadata": {},
+      "object": {
+        "canonical_id": null,
+        "confidence": 0.8,
+        "coreference_source": null,
+        "entity_type": "EVENT",
+        "evidence": {
+          "character_span": [
+            20,
+            28
+          ],
+          "chunk_id": "chunk-0",
+          "sentence_index": 0,
+          "sentence_text": "Acme Corp announced earnings.",
+          "source_document": "doc-001"
+        },
+        "extraction_method": "semantic_fingerprint",
+        "extractor_version": "v1.0.0",
+        "fingerprint_similarity": null,
+        "h_module_identifier": null,
+        "id": "ent-bbbbbbbbbbbb",
+        "metadata": {},
+        "normalized_text": "earnings",
+        "recall_tier": "CORE",
+        "text": "earnings",
+        "timestamp": "2026-04-29T12:00:00+00:00"
+      },
+      "predicate": "ANNOUNCED",
+      "provenance": {
+        "source_doc_id": "doc-001",
+        "source_sentence": "Acme Corp announced earnings.",
+        "source_span": {
+          "char_end": 29,
+          "char_start": 0
+        }
+      },
+      "q_head_confidence": null,
+      "rationale_code": "SEMANTIC_MATCH_0.85",
+      "subject": {
+        "canonical_id": null,
+        "confidence": 0.95,
+        "coreference_source": null,
+        "entity_type": "ORG",
+        "evidence": {
+          "character_span": [
+            0,
+            9
+          ],
+          "chunk_id": "chunk-0",
+          "sentence_index": 0,
+          "sentence_text": "Acme Corp announced earnings.",
+          "source_document": "doc-001"
+        },
+        "extraction_method": "semantic_fingerprint",
+        "extractor_version": "v1.0.0",
+        "fingerprint_similarity": null,
+        "h_module_identifier": null,
+        "id": "ent-aaaaaaaaaaaa",
+        "metadata": {},
+        "normalized_text": "acme corp",
+        "recall_tier": "CORE",
+        "text": "Acme Corp",
+        "timestamp": "2026-04-29T12:00:00+00:00"
+      },
+      "threshold_used": null,
+      "timestamp": "2026-04-29T12:00:00+00:00",
+      "validated_by_q_head": false
+    }
+  ],
+  "sieve_status": "ran"
+}

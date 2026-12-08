@@ -1,0 +1,8 @@
+{
+ "_what": "BUG-399 fixture bundle content: the declared seats the seat-family screen reads, in the YAML schema's shape for tests/_native_bundle_double.native_bundle. Fictional lorem types; no tuned bundle.",
+ "tiers": {"ORG": ["COMPANY"], "PERSON": ["CORPORATE_LEADER", "PERSON"], "PRODUCT": ["COMMERCIAL_OFFERING"]},
+ "relationships": {
+  "lorem_holds_seat_at": {"subject_types": ["PERSON", "CORPORATE_LEADER"], "object_types": ["COMPANY"]},
+  "lorem_mentions": {"subject_types": [], "object_types": []}
+ }
+}

@@ -1,0 +1,40 @@
+# Smoke-test fixture. Minimal YAML that carries the V8
+# Schema gate's required top-level `bundle_schema_version` field plus
+# enough pattern content to exercise the full `cmd_compile` →
+# `save_bundle` → `validate_pipeline_bundle` → `ExtractionBundle.load`
+# round-trip.
+#
+# The `orchestration:` block here is a STUB strictly for the smoke test
+# — not a default-injection contract. Real archetype YAMLs own their
+# own orchestration content.
+bundle_schema_version: '3.0'
+domain: test
+version: smoke-v1
+extraction_start_signal: ""
+orchestration:
+  prompts:
+    system_template: "{entity_block}\n{rel_block}\n{main_entity}\n{valid_predicates}"
+  chunking:
+    max_chars: 30000
+base_types: []
+entity_patterns:
+  - name: TEST_ENTITY
+    # ADR-041: the
+    # spacy-rollup invariant requires every entity_type to declare a
+    # spaCy parent. TEST_ENTITY rolls up to PERSON for the smoke
+    # fixture (any spaCy-recognised parent satisfies the invariant).
+    parent_type: PERSON
+    semantic_definition: A test entity used only for the sprint-19 smoke fixture.
+    positive_examples:
+      - The test entity was observed in the document.
+      - Another test entity instance appeared in the report.
+      - The test entity is mentioned on page one.
+      - A clear test entity example is provided here.
+      - Yet another example of the test entity appears.
+    negative_examples:
+      - Nothing to see here in this sentence.
+      - Unrelated text without the target entity.
+      - Generic filler sentence with no signal.
+      - Boilerplate paragraph from the legal section.
+      - Not a mention of any entity type.
+relationship_patterns: []

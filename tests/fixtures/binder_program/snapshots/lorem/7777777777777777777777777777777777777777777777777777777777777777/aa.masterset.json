@@ -1,0 +1,57 @@
+{
+ "schema_version": 1,
+ "entities": [
+  {
+   "entity_id": "aa:0007",
+   "entity_type": "ORG",
+   "name": "LOREM CORP",
+   "alias_entries": [
+    {
+     "surface": "lorem",
+     "kind": "name"
+    },
+    {
+     "surface": "LRM",
+     "kind": "tk"
+    },
+    {
+     "surface": "LX",
+     "kind": "short"
+    }
+   ]
+  },
+  {
+   "entity_id": "aa:0008",
+   "entity_type": "ORG",
+   "name": "IPSUM INC",
+   "alias_entries": [
+    {
+     "surface": "ipsum",
+     "kind": "name"
+    }
+   ]
+  },
+  {
+   "entity_id": "aa:0009",
+   "entity_type": "ORG",
+   "name": "DOLOR INC",
+   "alias_entries": [
+    {
+     "surface": "dolor",
+     "kind": "name"
+    }
+   ]
+  },
+  {
+   "entity_id": "aa:0010",
+   "entity_type": "ORG",
+   "name": "DOLOR GROUP",
+   "alias_entries": [
+    {
+     "surface": "dolor",
+     "kind": "name"
+    }
+   ]
+  }
+ ]
+}

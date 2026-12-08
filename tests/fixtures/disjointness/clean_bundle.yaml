@@ -1,0 +1,57 @@
+# Disjoint mini-bundle: the leaky_bundle.yaml leaks replaced with
+# synthetic / real-but-disjoint surfaces. MUST pass the gate against
+# tests/fixtures/disjointness/eval-entity-set.json.
+version: v0.0.1-clean
+domain: test
+bundle_schema_version: '3.1'
+
+types:
+  ORG:
+    semantic_definition: Companies and organizations.
+    subtypes:
+      COMPANY:
+        semantic_definition: A named business entity.
+        positive_examples:
+          - Global Tech Solutions is a well-known technology company.
+          - Mara Quillon is the CEO of General Motors.
+        negative_examples:
+          - The company's common stock is traded on Nasdaq.
+        keywords:
+          - company
+          - corporation
+          - firm
+        stoplist:
+          - management
+          - the company
+        blocklist:
+          - Common Stock
+  PERSON:
+    semantic_definition: People.
+    subtypes:
+      CORPORATE_LEADER:
+        semantic_definition: An executive or board member.
+        positive_examples:
+          - Jane Smith serves as Chief Executive Officer of Global Tech Solutions.
+        negative_examples:
+          - The software engineer developed a new feature.
+        keywords:
+          - CEO
+          - director
+
+relationship_patterns:
+  - name: holds_position_at
+    semantic_definition: A leader holds a position at a company.
+    positive_examples:
+      - John Doe serves as CEO of Acme Corporation.
+      - The director was appointed to the board of a major manufacturer.
+    anchor_keywords:
+      keywords:
+        - serves
+        - appointed
+
+entity_stoplist:
+  - shares
+
+self_reference_tokens:
+  - the company
+  - registrant

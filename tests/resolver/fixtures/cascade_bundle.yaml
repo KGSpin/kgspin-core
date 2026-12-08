@@ -1,0 +1,18 @@
+# Resolution-cascade config — bundle/domain config layer (sprint NOTE E).
+#
+# The CascadeExecutor parses `resolution_cascade` from the domain bundle
+# YAML. NO domain logic is hard-coded in src/. Swapping the learned tier
+# (fastText -> SLM) is a YAML edit here, not a code change in core.
+#
+# This fixture exercises the full ordered cascade:
+#   exact_alias -> cheap_retrieve -> model_judge
+bundle_schema_version: '3.0'
+domain: resolver-foundation-fixture
+version: cascade-v1
+
+resolution_cascade:
+  stages:
+    - exact_alias
+    - cheap_retrieve
+    - model_judge
+  top_k: 10

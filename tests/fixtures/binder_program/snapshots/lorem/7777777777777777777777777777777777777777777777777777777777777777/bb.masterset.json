@@ -1,0 +1,11 @@
+{
+ "schema_version": 1,
+ "entities": [
+  {
+   "entity_id": "bb:x1",
+   "entity_type": "ORG",
+   "name": "Schola Lorem",
+   "alias_entries": []
+  }
+ ]
+}

@@ -1,0 +1,159 @@
+{
+ "spec": "FLEET-ADR-099 r2 §6 — strict byte-wise lexicographic sort of the resolved identity id (UTF-8 bytes), then of the surface (NFC-normalised UTF-8 bytes)",
+ "helper": "kgspin_core.relation_direction.canonical_pair / endpoint_sort_key",
+ "how_to_use": "for each case, build the sort key of a and of b as (identity_id UTF-8 bytes, NFC(surface) UTF-8 bytes) and compare as unsigned bytes, lexicographically; the endpoint with the smaller key is first. Where keys_equal is true both endpoints have the same key and either order writes the same edge.",
+ "cases": [
+  {
+   "case": "ascii",
+   "why": "identity ids compare as bytes",
+   "a": {
+    "identity_id": "default:brassvane corp",
+    "surface": "Brassvane Corp",
+    "id_utf8_hex": "64656661756c743a627261737376616e6520636f7270",
+    "surface_nfc_utf8_hex": "427261737376616e6520436f7270"
+   },
+   "b": {
+    "identity_id": "default:aldermoor corp",
+    "surface": "Aldermoor Corp",
+    "id_utf8_hex": "64656661756c743a616c6465726d6f6f7220636f7270",
+    "surface_nfc_utf8_hex": "416c6465726d6f6f7220436f7270"
+   },
+   "expected_first_identity_id": "default:aldermoor corp",
+   "keys_equal": false,
+   "expected_first_id_utf8_hex": "64656661756c743a616c6465726d6f6f7220636f7270"
+  },
+  {
+   "case": "case_is_bytes_not_collation",
+   "why": "'Z' (0x5A) sorts before 'a' (0x61): no case folding, no locale",
+   "a": {
+    "identity_id": "default:alpha",
+    "surface": "alpha",
+    "id_utf8_hex": "64656661756c743a616c706861",
+    "surface_nfc_utf8_hex": "616c706861"
+   },
+   "b": {
+    "identity_id": "default:Zeta",
+    "surface": "Zeta",
+    "id_utf8_hex": "64656661756c743a5a657461",
+    "surface_nfc_utf8_hex": "5a657461"
+   },
+   "expected_first_identity_id": "default:Zeta",
+   "keys_equal": false,
+   "expected_first_id_utf8_hex": "64656661756c743a5a657461"
+  },
+  {
+   "case": "prefix",
+   "why": "a proper prefix sorts first",
+   "a": {
+    "identity_id": "default:acme corp",
+    "surface": "Acme Corp",
+    "id_utf8_hex": "64656661756c743a61636d6520636f7270",
+    "surface_nfc_utf8_hex": "41636d6520436f7270"
+   },
+   "b": {
+    "identity_id": "default:acme",
+    "surface": "Acme",
+    "id_utf8_hex": "64656661756c743a61636d65",
+    "surface_nfc_utf8_hex": "41636d65"
+   },
+   "expected_first_identity_id": "default:acme",
+   "keys_equal": false,
+   "expected_first_id_utf8_hex": "64656661756c743a61636d65"
+  },
+  {
+   "case": "accented",
+   "why": "é is C3 A9 in UTF-8, above every ASCII byte",
+   "a": {
+    "identity_id": "default:émile sa",
+    "surface": "Émile SA",
+    "id_utf8_hex": "64656661756c743ac3a96d696c65207361",
+    "surface_nfc_utf8_hex": "c3896d696c65205341"
+   },
+   "b": {
+    "identity_id": "default:zed sa",
+    "surface": "Zed SA",
+    "id_utf8_hex": "64656661756c743a7a6564207361",
+    "surface_nfc_utf8_hex": "5a6564205341"
+   },
+   "expected_first_identity_id": "default:zed sa",
+   "keys_equal": false,
+   "expected_first_id_utf8_hex": "64656661756c743a7a6564207361"
+  },
+  {
+   "case": "cjk",
+   "why": "株 E6 A0 AA vs ソ E3 82 BD",
+   "a": {
+    "identity_id": "default:株式会社",
+    "surface": "株式会社",
+    "id_utf8_hex": "64656661756c743ae6a0aae5bc8fe4bc9ae7a4be",
+    "surface_nfc_utf8_hex": "e6a0aae5bc8fe4bc9ae7a4be"
+   },
+   "b": {
+    "identity_id": "default:ソニー",
+    "surface": "ソニー",
+    "id_utf8_hex": "64656661756c743ae382bde3838be383bc",
+    "surface_nfc_utf8_hex": "e382bde3838be383bc"
+   },
+   "expected_first_identity_id": "default:ソニー",
+   "keys_equal": false,
+   "expected_first_id_utf8_hex": "64656661756c743ae382bde3838be383bc"
+  },
+  {
+   "case": "astral_vs_bmp_utf16_trap",
+   "why": "UTF-8 bytes put U+FFFD (EF BF BD) before U+1F680 (F0 9F 9A 80); a UTF-16 code-unit compare (JavaScript's default) would put U+1F680 (D83D) first — consumers must compare UTF-8 bytes",
+   "a": {
+    "identity_id": "default:🚀 labs",
+    "surface": "🚀 Labs",
+    "id_utf8_hex": "64656661756c743af09f9a80206c616273",
+    "surface_nfc_utf8_hex": "f09f9a80204c616273"
+   },
+   "b": {
+    "identity_id": "default:� labs",
+    "surface": "� Labs",
+    "id_utf8_hex": "64656661756c743aefbfbd206c616273",
+    "surface_nfc_utf8_hex": "efbfbd204c616273"
+   },
+   "expected_first_identity_id": "default:� labs",
+   "keys_equal": false,
+   "expected_first_id_utf8_hex": "64656661756c743aefbfbd206c616273"
+  },
+  {
+   "case": "combining_mark_in_id_is_not_normalised",
+   "why": "the identity id is compared as the bytes it is: an NFD id ('e' + CC 81) and an NFC id (C3 A9) are two identities and sort apart — identity resolution, not this helper, decides whether they are one",
+   "a": {
+    "identity_id": "default:café",
+    "surface": "Café",
+    "id_utf8_hex": "64656661756c743a636166c3a9",
+    "surface_nfc_utf8_hex": "436166c3a9"
+   },
+   "b": {
+    "identity_id": "default:café",
+    "surface": "Café",
+    "id_utf8_hex": "64656661756c743a63616665cc81",
+    "surface_nfc_utf8_hex": "436166c3a9"
+   },
+   "expected_first_identity_id": "default:café",
+   "keys_equal": false,
+   "expected_first_id_utf8_hex": "64656661756c743a63616665cc81"
+  },
+  {
+   "case": "nfc_vs_nfd_surface_tie_break",
+   "why": "same identity id; the surfaces differ only by composition, and NFC makes them equal — the sort keys are identical, so neither order is preferred and the written edge (ids only) is the same",
+   "a": {
+    "identity_id": "default:same",
+    "surface": "Café",
+    "id_utf8_hex": "64656661756c743a73616d65",
+    "surface_nfc_utf8_hex": "436166c3a9"
+   },
+   "b": {
+    "identity_id": "default:same",
+    "surface": "Café",
+    "id_utf8_hex": "64656661756c743a73616d65",
+    "surface_nfc_utf8_hex": "436166c3a9"
+   },
+   "expected_first_identity_id": "default:same",
+   "keys_equal": true,
+   "expected_first_id_utf8_hex": "64656661756c743a73616d65"
+  }
+ ]
+}

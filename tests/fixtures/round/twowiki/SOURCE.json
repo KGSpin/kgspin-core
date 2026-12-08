@@ -1,0 +1,8 @@
+{
+  "_why": "blueprint's public 2Wiki example, compiled by blueprint; the tests' session-wide bundle. Written by scripts/dev/vendor_example_bundle.py; never edited by hand.",
+  "blueprint_sha": "15af0837fab9a857220f865c467d2faac1567612",
+  "path": "examples/twowiki.v6.3.48.compiled.json",
+  "sha256": "773125b12488c315f47121498b212856537e58f15b47b2f4a235c174bafeac7f",
+  "source_path": "examples/twowiki.v6.3.48.yaml",
+  "source_sha256": "3327e667f9f32cd70ca5f54f201194bd55359e24909051762150196dfb7c1eeb"
+}

@@ -1,0 +1,21 @@
+# Tuner artifact — per-master-type calibrated thresholds (sprint gate-wiring).
+#
+# The cascade's gate-aware model_judge stage clears a learned tier's
+# calibrated_confidence against thresholds[master_type] (task 3). The
+# calibration_map_id + model signature are the statistical handshake
+# (revision A): a threshold is only applied if model_id/model_hash match the
+# RUNNING model that produced the confidence. min_n_graded is the power floor
+# (revision E): a PASS on fewer graded samples is downgraded to UNDERPOWERED.
+#
+# model_hash is sha256('mock-judge-v0')[:16] so it matches the MockJudge used
+# in tests/demos.
+calibration_map_id: calib-20260615-7f3a9c
+model_id: mock-judge-v0
+model_hash: 87e1622878e91b9a
+cascade_version: resolver-cascade-v2
+min_n_graded: 30
+thresholds:
+  ORG: 0.50
+  PRODUCT: 0.60
+  PERSON: 0.55
+  DRUG: 0.50

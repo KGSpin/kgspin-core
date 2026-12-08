@@ -1,0 +1,62 @@
+{
+ "affected_documents": 6,
+ "by_change_kind": {
+  "alias_added": 1,
+  "alias_dropped": 1,
+  "alias_kind_changed": 1,
+  "alias_stoplisted": 1,
+  "alias_unstoplisted": 1,
+  "masters_merged": 1
+ },
+ "by_class": {
+  "assumed_from": 0,
+  "candidate_present": 2,
+  "evidence": 4,
+  "master_version_unrecorded": 1,
+  "text_occurrence": 0,
+  "version_mismatch": 1
+ },
+ "command": "master_diff_detector.py --diff changes.json --extracts extracts --out OUT",
+ "diff_id": "2013e2a514717eecb6046ad6a9c66428ac336759ad51ac55199f83b897e6afd5",
+ "documents": {
+  "doc01": "evidence",
+  "doc02": "evidence",
+  "doc03": "evidence",
+  "doc04": "evidence",
+  "doc05": "candidate_present",
+  "doc06": "candidate_present"
+ },
+ "runs": {
+  "narrow_assume": {
+   "affected_documents": 8,
+   "by_change_kind": {
+    "alias_added": 2,
+    "alias_dropped": 1,
+    "alias_kind_changed": 1,
+    "alias_stoplisted": 2,
+    "alias_unstoplisted": 1,
+    "masters_merged": 1
+   },
+   "by_class": {
+    "assumed_from": 1,
+    "candidate_present": 2,
+    "evidence": 5,
+    "master_version_unrecorded": 0,
+    "text_occurrence": 1,
+    "version_mismatch": 1
+   },
+   "command": "master_diff_detector.py --diff changes.json --extracts extracts --out OUT --narrow --text-root texts --assume-from 1111111111111111111111111111111111111111111111111111111111111111",
+   "documents": {
+    "doc01": "evidence",
+    "doc02": "evidence",
+    "doc03": "evidence",
+    "doc04": "evidence",
+    "doc05": "candidate_present",
+    "doc06": "candidate_present",
+    "doc07": "text_occurrence",
+    "doc09": "evidence"
+   }
+  }
+ },
+ "schema": "kgspin-core.master-diff-fixture-expected/1"
+}

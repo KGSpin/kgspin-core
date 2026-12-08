@@ -1,0 +1,69 @@
+{
+ "format_version": 1,
+ "domain": "synthetic",
+ "from_snapshot": "1111111111111111111111111111111111111111111111111111111111111111",
+ "to_snapshot": "2222222222222222222222222222222222222222222222222222222222222222",
+ "changes": [
+  {
+   "change": "alias_unstoplisted",
+   "master_id": null,
+   "surface": "YV",
+   "alias_kind_before": null,
+   "alias_kind_after": "ticker",
+   "merged_into": null,
+   "source": null,
+   "change_id": "0752aec942bfd665a0313ff3611d6baffc5b58488813aa8ebae131eaeee5095a"
+  },
+  {
+   "change": "alias_dropped",
+   "master_id": "m:vu",
+   "surface": "Vu Group",
+   "alias_kind_before": "name",
+   "alias_kind_after": null,
+   "merged_into": null,
+   "source": null,
+   "change_id": "1117ad168b9bad92601d360c59ffc3705580716890fbe793edbd50a23e1c82ed"
+  },
+  {
+   "change": "alias_stoplisted",
+   "master_id": "m:zq",
+   "surface": "ZQ",
+   "alias_kind_before": null,
+   "alias_kind_after": "ticker",
+   "merged_into": null,
+   "source": null,
+   "change_id": "1cafb9119d329b9aeb49ff94b4015260327493df9833cd97062f442e7735f180"
+  },
+  {
+   "change": "alias_kind_changed",
+   "master_id": "m:sr",
+   "surface": "Sr",
+   "alias_kind_before": "name",
+   "alias_kind_after": "ticker",
+   "merged_into": null,
+   "source": null,
+   "change_id": "406f73d93525ec3ad4341507790251bcf242ad3844fdf4e1391c738f258e8518"
+  },
+  {
+   "change": "alias_added",
+   "master_id": "m:wx",
+   "surface": "Wx Labs",
+   "alias_kind_before": null,
+   "alias_kind_after": "name",
+   "merged_into": null,
+   "source": null,
+   "change_id": "8ffb19a27ea51d0ea4928ec8a907a414845ccb0e172630329d2035af71f45ca4"
+  },
+  {
+   "change": "masters_merged",
+   "master_id": "m:tq",
+   "surface": "Tq Systems",
+   "alias_kind_before": null,
+   "alias_kind_after": null,
+   "merged_into": "m:tq2",
+   "source": null,
+   "change_id": "b021f0ff822b4fadc20cdc324d8e2b2ee0629860a7ad0405d72e7da7e832c0b0"
+  }
+ ],
+ "diff_id": "2013e2a514717eecb6046ad6a9c66428ac336759ad51ac55199f83b897e6afd5"
+}

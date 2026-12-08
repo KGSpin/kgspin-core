@@ -1,0 +1,72 @@
+# Wave 1A (audit D7) regression fixture.
+#
+# Minimal v2-subtype YAML that exercises the
+# `cli/pattern_loaders.py::_normalize_yaml_subtypes` upstream rebuild
+# of `entity_patterns` from `types[*].subtypes` with `parent_type`
+# set to the outer type name.
+#
+# By the time `apply_yaml_post_process` runs, the YAML loader has
+# already converted this subtype tree into a flat `entity_patterns`
+# list so post_process.py:152-158 can populate
+# `bundle.entity_parent_types` correctly. This fixture asserts that
+# end-to-end behavior so a future regression in either the
+# normalizer OR the post-process loop fails loudly.
+bundle_schema_version: '3.0'
+domain: wave-1a-d7
+version: d7-subtypes-v1
+extraction_start_signal: "Item 1"
+orchestration:
+  prompts:
+    system_template: "{entity_block}\n{rel_block}"
+  chunking:
+    max_chars: 30000
+types:
+  PERSON:
+    semantic_definition: "A human individual."
+    subtypes:
+      EXECUTIVE:
+        semantic_definition: "A person with executive authority."
+        positive_examples:
+          - The executive announced new leadership.
+          - The executive joined the board last month.
+          - The executive spoke at the annual meeting.
+          - The executive signed the agreement.
+          - The executive presented the strategy.
+        negative_examples:
+          - The market closed lower today.
+          - Revenue grew quarter over quarter.
+          - The product launched in February.
+          - The company filed its annual report.
+          - The agreement was signed in Geneva.
+      DIRECTOR:
+        semantic_definition: "A board director."
+        positive_examples:
+          - The director joined the board.
+          - The director voted in favor.
+          - The director attended the meeting.
+          - The director resigned in March.
+          - The director chaired the committee.
+        negative_examples:
+          - The market closed lower today.
+          - Revenue grew quarter over quarter.
+          - The product launched in February.
+          - The company filed its annual report.
+          - The agreement was signed in Geneva.
+  ORGANIZATION:
+    semantic_definition: "A formal organization."
+    subtypes:
+      COMPANY:
+        semantic_definition: "A for-profit business entity."
+        positive_examples:
+          - The company filed its 10-K.
+          - The company reported strong earnings.
+          - The company entered a new market.
+          - The company acquired its rival.
+          - The company appointed a new CEO.
+        negative_examples:
+          - Inflation eased modestly.
+          - Snow fell overnight.
+          - The lake froze over.
+          - Trains ran on schedule.
+          - The festival opened on Friday.
+relationship_patterns: []

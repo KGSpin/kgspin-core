@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+*.whl
+
+# Virtual environments and tools
+.venv/
+venv/
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local configuration: created from config.template.yaml on the first run; may hold local paths
+config.yaml
+
+# Run outputs (the README's quickstart writes here)
+kgspin-out/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

@@ -1,0 +1,207 @@
+[project]
+name = "kgspin-core"
+version = "0.3.0"
+description = "KGSpin Core — a knowledge-graph extraction engine for Python, deterministic by default"
+requires-python = ">=3.11"
+authors = [{ name = "Pireno, LLC", email = "info@kgspin.pro" }]
+urls = { Homepage = "https://github.com/kgspin/kgspin-core", Issues = "https://github.com/kgspin/kgspin-core/issues" }
+dependencies = [
+    # >=0.59.0: the decision records, master-binding carriers and fact assertions core builds and emits.
+    "kgspin-interface>=0.59.0",
+    "kgspin-errors>=0.1.0",
+    "pydantic>=2.0",
+    "pydantic-settings>=2.2",
+    "pyyaml>=6.0",
+    "spacy>=3.7",
+    "sentence-transformers>=2.0",
+    "numpy>=1.24",
+    "requests>=2.31.0",  # >=2.31 closes CVE-2023-32681 (credential leak on redirect)
+    "rapidfuzz>=3.0",
+    # the language pack's pattern blocks use `regex` Unicode classes; pinned so core and blueprint compile them alike
+    "regex==2026.4.4",
+    # gliner: the entity model head, and the default relation model (relex is a GLiNER 0.2.30 checkpoint class);
+    # [onnx] backs KGSPIN_INFERENCE_BACKEND=onnx-int8. beautifulsoup4: the HTML / iXBRL preprocessors
+    "gliner[onnx]>=0.2.30",
+    "beautifulsoup4>=4.12.0",
+    # graph topology checks (articulation points, components, path sampling)
+    "networkx>=3.0,<4.0",
+    # transformers < 5.0 and huggingface_hub < 1.0: the range the engine's lock is tested on
+    "transformers<5.0",
+    "huggingface_hub<1.0,>=0.36",
+    # the spaCy English pipeline, pinned as a URL dependency so `uv sync` installs it
+    "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+]
+readme = "README.md"
+license = {text = "Apache-2.0"}
+
+[project.optional-dependencies]
+# Cloud LLM backends (tested)
+anthropic = ["anthropic>=0.40"]
+gemini = ["google-genai>=1.0"]
+
+# Local / OpenAI-compatible endpoints (tested)
+local = ["openai>=1.0"]
+
+# Cloud LLM backends (not verified against the live services)
+openai = ["openai>=1.0"]
+mistral = ["mistralai>=2.0"]
+
+# S3-compatible object storage, opt-in and not in `all`: boto3 is imported only for `s3://` URLs; the endpoint and
+# credentials come from the standard AWS environment variables
+s3 = ["boto3>=1.34"]
+
+# OpenTelemetry metrics for plugin failures, opt-in; without it only the in-memory counter records them
+observability = ["opentelemetry-api>=1.20"]
+
+# Everything
+all = [
+    "anthropic>=0.40",
+    "google-genai>=1.0",
+    "openai>=1.0",
+    "mistralai>=2.0",
+    "opentelemetry-api>=1.20",
+]
+
+dev = [
+    "pytest>=9.0",
+    "pyyaml>=6.0",
+    "openai>=1.0",                   # OpenAI-compatible providers (e.g. OpenRouter) for the agentic flows
+    "mypy>=1.10",                    # static type check
+    "ruff>=0.15",                    # lint and dead-code check
+    "vulture>=2.16",                 # dead-code check
+]
+
+[project.scripts]
+kgspin = "kgspin_core.cli.main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv.sources]
+kgspin-interface = { path = "../kgspin-interface", editable = true }
+kgspin-errors = { path = "../kgspin-errors", editable = true }
+
+[tool.hatch.metadata]
+# required so hatchling accepts the `en-core-web-sm @ https://…` URL dependency
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kgspin_core"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# the repo root on sys.path, so test modules import shared helpers as `tests.<package>.<module>`
+# (tests/ itself is not a package)
+pythonpath = ["."]
+markers = [
+    "smoke: opt-in end-to-end smoke tests, run only with KGSPIN_SMOKE_RUN=1.",
+    "slow: long-running tests (opt-in). Registered so the suite does not emit PytestUnknownMarkWarning for the three integration modules that use it.",
+    "no_ambient_ner_models: do not bind the tests' declared en_core_web_sm set; the test sees production's no-declaration state.",
+    "no_ambient_patterns: do not bind the round arm's pattern blocks (held rows, set 3); a pattern reader outside a run then refuses by name, as in production.",
+    "no_ambient_parser_facts: do not bind the English parser-facts test double; a parser-fact reader outside a run then refuses by name, as in production.",
+    "real_relation_model_default: do not set the suite's ambient relation-model backend; the test sees production's default, relex.",
+]
+
+# Mypy: a permissive configuration; the four strictness flags below are off until the code they cover is annotated.
+[tool.mypy]
+python_version = "3.11"
+files = ["src/kgspin_core"]
+ignore_missing_imports = true
+follow_imports = "silent"
+warn_unused_ignores = true
+warn_unreachable = true
+
+check_untyped_defs = false
+disallow_untyped_defs = false
+strict_optional = false
+warn_return_any = false
+
+# Modules with known type findings (forward references, dynamically attached attributes), not yet annotated.
+[[tool.mypy.overrides]]
+module = [
+    "kgspin_core.agents.backends",
+    "kgspin_core.cli.main",
+    "kgspin_core.cli.utils",
+    "kgspin_core.execution.automata_coalescence",
+    "kgspin_core.execution.embeddings",
+    "kgspin_core.execution.h_module",
+    "kgspin_core.models.lineage",
+    "kgspin_core.models.type_registry",
+    "kgspin_core.tools.discovery_tool",
+    "kgspin_core.tools.gliner_tool",
+]
+ignore_errors = true
+
+# Per-module overrides for third-party packages without type stubs.
+# Keep the ignore surface surgical rather than broad.
+[[tool.mypy.overrides]]
+module = [
+    "spacy",
+    "spacy.*",
+    "sentence_transformers",
+    "sentence_transformers.*",
+    "rapidfuzz",
+    "rapidfuzz.*",
+    "regex",
+    "regex.*",
+    "gliner",
+    "gliner.*",
+    "anthropic",
+    "anthropic.*",
+    "google.genai",
+    "google.genai.*",
+    "openai",
+    "openai.*",
+    "mistralai",
+    "mistralai.*",
+    "ollama",
+    "ollama.*",
+    "torch",
+    "torch.*",
+    "transformers",
+    "transformers.*",
+    "docling",
+    "docling.*",
+    "bs4",
+    "yaml",
+    "pytest",
+    # the [s3] extra: absent from a file-only install, so its import is not an error
+    "boto3",
+    "boto3.*",
+    "botocore",
+    "botocore.*",
+]
+ignore_missing_imports = true
+
+# Ruff: the dead-code rules only (unused imports, arguments and locals). A signature that must keep an unused
+# argument carries an inline `# noqa: ARG00x` with its reason.
+[tool.ruff]
+target-version = "py311"
+src = ["src"]
+
+[tool.ruff.lint]
+# ARG  — unused function/method/lambda arguments (ARG001/002/003/004/005)
+# F401 — unused imports
+# F811 — redefinition of unused name
+# F841 — unused local variable
+select = ["ARG", "F401", "F811", "F841"]
+
+# Vulture: dead functions and fields. The ignored names are parameters a protocol or signature requires:
+#   option_string (argparse Action.__call__), exc_type / tb (__exit__), signum / frame (signal handlers),
+#   pipeline_features / resolved_models_acc (fan_out_pass), embedding_engine (_scan_for_anchors),
+#   mtime_ns (the prompt-template loader's cache key).
+[tool.vulture]
+min_confidence = 80
+paths = ["src"]
+ignore_names = [
+    "option_string",
+    "exc_type",
+    "tb",
+    "frame",
+    "signum",
+    "pipeline_features",
+    "resolved_models_acc",
+    "embedding_engine",
+    "mtime_ns",
+]

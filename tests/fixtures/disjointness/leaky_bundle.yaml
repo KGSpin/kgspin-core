@@ -1,0 +1,69 @@
+# Deliberately contaminated mini-bundle for disjointness-gate tests.
+# Every leak below intersects tests/fixtures/disjointness/eval-entity-set.json.
+# It ALSO contains real-but-DISJOINT entities (General Motors, Mara Quillon)
+# that MUST pass — the gate enforces disjointness, not "no real entities".
+version: v0.0.1-leaky
+domain: test
+bundle_schema_version: '3.1'
+
+types:
+  ORG:
+    semantic_definition: Companies and organizations.
+    subtypes:
+      COMPANY:
+        semantic_definition: A named business entity.
+        positive_examples:
+          # LEAK (example, contained): "Apple Inc." == eval entity AAPL
+          - Apple Inc. is a well-known technology company.
+          # LEAK (example, contained, surface-variant): "Johnson and Johnson"
+          - Johnson and Johnson reported strong quarterly results.
+          # DISJOINT — must NOT be flagged (real but not in eval set)
+          - Mara Quillon is the CEO of General Motors.
+        negative_examples:
+          - The company's common stock is traded on Nasdaq.
+        keywords:
+          - company
+          - corporation
+          # LEAK (rule_config, exact_alias): "MSFT" == eval alias of Microsoft
+          - MSFT
+        stoplist:
+          # LEAK (rule_config, exact_alias): "Janssen" == J&J subsidiary alias
+          - Janssen
+          - management
+        blocklist:
+          - Common Stock
+  PERSON:
+    semantic_definition: People.
+    subtypes:
+      CORPORATE_LEADER:
+        semantic_definition: An executive or board member.
+        positive_examples:
+          # LEAK (example, contained, alias morphology): "Thomas D. Avelin" -> Tom Avelin
+          - Thomas D. Avelin serves as Chief Executive Officer of Apple Inc.
+        negative_examples:
+          - The software engineer developed a new feature.
+        keywords:
+          - CEO
+          - director
+
+relationship_patterns:
+  - name: holds_position_at
+    semantic_definition: A leader holds a position at a company.
+    positive_examples:
+      # LEAK (example): Sanjit Varrow + Microsoft Corporation
+      - Sanjit Varrow serves as CEO of Microsoft Corporation.
+      # DISJOINT — must pass
+      - The director was appointed to the board of a major manufacturer.
+    anchor_keywords:
+      keywords:
+        - serves
+        - appointed
+
+entity_stoplist:
+  # LEAK (rule_config, exact_alias): "Optum" == UnitedHealth subsidiary alias
+  - Optum
+  - shares
+
+self_reference_tokens:
+  - the company
+  - registrant

@@ -1,0 +1,159 @@
+{
+ "coverage": {
+  "hierarchy": [
+   {
+    "parent_seat": "object",
+    "predicate": "part_of"
+   },
+   {
+    "parent_seat": "subject",
+    "predicate": "makes"
+   }
+  ],
+  "types": {
+   "ORG": {
+    "authorities": [
+     "aa"
+    ],
+    "identity_attributes": [
+     {
+      "kind": "trailing_token",
+      "name": "legal_form",
+      "tokens": [
+       "inc",
+       "corp",
+       "xg",
+       "qs"
+      ]
+     },
+     {
+      "kind": "recorded",
+      "name": "seat"
+     }
+    ],
+    "out_of_coverage": [
+     {
+      "id": "foreign_form",
+      "kind": "trailing_token",
+      "tokens": [
+       "xg",
+       "qs"
+      ]
+     },
+     {
+      "id": "child_seat",
+      "kind": "hierarchy_child_seat",
+      "predicates": [
+       "part_of"
+      ]
+     },
+     {
+      "id": "school_route",
+      "kind": "token_route",
+      "to_authorities": [
+       "bb"
+      ],
+      "tokens": [
+       "schola"
+      ]
+     }
+    ]
+   },
+   "WORK": {
+    "authorities": []
+   }
+  },
+  "uncovered_condition": "type_not_covered"
+ },
+ "key_shapes": {
+  "adjacency_max_gap": 3,
+  "corroboration_kinds": [
+   "short"
+  ],
+  "identity_kinds": {
+   "aa": {
+    "zero_pad": 4
+   },
+   "tk": {
+    "requires_qualifier": true
+   }
+  },
+  "structured_fields": {
+   "filer_key": "aa"
+  }
+ },
+ "masters": [
+  {
+   "aliases": [
+    {
+     "kind": "name",
+     "surface": "lorem"
+    },
+    {
+     "kind": "tk",
+     "surface": "LRM"
+    }
+   ],
+   "authority": "aa",
+   "master_id": "aa:0007",
+   "name": "LOREM CORP"
+  },
+  {
+   "aliases": [
+    {
+     "kind": "name",
+     "surface": "ipsum"
+    }
+   ],
+   "authority": "aa",
+   "master_id": "aa:0008",
+   "name": "IPSUM INC"
+  },
+  {
+   "aliases": [
+    {
+     "kind": "name",
+     "surface": "dolor"
+    }
+   ],
+   "authority": "aa",
+   "master_id": "aa:0009",
+   "name": "DOLOR INC"
+  },
+  {
+   "aliases": [
+    {
+     "kind": "name",
+     "surface": "dolor"
+    }
+   ],
+   "authority": "aa",
+   "master_id": "aa:0010",
+   "name": "DOLOR GROUP"
+  },
+  {
+   "aliases": [],
+   "authority": "bb",
+   "master_id": "bb:x1",
+   "name": "Schola Lorem"
+  }
+ ],
+ "policy": {
+  "suffix_tiers": {
+   "ambiguous": [
+    "group"
+   ],
+   "safe": [
+    "corp",
+    "corporation",
+    "inc"
+   ]
+  }
+ },
+ "versions": {
+  "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+  "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+  "policy_version": "lorem-rules-v1",
+  "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777"
+ }
+}
