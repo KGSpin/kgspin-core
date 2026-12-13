@@ -152,11 +152,25 @@ def main(argv: Optional[list[str]] = None) -> int:
               file=sys.stderr)
         return EXIT_SETUP
 
+    # The data root (kgspin-core's one data folder) is resolved here and handed to the runner. The quickstart's own
+    # output stays in the working folder (--out); with a data root set explicitly, the model libraries' caches go
+    # under it, as they do for every kgspin command.
+    from kgspin_core import data_root
+    try:
+        res = data_root.resolve()
+    except data_root.DataRootError as exc:
+        print(f"kgspin-quickstart: {exc}", file=sys.stderr)
+        return EXIT_SETUP
+    run_env = {**os.environ, **RUN_ENV}
+    data_root.export_env(run_env, res)
+    data_root.apply_library_cache_env(run_env, res)
+
     out.mkdir(parents=True, exist_ok=True)
     n = len(list(passages.glob("*.txt")))
+    print(data_root.log_line(res), file=sys.stderr, flush=True)
     print(f"running {FLOW} on {n} passages (CPU, no LLM) -> {out}", flush=True)
     # cwd = the output folder: anything the runner writes relative to its working directory lands there
-    r = subprocess.run(cmd, cwd=str(out), env={**os.environ, **RUN_ENV}, check=False)
+    r = subprocess.run(cmd, cwd=str(out), env=run_env, check=False)
     print("\n".join(summarise(out, passages)))
     return r.returncode
 

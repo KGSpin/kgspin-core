@@ -16,6 +16,7 @@ Subcommands:
 
     kgspin backends             List registered LLM backends and install status
     kgspin validate-disjoint    Enforce bundle examples ∩ eval-entity-set = ∅
+    kgspin config show          Print where kgspin reads settings from and writes to
 
 Core retired ``compile``, ``lint``,
 ``inspect``, ``list-bundles`` and ``list-relationships`` — every one of them
@@ -72,8 +73,13 @@ common flows
   # Fail the build if a bundle's examples name a held-out eval entity
   kgspin validate-disjoint bundle.yaml eval-entity-set.json
 
+  # Where does kgspin write, and why?
+  kgspin config show
+
 global options
 --------------
+  --data-root DIR   The data folder for this command (beats KGSPIN_DATA_ROOT).
+  --namespace NAME  This checkout's folder under the data root (beats KGSPIN_NAMESPACE).
   -v, --verbose     Enable DEBUG-level logging across every subcommand.
   -q, --quiet       Suppress INFO logs (errors still shown).
   --version         Print the installed kgspin-core version and exit.
@@ -111,6 +117,23 @@ See ``kgspin <command> --help`` for per-command options and examples.
 # `agents/pattern_compiler.py` are all deleted — see the notes in
 # `cli/commands.py`. `kgspin` keeps `backends` and `validate-disjoint`, the two
 # subcommands that never named a compiled bundle.
+
+
+def _add_config_parser(sub: "argparse._SubParsersAction") -> None:
+    p = sub.add_parser(
+        "config",
+        help="Show where kgspin reads settings from and writes to.",
+        description=(
+            "Print the data root and namespace, where each came from, every location derived from them, the "
+            "per-path variables in effect, the locations that do not follow the data root, and the model-library "
+            "cache variables. Read-only: it creates nothing."
+        ),
+        epilog="examples:\n  kgspin config show\n  kgspin config show --json\n",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    csub = p.add_subparsers(dest="config_command", metavar="ACTION", required=True)
+    show = csub.add_parser("show", help="Print the resolved locations.")
+    show.add_argument("--json", action="store_true", help="Print one JSON object.")
 
 
 def _add_backends_parser(sub: "argparse._SubParsersAction") -> None:
@@ -270,6 +293,18 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Suppress INFO logs (errors still shown).",
     )
+    parser.add_argument(
+        "--data-root",
+        metavar="DIR",
+        default=None,
+        help="The data folder for this command (beats KGSPIN_DATA_ROOT and the config files).",
+    )
+    parser.add_argument(
+        "--namespace",
+        metavar="NAME",
+        default=None,
+        help="This checkout's folder under the data root (beats KGSPIN_NAMESPACE).",
+    )
 
     sub = parser.add_subparsers(
         dest="command",
@@ -278,6 +313,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     _add_backends_parser(sub)
     _add_validate_disjoint_parser(sub)
+    _add_config_parser(sub)
     # _add_corpus_parser retired — see module note above.
 
     return parser
@@ -304,7 +340,7 @@ def _bootstrap_config() -> int | None:
     ``main`` can propagate it; returns ``None`` on success. Side effect:
     when successful, legacy structural env vars are populated from
     ``config.yaml`` so existing env-reading call sites keep working
-    during the alpha compatibility window (admin dev-report deviation #1).
+    during the alpha compatibility window.
     """
     from pydantic import ValidationError
 
@@ -333,11 +369,38 @@ def _bootstrap_config() -> int | None:
     return None
 
 
+def _resolve_data_root(args: argparse.Namespace):
+    """Resolve the data root, report it on stderr, pass it to child processes and point the model libraries' caches
+    under it when it was set explicitly. Runs before any model library is imported. Returns the resolution, or an
+    exit code when the data root cannot be used."""
+    import os
+
+    from kgspin_core import data_root
+
+    try:
+        res = data_root.resolve(args.data_root, args.namespace)
+    except data_root.DataRootError as exc:
+        print(f"kgspin: {exc}", file=sys.stderr)
+        return 4
+    data_root.export_env(os.environ, res)
+    data_root.apply_library_cache_env(res=res)
+    print(data_root.log_line(res), file=sys.stderr)
+    return res
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
 
     _configure_logging(args.verbose, args.quiet)
+
+    res = _resolve_data_root(args)
+    if isinstance(res, int):
+        return res
+    if args.command == "config":
+        # read-only: no first-run config.yaml copy
+        from .config_show import cmd_config_show
+        return cmd_config_show(args, res)
 
     # First-run bootstrap: copy template → config.yaml if missing,
     # load settings, bridge them to the legacy structural env vars the

@@ -1,11 +1,10 @@
-"""ADR-079 T2 — cache-root registry: resolution precedence and byte-identity.
+"""Cache-root registry: resolution precedence, the data-root default and the old-location read.
 
 The load-bearing test in this file is
 ``test_unset_default_is_byte_identical_to_plugin_fetcher``: with no
-``KGSPIN_CACHE_ROOT_*`` set, the registry must resolve to exactly the path
-core's existing cache already uses. If that ever drifts, adopting the registry
-somewhere would silently relocate a cache — and a "relocated" cache is an empty
-one.
+``KGSPIN_CACHE_ROOT_*`` set, the registry resolves ``plugins`` to exactly the
+folder the plugin fetcher uses. If that ever drifts, one of the two would
+silently move a cache, and a moved cache is an empty one.
 """
 
 from __future__ import annotations
@@ -29,7 +28,7 @@ def test_unset_resolves_to_the_builtin_default(
     monkeypatch.setenv("HOME", str(tmp_path))
 
     assert cache_roots.cache_root("webbodies") == (
-        tmp_path / ".cache/kgspin/webbodies"
+        tmp_path / "kgspin-data/shared/cache/webbodies"
     ).as_uri()
 
 
@@ -73,7 +72,7 @@ def test_empty_env_value_is_treated_as_unset(
     monkeypatch.setenv("KGSPIN_CACHE_ROOT_WEBBODIES", "")
 
     assert cache_roots.cache_root("webbodies") == (
-        tmp_path / ".cache/kgspin/webbodies"
+        tmp_path / "kgspin-data/shared/cache/webbodies"
     ).as_uri()
 
 
@@ -85,14 +84,8 @@ def test_empty_env_value_is_treated_as_unset(
 def test_unset_default_is_byte_identical_to_plugin_fetcher(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """With nothing set, the registry resolves core's ONE existing home-rooted
-    cache to the exact path that cache already uses.
-
-    ``plugin_fetcher._default_cache_dir()`` is the incumbent behavior. If this
-    assertion ever fails, some future sprint's "just point plugins at the
-    registry" would move the plugin cache and every cached plugin would
-    silently vanish.
-    """
+    """With nothing set, the registry resolves ``plugins`` to the exact folder
+    the plugin fetcher uses by default, under the data root."""
     monkeypatch.setenv("HOME", str(tmp_path))
 
     from kgspin_core import plugin_fetcher
@@ -101,16 +94,12 @@ def test_unset_default_is_byte_identical_to_plugin_fetcher(
     via_registry = store.local_path(cache_roots.cache_root("plugins"))
 
     assert via_registry == incumbent
-    assert str(via_registry) == str(tmp_path / ".cache/kgspin/plugins")
+    assert str(via_registry) == str(tmp_path / "kgspin-data/shared/cache/plugins")
 
 
-def test_this_sprint_migrates_nothing(tmp_path: Path) -> None:
-    """The registry is additive. ``plugin_fetcher`` — the only cache on the
-    default extraction path — must NOT have been rewired to it this sprint.
-
-    This is the structural reason the 11-doc golden gate is untouched: no code
-    that the default pipeline runs reads a cache root through the registry yet.
-    """
+def test_the_plugin_fetcher_does_not_read_through_the_registry(tmp_path: Path) -> None:
+    """The plugin fetcher keeps its own code path (and its owner-only checks);
+    it shares only the default location with the registry."""
     import inspect
 
     from kgspin_core import plugin_fetcher
@@ -195,3 +184,40 @@ def test_a_resolved_root_round_trips_through_the_object_store(
 
     assert store.get_bytes(uri) == b"<html/>"
     assert (tmp_path / "bodies" / "doc-1.html").read_bytes() == b"<html/>"
+
+
+# ---------------------------------------------------------------------------
+# The data root and the old location
+# ---------------------------------------------------------------------------
+
+
+def test_the_default_follows_the_data_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    (tmp_path / "home").mkdir()
+    monkeypatch.setenv("KGSPIN_DATA_ROOT", str(tmp_path / "root"))
+    assert cache_roots.cache_root("webbodies") == (tmp_path / "root/shared/cache/webbodies").as_uri()
+
+
+def test_an_item_cached_at_the_old_place_is_still_read(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    old = tmp_path / ".cache/kgspin/webbodies/doc-1.html"
+    old.parent.mkdir(parents=True)
+    old.write_text("old")
+    new_uri = cache_roots.resolve("webbodies", "doc-1.html")
+    # the new cache folder exists but is empty: it must not hide the old item
+    store.local_path(new_uri).parent.mkdir(parents=True)
+    assert store.local_path(cache_roots.resolve_read("webbodies", "doc-1.html")) == old
+    # writes go to the new place; once the item is there, the new one wins
+    store.put_bytes(new_uri, b"new")
+    assert cache_roots.resolve_read("webbodies", "doc-1.html") == new_uri
+    # an item at neither place reads (and is then written) at the new place
+    assert cache_roots.resolve_read("webbodies", "doc-2.html") == cache_roots.resolve("webbodies", "doc-2.html")
+
+
+def test_an_override_turns_the_old_place_off(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / ".cache/kgspin/webbodies").mkdir(parents=True)
+    (tmp_path / ".cache/kgspin/webbodies/doc-1.html").write_text("old")
+    monkeypatch.setenv("KGSPIN_CACHE_ROOT_WEBBODIES", (tmp_path / "elsewhere").as_uri())
+    assert cache_roots.legacy_root("webbodies") is None
+    assert cache_roots.resolve_read("webbodies", "doc-1.html") == (tmp_path / "elsewhere/doc-1.html").as_uri()

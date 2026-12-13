@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+### One data folder, configurable
+
+- **A visible `~/kgspin-data` replaces the hidden `~/.cache/kgspin`.** The plugin cache, the named caches, the ONNX
+  exports and the debug traces now live under one data folder (layout: `shared/{models,cache,corpus}` and
+  `kgspin-core/<namespace>/{outputs,runs,state,logs}`). Nothing is moved or deleted: caches made before are still
+  read, item by item, until the new place has them, so nothing is fetched or exported again.
+- **Models are not re-downloaded.** With the built-in folder, the model libraries keep their own caches. Only when you
+  choose a data folder do `HF_HOME`, `SENTENCE_TRANSFORMERS_HOME`, `TORCH_HOME` and `FASTEMBED_CACHE_PATH` default to
+  `<data folder>/shared/models/...`, and never when you have set them yourself.
+- **Set it once:** `--data-root DIR` on `kgspin`, `KGSPIN_DATA_ROOT`, a `.kgspin.local.toml` at the top of a git
+  checkout (never committed), or `~/.config/kgspin/config.toml`, strongest first. `KGSPIN_NAMESPACE` (default
+  `main`) separates the outputs of two checkouts that share one data folder.
+- **`kgspin config show [--json]`** prints the data folder, the namespace, where each came from, and every path
+  derived from them; every `kgspin` command and extraction run prints the same in one line on stderr.
+- **Unchanged:** the quickstart writes to `./kgspin-quickstart-out` and the runner to `./kgspin-out` (the runner
+  writes under the data folder only when you set one); the extract-slot pool stays at `~/.cache/kgspin-extract-slots`;
+  every per-path variable (`KGSPIN_PLUGIN_CACHE_DIR`, `KGSPIN_CACHE_ROOT_*`, `KGSPIN_ONNX_CACHE`, the trace paths,
+  `KGSPIN_EXTRACT_SLOT_DIR`, `KGSPIN_CORE_CONFIG`) still wins; the first run still copies `config.yaml` into the
+  working folder when none is found. `config.yaml` is now also read from the top of the git checkout and from
+  `~/.config/kgspin/core.yaml`.
+- **Safety:** a data folder must be an absolute path owned by you and not writable by others; one named in a config
+  file must lie outside every git repository, and a `.kgspin.local.toml` or `config.yaml` that git tracks, or that
+  others can write, is ignored with a warning, so a cloned repository cannot choose where plugin code or model
+  weights are read from. A data folder you set that cannot be written (an unmounted disk) is an error, never a quiet
+  switch to a temp folder. To keep the old places, set `KGSPIN_CACHE_ROOT_DEFAULT=file://$HOME/.cache/kgspin`,
+  `KGSPIN_PLUGIN_CACHE_DIR=$HOME/.cache/kgspin/plugins` and `KGSPIN_ONNX_CACHE=$HOME/.cache/kgspin/onnx`. See
+  `docs/data-locations.md`.
+
 ## 0.3.1: 2026-12-12
 
 The first release on PyPI: `pip install kgspin` installs the engine, kgspin-blueprint and a runnable example, and

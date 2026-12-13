@@ -19,7 +19,9 @@ Secrets stay in env vars (``OPENAI_API_KEY``, ``GEMINI_API_KEY``,
 env var is also preserved as env-only: it is the per-deployment URL to
 a sibling service, not kgspin-core's own structural config.
 
-``KGSPIN_CORE_CONFIG`` overrides the config-file path.
+``KGSPIN_CORE_CONFIG`` overrides the config-file path. Without it, ``config.yaml`` is looked for in the
+working directory, then at the top of the git worktree, then as ``~/.config/kgspin/core.yaml``
+(:func:`resolve_config_path`).
 """
 
 from __future__ import annotations
@@ -42,6 +44,7 @@ logger = logging.getLogger(__name__)
 CONFIG_FILENAME = "config.yaml"
 TEMPLATE_FILENAME = "config.template.yaml"
 CONFIG_PATH_ENV = "KGSPIN_CORE_CONFIG"
+USER_CONFIG_FILENAME = "core.yaml"
 
 _CHANGEME_RE = re.compile(r"^<CHANGE_ME(_[A-Z0-9_]+)?>$")
 
@@ -333,18 +336,41 @@ def _repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+def user_config_path() -> Path:
+    """The user-wide ``core.yaml``: ``$XDG_CONFIG_HOME/kgspin/core.yaml`` (default ``~/.config/kgspin/core.yaml``)."""
+    xdg = os.environ.get("XDG_CONFIG_HOME", "").strip()
+    base = Path(xdg) if xdg and Path(xdg).is_absolute() else Path.home() / ".config"
+    return base / "kgspin" / USER_CONFIG_FILENAME
+
+
 def resolve_config_path(explicit: Path | None = None) -> Path:
     """Compute where ``config.yaml`` lives for this process.
 
-    Precedence: explicit arg > ``KGSPIN_CORE_CONFIG`` env > ``./config.yaml``
-    (CWD-relative).
+    Precedence: explicit arg > ``KGSPIN_CORE_CONFIG`` env > ``./config.yaml`` (cwd) > ``config.yaml`` at the top of
+    the git worktree the command runs in > the user-wide ``core.yaml`` (:func:`user_config_path`). The first one
+    that exists wins. When none exists the answer is ``./config.yaml``, where the first run copies the template.
+
+    A ``config.yaml`` at the worktree top is used only when it is a local file: one git tracks, another user owns,
+    or group or others can write, is skipped with a warning (it could point the plugin cache somewhere unsafe).
     """
     if explicit is not None:
         return explicit
     env_override = os.environ.get(CONFIG_PATH_ENV)
     if env_override:
         return Path(env_override)
-    return Path.cwd() / CONFIG_FILENAME
+    here = Path.cwd() / CONFIG_FILENAME
+    if here.exists():
+        return here
+    from kgspin_core.data_root import trusted_worktree_file
+    top, warning = trusted_worktree_file(CONFIG_FILENAME)
+    if warning:
+        logger.warning(warning)
+    if top is not None:
+        return top
+    user = user_config_path()
+    if user.is_file():
+        return user
+    return here
 
 
 def resolve_template_path() -> Path:

@@ -13,7 +13,7 @@ Two AST-based audits applied against locally-cached
   access from sketchy reads.
 
 The audit walks every cached plugin source under
-``KGSPIN_PLUGIN_CACHE_DIR`` (or ``~/.cache/kgspin/plugins/``) plus a
+``KGSPIN_PLUGIN_CACHE_DIR`` (or the default plugin cache, new and old location) plus a
 small fixture set this test installs locally so CI has something
 deterministic to chew on.
 """
@@ -47,7 +47,8 @@ def _candidate_plugin_files() -> list[Path]:
     Sources:
       - The fixture cache the test prepares (always present in CI).
       - ``KGSPIN_PLUGIN_CACHE_DIR`` if set.
-      - ``~/.cache/kgspin/plugins`` if it exists.
+      - the default plugin cache under the data root, if it exists.
+      - the old default ``~/.cache/kgspin/plugins``, if it exists (still read).
     """
     candidates: list[Path] = []
     fixture_dir = Path(__file__).parent / "_purity_fixtures"
@@ -60,9 +61,11 @@ def _candidate_plugin_files() -> list[Path]:
         if env_path.exists():
             candidates.extend(env_path.rglob("plugin.py"))
 
-    home_cache = Path.home() / ".cache" / "kgspin" / "plugins"
-    if home_cache.exists():
-        candidates.extend(home_cache.rglob("plugin.py"))
+    from kgspin_core.plugin_fetcher import _default_cache_dir, _legacy_cache_dir
+
+    for cache in (_default_cache_dir(), _legacy_cache_dir()):
+        if cache.exists():
+            candidates.extend(cache.rglob("plugin.py"))
 
     return candidates
 

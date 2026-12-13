@@ -26,15 +26,16 @@ _ENV_FLAG = "KGSPIN_FANOUT_DIAGNOSTIC"
 _ENV_PATH = "KGSPIN_FANOUT_DIAGNOSTIC_PATH"
 _ENV_MODE = "KGSPIN_FANOUT_DIAGNOSTIC_MODE"
 
-#: The default trace file: in this user's own folder (``~/.cache/kgspin/traces``, or ``<tmp>/kgspin-<uid>/traces``
-#: with no writable home), never a fixed name in the shared temp folder. The trace holds document text. Resolved
-#: when the trace is first opened, not at import; the folder is 0700 and the file 0600 (``kgspin_core.private_dirs``).
+#: The default trace file: under the data root, ``<root>/kgspin-core/<namespace>/logs/traces`` (``kgspin_core.data_root``;
+#: ``<tmp>/kgspin-<uid>`` when the built-in root cannot be written), never a fixed name in the shared temp folder. The
+#: trace holds document text. Resolved when the trace is first opened, not at import; the folder is 0700 and the file
+#: 0600 (``kgspin_core.private_dirs``), wherever the data root came from.
 _DEFAULT_NAME = "kgspin-fanout-diagnostic-trace.jsonl"
 
 
 def _default_path() -> str:
-    from kgspin_core.private_dirs import default_root
-    return str(default_root() / "traces" / _DEFAULT_NAME)
+    from kgspin_core.data_root import own_dir
+    return str(own_dir("logs") / "traces" / _DEFAULT_NAME)
 
 # Alias surfaces used by the ``aliases_only`` / ``high_signal`` diagnostic
 # filters. Lowercased; substring-matched against span_text.

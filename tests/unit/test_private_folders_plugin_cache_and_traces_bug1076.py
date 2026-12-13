@@ -2,7 +2,8 @@
 
 Before: the plugin cache was created when ``plugin_fetcher`` was imported and fell back to one fixed, shared
 folder name under ``<tmp>``, and the two traces wrote document text to fixed files in ``/tmp``. Now each default is
-a folder of the user's own (``~/.cache/kgspin/...``, or ``<tmp>/kgspin-<uid>/...`` with no writable home), created 0700
+a folder of the user's own under the data root (``~/kgspin-data/...`` by default, or ``<tmp>/kgspin-<uid>/...`` when the
+default cannot be written), created 0700
 on first use, files 0600, and nothing is created at import.
 """
 from __future__ import annotations
@@ -45,7 +46,7 @@ def test_importing_the_plugin_fetcher_creates_nothing(home):
 def test_the_default_plugin_cache_is_the_users_own_and_owner_only(home):
     from kgspin_core import plugin_fetcher
     fetcher = plugin_fetcher.AdminPluginFetcher()
-    assert fetcher.cache_dir == home / ".cache" / "kgspin" / "plugins"
+    assert fetcher.cache_dir == home / "kgspin-data" / "shared" / "cache" / "plugins"
     with pytest.raises(Exception):   # no admin configured: the fetch fails, after the folder is made private
         fetcher.fetch("a_plugin", "1.0.0")
     assert _mode(fetcher.cache_dir) == 0o700
@@ -90,5 +91,5 @@ def test_a_trace_with_no_path_writes_to_the_users_folder_owner_only(home, monkey
     finally:
         handle.close()
         monkeypatch.setattr(mod, "_handle", None)
-    target = home / ".cache" / "kgspin" / "traces" / name
+    target = home / "kgspin-data" / "kgspin-core" / "main" / "logs" / "traces" / name
     assert target.is_file() and _mode(target) == 0o600 and _mode(target.parent) == 0o700

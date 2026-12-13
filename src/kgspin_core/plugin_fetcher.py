@@ -10,9 +10,12 @@ Configuration:
     KGSPIN_ADMIN_URL          — required when bundle declares plugins.
                                 HTTP URL root, e.g. http://localhost:8000
     KGSPIN_PLUGIN_CACHE_DIR   — optional, defaults to
-                                ``~/.cache/kgspin/plugins/`` (no writable
-                                home: ``<tmp>/kgspin-<uid>/plugins/``),
-                                created 0700 on first use
+                                ``<data root>/shared/cache/plugins/``
+                                (``kgspin_core.data_root``; by default
+                                ``~/kgspin-data``), created 0700 on first
+                                use. A plugin cached at the old
+                                ``~/.cache/kgspin/plugins/`` is still read
+                                when it passes the same owner-only checks.
 
 Trust model (1.0.0 scope):
     No TLS enforcement. No signature verification. Admin is assumed
@@ -36,14 +39,20 @@ from urllib.error import HTTPError, URLError
 logger = logging.getLogger(__name__)
 
 # Dockerized map-reduce workers may run as users without a writable home directory. Prefer explicit config
-# (``KGSPIN_PLUGIN_CACHE_DIR`` env / ``cache_dir`` ctor kwarg). The default is the user's own
-# ``~/.cache/kgspin/plugins``, or, with no writable home, a folder named for the user in the temp folder
-# (``<tmp>/kgspin-<uid>/plugins``), never a fixed shared name: a cached plugin is executed as it is, so another
-# user must not be able to plant it. Nothing is created at import; the default folder is created 0700 (or checked to
-# be this user's alone) on first use (``kgspin_core.private_dirs``).
+# (``KGSPIN_PLUGIN_CACHE_DIR`` env / ``cache_dir`` ctor kwarg). The default is ``<data root>/shared/cache/plugins``
+# (``kgspin_core.data_root``); with the built-in root unwritable, a folder named for the user in the temp folder
+# (``<tmp>/kgspin-<uid>``), never a fixed shared name: a cached plugin is executed as it is, so another user must not
+# be able to plant it. Nothing is created at import; the default folder is created 0700 (or checked to be this
+# user's alone) on first use (``kgspin_core.private_dirs``), wherever the data root came from.
 def _default_cache_dir() -> Path:
-    from kgspin_core.private_dirs import default_root
-    return default_root() / "plugins"
+    from kgspin_core.data_root import shared_dir
+    return shared_dir("cache") / "plugins"
+
+
+def _legacy_cache_dir() -> Path:
+    """Where plugins were cached before the data root. Read only, plugin by plugin, never written."""
+    from kgspin_core.data_root import legacy_cache_root
+    return legacy_cache_root() / "plugins"
 
 from kgspin_core.http_config import HTTP_TIMEOUT_SECONDS as _HTTP_TIMEOUT_SECONDS
 
@@ -106,6 +115,10 @@ class AdminPluginFetcher:
         if self._default_cache:
             from kgspin_core.private_dirs import ensure_private_dir
             ensure_private_dir(self.cache_dir)
+            if not cache_path.exists():
+                old = self._legacy_cached(name, version)
+                if old is not None:
+                    return old
 
         if cache_path.exists():
             try:
@@ -125,6 +138,35 @@ class AdminPluginFetcher:
         return cache_path
 
     # -- Internals ---------------------------------------------------
+
+    def _legacy_cached(self, name: str, version: str) -> Path | None:
+        """The plugin cached at the old default location, when it is there, safe and the right version.
+
+        Safe means what the default cache always required: every folder from the old cache root down is a plain
+        folder this user alone can open, and the file is a plain file this user owns that nobody else can write.
+        Anything else is skipped with a warning and the plugin is fetched again into the new location."""
+        from kgspin_core.data_root import legacy_read
+        from kgspin_core.private_dirs import is_owner_only
+
+        old_root = _legacy_cache_dir()
+        if old_root == self.cache_dir:
+            return None
+        old_leaf = old_root / name / version
+        old_file = old_leaf / "plugin.py"
+        if not old_file.exists():
+            return None
+        chain = (old_root, old_root / name, old_leaf, old_file)
+        unsafe = [p for p in chain if not is_owner_only(p)]
+        if unsafe:
+            logger.warning("not reading the plugin cached at %s: %s is not this user's alone (or is a link); "
+                           "fetching it again into %s", old_file, unsafe[0], self.cache_dir)
+            return None
+        try:
+            self._verify_cached_version(old_file, version)
+        except PluginVersionMismatchError as exc:
+            logger.warning("not reading the plugin cached at %s: %s", old_file, exc)
+            return None
+        return legacy_read(self._leaf_dir(name, version) / "plugin.py", old_file)
 
     def _leaf_dir(self, name: str, version: str) -> Path:
         """Compute the nested cache directory for a plugin version.

@@ -12,43 +12,32 @@ Resolution precedence, highest first:
    that moves one cache to object storage without touching one line of code.
 2. ``KGSPIN_CACHE_ROOT_DEFAULT`` — a root for ALL caches; each one gets the
    subdirectory ``<default>/<name>``.
-3. The built-in default — ``file://~/.cache/kgspin/<name>``.
+3. The built-in default: ``file://<data root>/shared/cache/<name>``
+   (``kgspin_core.data_root``; by default ``~/kgspin-data``).
 
-**With nothing set, (3) reproduces today's on-disk layout exactly.** Core's one
-existing home-rooted cache is the plugin cache at ``~/.cache/kgspin/plugins``
-(``plugin_fetcher._default_cache_dir``), and ``cache_root("plugins")`` resolves
-to precisely that path — asserted by
-``tests/storage/test_cache_roots.py::test_unset_default_is_byte_identical_to_plugin_fetcher``.
+The plugin cache is the named cache ``plugins``: ``cache_root("plugins")`` is the
+folder ``plugin_fetcher`` uses by default.
 
-This sprint MIGRATES NOTHING. The registry is a new, additive resolution
-surface; ``plugin_fetcher`` is deliberately left on its own code path, so the
-default extraction pipeline reads and writes the same bytes from the same
-paths as before, and the 11-doc golden gate is untouched by construction.
+Caches written before the data root existed live at ``~/.cache/kgspin/<name>``.
+They are not moved. :func:`legacy_root` names that old root and
+:func:`resolve_read` reads an item from it when the item is not yet at the new
+location; writes always go to the new location.
 
-Note the ONE behavior the registry does not reproduce: ``plugin_fetcher``
-probes its default directory for writability at import and silently falls back
-to ``$TMPDIR`` for containerized workers with no writable home. The registry
-does no filesystem I/O — resolution is pure, and a deployment with no writable
-home sets ``KGSPIN_CACHE_ROOT_DEFAULT`` explicitly, which is the honest form of
-the same fix.
+Resolution touches no cache: it reads the data-root settings and checks
+permissions on the root, and creates nothing.
 """
 
 from __future__ import annotations
 
 import os
 import re
-from pathlib import Path
 
 from .errors import ObjectStoreError
-from .object_store import join_uri, scheme_of
+from .object_store import exists, join_uri, local_path, scheme_of, to_uri
 
 ENV_PREFIX = "KGSPIN_CACHE_ROOT_"
 ENV_DEFAULT = f"{ENV_PREFIX}DEFAULT"
 
-#: The built-in root, matching core's existing ``~/.cache/kgspin`` convention.
-#: Rendered lazily (not as a module constant) because ``Path.home()`` must be
-#: re-read per call for tests that relocate HOME.
-DEFAULT_ROOT_SUBPATH = ".cache/kgspin"
 
 #: A logical name is an opaque caller string, but it has to survive a round
 #: trip through an environment-variable name, so it is constrained to the
@@ -68,12 +57,39 @@ def env_var_for(name: str) -> str:
 def default_root() -> str:
     """The root all unoverridden caches hang off.
 
-    ``KGSPIN_CACHE_ROOT_DEFAULT`` if set, else ``file://~/.cache/kgspin``.
+    ``KGSPIN_CACHE_ROOT_DEFAULT`` if set, else ``file://<data root>/shared/cache``.
     """
     configured = os.environ.get(ENV_DEFAULT)
     if configured:
         return _validated(configured.rstrip("/"), ENV_DEFAULT)
-    return (Path.home() / DEFAULT_ROOT_SUBPATH).as_uri()
+    from kgspin_core.data_root import shared_dir
+    return shared_dir("cache").as_uri()
+
+
+def legacy_root(name: str) -> str | None:
+    """The old built-in root of cache ``name`` (``file://~/.cache/kgspin/<name>``), or None when an override
+    variable decides where ``name`` lives (then there is no old default to read)."""
+    if os.environ.get(env_var_for(name)) or os.environ.get(ENV_DEFAULT):
+        return None
+    from kgspin_core.data_root import legacy_cache_root
+    old = legacy_cache_root() / name
+    return None if old.as_uri() == cache_root(name) else old.as_uri()
+
+
+def resolve_read(name: str, *parts: str) -> str:
+    """The URI to READ item ``parts`` of cache ``name`` from: the new location when the item is there, else the old
+    built-in location when the item is there (it was cached before the data root), else the new location.
+
+    Decided item by item, so a new, still-empty cache folder never hides old items. Write with :func:`resolve`."""
+    new = resolve(name, *parts)
+    old_root = legacy_root(name)
+    if old_root is None or exists(new):
+        return new
+    old = join_uri(old_root, *parts)
+    if not exists(old):
+        return new
+    from kgspin_core.data_root import legacy_read
+    return to_uri(legacy_read(local_path(new), local_path(old)))
 
 
 def cache_root(name: str) -> str:

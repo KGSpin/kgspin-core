@@ -46,6 +46,17 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 
+# The data root (kgspin_core.data_root) is resolved before anything else is imported: when a data root was chosen
+# explicitly, the model libraries' cache variables point under it, and those libraries read them once, at import.
+from kgspin_core import data_root as _data_root                   # noqa: E402
+if __name__ == "__main__":
+    try:
+        _data_root.export_env(os.environ, _data_root.resolve())
+        _data_root.apply_library_cache_env()
+    except _data_root.DataRootError as _exc:
+        print(f"REFUSING TO START: {_exc}", file=sys.stderr)
+        raise SystemExit(2)
+
 from kgspin_core.algebra import Calibrator                       # noqa: E402
 from kgspin_core.replay.relation_memo import (RELATION_MODEL_MEMO,  # noqa: E402
                                               RelationModelMemo)
@@ -319,8 +330,16 @@ FLOW = FLOWS / "fan_out_balanced.FLOW-v6.3.yaml"
 #: True in a source checkout. The copy of this script shipped in the wheel (kgspin_core/_scripts/) has no repository
 #: around it, so no test fixtures and no flows: a run that needs one says which option to pass instead.
 IN_SOURCE_TREE = (REPO / "pyproject.toml").is_file() and (REPO / "tests" / "fixtures").is_dir()
-#: --out's default: a folder in the working directory, for a source checkout and an installed engine alike.
+#: --out's default: a folder in the working directory, for a source checkout and an installed engine alike. When a
+#: data root was set explicitly (flag, KGSPIN_DATA_ROOT, a config file), the default is
+#: ``<data root>/kgspin-core/<namespace>/outputs`` instead (:func:`default_out`).
 DEFAULT_OUT = Path("kgspin-out")
+
+
+def default_out(res=None) -> Path:
+    """--out when it is not given: under the data root when one was set explicitly, else ``./kgspin-out``."""
+    r = res or _data_root.resolve()
+    return _data_root.own_dir("outputs", r) if r.explicit else DEFAULT_OUT
 #: --doc's default when neither --doc nor --path is given: a pinned test document (source checkouts that carry the
 #: pinned manifest only). Given --path, the document label is the file's stem, so the outputs are named after it.
 DEFAULT_DOC = "NVDA"
@@ -649,8 +668,9 @@ def main(argv):
                          "manifest.json + per-POS lemma/exception files, sha256-verified; the "
                          "lexicon alias.common is computed with). Required when the artifact "
                          "declares embedded_master_factors.tail_common_penalty; ignored otherwise")
-    ap.add_argument("--out", type=Path, default=DEFAULT_OUT,
-                    help="output folder (default: ./kgspin-out)")
+    ap.add_argument("--out", type=Path, default=None,
+                    help="output folder (default: ./kgspin-out; <data root>/kgspin-core/<namespace>/outputs when "
+                         "a data root is set)")
     ap.add_argument("--max-chars", type=int, default=0, help="truncate for a fast pass")
     ap.add_argument("--flow", default="fan_out_balanced",
                     help="ratified flow to run (fan_out_balanced | fan_out_deep | fan_out_rapid)")
@@ -708,6 +728,16 @@ def main(argv):
     ap.add_argument("--docs-results", type=Path, default=None,
                     help="with --docs: also write the per-document exit status and wall time here (JSON)")
     args = ap.parse_args(argv)
+    try:
+        res = _data_root.resolve()
+    except _data_root.DataRootError as exc:
+        print(f"REFUSING TO START: {exc}", file=sys.stderr)
+        return 2
+    print(_data_root.log_line(res), file=sys.stderr)
+    if args.out is None:
+        args.out = default_out(res)
+    print(f"kgspin outputs: {args.out}", file=sys.stderr)
+    args.data_root_record = _data_root.describe(res)
     if args.doc is None and args.docs is None:
         args.doc = args.path.stem if args.path else DEFAULT_DOC
     if args.docs is not None:
@@ -833,7 +863,9 @@ def _main_docs(args) -> int:
     if args.docs_results is not None:
         args.docs_results.parent.mkdir(parents=True, exist_ok=True)
         args.docs_results.write_text(json.dumps({"docs": str(args.docs), "setup_s": setup_s,
-                                                 "rc": final, "documents": results}, indent=1) + "\n")
+                                                 "rc": final, "documents": results,
+                                                 "data_root": getattr(args, "data_root_record", None)},
+                                                indent=1) + "\n")
     _finish(len(ctx["jobs"]), degraded_runs, registrant_absent_runs)
     return final
 

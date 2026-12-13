@@ -44,8 +44,22 @@ def inference_backend() -> str:
 
 
 def onnx_export_dir(model_name: str) -> Path:
-    root = Path(os.environ.get(ONNX_CACHE_ENV) or "~/.cache/kgspin/onnx").expanduser()
-    return root / model_name.replace("/", "--")
+    """The folder holding the ONNX export of ``model_name``.
+
+    ``KGSPIN_ONNX_CACHE`` when set; else ``<data root>/shared/models/onnx`` (``kgspin_core.data_root``). An export
+    made before the data root existed, at ``~/.cache/kgspin/onnx``, is still read until one exists at the new place;
+    a new export is always written to the new place."""
+    leaf = model_name.replace("/", "--")
+    configured = os.environ.get(ONNX_CACHE_ENV)
+    if configured:
+        return Path(configured).expanduser() / leaf
+    from kgspin_core.data_root import legacy_cache_root, legacy_read, shared_dir
+    new = shared_dir("models") / "onnx" / leaf
+    old = legacy_cache_root() / "onnx" / leaf
+    marker = "model_quantized.onnx"
+    if legacy_read(new / marker, old / marker) == old / marker:
+        return old
+    return new
 
 
 class GLiNERTool:

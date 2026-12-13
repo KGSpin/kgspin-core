@@ -149,7 +149,8 @@ after the input file (`--doc LABEL` names them otherwise).
 The run writes `<name>-output.json` (the graph) and `<name>-ledger.jsonl` (every decision) to `--out`. A document
 with a subject of its own (a filing's registrant, say) is run with `--main-entity "<name>"` instead of
 `--no-protagonist`; a run with neither is refused. For a folder of `.txt` files use `--scenario-dir DIR`. `--help` lists
-every flag. `--out` defaults to `./kgspin-out`.
+every flag. `--out` defaults to `./kgspin-out` (or, when you set a data folder, to
+`<data folder>/kgspin-core/<namespace>/outputs`; see "Where kgspin writes").
 
 The flows are in `tests/fixtures/flows/v63/`: `fan_out_{rapid,balanced,deep}`, `discovery_{rapid,balanced,deep}`,
 `agentic_{flash,analyst}`.
@@ -220,10 +221,28 @@ data-protection and privacy law that applies where you run it and to the data yo
 including the lawful basis for processing, retention, and the rights of the people named in your documents. Model
 weights are downloaded from third-party endpoints at run time; see `SECURITY.md`.
 
+## Where kgspin writes
+
+kgspin keeps everything it writes on its own in one data folder, `~/kgspin-data` unless you choose another:
+
+```text
+~/kgspin-data/
+  shared/       models/  cache/  corpus/          (caches, ONNX exports, fetched plugins)
+  kgspin-core/main/   outputs/  runs/  state/  logs/
+```
+
+Set it with `--data-root DIR` (one command), `KGSPIN_DATA_ROOT` (one shell), or `data_root = "/abs/path"` in
+`~/.config/kgspin/config.toml` (every command). `kgspin config show` prints the folder, where that setting came from,
+and every path derived from it. The quickstart and the extraction runner still write to the folder you run them in,
+the variables that name one path (`KGSPIN_PLUGIN_CACHE_DIR`, `KGSPIN_ONNX_CACHE`, ...) still win, and caches made
+before this folder existed (`~/.cache/kgspin`) are still read. The details, including how to keep the old places and
+how to move existing data yourself, are in [docs/data-locations.md](docs/data-locations.md).
+
 ## Configuration
 
 Structural settings live in `config.yaml`, created from `config.template.yaml` on the first `kgspin` run (override the
-path with `KGSPIN_CORE_CONFIG`). Model substrate: `KGSPIN_INFERENCE_BACKEND` = `torch-cpu` (default), `torch-mps` or
+path with `KGSPIN_CORE_CONFIG`; a `config.yaml` at the top of your git checkout or `~/.config/kgspin/core.yaml` is also
+read when the working folder has none). Model substrate: `KGSPIN_INFERENCE_BACKEND` = `torch-cpu` (default), `torch-mps` or
 `onnx-int8`. At most `KGSPIN_EXTRACT_MAX_CONCURRENT` (default 2) extractions run at once per machine.
 
 ## Command-line interface
@@ -231,6 +250,7 @@ path with `KGSPIN_CORE_CONFIG`). Model substrate: `KGSPIN_INFERENCE_BACKEND` = `
 ```
 kgspin --version
 kgspin backends                          # which LLM SDKs are importable here
+kgspin config show [--json]              # where kgspin reads settings from and writes to
 kgspin validate-disjoint BUNDLE EVAL_SET --compiled-artifact BUNDLE_JSON
                                          # fail if a bundle names an entity from a held-out evaluation set
 ```

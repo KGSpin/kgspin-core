@@ -29,6 +29,33 @@ def _reset_fanout_diagnostic_logger():
     reset_for_tests()
 
 
+#: the data-root variables a command exports to its children, and the model-library cache variables it may set
+_DATA_ROOT_ENV = ("KGSPIN_DATA_ROOT", "KGSPIN_NAMESPACE", "KGSPIN_DATA_ROOT_SOURCE",
+                  "HF_HOME", "SENTENCE_TRANSFORMERS_HOME", "TORCH_HOME", "FASTEMBED_CACHE_PATH")
+
+
+@pytest.fixture(autouse=True)
+def _hermetic_data_root():
+    """Every test starts with no data root in the environment (a developer's own ``KGSPIN_DATA_ROOT`` must not
+    steer a test), and whatever an in-process ``kgspin`` command exported is undone afterwards."""
+    import os
+
+    from kgspin_core import data_root
+
+    saved = {k: os.environ.get(k) for k in _DATA_ROOT_ENV}
+    for k in _DATA_ROOT_ENV[:3]:
+        os.environ.pop(k, None)
+    data_root.reset_cache()
+    yield
+    for k, v in saved.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
+    data_root.reset_cache()
+    data_root._set_by_kgspin.clear()
+
+
 def _ambient_set():
     import sys
     from pathlib import Path

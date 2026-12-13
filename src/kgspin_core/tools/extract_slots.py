@@ -11,7 +11,9 @@ another implementation on one fixture directory.
 
 The contract, in short (the document is authoritative):
 
-* directory ``KGSPIN_EXTRACT_SLOT_DIR``, default ``~/.cache/kgspin-extract-slots``;
+* directory ``KGSPIN_EXTRACT_SLOT_DIR``, default ``~/.cache/kgspin-extract-slots``. This folder
+  does NOT follow the data root (``kgspin_core.data_root``): the pool limits extracts across the whole
+  machine, so every process must see the same folder whatever data root it was given;
 * cap ``KGSPIN_EXTRACT_MAX_CONCURRENT``, default 2, clamped to ``RULE_MAX``;
 * slots ``slot-<i>.lock`` (i = 0 … cap-1), held by an exclusive ``fcntl.flock`` for the
   life of the extract — the kernel releases it however the holder ends; the holder writes

@@ -1,6 +1,7 @@
 # config.template.yaml — kgspin-core
 #
-# On first run of `kgspin <cmd>`, this file is copied to ./config.yaml.
+# On first run of `kgspin <cmd>`, this file is copied to ./config.yaml, unless a
+# config.yaml is found at the top of the git worktree or as ~/.config/kgspin/core.yaml.
 # Edit ./config.yaml (gitignored) with real values for your deployment.
 # Never commit config.yaml.
 #
@@ -11,7 +12,7 @@
 
 plugins:
   # Local cache directory for plugin payloads fetched from the admin server (KGSPIN_ADMIN_URL).
-  # null ⇒ default ~/.cache/kgspin/plugins.
+  # null ⇒ default <data root>/shared/cache/plugins (data root: KGSPIN_DATA_ROOT, default ~/kgspin-data).
   cache_dir: null
 
 entity_lists:

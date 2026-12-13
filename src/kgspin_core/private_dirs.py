@@ -4,9 +4,10 @@ A file that holds document text (a debug trace) or code that will be executed (a
 fixed name in the shared temp folder. On a shared machine another user can create that name first and read what is
 written there, or plant what is read back. So:
 
-- the default place is the user's own cache, ``~/.cache/kgspin/<name>``;
-- when the home folder cannot be written (a container user with no home), it is a folder NAMED FOR THE USER in the
-  temp folder, ``<tmp>/kgspin-<uid>/<name>``, never a shared fixed name;
+- the default place is under the data root (``kgspin_core.data_root``, by default ``~/kgspin-data``);
+- when the built-in default root cannot be written (a container user with no home), it is a folder NAMED FOR THE
+  USER in the temp folder, ``<tmp>/kgspin-<uid>``, never a shared fixed name; a root the user set explicitly is
+  never silently replaced (it is an error instead);
 - a folder this module creates is mode 0700; an existing one is used only when this user owns it (it is then set
   to 0700), and :class:`UnsafeFolder` is raised, naming the folder, when another user owns it or it is a link;
 - a file it creates is mode 0600.
@@ -17,11 +18,10 @@ from __future__ import annotations
 
 import os
 import stat
-import tempfile
 from pathlib import Path
 from typing import IO
 
-__all__ = ["UnsafeFolder", "default_root", "ensure_private_dir", "open_private_append"]
+__all__ = ["UnsafeFolder", "default_root", "ensure_private_dir", "is_owner_only", "open_private_append"]
 
 
 class UnsafeFolder(PermissionError):
@@ -29,15 +29,12 @@ class UnsafeFolder(PermissionError):
 
 
 def default_root() -> Path:
-    """The user's kgspin folder: ``~/.cache/kgspin`` when the home folder can be written, else ``<tmp>/kgspin-<uid>``.
+    """The resolved data root (``kgspin_core.data_root``): ``~/kgspin-data`` unless set otherwise, or
+    ``<tmp>/kgspin-<uid>`` when the built-in default cannot be written.
 
-    Pure: it checks permissions, it creates nothing."""
-    home = Path.home()
-    cache = home / ".cache"
-    probe = cache if cache.exists() else home
-    if probe.is_dir() and os.access(probe, os.W_OK | os.X_OK):
-        return cache / "kgspin"
-    return Path(tempfile.gettempdir()) / f"kgspin-{os.getuid()}"
+    It checks permissions, it creates nothing."""
+    from kgspin_core.data_root import resolve
+    return resolve().root
 
 
 def _make_owner_only(path: Path) -> None:
@@ -85,3 +82,17 @@ def open_private_append(path: Path) -> IO[str]:
         ensure_private_dir(path.parent)
     fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
     return os.fdopen(fd, "a", buffering=1, encoding="utf-8")
+
+
+def is_owner_only(path: Path) -> bool:
+    """True when ``path`` is a plain folder (not a link) that this user owns and nobody else can open, or a plain file
+    (not a link) that this user owns and nobody else can write. Read-only: unlike :func:`ensure_private_dir`, it
+    changes nothing."""
+    try:
+        st = Path(path).lstat()
+    except OSError:
+        return False
+    if stat.S_ISLNK(st.st_mode) or not (stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode)):
+        return False
+    closed = 0o077 if stat.S_ISDIR(st.st_mode) else 0o022
+    return st.st_uid == os.getuid() and not stat.S_IMODE(st.st_mode) & closed
