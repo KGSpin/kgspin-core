@@ -23,6 +23,8 @@ Status: alpha. The API and the bundle format can still change between releases.
 
 You need Python 3.11 or newer.
 
+**Platforms:** tested on macOS (Apple silicon). On Linux, the install and quickstart are checked on Ubuntu in CI, and parts of the pipeline have run on cloud Linux machines; full end-to-end runs on Linux are untested. Windows is untested. Both should work.
+
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install kgspin
