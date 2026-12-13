@@ -84,7 +84,7 @@ is needed:
 ```bash
 mkdir kgspin && cd kgspin
 git clone https://github.com/kgspin/kgspin-core.git      && git -C kgspin-core      checkout v0.3.1
-git clone https://github.com/kgspin/kgspin-blueprint.git && git -C kgspin-blueprint checkout v0.1.0   # example bundles, genres
+git clone https://github.com/kgspin/kgspin-blueprint.git && git -C kgspin-blueprint checkout v0.2.0   # example bundles, genres
 cd kgspin-core
 uv sync
 .venv/bin/kgspin --version
