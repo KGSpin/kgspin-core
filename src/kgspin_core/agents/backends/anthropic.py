@@ -40,6 +40,10 @@ class AnthropicBackend(BaseModelBackend):
                 ) from e
             raise
 
+        # The client would build without a key and fail at the first call with a TypeError; refuse here, as the
+        # Gemini backend does, so a run with no key never starts
+        if not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
+            raise ValueError("Anthropic API key not found. Set ANTHROPIC_API_KEY environment variable.")
         self.client = anthropic.Anthropic()
         self.model = model or os.getenv(
             "ANTHROPIC_MODEL", "claude-sonnet-4-20250514"

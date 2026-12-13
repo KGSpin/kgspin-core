@@ -412,6 +412,26 @@ def registrant_refusal(text: str, main_entity: str, aliases=(), self_reference=(
 #: output graph for the document. Exit code 5, after one refusal line.
 RUN_RAISED = "run_raised"
 RUN_RAISED_RC = 5
+#: A flow that calls an LLM, with no usable provider: refused before anything loads or is written.
+PROVIDER_REFUSED_RC = 2
+
+
+def _llm_provider_refusal(args, flow, run_services: Mapping[str, Any], replay_backend: Any) -> Optional[str]:
+    """One line when the flow calls an LLM and the requested provider cannot be used (unknown, no key, or no
+    client package); None otherwise. Checked before any model loads, so no traceback and no empty graph."""
+    from kgspin_core.flow.agentic_bindings import LLM_BACKEND, LLM_STEPS, provider_refusal
+    llm_steps = sorted({s.name for s in flow.steps if s.name in LLM_STEPS})
+    if not llm_steps or replay_backend is not None or LLM_BACKEND in run_services:
+        return None
+    requests = [("--provider", args.provider)] + [
+        (f"--model-slot {name}", slot["provider"]) for name, slot in _model_slots(args.model_slot).items()]
+    for flag, provider in requests:
+        why = provider_refusal(provider)
+        if why:
+            slot = f"{flag}: " if flag != "--provider" else ""
+            return (f"REFUSED: --flow {args.flow} calls an LLM ({', '.join(llm_steps)}); {slot}{why}. "
+                    f"No LLM call was made and nothing was written.")
+    return None
 
 
 def _normalizer_refused_line(exc) -> str:
@@ -425,7 +445,17 @@ def _run_raised_line(doc_id: str, exc: BaseException, output: Path) -> str:
     where = (f"{output.name} at that path is from an EARLIER run, not this one"
              if output.exists() else f"no {output.name} was written")
     return (f"[REFUSED] {doc_id}: the run raised {type(exc).__name__}: {first} — "
-            f"{where}; reason_code={RUN_RAISED}. NOT a measurement (BUG-500).")
+            f"{where}; reason_code={RUN_RAISED}. NOT a measurement.")
+
+
+def _report_run_raised(doc_id: str, exc: BaseException, output: Path) -> None:
+    """stderr for a run that raised: the traceback, then the refusal line. A provider that cannot be used is a
+    refusal, not a crash: its one line names the provider and the fix, with no traceback."""
+    from kgspin_core.flow.agentic_bindings import ProviderUnbuildable
+    if not isinstance(exc, ProviderUnbuildable):
+        import traceback
+        traceback.print_exception(exc)
+    print(_run_raised_line(doc_id, exc, output), file=sys.stderr, flush=True)
 
 
 def strong_core_metrics(state, main_entity: str) -> dict:
@@ -553,7 +583,7 @@ def _ordinary_lexicon_service(args, bundle) -> tuple:
     if args.ordinary_lexicon is None:
         return {}, ("REFUSED: tail_lexicon_unavailable: the artifact declares "
                     "embedded_master_factors.tail_common_penalty and no --ordinary-lexicon was "
-                    "given (PRD-139 am. 1: the remainder is read with the lexicon of record)")
+                    "given (the remainder is read with the lexicon of record)")
     try:
         lex = OrdinaryLexicon.load(args.ordinary_lexicon)
     except LexiconRefused as exc:
@@ -573,19 +603,20 @@ def main(argv):
     ap.add_argument("--tag", default="", help="suffix for the output filenames")
     ap.add_argument("--main-entity", default="", help="the protagonist, for out-of-manifest probe docs")
     ap.add_argument("--main-entity-alias", action="append", default=[], metavar="NAME",
-                    help="BUG-351: a further name of the protagonist (repeatable); opaque to core "
+                    help="a further name of the protagonist (repeatable); opaque to core "
                          "beyond surface matching, carried to the output as protagonist_aliases")
     ap.add_argument("--main-entity-identity", default="",
-                    help="BUG-351: the protagonist's opaque master id, carried to the output as identity")
+                    help="the protagonist's opaque master id, carried to the output as identity")
     ap.add_argument("--no-protagonist", action="store_true",
                     help="run a document that genuinely HAS no registrant. Required to "
-                         "run --path/--scenario-dir without --main-entity (BUG-347): "
+                         "run --path/--scenario-dir without --main-entity: "
                          "without it, an omitted protagonist is refused rather than run")
-    ap.add_argument("--provider", default="", help="agentic runs: LLM provider for THIS run (openrouter|gemini|anthropic); absent = deployment default")
+    ap.add_argument("--provider", default="", help="agentic runs: LLM provider for THIS run (openrouter|gemini|anthropic); absent = the first of "
+                         "OPENROUTER_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY that is set")
     ap.add_argument("--model", default="", help="agentic runs: provider model id for THIS run; absent = deployment default")
     ap.add_argument("--upstream", default="",
                     help="agentic runs (openrouter): pin THIS run's calls to one upstream provider "
-                         "(provider.order=[X], allow_fallbacks=false; BUG-481); absent = unpinned")
+                         "(provider.order=[X], allow_fallbacks=false); absent = unpinned")
     ap.add_argument("--reasoning", choices=("off",), default=None,
                     help="agentic runs (openrouter): 'off' sends reasoning disabled for THIS run's calls "
                          "(service llm_reasoning, ledgered on the agentic_call event); absent = the provider's default")
@@ -594,7 +625,7 @@ def main(argv):
                          "(repeatable); primary is --provider/--model/--upstream")
     ap.add_argument("--allow-model-download", action="store_true",
                     help="permit a network fetch when a needed model is not in the local hub cache "
-                         "(default: refuse and exit 2 — BUG-318)")
+                         "(default: refuse and exit 2)")
     ap.add_argument("--genre", type=Path, default=None,
                     help="E8: the document's GENRE registry file (layout_signals); absent = no sections")
     ap.add_argument("--master-data", type=Path, default=None,
@@ -604,17 +635,17 @@ def main(argv):
                          "Absent = no service, and the master-data step reports no_op "
                          "(which the run header states either way)")
     ap.add_argument("--master-snapshot", type=Path, default=None,
-                    help="FLEET-ADR-108: a MasterSnapshot manifest naming the master this run "
+                    help="a MasterSnapshot manifest naming the master this run "
                          "reads. Its id is recomputed (master_snapshot_id) and becomes the run's "
                          "master_version; it must equal the pack's own master_version when the "
                          "pack has one. Absent = the pack's master_version, else none")
     ap.add_argument("--master-stoplist", type=Path, default=None,
-                    help="FLEET-ADR-108 §4.3: a versioned master-data stoplist, applied as one "
+                    help="a versioned master-data stoplist, applied as one "
                          "filtered view at every master read. Requires --master-stoplist-sha256")
     ap.add_argument("--master-stoplist-sha256", default=None,
                     help="the sha256 the --master-stoplist file must have (read by path AND hash)")
     ap.add_argument("--ordinary-lexicon", type=Path, default=None,
-                    help="PRD-139 am. 1: the ordinary-word lexicon of record (a directory with "
+                    help="the ordinary-word lexicon of record (a directory with "
                          "manifest.json + per-POS lemma/exception files, sha256-verified; the "
                          "lexicon alias.common is computed with). Required when the artifact "
                          "declares embedded_master_factors.tail_common_penalty; ignored otherwise")
@@ -628,7 +659,7 @@ def main(argv):
                          "(Phase B: provisional cells kept in the sprint's own "
                          "artifacts until blueprint's authored copies land)")
     ap.add_argument("--log-level", default="default", choices=("default", "verbose"),
-                    help="ENTRY ATTRIBUTION (FLEET-ADR-094 s8-s10). 'verbose' adds one "
+                    help="entry attribution: 'verbose' adds one "
                          "ledger record per BOUND and per REFUSED relationship edge, per "
                          "producer, carrying the trigger token, the sentence, the seat "
                          "resolution and the candidates that lost. OFF by default. The "
@@ -639,7 +670,7 @@ def main(argv):
                          "process (models loaded once); each file's stem is its doc id "
                          "and output stem, case kept (re-test curated beds, 2026-09-02)")
     ap.add_argument("--preprocessors", type=Path, default=None,
-                    help="BUG-414: a JSON list of DocumentPlugin specs [{name, version}] "
+                    help="a JSON list of DocumentPlugin specs [{name, version}] "
                          "applied to every document BEFORE the flow, through core's "
                          "PreprocessorPipeline and PluginContext factory. Absent = no "
                          "chain, and the output is byte-identical to a run before the flag")
@@ -647,7 +678,7 @@ def main(argv):
                     help="local plugin cache for --preprocessors "
                          "({cache}/{name}/{version}/plugin.py); absent = the admin-backed default")
     ap.add_argument("--normalizer-record", type=Path, default=None,
-                    help="ADR-109 amdt 1: the JSON record of the normalizer that produced "
+                    help="the JSON record of the normalizer that produced "
                          "this document's text {name, version, engine, engine_version, "
                          "config_sha, output_sha, raw_sha}. Checked for shape and against the "
                          "digest of the extracted text, then stamped as `normalizer` in the "
@@ -817,7 +848,7 @@ def _finish(n_jobs: int, degraded_runs: List[str], registrant_absent_runs: List[
               f"({', '.join(sorted({a['model'] for a in network_loads}))})", file=sys.stderr)
     if degraded_runs:
         print(f"[DEGRADED] {len(degraded_runs)} of {n_jobs} run(s) degraded "
-              f"({', '.join(degraded_runs)}); their output is NOT a measurement (BUG-318). "
+              f"({', '.join(degraded_runs)}); their output is NOT a measurement. "
               f"Load attempts: {json.dumps(attempts)[:400]}", file=sys.stderr)
         return 3
     if registrant_absent_runs:
@@ -940,8 +971,8 @@ def _no_protagonist_refusal() -> None:
         "  It would not fail. It would complete and write a smaller, worse "
         "graph that reads exactly like a measurement: self-references "
         "resolve onto an id nothing carries, and the trigger's "
-        "protagonist-subject synthesis cannot fire (BUG-347 — measured on "
-        "one filing: 35/87 gold facts with the registrant, 15/87 without).\n"
+        "protagonist-subject synthesis cannot fire (measured on one filing: "
+        "35/87 gold facts with the registrant, 15/87 without).\n"
         "  Pass --main-entity '<the registrant>', or --no-protagonist if "
         "this document genuinely has none.",
         file=sys.stderr)
@@ -993,6 +1024,10 @@ def _load_run_context(args, run_services: Dict[str, Any], replay_backend: Any):
                          "; an installed engine ships no flows: pass --flow-dir <folder holding "
                          f"{args.flow}.FLOW-v6.3.yaml>"))
     flow = compile_flow_file(_cand)
+    refusal = _llm_provider_refusal(args, flow, run_services, replay_backend)
+    if refusal:
+        print(refusal, file=sys.stderr, flush=True)
+        return PROVIDER_REFUSED_RC
 
     # F13 — the genre is a RUNTIME INPUT with a structure, a version and a
     # digest, loaded like the bundle and the flow rather than handed through a
@@ -1051,7 +1086,7 @@ def _load_run_context(args, run_services: Dict[str, Any], replay_backend: Any):
                   f"calibrated by this bundle ({_by_type(md_dropped)}). Bound "
                   f"{len(master_data)} of {len(master_data) + _n}. Left in, each would have "
                   f"raised CalibrationError from the middle of the first document naming its "
-                  f"surface, ending the run (BUG-380). This bundle calibrates: "
+                  f"surface, ending the run. This bundle calibrates: "
                   f"{', '.join(sorted(weights))}.", file=sys.stderr)
     md_header = _master_data_header(md_path, master_data, md_dropped)
     print(f"[run] {md_header}")
@@ -1102,7 +1137,7 @@ def _load_run_context(args, run_services: Dict[str, Any], replay_backend: Any):
                   f"{' at revision ' + r['revision'] if r.get('revision') else ''} is not in the local hub cache.\n"
                   f"            Pre-cache it (`{download_hint(r['name'], r.get('revision'))}`) or pass "
                   f"--allow-model-download to fetch it now. Refusing to start: a model that cannot "
-                  f"load produces degraded output that reads like an empty document (BUG-318).",
+                  f"load produces degraded output that reads like an empty document.",
                   file=sys.stderr)
         return 2
 
@@ -1262,9 +1297,7 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
         # BUG-500: a dead run is a FAILED run. The traceback is for the
         # reader; the last line is the refusal a harness greps, and the
         # exit code is the signal one that only reads rc gets.
-        import traceback
-        traceback.print_exc()
-        print(_run_raised_line(doc_id, exc, _stem_out), file=sys.stderr, flush=True)
+        _report_run_raised(doc_id, exc, _stem_out)
         return {"rc": RUN_RAISED_RC, "degraded": False, "registrant_absent": None}
     elapsed = time.time() - started
 

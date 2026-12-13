@@ -102,7 +102,7 @@ class ListFieldMissing(PackBlockMissing):
         of_flow = f" of flow {flow!r}" if flow else ""
         super().__init__(
             f"[m] {field} (read by {reader}{where}{of_flow}): list field absent from the bundle; a mechanism the "
-            f"flow runs reads it, and core never reads an absent field as empty (FLEET-ADR-114 §7). Declare the "
+            f"flow runs reads it, and core never reads an absent field as empty. Declare the "
             f"field (inline, or by an include) and recompile; declare it [] for a language that has none")
         self.field = field
         self.reader = reader

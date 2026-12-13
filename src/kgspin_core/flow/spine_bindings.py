@@ -6477,7 +6477,7 @@ def _resolve_by_self_reference_key(state: FlowState, step: CompiledStep, ctx: Ru
                 _mark(state, step, "self_reference_registration", "no_op",
                       f"{surface!r} has the self-reference key {k!r} of the declared token {hit[0]!r}, but that "
                       f"token is `case: sensitive` and {surface!r} does not write it as declared, so it is not a "
-                      f"mention of the registrant by that token (BUG-979)",
+                      f"mention of the registrant by that token",
                       object_id=obj.object_id, surface=surface, key=k, matched=hit[0], key_source=hit[1],
                       reason_code=SELF_REFERENCE_KEY)
                 continue
@@ -19147,7 +19147,7 @@ def _cast_birth_anchor_vote(state: FlowState, step: CompiledStep, bundle: Any, *
         _mark(state, step, BIRTH_ANCHOR_VOTE, "refused",
               f"{predicate!r} on sentence {sentence_index}: {judged.attributes.get('surface')!r} carries "
               + (f"stoplist suppression evidence ({_stops[0]!r})" if _stops else f"a vote against ({_against})")
-              + "; the anchor's typing vote never goes to a name the evidence rejected (BUG-1028)",
+              + "; the anchor's typing vote never goes to a name the evidence rejected",
               predicate=predicate, seat=seat, sentence_index=sentence_index, object_id=identity_of(judged),
               candidate=identity_of(judged), surface=judged.attributes.get("surface"), type_name=want,
               tokens=_stops, against=_against, reason_code="birth_anchor_on_rejected_name")

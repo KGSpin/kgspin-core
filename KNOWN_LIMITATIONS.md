@@ -50,6 +50,11 @@ These are known and documented, not fixed, in this release.
 - **Comments and docstrings** still explain the engine in terms of its first domain in places (worked examples with
   filings and companies).
 
+## Extraction results
+
+- **The same body named two ways can stay two entities.** Two different names for one thing (for example "Supreme
+  Court of the United States" and "United States Supreme Court" in the quickstart sample) can come out as two entities.
+
 ## Tests and tooling
 
 - **Partial test suite.** This repository carries the tests that run on synthetic data only. Tests that need real
@@ -65,8 +70,8 @@ These are known and documented, not fixed, in this release.
   against them. To run extraction, use kgspin-blueprint's `references/flows/`, the flows the 2Wiki benchmark ran
   and the ones the demo in kgspin-examples (`extract-demo/`) uses.
 - **Internal ticket identifiers.** Test file names carry internal ticket and date identifiers
-  (`test_bug977_…_20261127.py`), and comments, docstrings and some messages cite internal tickets and design
-  records (`BUG-412`, `ADR-106`, `FLEET-ADR-108`). They refer to an issue tracker and design records that are not
+  (`test_bug977_…_20261127.py`), and comments and docstrings cite internal tickets and design records
+  (`BUG-412`, `ADR-106`, `FLEET-ADR-108`); help text and run messages do not. They refer to an issue tracker and design records that are not
   published; they are kept so the history of a rule stays traceable, and no file is renamed for them.
 - **One large module.** `src/kgspin_core/flow/spine_bindings.py` holds most flow steps in a single file, with several
   functions over a thousand lines.

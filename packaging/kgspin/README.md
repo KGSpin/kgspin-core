@@ -23,7 +23,7 @@ Status: alpha. The API and the bundle format can still change between releases.
 
 You need Python 3.11 or newer.
 
-**Platforms:** tested on macOS (Apple silicon). On Linux, the install and quickstart are checked on Ubuntu in CI, and parts of the pipeline have run on cloud Linux machines; full end-to-end runs on Linux are untested. Windows is untested. Both should work.
+**Platforms:** Tested on macOS (Apple silicon). On Linux, the install and quickstart are checked on Ubuntu in CI, and parts of the pipeline have run on cloud Linux machines. Linux and Windows should work but are untested end to end.
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
@@ -34,7 +34,7 @@ kgspin-quickstart --allow-model-download
 `kgspin-quickstart` runs the `discovery_deep` flow over four Wikipedia passages with the 2WikiMultiHopQA example
 bundle. It runs on CPU, with no LLM and no API key. It writes one graph (`<passage>-output.json`) and one decision
 ledger (`<passage>-ledger.jsonl`) per passage to `./kgspin-quickstart-out`, then prints a summary with a few
-relationships from each passage:
+relationships from each passage (shortened here):
 
 ```text
   gary-sinyor                    4 entities    2 relationships
@@ -42,10 +42,8 @@ relationships from each passage:
       Arts Theatre -[based_in]-> London
   philip-pendleton-barbour       3 entities    2 relationships
       Philip Pendleton Barbour -[member_of]-> United States House of Representatives
-      Philip Pendleton Barbour -[member_of]-> Supreme Court of the United States
   sextus-barbour                 5 entities    3 relationships
       Sextus Barbour -[has_nationality]-> American
-      Philip Pendleton Barbour -[employed_by]-> United States Supreme Court
       Philip Pendleton Barbour -[member_of]-> Barbour political family
   stiff-upper-lips               9 entities    8 relationships
       Stiff Upper Lips -[directed_by]-> Gary Sinyor

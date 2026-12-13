@@ -46,12 +46,13 @@ def test_a_named_slot_with_an_unbuildable_provider_is_refused_too(monkeypatch):
         ab.resolve_slot(ctx, "second")
 
 
-def test_a_provider_that_is_simply_absent_is_still_a_ledgered_refusal(monkeypatch):
-    # Unchanged: no key at all is "unbound at run time" (reason returned, no raise); only a chosen provider
-    # whose backend fails to build refuses the run.
+def test_a_chosen_provider_with_no_key_is_refused_too(monkeypatch):
+    # A chosen provider with no key refuses the run like one that cannot be built (it used to return an unbound
+    # step, and the run finished with an empty graph and exit 0). Only the deployment default with no key at all
+    # stays an unbound step in the engine; the runner refuses that case before it starts.
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-    backend, ran, _model, why = ab.resolve_backend(_ctx())
-    assert backend is None and ran == "" and "OPENROUTER_API_KEY is not set" in why
+    with pytest.raises(ab.ProviderUnbuildable, match="provider=openrouter.*OPENROUTER_API_KEY is not set"):
+        ab.resolve_backend(_ctx())
 
 
 def test_a_buildable_backend_is_unchanged(monkeypatch):

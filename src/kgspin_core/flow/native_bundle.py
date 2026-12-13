@@ -2823,7 +2823,7 @@ class NativeBundle:
         from kgspin_core.flow.list_fields import (
             MIN_SCHEMA, NEW_SHAPE_KEY, old_shape_key, read_declared_lists, schema_below_minimum)
         minimum = ".".join(map(str, MIN_SCHEMA))
-        fix = (f"Fix: recompile at bundle schema >= {minimum} (FLEET-ADR-114: the list fields under "
+        fix = (f"Fix: recompile at bundle schema >= {minimum} (the list fields under "
                f"`{NEW_SHAPE_KEY}`); a historical replay runs on its own engine sha.")
         old = old_shape_key(self._d)
         if old is not None:

@@ -62,7 +62,7 @@ _log = logging.getLogger(__name__)
 __all__ = ["AGENTIC_BINDINGS", "bind_agentic", "LLM_BACKEND", "LLM_PROVIDER", "LLM_MODEL", "LLM_UPSTREAM",
            "EXPERIMENT_SLOTS",
            "LLM_MODEL_SLOTS", "PRIMARY_SLOT", "resolve_backend", "resolve_slot", "upstream_pin",
-           "resolve_self_reference", "ProviderUnbuildable"]
+           "resolve_self_reference", "ProviderUnbuildable", "LLM_STEPS", "provider_refusal"]
 
 
 class ProviderUnbuildable(RuntimeError):
@@ -112,6 +112,14 @@ ENV_PROVIDER_ORDER: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("gemini", ("GEMINI_API_KEY", "GOOGLE_GENAI_API_KEY")),
     ("anthropic", ("ANTHROPIC_API_KEY",)),
 )
+#: The flow steps that call an LLM: a flow holding one needs a provider before it runs.
+LLM_STEPS = frozenset({"agentic_extract", "agentic_consensus", "agentic_correct"})
+#: Each agentic provider's client package and the kgspin-core extra that installs it.
+PROVIDER_SDK: Dict[str, Tuple[str, str]] = {
+    "openrouter": ("openai", "openai"),
+    "gemini": ("google.genai", "gemini"),
+    "anthropic": ("anthropic", "anthropic"),
+}
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 #: The fleet's openrouter default (scripts/agentic/openrouter-chat.sh) when the
 #: run request and the deployment environment name none.
@@ -169,6 +177,45 @@ def _pin_clause(provider_ran: str, pin: Optional[str]) -> str:
             "is NOT reproducible — pin one with the run's upstream setting")
 
 
+def _key_names(name: str) -> str:
+    keys = dict(ENV_PROVIDER_ORDER).get(name, ())
+    return " or ".join(keys)
+
+
+def _sdk_present(module: str) -> bool:
+    import importlib.util
+    try:
+        return importlib.util.find_spec(module) is not None
+    except (ImportError, ValueError):  # a parent package that is absent
+        return False
+
+
+def provider_refusal(provider: Optional[str]) -> Optional[str]:
+    """Why an agentic run with this provider request cannot start, in one line; None when it can.
+
+    Checks only what is knowable before any call: the provider is one the agentic steps build, its key is
+    in the environment, and its client package is installed. No network, no backend constructed.
+    ``provider`` None, "", "env" or "default" is the deployment default: the first provider whose key is set.
+    """
+    name = str(provider or "env").strip().lower()
+    if name in ("env", "default"):
+        found = [n for n, keys in ENV_PROVIDER_ORDER if any(os.getenv(k) for k in keys)]
+        if not found:
+            return ("no LLM key is set: set OPENROUTER_API_KEY, GEMINI_API_KEY (or GOOGLE_GENAI_API_KEY) or "
+                    "ANTHROPIC_API_KEY")
+        name = found[0]
+    elif name not in dict(ENV_PROVIDER_ORDER):
+        return (f"provider {name!r} is not one the agentic steps can use: use openrouter (OPENROUTER_API_KEY), "
+                f"gemini (GEMINI_API_KEY) or anthropic (ANTHROPIC_API_KEY)")
+    elif not any(os.getenv(k) for k in dict(ENV_PROVIDER_ORDER)[name]):
+        return f"provider {name}: {_key_names(name)} is not set"
+    module, extra = PROVIDER_SDK[name]
+    if not _sdk_present(module):
+        return (f"provider {name}: its client package ({module}) is not installed: "
+                f"pip install 'kgspin-core[{extra}]'")
+    return None
+
+
 def resolve_backend(ctx: RunContext, provider: Optional[str] = None, model: Optional[str] = None,
                     upstream: Optional[str] = None) -> Tuple[Optional[Any], str, str, str]:
     """Return ``(backend, provider_ran, model_ran, reason)``.
@@ -176,9 +223,11 @@ def resolve_backend(ctx: RunContext, provider: Optional[str] = None, model: Opti
     ``provider`` / ``model`` / ``upstream`` are the RUN REQUEST (the
     ``llm_provider`` / ``llm_model`` / ``llm_upstream`` services when the
     arguments are not given); absent = the deployment default. ``backend`` is
-    None when nothing can run; ``reason`` then says why, and the step ledgers
-    it as a refusal. A provider that is chosen but whose backend cannot be
-    built raises :class:`ProviderUnbuildable` instead: the run is refused.
+    None only for the deployment default with no key at all; ``reason`` then
+    says why, and the step ledgers it as a refusal (the runner refuses that
+    case before it starts: :func:`provider_refusal`). A provider that is chosen
+    but unknown, missing its key or whose backend cannot be built raises
+    :class:`ProviderUnbuildable` instead: the run is refused.
     ``upstream`` pins an openrouter call to one upstream
     — :func:`upstream_pin` reads it back off the backend.
     """
@@ -208,7 +257,9 @@ def resolve_backend(ctx: RunContext, provider: Optional[str] = None, model: Opti
     try:
         if name == "openrouter":
             if not os.getenv("OPENROUTER_API_KEY"):
-                return None, "", "", "provider=openrouter declared but OPENROUTER_API_KEY is not set"
+                # A chosen provider with no key is refused like one that cannot be built (gemini and
+                # anthropic raise from their constructors): never an empty graph that reads as a finished run
+                raise ValueError("OPENROUTER_API_KEY is not set")
             from kgspin_core.agents.backends.openai import OpenAIBackend
             chosen = model or os.getenv(ENV_DEFAULT_MODEL) or os.getenv("OPENROUTER_MODEL") or OPENROUTER_DEFAULT_MODEL
             timeout, retries = _latency_bounds()
@@ -240,7 +291,9 @@ def resolve_backend(ctx: RunContext, provider: Optional[str] = None, model: Opti
         raise ProviderUnbuildable(
             f"provider={name}: backend could not be constructed ({type(exc).__name__}: {exc}); "
             f"the run is refused, no LLM call was made") from exc
-    return None, "", "", f"provider={name!r} is not one of env, openrouter, gemini, anthropic"
+    raise ProviderUnbuildable(
+        f"provider={name!r} is not one of env, openrouter, gemini, anthropic; the run is refused, no LLM call "
+        f"was made")
 
 
 def resolve_slot(ctx: RunContext, slot: str) -> Tuple[Optional[Any], str, str, str]:
@@ -778,6 +831,17 @@ def _carried_map(prior: Sequence[Mapping[str, Any]]):
     return carried
 
 
+def _is_auth_failure(exc: BaseException) -> bool:
+    """A provider error that says the credentials are missing or rejected (HTTP 401/403, the SDKs'
+    AuthenticationError / PermissionDeniedError, or the anthropic client's TypeError when it finds no key)."""
+    if type(exc).__name__ in ("AuthenticationError", "PermissionDeniedError"):
+        return True
+    status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+    if status in (401, 403):
+        return True
+    return isinstance(exc, TypeError) and "authentication" in str(exc).lower()
+
+
 def _run_pass(*, prompt: "_Prompt", windows: Sequence[Any], backend: Any, provider_ran: str, model_ran: str,
               prior: Sequence[Mapping[str, Any]], stamp: Mapping[str, Any], mark: Any,
               shot: Optional[Mapping[str, Any]] = None,
@@ -818,6 +882,13 @@ def _run_pass(*, prompt: "_Prompt", windows: Sequence[Any], backend: Any, provid
         try:
             result = backend.complete(prompt_text, temperature=0.0)
         except Exception as exc:  # noqa: BLE001 — ledgered, never swallowed
+            if _is_auth_failure(exc):
+                # Every later call would fail the same way: refuse the run instead of finishing it empty
+                keys = _key_names(provider_ran)
+                raise ProviderUnbuildable(
+                    f"provider={provider_ran}: the provider did not accept the credentials "
+                    f"({type(exc).__name__}: {str(exc)[:200]})"
+                    + (f"; check {keys}" if keys else "") + "; the run is refused") from exc
             from kgspin_core.surface.refusal import record_swallow
             record_swallow('flow.agentic_bindings._run_pass', exc)
             elapsed = time.perf_counter() - started

@@ -1,9 +1,12 @@
 # kgspin-core
 
-**A knowledge-graph extraction engine for Python, deterministic by default.** You give it a document, a *compiled
-bundle* (the schema of your domain: entity types, relationship types, evidence weights, vocabulary) and a *flow* (an
-ordered list of extraction steps). It returns the entities and relationships it admitted, plus a ledger that records
-every decision it made and the evidence behind it.
+**A knowledge-graph extraction engine for Python, deterministic by default.**
+
+For knowledge graphs you need to count, audit or rebuild: the same document gives the same graph, and every edge traces to its sentence.
+
+You give it a document, a *compiled bundle* (the schema of your domain: entity types, relationship types, evidence
+weights, vocabulary) and a *flow* (an ordered list of extraction steps). It returns the entities and relationships it
+admitted, plus a ledger that records every decision it made and the evidence behind it.
 
 Run the same document through the same flow, bundle, genre and engine commit and you get the same graph again. The
 ledger header records all of these, so you can identify a run and replay it.
@@ -24,7 +27,7 @@ Status: alpha. The API and the bundle format can still change between tagged com
 
 You need Python 3.11 or newer.
 
-**Platforms:** tested on macOS (Apple silicon). On Linux, the install and quickstart are checked on Ubuntu in CI, and parts of the pipeline have run on cloud Linux machines; full end-to-end runs on Linux are untested. Windows is untested. Both should work.
+**Platforms:** Tested on macOS (Apple silicon). On Linux, the install and quickstart are checked on Ubuntu in CI, and parts of the pipeline have run on cloud Linux machines. Linux and Windows should work but are untested end to end.
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
@@ -39,7 +42,7 @@ example bundles, linter and compiler) and a bundled example. `pip install "kgspi
 
 `kgspin-quickstart` runs the `discovery_deep` flow on four Wikipedia passages with the 2WikiMultiHopQA example
 bundle: CPU only, no LLM, no API key. It writes one graph (`<passage>-output.json`) and one decision ledger
-(`<passage>-ledger.jsonl`) per passage to `./kgspin-quickstart-out`, and prints a summary:
+(`<passage>-ledger.jsonl`) per passage to `./kgspin-quickstart-out`, and prints a summary (shortened here):
 
 ```text
   gary-sinyor                    4 entities    2 relationships
@@ -47,10 +50,8 @@ bundle: CPU only, no LLM, no API key. It writes one graph (`<passage>-output.jso
       Arts Theatre -[based_in]-> London
   philip-pendleton-barbour       3 entities    2 relationships
       Philip Pendleton Barbour -[member_of]-> United States House of Representatives
-      Philip Pendleton Barbour -[member_of]-> Supreme Court of the United States
   sextus-barbour                 5 entities    3 relationships
       Sextus Barbour -[has_nationality]-> American
-      Philip Pendleton Barbour -[employed_by]-> United States Supreme Court
       Philip Pendleton Barbour -[member_of]-> Barbour political family
   stiff-upper-lips               9 entities    8 relationships
       Stiff Upper Lips -[directed_by]-> Gary Sinyor
@@ -192,7 +193,8 @@ The `agentic_*` flows call an LLM through one of three providers, chosen per run
 Name the model with `--model`; without it the provider's built-in default is used, so pass it. For OpenRouter,
 `--upstream <provider slug>` pins one upstream with fallbacks off; without it the run is recorded as not reproducible.
 With no `--provider`, the first key found in the order above is used. Keys are read from environment variables only,
-never from `config.yaml`. `KGSPIN_AGENTIC_TIMEOUT_S` and `KGSPIN_AGENTIC_MAX_RETRIES` bound each call. Your use of a
+never from `config.yaml`. A run whose provider has no key, has no client package, or is not one of these three is
+refused before it starts (exit 2), with one line naming the variable or the extra to install. `KGSPIN_AGENTIC_TIMEOUT_S` and `KGSPIN_AGENTIC_MAX_RETRIES` bound each call. Your use of a
 provider is under that provider's terms, and the document text you extract is sent to it.
 
 Both agentic flows run on any compiled bundle, the shipped twowiki examples included: entities are typed by the

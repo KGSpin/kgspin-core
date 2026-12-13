@@ -374,10 +374,11 @@ def _scan_changeme_fields(data: dict[str, Any], prefix: str = "") -> list[str]:
 
 
 def bootstrap_first_run(config_path: Path, template_path: Path) -> None:
-    """Copy template to config_path and raise ConfigBootstrapError.
+    """Copy template to config_path; raise ConfigBootstrapError only when the copy has fields to fill.
 
-    Creates the file, prints actionable guidance naming the
-    placeholder fields the operator must fill, exits non-zero.
+    With ``<CHANGE_ME*>`` placeholders the guidance names each one and the command exits non-zero. With none
+    (the shipped template) there is nothing to edit: one line on stderr says the file was created, and the
+    command that triggered the bootstrap goes on to run.
     """
     template_path = template_path.resolve()
     if not template_path.exists():
@@ -393,16 +394,17 @@ def bootstrap_first_run(config_path: Path, template_path: Path) -> None:
         seeded = yaml.safe_load(f) or {}
     placeholders = _scan_changeme_fields(seeded)
 
+    if not placeholders:
+        print(f"Created {config_path} from {template_path.name} (no fields to fill in; "
+              f"{CONFIG_PATH_ENV}=<path> keeps it elsewhere).", file=sys.stderr)
+        return
     lines = [
         f"Created {config_path} from {template_path.name}.",
         "",
         "Edit the following fields before re-running:",
     ]
-    if placeholders:
-        for field in placeholders:
-            lines.append(f"  - {field}: replace <CHANGE_ME*> placeholder with a real value")
-    else:
-        lines.append("  - (none — template has no placeholders; re-run to proceed)")
+    for field in placeholders:
+        lines.append(f"  - {field}: replace <CHANGE_ME*> placeholder with a real value")
     lines += [
         "",
         f"Override the config path by setting {CONFIG_PATH_ENV}=<path> if you",

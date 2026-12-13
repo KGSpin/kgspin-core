@@ -42,6 +42,16 @@ The first release on PyPI: `pip install kgspin` installs the engine, kgspin-blue
 
 ### Fixes since 0.3.0
 
+- **An agentic run with no usable provider is refused before it starts.** For every provider (the default,
+  `openrouter`, `anthropic`, `gemini`, and names the agentic steps do not build, such as `openai` or `local`), a
+  missing key or client package now ends the run with exit 2 and one line naming the environment variable or the
+  install extra; nothing is written. Before, most of these finished with exit 0 and an empty graph, anthropic
+  ledgered a failed call per chunk, and gemini printed a traceback. A provider that rejects the credentials during
+  the run now refuses the run instead of finishing it empty.
+- **`kgspin backends` answers on its first run.** It used to create `config.yaml`, exit 1 and ask for a re-run although
+  the template has nothing to fill in; it now creates the file, says so in one line, and lists the backends.
+- **Help text and run messages no longer cite internal ticket ids.**
+
 - **Model download gate.** The runner's check for models missing from the local cache now lists the models a run
   will really load: the relation model and revision as the bundle resolves them, and the backbone that GLiNER
   fetches its config and tokenizer from. Before, it listed only the engine defaults, so other models were

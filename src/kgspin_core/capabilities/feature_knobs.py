@@ -98,7 +98,7 @@ FEATURE_KNOBS: Tuple[FeatureKnob, ...] = (
 BUNDLE_MODES: Tuple[Tuple[str, str, str], ...] = (
     ("gliner_label_mode", "legacy_union", "plain_set: one GLiNER call on ontology.<TYPE>.model_label"),
     ("relationships.<REL>.model_label", "absent", "declared on every predicate: GLiREL asked in model labels"),
-    ("ontology.<TYPE>.surface_policy", "absent", "per-type canonical surface of a compound (ADR-107 amendment 1)"),
+    ("ontology.<TYPE>.surface_policy", "absent", "per-type canonical surface of a compound"),
     ("compound_formation", "absent", "a declared predicate formed lead -> remainder"),
     ("relationships.<REL>.embedded_master", "absent",
      "subj | obj: a master head births its run as a host"),
