@@ -60,3 +60,16 @@ def test_sibling_sources_are_public_git_tags_not_local_paths():
         assert src.get("tag", "").startswith("v"), f"{name}: pin a release tag"
     lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
     assert "editable = \"../" not in lock and "path = \"../" not in lock
+
+
+def test_the_kgspin_package_installs_blueprint_and_offers_loom_with_exact_pins():
+    """`pip install kgspin` brings the engine and kgspin-blueprint; `kgspin[loom]` adds kgspin-loom. Every pin exact."""
+    meta = tomllib.loads((ROOT / "packaging/kgspin/pyproject.toml").read_text(encoding="utf-8"))["project"]
+    version = PYPROJECT["project"]["version"]
+    assert meta["version"] == version
+    assert meta["dependencies"] == [f"kgspin-core=={version}", "kgspin-blueprint==0.2.0"]
+    extras = meta["optional-dependencies"]
+    assert extras["loom"] == ["kgspin-loom==0.1.1"]
+    reqs = meta["dependencies"] + [r for rs in extras.values() for r in rs]
+    assert [r for r in reqs if "==" not in r or _direct(r)] == []
+    assert [r for r in reqs if r.startswith("kgspin-core") and not r.split("]")[-1].endswith(f"=={version}")] == []

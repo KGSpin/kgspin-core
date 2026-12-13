@@ -30,9 +30,13 @@ pip install kgspin
 kgspin-quickstart --allow-model-download
 ```
 
-`pip install kgspin` installs this engine (`kgspin-core`) with `kgspin-interface` and `kgspin-errors`, and a bundled
-example. `kgspin-quickstart` runs the `discovery_deep` flow on four Wikipedia passages with the 2WikiMultiHopQA
-example bundle: CPU only, no LLM, no API key. It writes one graph (`<passage>-output.json`) and one decision ledger
+`pip install kgspin` installs this engine (`kgspin-core`) with `kgspin-interface` and `kgspin-errors`,
+[kgspin-blueprint](https://github.com/kgspin/kgspin-blueprint) (the bundle schema, language packs, genres, flows,
+example bundles, linter and compiler) and a bundled example. `pip install "kgspin[loom]"` adds
+[kgspin-loom](https://github.com/kgspin/kgspin-loom), which joins per-document graphs into one graph.
+
+`kgspin-quickstart` runs the `discovery_deep` flow on four Wikipedia passages with the 2WikiMultiHopQA example
+bundle: CPU only, no LLM, no API key. It writes one graph (`<passage>-output.json`) and one decision ledger
 (`<passage>-ledger.jsonl`) per passage to `./kgspin-quickstart-out`, and prints a summary:
 
 ```text
@@ -62,8 +66,23 @@ example bundle: CPU only, no LLM, no API key. It writes one graph (`<passage>-ou
 - **Your own text:** `kgspin-quickstart --passages DIR` runs a folder of `.txt` files instead.
 - **LLM providers (agentic flows only):** install them as extras, for example `pip install "kgspin[anthropic]"`.
 
-`pip install kgspin-core` installs the engine alone, without the example. It does not install the spaCy pipeline:
-PyPI does not accept a dependency given as a URL. Install it from its pinned release, hash-checked:
+### The engine alone
+
+Start with `pip install kgspin`. Use `pip install kgspin-core` alone only when you have a reason to, for example:
+- you bring your own compiled bundles, genres and flows and do not want kgspin-blueprint installed, or
+- you embed the engine in a slim service and install only what it runs.
+
+With kgspin-core alone you do not get:
+- `kgspin-quickstart` and its bundled example.
+- kgspin-blueprint: the bundle schema and its archive, the language packs, genres, flows and example bundles, and
+  the `kgspin-blueprint` linter and compiler. You supply every bundle, genre and flow file yourself, compiled
+  elsewhere.
+- the `kgspin[loom]` extra, which pins a kgspin-loom tested with this release. Install `kgspin-loom` yourself if
+  you need it.
+
+Neither package lists the spaCy pipeline as a dependency, because PyPI does not accept a dependency given as a URL.
+`kgspin-quickstart --allow-model-download` installs it for you; with kgspin-core alone, install it from its pinned
+release, hash-checked:
 
 ```bash
 pip install "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"

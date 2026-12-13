@@ -2,13 +2,15 @@
 
 ## 0.3.1: 2026-12-12
 
-The first release on PyPI: `pip install kgspin` installs the engine and a runnable example, and
+The first release on PyPI: `pip install kgspin` installs the engine, kgspin-blueprint and a runnable example, and
 `kgspin-quickstart --allow-model-download` runs it. Also the fixes made since 0.3.0.
 
 ### Installing from PyPI
 
 - **Published on PyPI** as `kgspin-core`, together with a new package, `kgspin` (versioned with core and pinned to
-  `kgspin-core==0.3.1`). `kgspin` adds the `kgspin-quickstart` command and a small example: the 2WikiMultiHopQA
+  `kgspin-core==0.3.1`). `kgspin` also installs `kgspin-blueprint==0.2.0` (the bundle schema, language packs,
+  genres, flows, example bundles, linter and compiler), and its `loom` extra installs `kgspin-loom==0.1.1`.
+  `kgspin` adds the `kgspin-quickstart` command and a small example: the 2WikiMultiHopQA
   bundle, the news-article genre and the `discovery_deep` flow from kgspin-blueprint v0.1.0, and four Wikipedia
   passages from kgspin-examples v0.1.0. `data/MANIFEST.json` records each file's source tag and sha256.
 - **The spaCy pipeline is no longer a package dependency.** PyPI does not accept a dependency given as a URL.

@@ -93,9 +93,15 @@ jobs:
           V="$RUNNER_TEMP/venv/bin"
           "$V/pip" install --upgrade pip
           "$V/pip" install torch --index-url https://download.pytorch.org/whl/cpu
+          # The sibling packages are not on PyPI yet: install them from their public repositories (errors and
+          # interface at their tags; blueprint 0.2.0 and loom 0.1.1 at their release commits until they are tagged
+          # and published), so pip finds every pin of kgspin and kgspin[loom] already satisfied.
           "$V/pip" install "kgspin-errors @ git+https://github.com/kgspin/kgspin-errors@v0.1.0" \
-                           "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@v0.59.0"
-          "$V/pip" install --find-links "$RUNNER_TEMP/wheels" "kgspin==$(python -c 'import tomllib;print(tomllib.load(open("packaging/kgspin/pyproject.toml","rb"))["project"]["version"])')"
+                           "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@v0.59.0" \
+                           "kgspin-blueprint @ git+https://github.com/kgspin/kgspin-blueprint@40ff742788018ebf4110aae9e859699b67c1c8bb" \
+                           "kgspin-loom @ git+https://github.com/kgspin/kgspin-loom@26e76d7820912cdf934de09f6130c321f2a3dcee"
+          "$V/pip" install --find-links "$RUNNER_TEMP/wheels" "kgspin[loom]==$(python -c 'import tomllib;print(tomllib.load(open("packaging/kgspin/pyproject.toml","rb"))["project"]["version"])')"
+          "$V/pip" check
           "$V/pip" install --no-deps "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
 
       - name: kgspin-quickstart --allow-model-download

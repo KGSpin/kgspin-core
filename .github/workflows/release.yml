@@ -47,8 +47,14 @@ jobs:
               errors.append(f"kgspin-core version {core['version']} != tag {tag}")
           if meta["version"] != want:
               errors.append(f"kgspin version {meta['version']} != tag {tag}")
-          if meta["dependencies"] != [f"kgspin-core=={want}"]:
+          if f"kgspin-core=={want}" not in meta["dependencies"]:
               errors.append(f"kgspin must depend on exactly kgspin-core=={want}: {meta['dependencies']}")
+          extras = [r for rs in meta.get("optional-dependencies", {}).values() for r in rs]
+          for r in meta["dependencies"] + extras:
+              if "==" not in r:
+                  errors.append(f"kgspin pins every dependency exactly: {r}")
+              if r.startswith("kgspin-core") and not r.endswith(f"=={want}"):
+                  errors.append(f"kgspin's kgspin-core pin is not {want}: {r}")
           for r in core["dependencies"] + meta["dependencies"]:
               if "://" in r or "git+" in r:
                   errors.append(f"direct reference in published metadata: {r}")

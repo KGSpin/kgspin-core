@@ -1,7 +1,7 @@
 [project]
 name = "kgspin"
 version = "0.3.1"
-description = "KGSpin: a knowledge-graph extraction engine for Python, deterministic by default. Installs kgspin-core and a runnable example."
+description = "KGSpin: a knowledge-graph extraction engine for Python, deterministic by default. Installs kgspin-core, kgspin-blueprint and a runnable example."
 readme = "README.md"
 requires-python = ">=3.11"
 # The code is Apache-2.0; the bundled example passages are Wikipedia text under CC BY-SA 4.0 (see NOTICE).
@@ -20,11 +20,18 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Text Processing :: Linguistic",
 ]
-# Exact pin: the bundled bundle, genre and flow are the inputs this core release was tested on, and the quickstart
-# calls the runner this core release ships.
-dependencies = ["kgspin-core==0.3.1"]
+# Exact pins: the bundled bundle, genre and flow are the inputs this core release was tested on, and the quickstart
+# calls the runner this core release ships. kgspin-blueprint is the bundle schema, language packs, genres, flows,
+# example bundles, linter and compiler. Neither kgspin-blueprint nor kgspin-loom depends on kgspin (blueprint
+# names kgspin-core only in its `compile` extra), so there is no dependency cycle.
+dependencies = [
+    "kgspin-core==0.3.1",
+    "kgspin-blueprint==0.2.0",
+]
 
 [project.optional-dependencies]
+# Loom joins the per-document graphs into one graph by shared canonical entities.
+loom = ["kgspin-loom==0.1.1"]
 # The LLM providers of the agentic flows, passed through to kgspin-core's extras of the same name.
 anthropic = ["kgspin-core[anthropic]==0.3.1"]
 gemini = ["kgspin-core[gemini]==0.3.1"]
