@@ -348,7 +348,9 @@ def resolve_config_path(explicit: Path | None = None) -> Path:
 
 
 def resolve_template_path() -> Path:
-    return _repo_root() / TEMPLATE_FILENAME
+    """The repo root's template in a source checkout; the copy shipped inside the package in a wheel install."""
+    repo = _repo_root() / TEMPLATE_FILENAME
+    return repo if repo.is_file() else Path(__file__).resolve().parent / TEMPLATE_FILENAME
 
 
 # --------------------------- Bootstrap ---------------------------

@@ -915,11 +915,10 @@ wheels = [
 
 [[package]]
 name = "kgspin-core"
-version = "0.3.0"
+version = "0.3.1"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },
-    { name = "en-core-web-sm" },
     { name = "gliner", extra = ["onnx"] },
     { name = "huggingface-hub" },
     { name = "kgspin-errors" },
@@ -975,19 +974,23 @@ s3 = [
     { name = "boto3" },
 ]
 
+[package.dev-dependencies]
+spacy-model = [
+    { name = "en-core-web-sm" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "anthropic", marker = "extra == 'all'", specifier = ">=0.40" },
     { name = "anthropic", marker = "extra == 'anthropic'", specifier = ">=0.40" },
     { name = "beautifulsoup4", specifier = ">=4.12.0" },
     { name = "boto3", marker = "extra == 's3'", specifier = ">=1.34" },
-    { name = "en-core-web-sm", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" },
     { name = "gliner", extras = ["onnx"], specifier = ">=0.2.30" },
     { name = "google-genai", marker = "extra == 'all'", specifier = ">=1.0" },
     { name = "google-genai", marker = "extra == 'gemini'", specifier = ">=1.0" },
     { name = "huggingface-hub", specifier = ">=0.36,<1.0" },
-    { name = "kgspin-errors", editable = "../kgspin-errors" },
-    { name = "kgspin-interface", editable = "../kgspin-interface" },
+    { name = "kgspin-errors", git = "https://github.com/kgspin/kgspin-errors?tag=v0.1.0" },
+    { name = "kgspin-interface", git = "https://github.com/kgspin/kgspin-interface?tag=v0.59.0" },
     { name = "mistralai", marker = "extra == 'all'", specifier = ">=2.0" },
     { name = "mistralai", marker = "extra == 'mistral'", specifier = ">=2.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
@@ -1015,43 +1018,20 @@ requires-dist = [
 ]
 provides-extras = ["anthropic", "gemini", "local", "openai", "mistral", "s3", "observability", "all", "dev"]
 
+[package.metadata.requires-dev]
+spacy-model = [{ name = "en-core-web-sm", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }]
+
 [[package]]
 name = "kgspin-errors"
 version = "0.1.0"
-source = { editable = "../kgspin-errors" }
-
-[package.metadata]
-requires-dist = [{ name = "pytest", marker = "extra == 'test'", specifier = ">=7.4" }]
-provides-extras = ["test"]
+source = { git = "https://github.com/kgspin/kgspin-errors?tag=v0.1.0#ad3907f70eb21e9acb1268ca9cf3d4db410edc50" }
 
 [[package]]
 name = "kgspin-interface"
 version = "0.59.0"
-source = { editable = "../kgspin-interface" }
+source = { git = "https://github.com/kgspin/kgspin-interface?tag=v0.59.0#8cb32779ef770188e5ea0c6c7773d41ac624769c" }
 dependencies = [
     { name = "pydantic" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "beautifulsoup4", marker = "extra == 'dev'", specifier = ">=4.12" },
-    { name = "beautifulsoup4", marker = "extra == 'text'", specifier = ">=4.12" },
-    { name = "jsonschema", marker = "extra == 'gold-jsonschema'", specifier = ">=4.18" },
-    { name = "mypy", marker = "extra == 'dev'" },
-    { name = "pydantic", specifier = ">=2.0" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
-    { name = "pyyaml", marker = "extra == 'dev'", specifier = ">=6.0" },
-    { name = "ruff", marker = "extra == 'dev'" },
-]
-provides-extras = ["dev", "text", "gold-jsonschema"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "beautifulsoup4", specifier = ">=4.14.3" },
-    { name = "mypy", specifier = ">=1.10" },
-    { name = "pytest", specifier = ">=9.0.3" },
-    { name = "pyyaml", specifier = ">=6.0" },
-    { name = "ruff", specifier = ">=0.6" },
 ]
 
 [[package]]

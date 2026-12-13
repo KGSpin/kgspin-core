@@ -4,10 +4,12 @@ These are known and documented, not fixed, in this release.
 
 ## Installation and packaging
 
-- **Install from source only.** There is no PyPI release. `pyproject.toml` declares the spaCy English pipeline as a
-  direct-URL dependency, which PyPI does not accept.
-- **Sibling packages.** kgspin-errors and kgspin-interface are installed from their own repositories by git URL at a
-  tagged release (kgspin-errors `v0.1.0`, kgspin-interface `v0.59.0`).
+- **The spaCy pipeline is a separate install step.** PyPI does not accept a dependency given as a URL, and
+  `en_core_web_sm` is not on PyPI, so `pip install kgspin-core` does not install it. `kgspin-quickstart
+  --allow-model-download` installs it (pinned URL, sha256-checked), the README gives the one-line pip command, and
+  `uv sync` in a source checkout installs it from the `spacy-model` dependency group.
+- **An installed engine is identified by its version.** With no git checkout around the package, the ledger's
+  `engine_sha` and the provenance `code_sha` read `kgspin-core==<version>`, not a commit.
 - **Unused or heavy hard dependencies.** `rapidfuzz` and `beautifulsoup4` are installed but not used by the
   engine's own code. GLiNER, sentence-transformers, transformers and PyTorch are
   hard dependencies even for runs that do not load them. On Linux, PyTorch pulls NVIDIA CUDA wheels unless you install
@@ -54,9 +56,10 @@ These are known and documented, not fixed, in this release.
   documents, tuned domain bundles or evaluation data are not included, so some modules have no direct test here.
 - **No conformance certificate tooling.** The engine's conformance certificate is produced with data that is not in
   this repository, so it cannot be re-made from this tree.
-- **One extraction runner.** Extraction runs through `scripts/spec/run_v63_extract.py`; there is no `kgspin extract`
-  command and no extraction function exported by the installed package. Some of the runner's defaults (`--out`,
-  `--doc`) point at paths that are not in this repository: pass `--path` and `--out` explicitly.
+- **One extraction runner.** Extraction runs through `scripts/spec/run_v63_extract.py` (shipped in the wheel as
+  `kgspin_core/_scripts/run_v63_extract.py`); there is no `kgspin extract` command and no extraction function exported
+  by the installed package. `--doc` with no `--path` names a pinned test document that is not in this repository: pass
+  `--path`.
 - **The flows in `tests/fixtures/flows/v63/` are an earlier version.** They are public copies of the v6.3 flows
   from before the `self_reference_key` setting was added to `register_doc_aliases`, and the test suite compiles
   against them. To run extraction, use kgspin-blueprint's `references/flows/`, the flows the 2Wiki benchmark ran
@@ -65,9 +68,6 @@ These are known and documented, not fixed, in this release.
   (`test_bug977_…_20261127.py`), and comments, docstrings and some messages cite internal tickets and design
   records (`BUG-412`, `ADR-106`, `FLEET-ADR-108`). They refer to an issue tracker and design records that are not
   published; they are kept so the history of a rule stays traceable, and no file is renamed for them.
-- **Output file names default to `nvda-*`.** Given only `--path`, the runner names its outputs after its default
-  document label (`nvda-output.json`, `nvda-ledger.jsonl`), not after the input file. Use a separate `--out`
-  directory per document, or `--scenario-dir` for a folder.
 - **One large module.** `src/kgspin_core/flow/spine_bindings.py` holds most flow steps in a single file, with several
   functions over a thousand lines.
 

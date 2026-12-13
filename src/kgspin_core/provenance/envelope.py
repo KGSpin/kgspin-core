@@ -91,6 +91,7 @@ def code_sha() -> str:
 
     - clean tree  -> ``"<12-hex>"``
     - dirty tree  -> ``"<12-hex>-dirty"`` (a warning is logged once)
+    - installed wheel -> ``"kgspin-core==<version>"`` (git is not asked)
     - no git / failure -> ``"unknown"``
 
     Called at extraction START by the orchestrator
@@ -106,7 +107,9 @@ def code_sha() -> str:
     from kgspin_core.provenance.version_hashes import _kgspin_core_commit
 
     sha = _kgspin_core_commit()
-    if sha == "unknown":
+    if sha == "unknown" or sha.startswith("kgspin-core=="):
+        # an installed wheel has no working tree of its own to be dirty; a git status run from site-packages would
+        # read whatever repository happens to enclose the venv
         return sha
 
     try:

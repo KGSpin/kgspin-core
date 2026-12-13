@@ -21,13 +21,14 @@ Please give us a reasonable chance to fix the issue before you disclose it.
 
 ## Supported versions
 
-This project is distributed as source from git tags of the form `v<version>`. It is **not published on PyPI**.
-Security fixes are made on the latest tag only; older tags are not patched.
+This project is published on PyPI (`kgspin-core`, and the `kgspin` package that installs it with an example) and as
+source from git tags of the form `v<version>`. Releases are built and uploaded by the repository's release workflow
+from the tagged commit. Security fixes are made on the latest release only; older releases are not patched.
 
 | version | supported |
 |---|---|
-| latest `v<version>` tag | yes |
-| older tags | no |
+| latest release (`v<version>` tag) | yes |
+| older releases | no |
 | untagged commits | no |
 
 ## Trust boundary: model weights

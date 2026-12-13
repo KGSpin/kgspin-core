@@ -1,0 +1,54 @@
+# ============================================================================
+# NEWS ARTICLE — GENRE INSTANCE (v6.3), MINIMAL
+#
+# Every corpus is normalized by some chain before extraction, and that chain
+# must be declared. This file declares the INGEST CHAIN and NOTHING ELSE.
+#
+# WHAT "MINIMAL" MEANS AND WHY IT IS NOT A STUB. A genre may declare structurally
+# significant regions (`layout_signals:`) and where extraction begins
+# (`extraction_start_signal:`). This file declares NEITHER, deliberately: nobody
+# has read this corpus for its layout, and a speculative region list is worse
+# than none — a domain's `sections:` block attaches feature toggles to these
+# names, so an invented section name becomes a toggle pointed at a region that
+# may not exist. The slots are absent rather than empty because a genre with no
+# declared layout and a genre declaring that it has none are different claims,
+# and only the first is true here.
+#
+# WHAT IT IS FOR. A run executes a DECLARED chain rather than whatever the
+# runner happened to do, and core's preprocess has something to resolve.
+#
+# `@UNREGISTERED` IS THE HONEST STATE: the components are not registered yet. A
+# plausible-looking version here would produce a file that reads as pinned and
+# resolves to nothing.
+# `scripts/v63/ingest.py` reports DECLARED-AND-UNRESOLVABLE as its own state.
+# ============================================================================
+identity:
+  genre_schema_version: "6.3"
+  # First revision of this genre. It has never been versioned because it has
+  # never existed.
+  version: "0.1"
+  name: news_article
+  description: "Syndicated and wire news articles fetched as HTML: headline, dateline, body prose."
+
+# EMPTY IS A GAP RECORDED, NOT A DEFAULT MANUFACTURED — the schema says so in as
+# many words for this slot. No pipeline is declared, for the reason above.
+processed_by: []
+
+# ADVISORY. An unlisted (domain, genre) pair runs and is recorded, never refused.
+eligible_domains:
+  - financial
+  - tech
+
+ingest:
+  normalizer: html_to_text@UNREGISTERED
+  plugins: []
+  text_of_record: stored
+  note: >-
+    This chain is named "body-fetcher html_to_text@ver". The
+    BODY FETCH itself — which URL, which selector, what is discarded as
+    navigation — is not declared here and is NOT an oversight: it is the
+    normalizer's own behaviour, and pinning its version is how this file pins it.
+    `html_to_text` is also the third plugin of the sec_filing chain; the same
+    registry component may serve two genres, and the two references are pinned
+    independently. Version held at UNREGISTERED until the component is
+    registered.

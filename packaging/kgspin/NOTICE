@@ -1,0 +1,17 @@
+kgspin
+Copyright 2026 Pireno, LLC
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Bundled example data (src/kgspin/data/; data/MANIFEST.json names each file's source repository, tag and sha256):
+
+- bundle/, genres/, flows/: from kgspin-blueprint v0.1.0, Apache License 2.0, Copyright Pireno, LLC.
+- passages/: paragraphs of English Wikipedia articles, as distributed in the training split of 2WikiMultihopQA
+  (Ho et al., COLING 2020; https://github.com/Alab-NII/2wikimultihop). Wikipedia text is licensed under the
+  Creative Commons Attribution-ShareAlike 4.0 licence (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/);
+  these passages are redistributed under that licence, unmodified. passages/NOTICE, copied unchanged from
+  kgspin-examples v0.1.0, lists the articles of that repository's eight passages; this package bundles four of them:
+  Gary Sinyor; Philip Pendleton Barbour; Sextus Barbour; Stiff Upper Lips.
+
+Models are not bundled. The quickstart downloads them from their publishers on the first run, under their own
+licences; see kgspin-core's README ("Models") and NOTICE.

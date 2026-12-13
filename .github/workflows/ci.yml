@@ -41,6 +41,10 @@ jobs:
           .venv/bin/pip install --upgrade pip
           .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
           .venv/bin/pip install -e ../kgspin-errors -e ../kgspin-interface -e ".[dev]"
+          # en_core_web_sm is a uv dependency group, not a [project] dependency (PyPI refuses URL references);
+          # pip installs it from the same pinned URL that uv.lock hashes
+          .venv/bin/pip install "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
+          .venv/bin/pip install -e packaging/kgspin --no-deps
 
       - name: Lint
         working-directory: kgspin-core
@@ -49,3 +53,63 @@ jobs:
       - name: Tests
         working-directory: kgspin-core
         run: .venv/bin/python -m pytest tests/unit -q
+
+      - name: Tests (the kgspin meta package)
+        working-directory: kgspin-core
+        run: .venv/bin/python -m pytest packaging/kgspin/tests -q
+
+  # The pip-install path on Linux: build the two wheels from this checkout, install them into a clean venv (no
+  # checkout on sys.path), and run the documented quickstart. The siblings are not on PyPI yet, so they install from
+  # their public release tags; the spaCy pipeline installs from its pinned URL with the sha256 checked.
+  quickstart-from-wheels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out kgspin-core
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Build the kgspin-core and kgspin wheels
+        run: |
+          python -m pip install "build==1.6.1"
+          python -m build --wheel --outdir "$RUNNER_TEMP/wheels" .
+          python -m build --wheel --outdir "$RUNNER_TEMP/wheels" packaging/kgspin
+          ls -l "$RUNNER_TEMP/wheels"
+
+      - name: Cache the Hugging Face models
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/hf
+          key: hf-quickstart-${{ runner.os }}-${{ hashFiles('packaging/kgspin/src/kgspin/data/bundle/*.json') }}-v1
+
+      - name: Install into a clean venv
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          V="$RUNNER_TEMP/venv/bin"
+          "$V/pip" install --upgrade pip
+          "$V/pip" install torch --index-url https://download.pytorch.org/whl/cpu
+          "$V/pip" install "kgspin-errors @ git+https://github.com/kgspin/kgspin-errors@v0.1.0" \
+                           "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@v0.59.0"
+          "$V/pip" install --find-links "$RUNNER_TEMP/wheels" "kgspin==$(python -c 'import tomllib;print(tomllib.load(open("packaging/kgspin/pyproject.toml","rb"))["project"]["version"])')"
+          "$V/pip" install --no-deps "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
+
+      - name: kgspin-quickstart --allow-model-download
+        env:
+          HF_HOME: ${{ runner.temp }}/hf
+        run: |
+          mkdir -p "$RUNNER_TEMP/work" && cd "$RUNNER_TEMP/work"
+          V="$RUNNER_TEMP/venv/bin"
+          "$V/python" -c "import kgspin_core; assert '/site-packages/' in kgspin_core.__file__, kgspin_core.__file__"
+          "$V/kgspin-quickstart" --allow-model-download
+          out=kgspin-quickstart-out
+          for p in gary-sinyor philip-pendleton-barbour sextus-barbour stiff-upper-lips; do
+            test -s "$out/$p-output.json" || { echo "::error::no graph for $p"; exit 1; }
+          done
+          want="kgspin-core==$("$V/python" -c 'import importlib.metadata as m;print(m.version("kgspin-core"))')"
+          grep -h -o '"engine_sha": "[^"]*"' "$out"/*-ledger.jsonl | sort | uniq -c
+          ! grep -h -o '"engine_sha": "[^"]*"' "$out"/*-ledger.jsonl | grep -v "\"$want\"" || { echo "::error::engine_sha is not $want"; exit 1; }

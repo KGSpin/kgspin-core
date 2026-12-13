@@ -20,32 +20,86 @@ ledger header records all of these, so you can identify a run and replay it.
 
 Status: alpha. The API and the bundle format can still change between tagged commits.
 
-## Install (from source)
+## Install
 
-There is no PyPI release. Install from the public repositories at a tagged commit. You need Python 3.11 or newer,
+You need Python 3.11 or newer.
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install kgspin
+kgspin-quickstart --allow-model-download
+```
+
+`pip install kgspin` installs this engine (`kgspin-core`) with `kgspin-interface` and `kgspin-errors`, and a bundled
+example. `kgspin-quickstart` runs the `discovery_deep` flow on four Wikipedia passages with the 2WikiMultiHopQA
+example bundle: CPU only, no LLM, no API key. It writes one graph (`<passage>-output.json`) and one decision ledger
+(`<passage>-ledger.jsonl`) per passage to `./kgspin-quickstart-out`, and prints a summary:
+
+```text
+  gary-sinyor                    4 entities    2 relationships
+      Gary Sinyor -[born_in]-> Manchester
+      Arts Theatre -[based_in]-> London
+  philip-pendleton-barbour       3 entities    2 relationships
+      Philip Pendleton Barbour -[member_of]-> United States House of Representatives
+      Philip Pendleton Barbour -[member_of]-> Supreme Court of the United States
+  sextus-barbour                 5 entities    3 relationships
+      Sextus Barbour -[has_nationality]-> American
+      Philip Pendleton Barbour -[employed_by]-> United States Supreme Court
+      Philip Pendleton Barbour -[member_of]-> Barbour political family
+  stiff-upper-lips               9 entities    8 relationships
+      Stiff Upper Lips -[directed_by]-> Gary Sinyor
+      Sean Pertwee -[starred_in]-> Stiff Upper Lips
+      Georgina Cates -[starred_in]-> Stiff Upper Lips
+  total: 21 entities, 15 relationships; graphs and ledgers in ./kgspin-quickstart-out
+```
+
+- **First run:** `--allow-model-download` installs the pinned spaCy English pipeline (`en_core_web_sm` 3.8.0, from
+  its GitHub release, sha256-checked) and downloads the entity, relation and embedding models from Hugging Face:
+  about 3.4 GB, once. Later runs read them from the local cache and take well under a minute.
+- **Memory:** a run needs about 5 GB of RAM.
+- **Linux, CPU only:** install the CPU build of PyTorch first, or pip pulls CUDA wheels:
+  `pip install torch --index-url https://download.pytorch.org/whl/cpu`.
+- **Your own text:** `kgspin-quickstart --passages DIR` runs a folder of `.txt` files instead.
+- **LLM providers (agentic flows only):** install them as extras, for example `pip install "kgspin[anthropic]"`.
+
+`pip install kgspin-core` installs the engine alone, without the example. It does not install the spaCy pipeline:
+PyPI does not accept a dependency given as a URL. Install it from its pinned release, hash-checked:
+
+```bash
+pip install "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
+```
+
+The engine verifies that pipeline before it uses it: in an installed engine, against the hash pip recorded for it;
+in a source checkout, against `uv.lock`.
+
+## Develop (from source)
+
+To work on the engine itself, install from the public repositories at a tagged commit. You need Python 3.11 or newer,
 [uv](https://docs.astral.sh/uv/) and git.
 
-kgspin-core depends on two sibling packages, kgspin-errors and kgspin-interface. Clone them side by side, each at its release
-tag, then install core:
+kgspin-core depends on two sibling packages, kgspin-errors and kgspin-interface. `uv sync` installs them from their
+public repositories at their release tags (`[tool.uv.sources]`, pinned by commit in `uv.lock`), so no sibling checkout
+is needed:
 
 ```bash
 mkdir kgspin && cd kgspin
-git clone https://github.com/kgspin/kgspin-errors.git    && git -C kgspin-errors    checkout v0.1.0
-git clone https://github.com/kgspin/kgspin-interface.git && git -C kgspin-interface checkout v0.59.0
-git clone https://github.com/kgspin/kgspin-core.git      && git -C kgspin-core      checkout v0.3.0
+git clone https://github.com/kgspin/kgspin-core.git      && git -C kgspin-core      checkout v0.3.1
 git clone https://github.com/kgspin/kgspin-blueprint.git && git -C kgspin-blueprint checkout v0.1.0   # example bundles, genres
 cd kgspin-core
 uv sync
 .venv/bin/kgspin --version
 ```
 
-`uv sync` also installs the spaCy English pipeline `en_core_web_sm` 3.8.0 from its GitHub release wheel (pinned by
-hash in `uv.lock`).
+To change a sibling package at the same time, clone it beside kgspin-core and install it editable into the venv
+(`uv pip install -e ../kgspin-interface`).
+
+`uv sync` also installs the spaCy English pipeline `en_core_web_sm` 3.8.0 from the `spacy-model` dependency group
+(its GitHub release wheel, pinned by hash in `uv.lock`).
 
 On Linux, PyTorch pulls NVIDIA CUDA wheels by default. For a CPU-only machine, install torch from the CPU index first
 (`--index-url https://download.pytorch.org/whl/cpu`).
 
-## Quickstart: extract one document (CPU, no API key)
+## Extract one document from a source checkout (CPU, no API key)
 
 This runs kgspin-blueprint's example bundle, the 2WikiMultiHopQA bundle (`examples/twowiki.v6.3.48.compiled.json`
 in kgspin-blueprint), on a Wikipedia-style passage saved as text:
@@ -64,17 +118,16 @@ in kgspin-blueprint), on a Wikipedia-style passage saved as text:
 On a 580-character 2WikiMultiHopQA passage (one CPU, models already downloaded) it printed:
 
 ```text
-NVDA: 580 chars, 14.6s, 16 candidates, 2 admitted, 2 rels, 289 events -> ./kgspin-out
+<passage>: 580 chars, 14.6s, 16 candidates, 2 admitted, 2 rels, 289 events -> ./kgspin-out
 ```
 
 The first run downloads the entity model and the relation model (see "Models" below). The output files are named
-after the runner's default document label (`nvda-…`), not after the input file; see `KNOWN_LIMITATIONS.md`.
+after the input file (`--doc LABEL` names them otherwise).
 
 The run writes `<name>-output.json` (the graph) and `<name>-ledger.jsonl` (every decision) to `--out`. A document
 with a subject of its own (a filing's registrant, say) is run with `--main-entity "<name>"` instead of
 `--no-protagonist`; a run with neither is refused. For a folder of `.txt` files use `--scenario-dir DIR`. `--help` lists
-every flag. Always pass `--path` and `--out`: the runner's own defaults point at files that are not in this
-repository.
+every flag. `--out` defaults to `./kgspin-out`.
 
 The flows are in `tests/fixtures/flows/v63/`: `fan_out_{rapid,balanced,deep}`, `discovery_{rapid,balanced,deep}`,
 `agentic_{flash,analyst}`.
@@ -159,8 +212,9 @@ kgspin validate-disjoint BUNDLE EVAL_SET --compiled-artifact BUNDLE_JSON
                                          # fail if a bundle names an entity from a held-out evaluation set
 ```
 
-Extraction runs from a source checkout through `scripts/spec/run_v63_extract.py`; there is no `kgspin extract`
-command and no extraction function exported by the installed package.
+Extraction runs through `scripts/spec/run_v63_extract.py` (in a wheel install, the same file ships as
+`kgspin_core/_scripts/run_v63_extract.py`, which `kgspin-quickstart` calls); there is no `kgspin extract` command and
+no extraction function exported by the installed package.
 
 ## Tests
 
@@ -170,7 +224,8 @@ command and no extraction function exported by the installed package.
 
 ## Known limitations
 
-See `KNOWN_LIMITATIONS.md`. In short: install from source only; downloaded model weights are not hash-checked; some
+See `KNOWN_LIMITATIONS.md`. In short: the spaCy pipeline is a separate install step outside `pip install kgspin`;
+downloaded Hugging Face weights are not hash-checked; some
 configuration keys and reason codes carry finance-flavoured names.
 
 ## Contributing and contact

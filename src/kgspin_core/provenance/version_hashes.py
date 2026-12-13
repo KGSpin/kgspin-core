@@ -34,6 +34,7 @@ import logging
 import os
 import subprocess
 from functools import lru_cache
+from pathlib import Path
 from typing import Any, Mapping
 
 logger = logging.getLogger(__name__)
@@ -69,20 +70,51 @@ def _stable_hash(payload: Any) -> str:
     ).hexdigest()[:_HASH_LEN]
 
 
+def installed_engine_id() -> str | None:
+    """``kgspin-core==<version>`` when this engine runs from an installed wheel, else ``None``.
+
+    A source checkout has the ``src/`` layout: ``<root>/src/kgspin_core`` with ``<root>/pyproject.toml``. An installed
+    wheel has ``site-packages/kgspin_core`` and no ``pyproject.toml`` two levels up. Only the installed case returns a
+    value; a source tree (with or without git) returns ``None`` and keeps the git route.
+    """
+    import importlib.metadata
+
+    import kgspin_core
+
+    pkg_dir = Path(kgspin_core.__file__).resolve().parent
+    if pkg_dir.parent.name == "src" and (pkg_dir.parent.parent / "pyproject.toml").is_file():
+        return None
+    try:
+        version = importlib.metadata.version("kgspin-core")
+    except importlib.metadata.PackageNotFoundError:
+        return None
+    return f"kgspin-core=={version}"
+
+
 @lru_cache(maxsize=1)
 def _kgspin_core_commit() -> str:
     """Return the running kgspin-core git commit SHA (short, 12 hex).
 
     Resolution order:
     1. ``KGSPIN_CORE_COMMIT_OVERRIDE`` env var (test / build-time bake-in).
-    2. ``git rev-parse --short=12 HEAD`` from the package directory's repo.
-    3. The literal string ``"unknown"`` — the hash still computes, but
-       customers see a marker that signals "this build did not stamp a
-       commit". This is preferable to raising at import time.
+    2. ``kgspin-core==<version>`` for an INSTALLED engine (a wheel in
+       site-packages, no source checkout around the package): git is never
+       asked there, because the package directory may sit inside some
+       unrelated repository (a venv in the user's project) whose HEAD is not
+       this engine. The installed version names the released code exactly.
+    3. ``git rev-parse --short=12 HEAD`` from the package directory's repo.
+    4. The literal string ``"unknown"`` — a source tree with no git (an
+       export): the hash still computes, but customers see a marker that
+       signals "this build did not stamp a commit". This is preferable to
+       raising at import time.
     """
     override = os.environ.get("KGSPIN_CORE_COMMIT_OVERRIDE")
     if override:
         return override
+
+    installed = installed_engine_id()
+    if installed is not None:
+        return installed
 
     try:
         # Run git from the package's source tree, not the caller's cwd.

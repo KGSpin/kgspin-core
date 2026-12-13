@@ -614,12 +614,22 @@ def _verify_archive(entry: NerModelEntry) -> None:
         raw = importlib.metadata.distribution(entry.name).read_text("direct_url.json")
     except importlib.metadata.PackageNotFoundError:
         raw = None
-    installed_url = (json.loads(raw) or {}).get("url") if raw else None
+    direct = (json.loads(raw) or {}) if raw else {}
+    installed_url = direct.get("url")
     if installed_url != entry.artifact_url:
         raise refuse(f"installed from {installed_url!r}, the pin names {entry.artifact_url!r}")
+    # An installer that checked the archive against a hash records it (PEP 610 archive_info.hashes; pip does when
+    # the URL carries #sha256=). That record is the proof for an engine installed from a wheel, which has no
+    # uv.lock beside it; a recorded hash that differs from the pin is refused, never passed to the lock check.
+    recorded = ((direct.get("archive_info") or {}).get("hashes") or {}).get("sha256")
+    if recorded is not None:
+        if recorded == entry.artifact_sha256:
+            return
+        raise refuse(f"the installer recorded sha256 {recorded}, the pin names {entry.artifact_sha256}")
     lock = _engine_lock()
     if lock is None:
-        raise refuse("no uv.lock beside the engine to verify the archive hash against")
+        raise refuse("no uv.lock beside the engine and no installer-recorded hash to verify the archive "
+                     "against; install the model from its pinned URL with #sha256=<artifact_sha256>")
     import tomllib
 
     want = f"sha256:{entry.artifact_sha256}"

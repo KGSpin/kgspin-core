@@ -32,8 +32,11 @@ Pull requests with unsigned commits cannot be merged. To sign off commits you al
 
 ## Setting up
 
-The project installs from source (it is not on PyPI). It depends on two sibling packages, `kgspin-interface` and
-`kgspin-errors`, which `pyproject.toml` installs from their git repositories. From a clone:
+To develop, install from source. With uv, `uv sync` installs everything, including the two sibling packages
+`kgspin-interface` and `kgspin-errors` from their public repositories at their release tags. With pip, which does not
+read uv's sources, install the two siblings first (from a clone of each, or
+`pip install "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@v0.59.0"
+"kgspin-errors @ git+https://github.com/kgspin/kgspin-errors@v0.1.0"`). From a clone:
 
 ```bash
 python -m venv .venv
@@ -41,7 +44,8 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-The spaCy model `en_core_web_sm` 3.8.0 is a package dependency and is installed by the command above.
+The spaCy model `en_core_web_sm` 3.8.0 is not a package dependency (PyPI does not accept a URL dependency). `uv sync`
+installs it from the `spacy-model` dependency group; with pip, install it with the command in the README's "Install".
 
 ## Running the tests
 

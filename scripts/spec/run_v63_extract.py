@@ -316,9 +316,20 @@ def _master_data_header(path, records, dropped=None) -> str:
 EDGAR = REPO / "tests" / "fixtures" / "relhead" / "edgar3"
 FLOWS = REPO / "tests" / "fixtures" / "flows" / "v63"
 FLOW = FLOWS / "fan_out_balanced.FLOW-v6.3.yaml"
+#: True in a source checkout. The copy of this script shipped in the wheel (kgspin_core/_scripts/) has no repository
+#: around it, so no test fixtures and no flows: a run that needs one says which option to pass instead.
+IN_SOURCE_TREE = (REPO / "pyproject.toml").is_file() and (REPO / "tests" / "fixtures").is_dir()
+#: --out's default: a folder in the working directory, for a source checkout and an installed engine alike.
+DEFAULT_OUT = Path("kgspin-out")
+#: --doc's default when neither --doc nor --path is given: a pinned test document (source checkouts that carry the
+#: pinned manifest only). Given --path, the document label is the file's stem, so the outputs are named after it.
+DEFAULT_DOC = "NVDA"
 
 
 def load_doc(name: str) -> tuple[str, str]:
+    if not (EDGAR / "manifest.json").is_file():
+        raise SystemExit(f"--doc {name}: the pinned test documents are not in this tree; "
+                         "pass the document with --path <file.txt> (and --main-entity, or --no-protagonist)")
     manifest = json.loads((EDGAR / "manifest.json").read_text())
     for entry in manifest["docs"]:
         if name.upper() in entry["doc_id"].upper():
@@ -553,7 +564,9 @@ def _ordinary_lexicon_service(args, bundle) -> tuple:
 
 def main(argv):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--doc", default="NVDA")
+    ap.add_argument("--doc", default=None,
+                    help="the document label: names the outputs (<doc>-output.json). Default: the --path file's "
+                         f"stem; with no --path, the pinned test document {DEFAULT_DOC}")
     ap.add_argument("--path", type=Path, help="read the document from here instead of the pinned manifest")
     ap.add_argument("--native", type=Path, required=True,
                     help="REQUIRED: the v6.3 COMPILED bundle (artifact_format 2) to run against")
@@ -605,7 +618,8 @@ def main(argv):
                          "manifest.json + per-POS lemma/exception files, sha256-verified; the "
                          "lexicon alias.common is computed with). Required when the artifact "
                          "declares embedded_master_factors.tail_common_penalty; ignored otherwise")
-    ap.add_argument("--out", type=Path, default=REPO / "docs/sprints/sprint-v63-first-extract-20260831/artifacts")
+    ap.add_argument("--out", type=Path, default=DEFAULT_OUT,
+                    help="output folder (default: ./kgspin-out)")
     ap.add_argument("--max-chars", type=int, default=0, help="truncate for a fast pass")
     ap.add_argument("--flow", default="fan_out_balanced",
                     help="ratified flow to run (fan_out_balanced | fan_out_deep | fan_out_rapid)")
@@ -663,6 +677,8 @@ def main(argv):
     ap.add_argument("--docs-results", type=Path, default=None,
                     help="with --docs: also write the per-document exit status and wall time here (JSON)")
     args = ap.parse_args(argv)
+    if args.doc is None and args.docs is None:
+        args.doc = args.path.stem if args.path else DEFAULT_DOC
     if args.docs is not None:
         return _main_docs(args)
     return _main(args)
@@ -973,7 +989,9 @@ def _load_run_context(args, run_services: Dict[str, Any], replay_backend: Any):
     if _cand is None:
         _cand = FLOWS / f"{args.flow}.FLOW-v6.3.yaml"
     if not _cand.exists():
-        raise SystemExit(f"no flow file for {args.flow!r}")
+        raise SystemExit(f"no flow file for {args.flow!r}" + ("" if IN_SOURCE_TREE else
+                         "; an installed engine ships no flows: pass --flow-dir <folder holding "
+                         f"{args.flow}.FLOW-v6.3.yaml>"))
     flow = compile_flow_file(_cand)
 
     # F13 — the genre is a RUNTIME INPUT with a structure, a version and a

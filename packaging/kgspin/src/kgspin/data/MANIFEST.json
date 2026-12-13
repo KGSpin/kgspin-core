@@ -1,0 +1,93 @@
+{
+ "files": [
+  {
+   "bytes": 1586596,
+   "path": "bundle/twowiki.v6.3.48.compiled.json",
+   "sha256": "773125b12488c315f47121498b212856537e58f15b47b2f4a235c174bafeac7f",
+   "source": {
+    "commit": "e8b334065564f1a133b9cf1c8fc4e561075803bc",
+    "path": "examples/twowiki.v6.3.48.compiled.json",
+    "repository": "kgspin-blueprint",
+    "tag": "v0.1.0"
+   }
+  },
+  {
+   "bytes": 2647,
+   "path": "genres/news_article.GENRE-v6.3.yaml",
+   "sha256": "061eb0550a8b22a7a347df33d45a33fabc4f0a1d979995b9e8677c483bf6caf8",
+   "source": {
+    "commit": "e8b334065564f1a133b9cf1c8fc4e561075803bc",
+    "path": "references/genres/news_article.GENRE-v6.3.yaml",
+    "repository": "kgspin-blueprint",
+    "tag": "v0.1.0"
+   }
+  },
+  {
+   "bytes": 4228,
+   "path": "flows/discovery_deep.FLOW-v6.3.yaml",
+   "sha256": "d94ad8a25e20e05224dd0dbe97ba0ae8e8e9fb35083c5fe6f91ab106016d4bfa",
+   "source": {
+    "commit": "e8b334065564f1a133b9cf1c8fc4e561075803bc",
+    "path": "references/flows/discovery_deep.FLOW-v6.3.yaml",
+    "repository": "kgspin-blueprint",
+    "tag": "v0.1.0"
+   }
+  },
+  {
+   "bytes": 772,
+   "path": "passages/NOTICE",
+   "sha256": "663be05831438503fbe7f8c44f58c04fadeeef7dfd9453178cb788bcd5393177",
+   "source": {
+    "commit": "ddc294e8483e32e8d7bbf8758cd9e5578c551fc5",
+    "path": "extract-demo/NOTICE",
+    "repository": "kgspin-examples",
+    "tag": "v0.1.0"
+   }
+  },
+  {
+   "bytes": 1149,
+   "path": "passages/gary-sinyor.txt",
+   "sha256": "48eae232a2155cd220dedbb215f9dea46e92a5cbe0bd24134196f9011b14ee7a",
+   "source": {
+    "commit": "ddc294e8483e32e8d7bbf8758cd9e5578c551fc5",
+    "path": "extract-demo/passages/gary-sinyor.txt",
+    "repository": "kgspin-examples",
+    "tag": "v0.1.0"
+   }
+  },
+  {
+   "bytes": 1257,
+   "path": "passages/philip-pendleton-barbour.txt",
+   "sha256": "baea559833a78f450ed1ea19cd45e17a7c6fe208407e06b15a71470c062e139c",
+   "source": {
+    "commit": "ddc294e8483e32e8d7bbf8758cd9e5578c551fc5",
+    "path": "extract-demo/passages/philip-pendleton-barbour.txt",
+    "repository": "kgspin-examples",
+    "tag": "v0.1.0"
+   }
+  },
+  {
+   "bytes": 323,
+   "path": "passages/sextus-barbour.txt",
+   "sha256": "2649ea07f2da7120ff54064e3b3df697e0eba5217eb625afebd8524f82a42614",
+   "source": {
+    "commit": "ddc294e8483e32e8d7bbf8758cd9e5578c551fc5",
+    "path": "extract-demo/passages/sextus-barbour.txt",
+    "repository": "kgspin-examples",
+    "tag": "v0.1.0"
+   }
+  },
+  {
+   "bytes": 671,
+   "path": "passages/stiff-upper-lips.txt",
+   "sha256": "db893e57430d377c301e9e01503e0fe09bac073a14dd2b6f761fbd8e24e63863",
+   "source": {
+    "commit": "ddc294e8483e32e8d7bbf8758cd9e5578c551fc5",
+    "path": "extract-demo/passages/stiff-upper-lips.txt",
+    "repository": "kgspin-examples",
+    "tag": "v0.1.0"
+   }
+  }
+ ],
+ "format": "kgspin-quickstart-data/1"
+}

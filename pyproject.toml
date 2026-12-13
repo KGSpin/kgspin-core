@@ -1,6 +1,6 @@
 [project]
 name = "kgspin-core"
-version = "0.3.0"
+version = "0.3.1"
 description = "KGSpin Core — a knowledge-graph extraction engine for Python, deterministic by default"
 requires-python = ">=3.11"
 authors = [{ name = "Pireno, LLC", email = "info@kgspin.pro" }]
@@ -28,8 +28,9 @@ dependencies = [
     # transformers < 5.0 and huggingface_hub < 1.0: the range the engine's lock is tested on
     "transformers<5.0",
     "huggingface_hub<1.0,>=0.36",
-    # the spaCy English pipeline, pinned as a URL dependency so `uv sync` installs it
-    "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+    # The spaCy English pipeline en_core_web_sm 3.8.0 is NOT a [project] dependency: PyPI refuses a direct URL
+    # reference in a published distribution's metadata. `uv sync` installs it from the `spacy-model` dependency group
+    # below (pinned by hash in uv.lock); a pip install gets it with the one command in the README.
 ]
 readme = "README.md"
 license = {text = "Apache-2.0"}
@@ -74,20 +75,62 @@ dev = [
 [project.scripts]
 kgspin = "kgspin_core.cli.main:main"
 
+[dependency-groups]
+# Installed by `uv sync` (see [tool.uv] default-groups); not part of the published metadata.
+spacy-model = [
+    "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-[tool.uv.sources]
-kgspin-interface = { path = "../kgspin-interface", editable = true }
-kgspin-errors = { path = "../kgspin-errors", editable = true }
+[tool.uv]
+default-groups = ["spacy-model"]
 
-[tool.hatch.metadata]
-# required so hatchling accepts the `en-core-web-sm @ https://…` URL dependency
-allow-direct-references = true
+[tool.uv.sources]
+# The sibling packages from their public repositories at their release tags, so `uv lock` / `uv sync` work from a
+# clone with no sibling checkouts beside it (and a project that installs core from git can lock it). To develop
+# against local sibling checkouts, install it editable into the venv (`uv pip install -e ../kgspin-interface`).
+kgspin-interface = { git = "https://github.com/kgspin/kgspin-interface", tag = "v0.59.0" }
+kgspin-errors = { git = "https://github.com/kgspin/kgspin-errors", tag = "v0.1.0" }
+
+# No `allow-direct-references`: a direct URL or git reference in [project] metadata now fails the build, as PyPI
+# would refuse the upload.
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/kgspin_core"]
+
+[tool.hatch.build.targets.wheel.force-include]
+# The extraction runner, byte-identical to scripts/spec/run_v63_extract.py, shipped as package data so an installed
+# wheel can run an extraction (`python -m` cannot reach it: it is a script, not a module). The `kgspin` meta package
+# calls it at this path.
+"scripts/spec/run_v63_extract.py" = "kgspin_core/_scripts/run_v63_extract.py"
+# config.yaml's first-run template; config.resolve_template_path() falls back to it when there is no repo root
+"config.template.yaml" = "kgspin_core/config.template.yaml"
+
+[tool.hatch.build.targets.sdist]
+# An allowlist, not the default "everything git does not ignore": files hidden only by .git/info/exclude (local
+# tool state, private notes) would otherwise ship in an sdist built from a working copy.
+only-include = [
+    "src",
+    "tests",
+    "scripts",
+    "docs/architecture",
+    "docs/contracts",
+    "examples",
+    "pyproject.toml",
+    "uv.lock",
+    "README.md",
+    "CHANGELOG.md",
+    "KNOWN_LIMITATIONS.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "LICENSE",
+    "NOTICE",
+    "config.template.yaml",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

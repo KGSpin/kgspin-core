@@ -1,0 +1,10 @@
+extract-demo passages
+
+The files in passages/ are paragraphs of English Wikipedia articles, as distributed in the training split of
+2WikiMultihopQA (Ho et al., COLING 2020; https://github.com/Alab-NII/2wikimultihop). Wikipedia text is licensed
+under the Creative Commons Attribution-ShareAlike 4.0 licence (CC BY-SA 4.0,
+https://creativecommons.org/licenses/by-sa/4.0/); these passages are redistributed under that licence, unmodified.
+Articles: Gary Sinyor; LucasArts; Pareherwenemef; Philip Pendleton Barbour; Ramesses II; Sextus Barbour; Stiff Upper Lips; The Adventurer (magazine).
+
+gold.json holds facts about these passages, drawn at random (seed in the file) from a training-split fact set; the
+facts are derived from the passages above and carry the same licence.

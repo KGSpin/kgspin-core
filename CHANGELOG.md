@@ -1,8 +1,44 @@
 # Changelog
 
-## 0.3.1: unreleased
+## 0.3.1: 2026-12-12
 
-Fixes since 0.3.0. No version bump or tag yet.
+The first release on PyPI: `pip install kgspin` installs the engine and a runnable example, and
+`kgspin-quickstart --allow-model-download` runs it. Also the fixes made since 0.3.0.
+
+### Installing from PyPI
+
+- **Published on PyPI** as `kgspin-core`, together with a new package, `kgspin` (versioned with core and pinned to
+  `kgspin-core==0.3.1`). `kgspin` adds the `kgspin-quickstart` command and a small example: the 2WikiMultiHopQA
+  bundle, the news-article genre and the `discovery_deep` flow from kgspin-blueprint v0.1.0, and four Wikipedia
+  passages from kgspin-examples v0.1.0. `data/MANIFEST.json` records each file's source tag and sha256.
+- **The spaCy pipeline is no longer a package dependency.** PyPI does not accept a dependency given as a URL.
+  `uv sync` installs `en_core_web_sm` 3.8.0 from the new `spacy-model` dependency group (same URL, same hash in
+  `uv.lock`); with pip, `kgspin-quickstart --allow-model-download` or the README's one-line command installs it from
+  its pinned URL with the sha256 checked.
+- **The pipeline is verified in an installed engine too.** The engine checked the spaCy archive against `uv.lock`
+  only, which a wheel install does not have, so every bundle that declares `en_core_web_sm` was refused. It now also
+  accepts the hash the installer recorded for the archive (PEP 610 `direct_url.json`) when it equals the pin; a
+  recorded hash that differs is refused, and with neither proof the refusal names the fix.
+- **The config template ships in the wheel.** `kgspin backends` and `kgspin validate-disjoint` failed in a wheel
+  install because `config.template.yaml` was not in it.
+- **An installed engine stamps its version.** With no source checkout around the package, `engine_sha` (ledger
+  header) and `code_sha` (provenance) read `kgspin-core==<version>` instead of `unknown`, and git is not asked: a
+  venv inside an unrelated repository no longer stamps that repository's commit.
+- **The extraction runner ships in the wheel** as `kgspin_core/_scripts/run_v63_extract.py`, byte-identical to
+  `scripts/spec/run_v63_extract.py`.
+- **Runner defaults.** `--out` defaults to `./kgspin-out` (it named an internal folder), and a `--path` run names its
+  outputs after the input file instead of the default label `nvda`. `--doc` with no pinned test documents in the
+  tree is refused with the option to pass instead, as is a flow name with no `--flow-dir` in an installed engine.
+- **Sibling packages from their public repositories.** `[tool.uv.sources]` names kgspin-interface (v0.59.0) and
+  kgspin-errors (v0.1.0) by git tag instead of `../` paths, so `uv lock` and `uv sync` work from a clone with no
+  sibling checkouts, and a project that installs core from git can lock it.
+- **Packaging.** No direct references in the published metadata (the build now fails on one), and the sdist is an
+  explicit allowlist.
+- **Release workflow.** A `v*` tag builds both distributions from the tagged commit, checks them with twine,
+  uploads to TestPyPI, and then, after a maintainer approves the `pypi` environment, to PyPI, by trusted publishing
+  (no API token).
+
+### Fixes since 0.3.0
 
 - **Model download gate.** The runner's check for models missing from the local cache now lists the models a run
   will really load: the relation model and revision as the bundle resolves them, and the backbone that GLiNER

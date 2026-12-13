@@ -1,0 +1,55 @@
+[project]
+name = "kgspin"
+version = "0.3.1"
+description = "KGSpin: a knowledge-graph extraction engine for Python, deterministic by default. Installs kgspin-core and a runnable example."
+readme = "README.md"
+requires-python = ">=3.11"
+# The code is Apache-2.0; the bundled example passages are Wikipedia text under CC BY-SA 4.0 (see NOTICE).
+license = "Apache-2.0 AND CC-BY-SA-4.0"
+license-files = ["LICENSE", "NOTICE", "src/kgspin/data/passages/NOTICE"]
+authors = [{ name = "Pireno, LLC", email = "info@kgspin.pro" }]
+keywords = ["knowledge graph", "information extraction", "nlp", "deterministic"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Linguistic",
+]
+# Exact pin: the bundled bundle, genre and flow are the inputs this core release was tested on, and the quickstart
+# calls the runner this core release ships.
+dependencies = ["kgspin-core==0.3.1"]
+
+[project.optional-dependencies]
+# The LLM providers of the agentic flows, passed through to kgspin-core's extras of the same name.
+anthropic = ["kgspin-core[anthropic]==0.3.1"]
+gemini = ["kgspin-core[gemini]==0.3.1"]
+openai = ["kgspin-core[openai]==0.3.1"]
+local = ["kgspin-core[local]==0.3.1"]
+all = ["kgspin-core[all]==0.3.1"]
+
+[project.urls]
+Homepage = "https://github.com/kgspin/kgspin-core"
+Source = "https://github.com/kgspin/kgspin-core/tree/main/packaging/kgspin"
+Issues = "https://github.com/kgspin/kgspin-core/issues"
+Examples = "https://github.com/kgspin/kgspin-examples"
+
+[project.scripts]
+kgspin-quickstart = "kgspin.quickstart:main"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kgspin"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "tests", "scripts", "pyproject.toml", "README.md", "LICENSE", "NOTICE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
