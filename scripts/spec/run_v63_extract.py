@@ -502,28 +502,11 @@ def strong_core_metrics(state, main_entity: str) -> dict:
     }
 
 
-def _models_for_flow(flow) -> List[Dict[str, str]]:
-    """The models this flow will actually load, from its declared steps."""
-    from kgspin_core.tools.gliner_tool import GLiNERTool
-    from kgspin_core.tools.relation_model import DEFAULT_BACKEND, RELATION_MODEL_DEFAULTS
-
-    steps = {s.capability.name for s in flow.steps}
-    components: set = set()
-    for step in flow.steps:
-        if step.capability.name in ("detect_entities", "evidence_model_ner"):
-            components |= {str(c) for c in (step.knobs.get("components") or ())}
-    needed: List[Dict[str, str]] = []
-    if "gliner" in components:
-        needed.append({"name": getattr(GLiNERTool, "DEFAULT_MODEL", "urchade/gliner_medium-v2.1"),
-                       "kind": "gliner"})
-    if steps & {"extract_relationships_hmodule", "enrich_relation_model"}:
-        # the engine's default relation model (a bundle may declare another in `relation_model`)
-        needed.append({"name": RELATION_MODEL_DEFAULTS[DEFAULT_BACKEND]["model"], "kind": DEFAULT_BACKEND,
-                       "revision": RELATION_MODEL_DEFAULTS[DEFAULT_BACKEND].get("revision")})
-    # the two steps that pulled the
-    # sentence-embedding model on this path were the centroid scorer and the
-    # fingerprint-evidence step. Both are gone; no v6.3 spine step embeds.
-    return needed
+def _models_for_flow(flow, bundle=None) -> List[Dict[str, Any]]:
+    """The models this flow will actually load on this bundle, with their revisions (the library decides:
+    ``kgspin_core.tools.model_loading.models_for_run``)."""
+    from kgspin_core.tools.model_loading import models_for_run
+    return models_for_run(flow, bundle)
 
 
 def _model_slots(specs: List[str]) -> Dict[str, Dict[str, str]]:
@@ -1088,24 +1071,18 @@ def _load_run_context(args, run_services: Dict[str, Any], replay_backend: Any):
     # at second zero instead, naming what is missing. --allow-model-download
     # opts back into a network fetch for a first-time machine.
     from kgspin_core.tools.model_loading import preflight_models
-    needed = _models_for_flow(flow)
+    from kgspin_core.tools.model_loading import download_hint
+    needed = _models_for_flow(flow, bundle)
     rows = preflight_models(needed)
-    # a model pinned to a revision is cached when THAT revision is (the hub cache then holds no `main` ref)
-    for row, want in zip(rows, needed):
-        if not row["cached"] and want.get("revision"):
-            try:
-                from huggingface_hub import snapshot_download
-                row["cached"] = bool(snapshot_download(want["name"], revision=want["revision"], local_files_only=True))
-            except Exception:  # noqa: BLE001 - a miss or a partial cache is "not cached"
-                pass
     for row in rows:
         print(f"[preflight] {row['kind']:<12} {row['name']:<45} "
               f"{'cached' if row['cached'] else 'NOT CACHED'}")
     missing = [r for r in rows if not r["cached"]]
     if missing and not args.allow_model_download:
         for r in missing:
-            print(f"[preflight] FAIL {r['kind']} model {r['name']!r} is not in the local hub cache.\n"
-                  f"            Pre-cache it (`huggingface-cli download {r['name']}`) or pass "
+            print(f"[preflight] FAIL {r['kind']} model {r['name']!r}"
+                  f"{' at revision ' + r['revision'] if r.get('revision') else ''} is not in the local hub cache.\n"
+                  f"            Pre-cache it (`{download_hint(r['name'], r.get('revision'))}`) or pass "
                   f"--allow-model-download to fetch it now. Refusing to start: a model that cannot "
                   f"load produces degraded output that reads like an empty document (BUG-318).",
                   file=sys.stderr)

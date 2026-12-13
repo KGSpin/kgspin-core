@@ -112,8 +112,13 @@ SIEVES: Mapping[str, SieveSpec] = {
         _s("ixbrl_camelcase_residue",
            "Refuse an XBRL element name that reached the candidate pool as a "
            "surface ('AccruedLiabilitiesCurrent'). A 10-K opens with thousands "
-           "of them and they are document PLUMBING, not entities.",
-           "execution/entity_filters.is_ixbrl_camelcase_residue."),
+           "of them and they are document PLUMBING, not entities. The CamelCase "
+           "shape alone is not the evidence (a brand name has it too): the rule "
+           "refuses only a surface the document itself writes as an XBRL concept, "
+           "with a taxonomy prefix ('xyz:AccruedLiabilitiesCurrent') or as a taxonomy URI's fragment ('…/2024#AccruedLiabilitiesCurrent').",
+           "execution/_candidate_sieves._ixbrl_camelcase_residue and "
+           "xbrl_concepts_in (the legacy recogniser, "
+           "entity_filters.is_ixbrl_camelcase_residue, is deleted)."),
     )
 }
 

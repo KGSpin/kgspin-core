@@ -24,8 +24,8 @@ Design constraints:
 Default off. Enable via env:
 
     KGSPIN_CANDIDATE_TRACE=1
-    KGSPIN_CANDIDATE_TRACE_PATH=/tmp/candidate-trace.jsonl
-    KGSPIN_CANDIDATE_TRACE_TARGETS=/tmp/targets.json   # optional; JSON list of
+    KGSPIN_CANDIDATE_TRACE_PATH=<a file of your own>   # default: ~/.cache/kgspin/traces/
+    KGSPIN_CANDIDATE_TRACE_TARGETS=<targets.json>   # optional; JSON list of
         # {"subject": "...", "object": "...", "predicate": "..."} (substring,
         # case-insensitive). When set, only matching candidates are emitted.
 
@@ -49,7 +49,15 @@ _ENV_FLAG = "KGSPIN_CANDIDATE_TRACE"
 _ENV_PATH = "KGSPIN_CANDIDATE_TRACE_PATH"
 _ENV_TARGETS = "KGSPIN_CANDIDATE_TRACE_TARGETS"
 
-_DEFAULT_PATH = "/tmp/kgspin-candidate-trace.jsonl"
+#: The default trace file: in this user's own folder (``~/.cache/kgspin/traces``, or ``<tmp>/kgspin-<uid>/traces``
+#: with no writable home), never a fixed name in the shared temp folder. The trace holds document text. Resolved
+#: when the trace is first opened, not at import; the folder is 0700 and the file 0600 (``kgspin_core.private_dirs``).
+_DEFAULT_NAME = "kgspin-candidate-trace.jsonl"
+
+
+def _default_path() -> str:
+    from kgspin_core.private_dirs import default_root
+    return str(default_root() / "traces" / _DEFAULT_NAME)
 
 # Generic event vocabulary (consumer-agnostic state machine).
 EVENT_FORMED = "CANDIDATE_FORMED"
@@ -128,11 +136,11 @@ def _open_handle():
     global _handle
     if _handle is not None:
         return _handle
-    path = os.environ.get(_ENV_PATH, _DEFAULT_PATH)
-    parent = os.path.dirname(path)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    _handle = open(path, "a", buffering=1, encoding="utf-8")
+    from kgspin_core.private_dirs import ensure_private_dir, open_private_append
+    path = os.environ.get(_ENV_PATH) or _default_path()
+    if not os.environ.get(_ENV_PATH):
+        ensure_private_dir(os.path.dirname(path))   # the default folder: created 0700, or made this user's alone
+    _handle = open_private_append(path)
     return _handle
 
 

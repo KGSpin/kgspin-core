@@ -62,7 +62,14 @@ _log = logging.getLogger(__name__)
 __all__ = ["AGENTIC_BINDINGS", "bind_agentic", "LLM_BACKEND", "LLM_PROVIDER", "LLM_MODEL", "LLM_UPSTREAM",
            "EXPERIMENT_SLOTS",
            "LLM_MODEL_SLOTS", "PRIMARY_SLOT", "resolve_backend", "resolve_slot", "upstream_pin",
-           "resolve_self_reference"]
+           "resolve_self_reference", "ProviderUnbuildable"]
+
+
+class ProviderUnbuildable(RuntimeError):
+    """The requested LLM provider was chosen but its backend could not be built
+    (a broken client package, a bad setting). The run is refused: an agentic
+    step with no backend would emit nothing, and a run that made no LLM call
+    must not finish as if it had found nothing."""
 
 #: Service key: a caller-supplied ModelBackend (tests, recorded responses).
 LLM_BACKEND = "llm_backend"
@@ -170,7 +177,9 @@ def resolve_backend(ctx: RunContext, provider: Optional[str] = None, model: Opti
     ``llm_provider`` / ``llm_model`` / ``llm_upstream`` services when the
     arguments are not given); absent = the deployment default. ``backend`` is
     None when nothing can run; ``reason`` then says why, and the step ledgers
-    it as a refusal. ``upstream`` pins an openrouter call to one upstream
+    it as a refusal. A provider that is chosen but whose backend cannot be
+    built raises :class:`ProviderUnbuildable` instead: the run is refused.
+    ``upstream`` pins an openrouter call to one upstream
     — :func:`upstream_pin` reads it back off the backend.
     """
     services = ctx.services if hasattr(ctx, "services") else {}
@@ -227,10 +236,10 @@ def resolve_backend(ctx: RunContext, provider: Optional[str] = None, model: Opti
             backend = AnthropicBackend(model=model) if model else AnthropicBackend()
             return backend, "anthropic", str(getattr(backend, "model", model or "")), (
                 "run request" if requested else "deployment default")
-    except Exception as exc:  # noqa: BLE001 — a provider that cannot be built is a ledgered refusal
-        from kgspin_core.surface.refusal import record_swallow
-        record_swallow('flow.agentic_bindings.resolve_backend', exc)
-        return None, "", "", f"provider={name}: backend could not be constructed ({type(exc).__name__}: {exc})"
+    except Exception as exc:  # noqa: BLE001 — re-raised as the run's refusal, naming the provider
+        raise ProviderUnbuildable(
+            f"provider={name}: backend could not be constructed ({type(exc).__name__}: {exc}); "
+            f"the run is refused, no LLM call was made") from exc
     return None, "", "", f"provider={name!r} is not one of env, openrouter, gemini, anthropic"
 
 

@@ -5,7 +5,7 @@ Used by the UHC-V2 type-coalescence diagnostic.
 Default off. Enable via env:
 
     KGSPIN_FANOUT_DIAGNOSTIC=1
-    KGSPIN_FANOUT_DIAGNOSTIC_PATH=/tmp/diagnostic-trace.jsonl
+    KGSPIN_FANOUT_DIAGNOSTIC_PATH=<a file of your own>   # default: ~/.cache/kgspin/traces/
     KGSPIN_FANOUT_DIAGNOSTIC_MODE=high_signal | full | aliases_only
     KGSPIN_FANOUT_DIAGNOSTIC_ALIASES=acme,acme health,acmerx
 
@@ -26,7 +26,15 @@ _ENV_FLAG = "KGSPIN_FANOUT_DIAGNOSTIC"
 _ENV_PATH = "KGSPIN_FANOUT_DIAGNOSTIC_PATH"
 _ENV_MODE = "KGSPIN_FANOUT_DIAGNOSTIC_MODE"
 
-_DEFAULT_PATH = "/tmp/kgspin-fanout-diagnostic-trace.jsonl"
+#: The default trace file: in this user's own folder (``~/.cache/kgspin/traces``, or ``<tmp>/kgspin-<uid>/traces``
+#: with no writable home), never a fixed name in the shared temp folder. The trace holds document text. Resolved
+#: when the trace is first opened, not at import; the folder is 0700 and the file 0600 (``kgspin_core.private_dirs``).
+_DEFAULT_NAME = "kgspin-fanout-diagnostic-trace.jsonl"
+
+
+def _default_path() -> str:
+    from kgspin_core.private_dirs import default_root
+    return str(default_root() / "traces" / _DEFAULT_NAME)
 
 # Alias surfaces used by the ``aliases_only`` / ``high_signal`` diagnostic
 # filters. Lowercased; substring-matched against span_text.
@@ -116,11 +124,11 @@ def _open_handle():
     global _handle
     if _handle is not None:
         return _handle
-    path = os.environ.get(_ENV_PATH, _DEFAULT_PATH)
-    parent = os.path.dirname(path)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    _handle = open(path, "a", buffering=1, encoding="utf-8")
+    from kgspin_core.private_dirs import ensure_private_dir, open_private_append
+    path = os.environ.get(_ENV_PATH) or _default_path()
+    if not os.environ.get(_ENV_PATH):
+        ensure_private_dir(os.path.dirname(path))   # the default folder: created 0700, or made this user's alone
+    _handle = open_private_append(path)
     return _handle
 
 

@@ -62,7 +62,7 @@ class _Markers:
 def test_seat_scoped_model_keeps_its_score_and_is_never_family_gliner():
     obj = SimpleNamespace(markers=_Markers())
     out = []
-    fams = SB._seat_scoped_votes(obj, "Part D", 0, text="", predicate="offers", admitted=["COMMERCIAL_OFFERING"],
+    fams = SB._seat_scoped_votes(obj, "Part D", 0, text="", predicate="offers", seat="object", admitted=["COMMERCIAL_OFFERING"],
                                  votes={"part d": {"COMMERCIAL_OFFERING": 0.43, "PERSON": 0.9}}, markers=out,
                                  bundle=_bundle())
     assert fams == {"seat_prior"}

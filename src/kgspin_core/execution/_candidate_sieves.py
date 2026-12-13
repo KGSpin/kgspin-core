@@ -83,8 +83,31 @@ _SPAN_MAX_CHARS = 80
 
 #: XBRL element names are ``CamelCase`` runs of three or more capitalised
 #: segments with no spaces. Orthography again, and the pattern is the legacy
-#: recogniser's.
+#: recogniser's. THE SHAPE ALONE IS NOT THE EVIDENCE: a brand name in prose has
+#: it too ("AcmeScanFx"), and a product name was refused for it. The rule refuses a surface of this
+#: shape only when the document itself writes it as an XBRL concept — see
+#: :data:`XBRL_PREFIXED`.
 _IXBRL = re.compile(r"^(?:[A-Z][a-z0-9]+){3,}$")
+
+#: The iXBRL evidence the document carries, in the two forms an inline-XBRL
+#: layer leaves in text: a concept written with its taxonomy prefix,
+#: ``<prefix>:<Concept>`` (``xyz:AccruedLiabilitiesCurrent``, a filer's own
+#: ``abc:SegmentMember``), and a concept named as the fragment of a taxonomy URI,
+#: ``<scheme>://<path>#<Concept>`` (a hidden fact whose value is a concept, as an
+#: extensible-list fact's is). The prefix and the URI are matched by orthography,
+#: never by a list of taxonomies. The caller reads the set of concept names off
+#: the document's text once (:func:`xbrl_concepts_in`).
+XBRL_PREFIXED = re.compile(r"(?<![A-Za-z0-9_-])[a-z][a-z0-9-]*:([A-Z][A-Za-z0-9]+)")
+XBRL_URI_FRAGMENT = re.compile(r"[a-z][a-z0-9+.-]*://[^\s#]+#([A-Z][A-Za-z0-9]+)")
+
+
+def xbrl_concepts_in(text: str) -> frozenset:
+    """Every concept name the document writes as an XBRL concept — with a taxonomy
+    prefix, or as a taxonomy URI's fragment — the iXBRL evidence
+    ``ixbrl_camelcase_residue`` needs. Empty for a document with none, which is
+    every document whose ingest stripped its inline-XBRL layer."""
+    text = text or ""
+    return frozenset(m.group(1) for rx in (XBRL_PREFIXED, XBRL_URI_FRAGMENT) for m in rx.finditer(text))
 
 
 def _tokens(surface: str) -> list:
@@ -101,6 +124,7 @@ def run_sieve(
     surface: str,
     vocabulary: Sequence[str] = (),
     sentence_start: Optional[bool] = None,
+    xbrl_concepts: Optional[frozenset] = None,
 ) -> SieveVerdict:
     """Evaluate ONE named sieve against one candidate surface.
 
@@ -112,6 +136,10 @@ def run_sieve(
     candidate opens a sentence, and ``None`` when it has no layout to ask —
     which makes ``sentence_initial_function_word`` unavailable for that reason
     instead of the vocabulary one, and the verdict says which.
+
+    ``xbrl_concepts`` is the document's iXBRL evidence
+    (:func:`xbrl_concepts_in`), read only by ``ixbrl_camelcase_residue``; ``None``
+    or empty means the document carries none, and the rule then refuses nothing.
     """
     assert_sieve(name)
     spec = SIEVES[name]
@@ -127,6 +155,9 @@ def run_sieve(
             f"§D judgement 2), never to an instance list in the engine.",
             missing_pack_block=block,
         )
+    if name == "ixbrl_camelcase_residue":
+        return _ixbrl_camelcase_residue(text, _lowered(vocabulary), sentence_start,
+                                        xbrl_concepts or frozenset())
     return _RULES[name](text, _lowered(vocabulary), sentence_start)
 
 
@@ -218,16 +249,24 @@ def _sentence_initial_function_word(text: str, vocab: frozenset,
                         f"{lead!r} is not a declared function word")
 
 
-def _ixbrl_camelcase_residue(text: str, _vocab: frozenset, _at_start) -> SieveVerdict:
-    if _IXBRL.match(text):
+def _ixbrl_camelcase_residue(text: str, _vocab: frozenset, _at_start,
+                             xbrl_concepts: frozenset = frozenset()) -> SieveVerdict:
+    if not _IXBRL.match(text):
+        return SieveVerdict("ixbrl_camelcase_residue", PASSED,
+                            "not an XBRL element-name shape")
+    if text in xbrl_concepts:
         return SieveVerdict(
             "ixbrl_camelcase_residue", REFUSED,
             f"{text!r} has the shape of an XBRL element name (three or more "
-            f"capitalised segments, no spaces) — document plumbing, of which a "
-            f"10-K opens with thousands, not an entity the filing names",
+            f"capitalised segments, no spaces) and the document writes it as one "
+            f"(with a taxonomy prefix, or as a taxonomy URI's fragment) — document "
+            f"plumbing, not an entity the filing names",
         )
-    return SieveVerdict("ixbrl_camelcase_residue", PASSED,
-                        "not an XBRL element-name shape")
+    return SieveVerdict(
+        "ixbrl_camelcase_residue", PASSED,
+        f"{text!r} has the CamelCase shape of an XBRL element name, but the document "
+        f"never writes it as an XBRL concept (no taxonomy prefix, no taxonomy URI): the shape alone is "
+        f"a brand name's too, so it is not refused")
 
 
 _RULES: Mapping[str, Any] = {

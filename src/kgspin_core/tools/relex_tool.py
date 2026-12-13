@@ -110,11 +110,14 @@ class RelexTool:
         if self._model is None:
             from gliner import GLiNER
 
-            from kgspin_core.tools.model_loading import load_offline_first
-            self._model = load_offline_first(
-                self.model_name,
-                lambda: GLiNER.from_pretrained(self.model_name, revision=self.revision),
-                kind="relex")
+            from kgspin_core.tools.model_loading import check_before_build, load_offline_first, offline_now
+
+            def _load():
+                # cached: read the cache only; never build a model that brings its own code
+                check_before_build(self.model_name, self.revision)
+                return GLiNER.from_pretrained(self.model_name, revision=self.revision,
+                                              local_files_only=offline_now())
+            self._model = load_offline_first(self.model_name, _load, kind="relex", revision=self.revision)
             self._model.eval()
             self.effective_backend = "torch-cpu"
             if self.backend == "torch-mps" and self.device is None:

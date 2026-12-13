@@ -20,10 +20,14 @@ declared anchor of the predicate. "<A>, <B>, and <C>", "<A> in <segment>, <B>"
 and "<A> and <B>" are co-member gaps; "<A> acquired <B>", "<A>'s acquisition of
 <B>" (a declared anchor) and "<A> completed its purchase of <B>" are not.
 
-STRUCTURAL, NOT TUNABLE (the standing classification rule): whether two mentions
-stand in one coordination is a fact about the sentence, and no bundle value can
-see it. The proposal floor and the seat prior move true and co-member proposals
-together — both clear the floor at the same scores (0.55–0.67 on the set).
+STRUCTURAL (the standing classification rule): whether two mentions stand in one
+coordination is a fact about the sentence, and no confidence value can see it — the
+proposal floor and the seat prior move true and co-member proposals together (both
+clear the floor at the same scores, 0.55–0.67 on the set). ONE bundle value does
+enter the rule: the predicate's declared anchors (``relationships.<REL>.anchors``),
+because a declared anchor in the gap makes it relational. A relational noun the
+bundle does not declare ("<A> (parent, <B>)" without "parent") reads as a list
+separator.
 
 Separators are the predicate's ``formation.enumeration`` separators (the same
 policy the list walk uses) and fall back to its defaults; the verb test reads

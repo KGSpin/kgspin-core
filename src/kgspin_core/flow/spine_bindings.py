@@ -21860,7 +21860,7 @@ def _birth_span_members(state: FlowState, step: CompiledStep, bundle: Any, *,
         _claim_marker(obj)
         families = {SEAT_PRIOR_FAMILY} if priors else set()
         families |= _seat_scoped_votes(
-            obj, surface, run_end, text=text, predicate=predicate,
+            obj, surface, run_end, text=text, predicate=predicate, seat="object",
             admitted=admitted, votes=_votes, markers=markers, bundle=bundle)
         return len(families)
 
@@ -22027,7 +22027,7 @@ def _register_span_member(state: FlowState, *, sent: Mapping[str, Any],
 
 
 def _seat_scoped_votes(obj: TypedObject, surface: str, run_end: int, *,
-                       text: str, predicate: str, admitted: Sequence[str],
+                       text: str, predicate: str, seat: str, admitted: Sequence[str],
                        votes: Mapping[str, Any],
                        markers: List[Any], bundle: Any = None) -> set:
     """Every vote an admitted seat type draws for a span member, beyond the prior.
@@ -22042,6 +22042,11 @@ def _seat_scoped_votes(obj: TypedObject, surface: str, run_end: int, *,
     score (raw = the model's confidence), is filed in the RELATIONSHIP typing group (family ``seat_prior``, own source
     ``seat_gliner:<predicate>``, one vote with the seat prior and the role vote, R1) and is relationship-derived: it
     counts, and never settles a name alone. A type declaring no ``seat_prior`` weight takes no vote.
+
+    ``seat`` is the role the asked name stands in (``"subject"`` or ``"object"``), written into the marker's
+    derivation like every other seat-cast marker's. Without it the seat-cast marker named no seat, and
+    ``_seat_verdict.reads_seat`` (which reads a ``seat_prior`` only at the seat it names) dropped it at every seat:
+    the vote reached the global verdict and no seat verdict.
     """
     from kgspin_core.algebra.observation import RELATIONSHIP_DERIVED_KEY
     families: set = set()
@@ -22056,7 +22061,7 @@ def _seat_scoped_votes(obj: TypedObject, surface: str, run_end: int, *,
             source_id=f"seat_gliner:{predicate}", family=SEAT_PRIOR_FAMILY, type_name=type_name,
             raw_score=float(scored[type_name]),
             derivation=Derivation("model_ner", detail={
-                "labels": "seat_scoped", "predicate": predicate, "admitted_types": list(admitted),
+                "labels": "seat_scoped", "predicate": predicate, "seat": seat, "admitted_types": list(admitted),
                 "model_score": float(scored[type_name]), RELATIONSHIP_DERIVED_KEY: True})))
         if m is not None:
             markers.append(m)
@@ -22546,7 +22551,8 @@ def _possessive_fixed_points(state: FlowState, step: CompiledStep, bundle: Any, 
                             text, _gliner_label_plan(bundle, admitted))
                     added = sorted(_seat_scoped_votes(
                         _found, _found_surface, _found_end, text=text,
-                        predicate=predicate, admitted=admitted, votes=votes,
+                        predicate=predicate, seat=("subject" if _left else "object"),
+                        admitted=admitted, votes=votes,
                         markers=markers_out, bundle=bundle))
                 # The fixed point is recorded where it is FOUND (before the collapse); a seating step
                 # re-reads the constructions only to seat them, so it writes no second line for the same one
@@ -23024,7 +23030,10 @@ def _model_proposal_seat_gate(state: FlowState, step: CompiledStep, bundle: Any,
     PERSON / CORPORATE_LEADER subject seat.
 
     THE RULE. An edge whose ``evidence_source`` is ``model_proposal`` is refused
-    when an endpoint identity's final verdict is TYPED and every settled type
+    when an endpoint identity's SEAT verdict — the type vote re-read at this seat
+    (``seated_types_rel``: only the seat-cast markers that name this predicate, and
+    the seat's own ``dominance_ratio`` when the artifact declares one), not the
+    identity's global final verdict — is TYPED and every settled type
     lies outside the FAMILY of every declared seat type (the artifact's
     ``ontology.children_by_parent``). A verdict in the SAME family as a declared
     type is not "outside the seat": re-typing within a family is typing
@@ -23035,8 +23044,9 @@ def _model_proposal_seat_gate(state: FlowState, step: CompiledStep, bundle: Any,
     refused 9 gold ``holds_position_at`` facts on two filings and the family
     reading keeps exactly those 9.
 
-    An UNKNOWN endpoint is ``endpoint_untyped``'s; an AMBIGUOUS one is not judged
-    here. Judged BEFORE the support tally: a refused edge counts no
+    An UNKNOWN endpoint is ``endpoint_untyped``'s; an endpoint whose SEAT verdict is
+    AMBIGUOUS is not judged here (its global verdict may be AMBIGUOUS while the seat
+    verdict settles). Judged BEFORE the support tally: a refused edge counts no
     graduation support.
 
     ``scope``: ``"model"`` judges model proposals only (every other
@@ -23099,7 +23109,7 @@ def _model_proposal_seat_gate(state: FlowState, step: CompiledStep, bundle: Any,
             _refuse_edge(rel, SEAT_FAMILY_MISMATCH)
             _mark(state, step, "endpoint_bound_on_mass", "refused",
                   f"{rel.get('predicate')!r} {rel.get('subject')!r} -> "
-                  f"{rel.get('object')!r} ({_producer}): the final verdict settled "
+                  f"{rel.get('object')!r} ({_producer}): the seat's verdict settled "
                   + "; ".join(f"the {seat} as {'/'.join(b['settled'])}, outside the "
                               f"family of the seat's declared {'/'.join(b['declared'])}"
                               for seat, b in bad.items())
@@ -30906,7 +30916,7 @@ def clean_candidates(state: FlowState, step: CompiledStep, ctx: RunContext):
       ran and found nothing" are different runs.
     """
     from kgspin_core.capabilities.sieves import SIEVES
-    from kgspin_core.execution._candidate_sieves import REFUSED, UNAVAILABLE, run_sieve
+    from kgspin_core.execution._candidate_sieves import REFUSED, UNAVAILABLE, run_sieve, xbrl_concepts_in
     from kgspin_core.flow.step_policy import policy_value
 
     declared = policy_value(step, "sieves")
@@ -30933,6 +30943,11 @@ def clean_candidates(state: FlowState, step: CompiledStep, ctx: RunContext):
     starts = None
     if state.has("layout_document"):
         starts = {int(s["start"]) for s in state.one("layout_document")["sentences"]}
+    # The document's iXBRL evidence, for `ixbrl_camelcase_residue`: the
+    # concepts it writes with a taxonomy prefix, read once. No layout, or a text
+    # whose ingest stripped its inline-XBRL tags = none, and that rule refuses nothing.
+    _xbrl_concepts = xbrl_concepts_in(str((state.one("layout_document") or {}).get("text") or "")
+                                      if state.has("layout_document") else "")
 
     vocab_for = {
         name: (bundle.lists.require(SIEVES[name].requires_pack_block, reader=f"sieve:{name}")
@@ -31096,7 +31111,8 @@ def clean_candidates(state: FlowState, step: CompiledStep, ctx: RunContext):
         verdicts: List[Dict[str, Any]] = []
         for name in roster:
             verdict = run_sieve(name, surface=surface,
-                                vocabulary=vocab_for[name], sentence_start=at_start)
+                                vocabulary=vocab_for[name], sentence_start=at_start,
+                                xbrl_concepts=_xbrl_concepts)
             if verdict.state == UNAVAILABLE:
                 unavailable += 1
                 if verdict.missing_pack_block:

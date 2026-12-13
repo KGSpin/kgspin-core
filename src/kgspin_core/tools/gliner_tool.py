@@ -109,7 +109,12 @@ class GLiNERTool:
 
             from gliner import GLiNER
 
-            from kgspin_core.tools.model_loading import load_offline_first
+            from kgspin_core.tools.model_loading import check_before_build, load_offline_first, offline_now
+
+            def _from_pretrained(name, **kw):
+                # cached: read the cache only; never build a model that brings its own code
+                check_before_build(name)
+                return GLiNER.from_pretrained(name, local_files_only=offline_now(), **kw)
 
             if self.backend == "onnx-int8":
                 # ONNX Runtime, dynamic int8, CPU. The export is produced ONCE
@@ -125,7 +130,7 @@ class GLiNERTool:
                         warnings.filterwarnings("ignore", message=".*byte fallback.*")
                         torch_model = load_offline_first(
                             self.model_name,
-                            lambda: GLiNER.from_pretrained(self.model_name),
+                            lambda: _from_pretrained(self.model_name),
                             kind="gliner")
                     export_dir.mkdir(parents=True, exist_ok=True)
                     torch_model.export_to_onnx(str(export_dir), quantize=True)
@@ -133,7 +138,7 @@ class GLiNERTool:
                     warnings.filterwarnings("ignore", message=".*byte fallback.*")
                     self._model = load_offline_first(
                         str(export_dir),
-                        lambda: GLiNER.from_pretrained(
+                        lambda: _from_pretrained(
                             str(export_dir), load_onnx_model=True,
                             onnx_model_file=quantized.name),
                         kind="gliner-onnx")
@@ -147,7 +152,7 @@ class GLiNERTool:
                 # retry with jitter otherwise, and a failure that NAMES the model
                 self._model = load_offline_first(
                     self.model_name,
-                    lambda: GLiNER.from_pretrained(self.model_name),
+                    lambda: _from_pretrained(self.model_name),
                     kind="gliner")
 
             device = self.device

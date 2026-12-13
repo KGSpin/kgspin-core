@@ -10,7 +10,9 @@ Configuration:
     KGSPIN_ADMIN_URL          — required when bundle declares plugins.
                                 HTTP URL root, e.g. http://localhost:8000
     KGSPIN_PLUGIN_CACHE_DIR   — optional, defaults to
-                                ``~/.cache/kgspin/plugins/``
+                                ``~/.cache/kgspin/plugins/`` (no writable
+                                home: ``<tmp>/kgspin-<uid>/plugins/``),
+                                created 0700 on first use
 
 Trust model (1.0.0 scope):
     No TLS enforcement. No signature verification. Admin is assumed
@@ -33,24 +35,15 @@ from urllib.error import HTTPError, URLError
 
 logger = logging.getLogger(__name__)
 
-# Wave-A (2026-04-22): dockerized map-reduce workers may run as users
-# without a writable home directory. Prefer explicit config
-# (``KGSPIN_PLUGIN_CACHE_DIR`` env / ``cache_dir`` ctor kwarg); fall
-# back to a path under $TMPDIR so containerized workers have somewhere
-# writable without requiring a persistent home mount.
+# Dockerized map-reduce workers may run as users without a writable home directory. Prefer explicit config
+# (``KGSPIN_PLUGIN_CACHE_DIR`` env / ``cache_dir`` ctor kwarg). The default is the user's own
+# ``~/.cache/kgspin/plugins``, or, with no writable home, a folder named for the user in the temp folder
+# (``<tmp>/kgspin-<uid>/plugins``), never a fixed shared name: a cached plugin is executed as it is, so another
+# user must not be able to plant it. Nothing is created at import; the default folder is created 0700 (or checked to
+# be this user's alone) on first use (``kgspin_core.private_dirs``).
 def _default_cache_dir() -> Path:
-    home = Path.home()
-    candidate = home / ".cache/kgspin/plugins"
-    # Quick writable probe; on permission failure fall through to /tmp.
-    try:
-        candidate.mkdir(parents=True, exist_ok=True)
-        return candidate
-    except (OSError, PermissionError):
-        import tempfile
-        return Path(tempfile.gettempdir()) / "kgspin-plugins"
-
-
-_DEFAULT_CACHE_DIR = _default_cache_dir()
+    from kgspin_core.private_dirs import default_root
+    return default_root() / "plugins"
 
 from kgspin_core.http_config import HTTP_TIMEOUT_SECONDS as _HTTP_TIMEOUT_SECONDS
 
@@ -94,11 +87,10 @@ class AdminPluginFetcher:
     ) -> None:
         self.admin_url = admin_url or os.environ.get("KGSPIN_ADMIN_URL")
         env_cache = os.environ.get("KGSPIN_PLUGIN_CACHE_DIR")
-        self.cache_dir = (
-            cache_dir
-            or (Path(env_cache) if env_cache else None)
-            or _DEFAULT_CACHE_DIR
-        )
+        chosen = cache_dir or (Path(env_cache) if env_cache else None)
+        #: the default folder is checked to be this user's alone before a cached plugin is read from it
+        self._default_cache = chosen is None
+        self.cache_dir = chosen or _default_cache_dir()
 
     # -- Public API --------------------------------------------------
 
@@ -111,6 +103,9 @@ class AdminPluginFetcher:
         """
         leaf_dir = self._leaf_dir(name, version)
         cache_path = leaf_dir / "plugin.py"
+        if self._default_cache:
+            from kgspin_core.private_dirs import ensure_private_dir
+            ensure_private_dir(self.cache_dir)
 
         if cache_path.exists():
             try:
@@ -208,7 +203,11 @@ class AdminPluginFetcher:
     def _atomic_write(
         self, leaf_dir: Path, cache_path: Path, payload: PluginPayload,
     ) -> None:
-        leaf_dir.mkdir(parents=True, exist_ok=True)
+        if self._default_cache:
+            from kgspin_core.private_dirs import ensure_private_dir
+            ensure_private_dir(leaf_dir)
+        else:
+            leaf_dir.mkdir(parents=True, exist_ok=True)
         lock_path = leaf_dir / ".lock"
         with contextlib.ExitStack() as stack:
             lock_fd = stack.enter_context(open(lock_path, "a+"))
