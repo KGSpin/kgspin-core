@@ -27,7 +27,7 @@ Status: alpha. The API and the bundle format can still change between tagged com
 
 You need Python 3.11 or newer.
 
-**Platforms:** Tested on macOS (Apple silicon). On Linux, the install and quickstart are checked on Ubuntu in CI, and parts of the pipeline have run on cloud Linux machines. Linux and Windows should work but are untested end to end.
+**Platforms:** macOS and Linux. Tested on macOS (Apple silicon). On Linux, the install and quickstart are checked on Ubuntu in CI, and parts of the pipeline have run on cloud Linux machines. Windows is not supported yet: the engine uses parts of Python that exist only on POSIX systems (`os.getuid`, `fcntl`, `resource`). WSL is a Linux system and should work, but is untested.
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
@@ -91,8 +91,11 @@ release, hash-checked:
 pip install "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
 ```
 
-The engine verifies that pipeline before it uses it: in an installed engine, against the hash pip recorded for it;
-in a source checkout, against `uv.lock`.
+The engine verifies that pipeline before it uses it: in a source checkout, against `uv.lock`; in an installed engine,
+against the hash pip recorded for it. uv records no hash, so for a pipeline installed with `uv pip install` the engine
+checks every installed file against a kept, hash-checked copy of the archive in the data folder.
+`--allow-model-download` fetches that copy, and the refusal message prints the one `curl` command that fetches it
+otherwise (see [docs/data-locations.md](docs/data-locations.md), "Models").
 
 ## Develop (from source)
 
@@ -105,10 +108,10 @@ is needed:
 
 ```bash
 mkdir kgspin && cd kgspin
-git clone https://github.com/kgspin/kgspin-core.git      && git -C kgspin-core      checkout v0.3.1
+git clone https://github.com/kgspin/kgspin-core.git      && git -C kgspin-core      checkout v0.3.2
 git clone https://github.com/kgspin/kgspin-blueprint.git && git -C kgspin-blueprint checkout v0.2.0   # example bundles, genres
 cd kgspin-core
-uv sync
+uv sync --extra dev        # --extra dev adds pytest, ruff, mypy and vulture
 .venv/bin/kgspin --version
 ```
 
@@ -133,6 +136,7 @@ in kgspin-blueprint), on a Wikipedia-style passage saved as text:
   --native ../kgspin-blueprint/examples/twowiki.v6.3.48.compiled.json \
   --genre  ../kgspin-blueprint/references/genres/news_article.GENRE-v6.3.yaml \
   --flow   discovery_deep \
+  --flow-dir ../kgspin-blueprint/references/flows \
   --out    ./kgspin-out \
   --allow-model-download
 ```
@@ -152,8 +156,11 @@ with a subject of its own (a filing's registrant, say) is run with `--main-entit
 every flag. `--out` defaults to `./kgspin-out` (or, when you set a data folder, to
 `<data folder>/kgspin-core/<namespace>/outputs`; see "Where kgspin writes").
 
-The flows are in `tests/fixtures/flows/v63/`: `fan_out_{rapid,balanced,deep}`, `discovery_{rapid,balanced,deep}`,
-`agentic_{flash,analyst}`.
+The flows are kgspin-blueprint's, in `references/flows/` (`--flow-dir` above): `fan_out_{rapid,balanced,deep}`,
+`discovery_{rapid,balanced,deep}`, `agentic_{flash,analyst}`. These are the flows `pip install kgspin` installs and the
+quickstart runs. Without `--flow-dir` a source checkout falls back to the copies in `tests/fixtures/flows/v63/`, which
+are older test fixtures: two of their differences are that the deterministic ones do not resolve self-references
+("the Company", "we") onto `--main-entity` and the agentic ones have no `resolve_self_reference` step.
 
 ## Models: downloaded at run time, from third parties
 
@@ -231,10 +238,13 @@ kgspin keeps everything it writes on its own in one data folder, `~/kgspin-data`
   kgspin-core/main/   outputs/  runs/  state/  logs/
 ```
 
-Set it with `--data-root DIR` (one command), `KGSPIN_DATA_ROOT` (one shell), or `data_root = "/abs/path"` in
-`~/.config/kgspin/config.toml` (every command). `kgspin config show` prints the folder, where that setting came from,
-and every path derived from it. The quickstart and the extraction runner still write to the folder you run them in,
-the variables that name one path (`KGSPIN_PLUGIN_CACHE_DIR`, `KGSPIN_ONNX_CACHE`, ...) still win, and caches made
+Set it with `KGSPIN_DATA_ROOT` (one shell, and every program started from it), `data_root = "/abs/path"` in
+`~/.config/kgspin/config.toml` (every command), or, for one `kgspin` command only, `kgspin --data-root DIR ...` (the
+extraction runner and `kgspin-quickstart` have no such flag: use the variable). `kgspin config show` prints the folder,
+where that setting came from, and every path derived from it. kgspin creates the folder and its sub-folders readable
+by you alone (mode 0700). Run outputs: `kgspin-quickstart` writes to `./kgspin-quickstart-out`; the extraction runner
+writes to `./kgspin-out`, or, when you set a data folder, to `<data folder>/kgspin-core/<namespace>/outputs` (`--out`
+overrides both). The variables that name one path (`KGSPIN_PLUGIN_CACHE_DIR`, `KGSPIN_ONNX_CACHE`, ...) still win, and caches made
 before this folder existed (`~/.cache/kgspin`) are still read. The details, including how to keep the old places and
 how to move existing data yourself, are in [docs/data-locations.md](docs/data-locations.md).
 
@@ -260,6 +270,8 @@ Extraction runs through `scripts/spec/run_v63_extract.py` (in a wheel install, t
 no extraction function exported by the installed package.
 
 ## Tests
+
+After the "Develop" setup above (`uv sync --extra dev`):
 
 ```bash
 .venv/bin/python -m pytest tests/unit -q

@@ -171,7 +171,7 @@ def test_get_active_raises_not_found_on_404(
             "type": "https://kgspin/errors/installation-config/no-active",
             "title": "No active installation_config",
             "status": 404,
-            "detail": "Run kgspin-admin seed-installation-config",
+            "detail": "Seed an installation config on the admin service",
         },
     )
     client = AdminResourceRegistryClient(admin_url=fake_admin)

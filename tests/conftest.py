@@ -173,15 +173,17 @@ def _ambient_parser_facts(request):
 
 @pytest.fixture(autouse=True)
 def _ambient_relation_model_backend(request, monkeypatch):
-    """the relation model became a bundle choice (``relation_model.backend``, default relex).
-    The suite's flow fixtures model the relation model with a GLiREL-shaped fake patched in at
-    ``tools.glirel_tool.get_glirel_tool``, so an artifact that writes no ``relation_model`` runs the glirel backend
-    in tests, as the ambient doubles above stand in for what a run binds. ``@pytest.mark.real_relation_model_default``
-    opts a test out: it sees the production default (relex)."""
+    """The suite never loads the real relation model (relex, a large download): its builder is replaced by one that
+    raises, so the proposer ledgers "the relation model is unavailable" and proposes nothing, as a run with no model
+    does. A test that wants proposals patches ``relation_model.BUILDERS["relex"]`` with a fake.
+    ``@pytest.mark.real_relation_model_default`` opts a test out: it sees the production builder."""
     if request.node.get_closest_marker("real_relation_model_default"):
         yield
         return
     from kgspin_core.tools import relation_model
 
-    monkeypatch.setattr(relation_model, "DEFAULT_BACKEND", "glirel")
+    def _not_loaded_in_tests(cfg, entity_labels):  # noqa: ARG001 — the registry's (cfg, labels) signature
+        raise ImportError("the relation model is not loaded in the test suite (patch relation_model.BUILDERS)")
+
+    monkeypatch.setattr(relation_model, "BUILDERS", {**relation_model.BUILDERS, "relex": _not_loaded_in_tests})
     yield

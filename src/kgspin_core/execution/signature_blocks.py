@@ -769,9 +769,5 @@ __all__ = [
     "referent_from_bundle",
     "extract_signature_sentences",
     "signatories",
-    "extract_director_block_sentences",
-    "extract_officer_bio_sentences",
-    "extract_layout_sentences",
     "normalize_signature_blocks",
-    "normalize_layout_blocks",
 ]

@@ -112,7 +112,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--passages", type=Path, default=PASSAGES,
                     help="a folder of .txt files to run instead of the bundled passages")
     ap.add_argument("--allow-model-download", action="store_true",
-                    help="first run: install the pinned spaCy English pipeline (pip, hash-checked) and let the "
+                    help="first run: install the pinned spaCy English pipeline (pip or uv, hash-checked) and let the "
                          "runner download the entity, relation and embedding models from Hugging Face "
                          "(about 3.4 GB, third-party weights; see kgspin-core's README, 'Models')")
     ap.add_argument("--print-command", action="store_true", help="print the runner command and exit")

@@ -1,6 +1,75 @@
 # Changelog
 
-## Unreleased
+## 0.3.2: 2026-12-14
+
+### Fixes
+
+- **The data folder works under a shared-group umask.** On systems where new folders are group-writable by default
+  (umask 002: Debian, Ubuntu, Fedora, RHEL), the first run created `~/kgspin-data` group-writable and the next run
+  refused it, or moved to a temp folder. kgspin now creates the data folder and every folder in it readable by you
+  alone (0700), whatever the umask, so the first and second runs use the same folder. A data folder made by 0.3.1
+  under such a umask is still refused, with the fix in the message: `chmod 700 ~/kgspin-data`.
+- **The extract-slot folder is owner-only too.** `~/.cache/kgspin-extract-slots` (and `~/.cache` when kgspin creates
+  it) was created group-writable under umask 002. It stays outside the data folder, because it limits extractions
+  across every process whatever data folder each was given, but kgspin now creates it 0700. A pool folder that
+  already exists is left as it is.
+- **A data folder on a disk that is not mounted** (a link to `/Volumes/...` that leads nowhere) is now an error that
+  says so, or, for the built-in `~/kgspin-data`, a warning and the temp folder; before, the first write failed with a
+  bare `FileNotFoundError`.
+- **An unrelated `config.yaml` no longer breaks every command.** A `config.yaml` in the working folder or at the top
+  of the checkout that is plainly not kgspin's (none of its top-level keys is a kgspin setting, or it is not a YAML
+  mapping) is skipped with a warning, and the template's defaults apply. A broken YAML file named with
+  `KGSPIN_CORE_CONFIG` is a one-line message, not a traceback. A `config.yaml` that git tracks is now skipped also
+  when you run from the top of that checkout, as the docs said.
+- **An agentic run in which every LLM call fails stops with an error** (exit non-zero, one line naming the provider,
+  the model and the last error) instead of writing an empty graph. This covers a wrong model id, no credits, rate
+  limits and a dead endpoint, not only bad credentials. A run where some calls worked is unchanged.
+- **Ollama:** a timeout, a refused connection or an HTTP error is now an error, not an empty reply.
+- **`relation_model.backend: glirel` is refused when the bundle loads**, with the fix (use `relex`, the default).
+  The GLiREL backend was removed earlier; the name used to load and then propose nothing at run time. Run messages
+  that said "GLiREL" when the relation model ran now say "the relation model".
+- **A spaCy pipeline installed with uv is no longer refused at first use.** uv checks the archive hash at install but
+  records none, and the engine's fallback (the `uv.lock` of a source checkout) does not exist in an installed engine,
+  so `uv pip install kgspin` followed by `kgspin-quickstart --allow-model-download` stopped with
+  `artifact_hash_mismatch`. The engine now keeps a copy of the pinned archive in the data folder
+  (`shared/models/archives/`), hashes it against the pin at every load, and checks every installed file of the
+  pipeline against it; `--allow-model-download` fetches the copy, and the refusal prints a `curl` command that does.
+  The check is not weaker: an edited, missing or added model file is refused, and so is a copy that is not the
+  pinned archive. pip installs are verified as before, from the hash pip records.
+- **The spaCy pipeline check accepts installs made by pip older than 23.0**, which record the archive hash only
+  under the older `archive_info.hash` key.
+- **Crashes in error paths:** a `NameError` when the spaCy parser is unavailable in the co-member check; a `TypeError`
+  when two resolved mentions of the main entity have the same span; `from ... import *` on two modules whose
+  `__all__` named functions that no longer exist; a `TypeError` in `assert_declared_detectors_placed` whenever it had
+  something to report.
+- **A file that is not a compiled bundle** (a JSON list, an unrelated JSON file, the bundle's source YAML) gets the
+  engine's refusal naming the file and the fix, not a Python traceback.
+- **`PipelineResolver` has no built-in registry address**: pass `admin_url` or set `KGSPIN_ADMIN_URL`.
+
+### Documentation
+
+- Windows is not supported yet (the engine uses `os.getuid`, `fcntl` and `resource`); the README said it should work.
+- The source-checkout extraction command uses kgspin-blueprint's flows (`--flow-dir`), the flows `pip install kgspin`
+  installs; the copies under `tests/fixtures/flows/v63/` are older test fixtures.
+- The development setup installs the test tools (`uv sync --extra dev`), so the README's test command works.
+- Where the runner writes, and that `--data-root` is a `kgspin` flag only (use `KGSPIN_DATA_ROOT` for the runner and
+  the quickstart).
+- The 0.3.1 entry below now lists the data-folder change it shipped and no longer mentions TestPyPI. NOTICE and
+  SECURITY.md match the code (the spaCy pipeline is not a package dependency; the default relation model is pinned).
+
+### CI
+
+- A job runs the architecture guards (`tests/architecture`), including the check that nothing writes outside the
+  data folder. Every action is pinned by commit, and the sibling packages are checked out at the tags `uv.lock` pins.
+- The same job builds the wheel, installs it (not editable) into fresh environments with uv and with pip, and loads
+  the pinned spaCy pipeline through the engine's loader. uv comes from the setup action pinned by commit, at a fixed
+  version, with its archive's sha256 checked.
+
+## 0.3.1: 2026-12-13
+
+The first release on PyPI: `pip install kgspin` installs the engine, kgspin-blueprint and a runnable example, and
+`kgspin-quickstart --allow-model-download` runs it. Also one data folder for everything kgspin writes, and the
+fixes made since 0.3.0.
 
 ### One data folder, configurable
 
@@ -29,11 +98,6 @@
   switch to a temp folder. To keep the old places, set `KGSPIN_CACHE_ROOT_DEFAULT=file://$HOME/.cache/kgspin`,
   `KGSPIN_PLUGIN_CACHE_DIR=$HOME/.cache/kgspin/plugins` and `KGSPIN_ONNX_CACHE=$HOME/.cache/kgspin/onnx`. See
   `docs/data-locations.md`.
-
-## 0.3.1: 2026-12-12
-
-The first release on PyPI: `pip install kgspin` installs the engine, kgspin-blueprint and a runnable example, and
-`kgspin-quickstart --allow-model-download` runs it. Also the fixes made since 0.3.0.
 
 ### Installing from PyPI
 
@@ -67,8 +131,7 @@ The first release on PyPI: `pip install kgspin` installs the engine, kgspin-blue
 - **Packaging.** No direct references in the published metadata (the build now fails on one), and the sdist is an
   explicit allowlist.
 - **Release workflow.** A `v*` tag builds both distributions from the tagged commit, checks them with twine,
-  uploads to TestPyPI, and then, after a maintainer approves the `pypi` environment, to PyPI, by trusted publishing
-  (no API token).
+  and, after a maintainer approves the `pypi` environment, uploads them to PyPI by trusted publishing (no API token).
 
 ### Fixes since 0.3.0
 

@@ -62,9 +62,8 @@ class UnsupportedSchemaVersionError(RuntimeError):
             f"PipelineConfig {config_name!r}@{config_version} declares "
             f"schema_version={declared} but this kgspin-core build "
             f"supports up to schema_version={self.supported}. Upgrade "
-            f"kgspin-core, OR downgrade the pipeline config, OR open an "
-            f"ADR (REQ-006 §'schema-version discipline') to coordinate "
-            f"bumping the axis across core + admin + interface."
+            f"kgspin-core, or use a pipeline config written for "
+            f"schema_version={self.supported} or lower."
         )
 
 

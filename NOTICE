@@ -55,10 +55,13 @@ cross-encoder/nli-deberta-v3-small
 
 en_core_web_sm 3.8.0 (spaCy)
   Source:   https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
-  Revision: 3.8.0 (sha256 pinned in uv.lock)
+  Revision: 3.8.0 (sha256 pinned: in uv.lock for a source checkout, in the
+            install URL for pip; the engine checks the recorded hash)
   Licence:  MIT (Copyright 2021 ExplosionAI GmbH); trained on OntoNotes 5
             (licensed by Explosion), the ClearNLP dependency conversion and
-            WordNet 3.0. Installed as a package dependency, not vendored.
+            WordNet 3.0. Installed separately (kgspin-quickstart
+            --allow-model-download, `uv sync`, or the pinned URL), not vendored
+            and not a package dependency.
   Used for: named-entity recognition and parsing
 
 

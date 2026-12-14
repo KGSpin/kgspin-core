@@ -31,12 +31,10 @@ from __future__ import annotations
 #
 # The twelve tests that remain are the ones that exercise `kgspin_core.nlp`
 # ITSELF — canonicalisation and byte-exact segmentation. `nlp/segmentation.py`
-# is one of the two SIBLING UTILITIES this sprint deliberately did not delete
-# (kgspin-tuner's `tuning/line_unwrap.py` imports it in production), and this
-# was its only surviving coverage in the suite. Deleting the file wholesale to
-# clear a collection error would have removed the only test standing behind a
-# public name another repo depends on — which is the opposite of what AC-6
-# asks for.
+# is one of the two sibling utilities that were deliberately kept (other
+# packages import it), and this was its only surviving coverage in the suite.
+# Deleting the file wholesale to clear a collection error would have removed
+# the only test standing behind a public name other code depends on.
 #
 # Deleted with the legacy path (named, per the sprint bar):
 #   test_chunker_byte_exact_per_chunk

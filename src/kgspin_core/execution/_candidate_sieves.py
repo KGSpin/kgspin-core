@@ -151,8 +151,8 @@ def run_sieve(
             f"{name} needs the linguistic pack's {block!r} block and the "
             f"artifact carries none, so the rule could not be evaluated. This "
             f"is NOT a clean candidate: it is an unasked question. The block is "
-            f"a language-universal list and belongs to pack governance (SPEC "
-            f"§D judgement 2), never to an instance list in the engine.",
+            f"a language-universal list and belongs to the language pack, never "
+            f"to an instance list in the engine.",
             missing_pack_block=block,
         )
     if name == "ixbrl_camelcase_residue":

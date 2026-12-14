@@ -343,34 +343,76 @@ def user_config_path() -> Path:
     return base / "kgspin" / USER_CONFIG_FILENAME
 
 
+def _foreign_config(path: Path) -> str | None:
+    """Why ``path`` is not a kgspin ``config.yaml``, or None when it may be one.
+
+    ``config.yaml`` is a common file name. A file found by looking around (not named with ``KGSPIN_CORE_CONFIG``)
+    is taken as kgspin's only when it is a YAML mapping with at least one kgspin top-level key; a file with some
+    kgspin keys is kgspin's, and a mistake in it is reported in full."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+        return f"it cannot be read as YAML ({type(exc).__name__})"
+    if data is None:
+        return None   # empty: kgspin's defaults apply
+    if not isinstance(data, dict):
+        return f"its top level is a {type(data).__name__}, not a mapping"
+    if data and not set(map(str, data)) & set(CoreSettings.model_fields):
+        keys = ", ".join(sorted(map(str, data))[:5])
+        return f"none of its top-level keys ({keys}) is a kgspin setting"
+    return None
+
+
 def resolve_config_path(explicit: Path | None = None) -> Path:
     """Compute where ``config.yaml`` lives for this process.
 
     Precedence: explicit arg > ``KGSPIN_CORE_CONFIG`` env > ``./config.yaml`` (cwd) > ``config.yaml`` at the top of
     the git worktree the command runs in > the user-wide ``core.yaml`` (:func:`user_config_path`). The first one
-    that exists wins. When none exists the answer is ``./config.yaml``, where the first run copies the template.
+    that exists and may be used wins. When none exists the answer is ``./config.yaml``, where the first run copies
+    the template.
 
-    A ``config.yaml`` at the worktree top is used only when it is a local file: one git tracks, another user owns,
-    or group or others can write, is skipped with a warning (it could point the plugin cache somewhere unsafe).
+    A ``config.yaml`` at the worktree top (also when the command runs there) is used only when it is a local file:
+    one git tracks, another user owns, or group or others can write, is skipped with a warning (it could point the
+    plugin cache somewhere unsafe). A ``config.yaml`` found by looking around that is plainly not kgspin's (no kgspin
+    top-level key, or not a YAML mapping) is skipped with a warning too. When a skipped file holds the name a new
+    config would be written to, the shipped template's defaults are used and nothing is written.
     """
     if explicit is not None:
         return explicit
     env_override = os.environ.get(CONFIG_PATH_ENV)
     if env_override:
         return Path(env_override)
+    from kgspin_core.data_root import trusted_worktree_file, worktree_top
     here = Path.cwd() / CONFIG_FILENAME
+    skipped_here = False
     if here.exists():
-        return here
-    from kgspin_core.data_root import trusted_worktree_file
-    top, warning = trusted_worktree_file(CONFIG_FILENAME)
-    if warning:
+        warning = None
+        top = worktree_top()
+        if top is not None and top.resolve() == Path.cwd().resolve():
+            trusted, warning = trusted_worktree_file(CONFIG_FILENAME)
+            if trusted is None and warning is None:
+                warning = f"ignoring {here}: it cannot be checked"
+        if warning is None:
+            why = _foreign_config(here)
+            warning = f"ignoring {here}: {why}" if why else None
+        if warning is None:
+            return here
         logger.warning(warning)
-    if top is not None:
-        return top
+        skipped_here = True
+    else:
+        top_file, warning = trusted_worktree_file(CONFIG_FILENAME)
+        if warning:
+            logger.warning(warning)
+        if top_file is not None:
+            why = _foreign_config(top_file)
+            if why is None:
+                return top_file
+            logger.warning(f"ignoring {top_file}: {why}")
     user = user_config_path()
     if user.is_file():
         return user
-    return here
+    return resolve_template_path() if skipped_here else here
 
 
 def resolve_template_path() -> Path:

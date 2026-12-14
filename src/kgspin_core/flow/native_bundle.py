@@ -809,7 +809,7 @@ class RelationshipView(_View):
                     f"The block declares exactly {list(FORMATION_KEYS)}. "
                     f"An unrecognised name would parse, arm "
                     f"nothing, and never announce itself — which is the "
-                    f"declared-and-inert class this sprint exists to remove.",
+                    f"declared-and-inert setting the engine refuses.",
                     fix="Correct the sub-feature name in the domain instance "
                         "and recompile.",
                 )
@@ -857,7 +857,7 @@ class RelationshipView(_View):
             raise self._b._refuse(
                 f"{where} is {raw!r}",
                 f"The schema declares a map of entity type -> one of "
-                f"{list(values)} (DESIGN-20261006 §6; unlisted type = refuse).",
+                f"{list(values)} (a type that is not listed is refused).",
                 fix="Declare the map in the domain instance and recompile.")
         declared = {str(t) for t in self._b._types}
         undeclared = sorted(str(t) for t in raw if str(t) not in declared)
@@ -1630,8 +1630,10 @@ class NativeBundle:
     """
 
     def __init__(self, data: Mapping[str, Any], source: Any = None) -> None:
+        if not isinstance(data, Mapping):
+            raise _not_a_bundle(source, f"its top level is a JSON {type(data).__name__}, not an object")
         # Ruling I52: kind-list origin records (``anchors__origins`` …) are checked and dropped here, before any reader.
-        self._d = strip_kind_origins(data)
+        self._d = _shape_or_refuse(source, strip_kind_origins, data)
         #: Where the artifact was read from, for ERROR MESSAGES ONLY. Nothing
         #: resolves against it any more ("Nothing at run time
         #: opens a file the artifact points at"), which is why two loads of the
@@ -1640,7 +1642,7 @@ class NativeBundle:
         #: THE LOADER. The compiled artifact restructured under the YAML's own
         #: key paths, by ``COMPILED_TO_YAML`` — the ONE place a compiled name
         #: is read. Everything below reads ``self._y``.
-        self._y = _yaml_shape(self._d)
+        self._y = _shape_or_refuse(source, _yaml_shape, self._d)
         self._types: Dict[str, Mapping[str, Any]] = self._y["ontology"]["types"]
         self._tiers: Dict[str, Any] = self._y["ontology"]["tiers"]
         #: domain type -> its ONE spaCy parent (`ontology.<SPACY_TYPE>.<DOMAIN_TYPE>`).
@@ -3021,9 +3023,34 @@ def _tokens(entries: Any) -> List[str]:
     return out
 
 
+def _not_a_bundle(source: Any, why: str) -> MalformedArtifact:
+    """The refusal for a file that is not a compiled bundle at all (wrong file, cut short, not JSON)."""
+    where = f"  read from: {source}\n" if source else ""
+    return MalformedArtifact(
+        f"MALFORMED COMPILED ARTIFACT — refusing to load, before the first document.\n"
+        f"{where}"
+        f"  this is not a compiled bundle: {why}\n"
+        f"  Fix: pass a compiled bundle (a .compiled.json written by kgspin-blueprint's compiler), not the bundle "
+        f"source YAML or another JSON file.")
+
+
+def _shape_or_refuse(source: Any, read: Any, data: Any) -> Any:
+    """``read(data)``; a JSON file that is not a compiled bundle (or one cut short) fails in the shape readers with a
+    Python error, which is turned into the refusal that names the file."""
+    try:
+        return read(data)
+    except (AttributeError, TypeError, ValueError, KeyError) as exc:
+        if type(exc) not in (AttributeError, TypeError, ValueError, KeyError):
+            raise   # a named refusal (a ValueError subclass) already says what is wrong
+        raise _not_a_bundle(source, f"its shape is not a compiled bundle's ({type(exc).__name__}: {exc})") from exc
+
+
 def load_native_bundle(path: Path) -> NativeBundle:
-    bundle = NativeBundle(json.loads(Path(path).read_text(encoding="utf-8")),
-                          source=path)
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise _not_a_bundle(path, f"it cannot be read as JSON ({exc})") from exc
+    bundle = NativeBundle(data, source=path)
     _log.info("compiled -> YAML (flow/_compiled_shape.py): %s",
               "; ".join(f"{c} -> {y}" for c, y, _n, _cite in COMPILED_TO_YAML if c != y))
     return bundle

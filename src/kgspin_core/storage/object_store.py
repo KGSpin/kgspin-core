@@ -318,7 +318,7 @@ def open_write(uri: str) -> Iterator[IO[bytes]]:
 
     path = local_path(uri)
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
+        _make_parent(path)
         tmp = tempfile.NamedTemporaryFile(
             dir=path.parent, prefix=f".{path.name}.", suffix=".part", delete=False
         )
@@ -374,13 +374,19 @@ def upload_from(src: Path, uri: str) -> None:
 # ---------------------------------------------------------------------------
 
 
+def _make_parent(path: Path) -> None:
+    """Create ``path``'s folder; folders created under the kgspin data root are owner-only (mode 0700)."""
+    from kgspin_core.data_root import make_dir
+    make_dir(path.parent)
+
+
 def _atomic_write_bytes(path: Path, data: bytes) -> None:
     """Write ``data`` to ``path`` via a same-directory temp file + rename.
 
     Same-directory matters: ``os.replace`` is only atomic within a filesystem,
     and ``$TMPDIR`` is frequently a different one.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _make_parent(path)
     tmp = tempfile.NamedTemporaryFile(
         dir=path.parent, prefix=f".{path.name}.", suffix=".part", delete=False
     )

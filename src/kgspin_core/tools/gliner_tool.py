@@ -146,7 +146,8 @@ class GLiNERTool:
                             self.model_name,
                             lambda: _from_pretrained(self.model_name),
                             kind="gliner")
-                    export_dir.mkdir(parents=True, exist_ok=True)
+                    from kgspin_core.data_root import make_dir
+                    make_dir(export_dir)
                     torch_model.export_to_onnx(str(export_dir), quantize=True)
                 with warnings.catch_warnings():
                     warnings.filterwarnings("ignore", message=".*byte fallback.*")

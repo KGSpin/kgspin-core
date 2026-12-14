@@ -343,8 +343,8 @@ def _ledger_family_normalization(state, step, calibrator) -> None:
               f"artifact's declared normalization {value} was substituted as the RAW "
               f"score for every {type_name} {family!r} marker in this document. "
               f"Without it the family's constant outvotes a scored family by "
-              f"construction — the FLAG-1 defect (nine spaCy votes at 1.0 "
-              f"against GLiNER at 0.46-0.59). The per-type evidence weight "
+              f"construction (nine spaCy votes at 1.0 would outweigh GLiNER "
+              f"scores of 0.46-0.59). The per-type evidence weight "
               f"still scales it",
               family=family, type_name=type_name, normalization=value,
               reason_code=FAMILY_NORMALIZATION_MECHANISM,

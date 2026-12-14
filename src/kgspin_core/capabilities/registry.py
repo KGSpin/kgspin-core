@@ -854,7 +854,7 @@ _TABLE: Tuple[Capability, ...] = (
                     # `co_member` undecided (`co_member_provisional`); `re_observe`
                     # decides it, `admit` refuses one still undecided.
                     "co_member_pairs"),
-        summary="Enrich with GLiREL relationship proposals over existing candidates.",
+        summary="Enrich with relation-model proposals over existing candidates.",
         # ``entity_window``, ``rel_signal`` and ``relationship_candidate``
         # were undeclared and are read. All three are OPTIONAL -- the enrichment
         # runs on a flow that declares no windows, no anchor scan and no prior

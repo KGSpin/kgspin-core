@@ -36,6 +36,11 @@ _OLLAMA_COMPLETION_TIMEOUT = float(
 )
 
 
+class OllamaRequestError(RuntimeError):
+    """An Ollama call that got no reply (a timeout, no connection, an HTTP error). Raised, never turned into an
+    empty reply: an empty reply would read as "the model found nothing"."""
+
+
 @register_backend("ollama")
 class OllamaBackend(BaseModelBackend):
     """Ollama local model backend via REST API. Tested and supported.
@@ -160,18 +165,12 @@ class OllamaBackend(BaseModelBackend):
                 model=effective_model,
             )
 
-        except requests.exceptions.Timeout:
-            logger.error(
-                "Ollama request timed out after %.0fs for model %s",
-                _OLLAMA_COMPLETION_TIMEOUT, effective_model,
-            )
-            return BackendResult(text="", tokens_used=0, model=effective_model)
-        except requests.exceptions.ConnectionError:
-            logger.error(
-                f"Cannot connect to Ollama at {self.base_url}. "
-                f"Is Ollama running? Start with: ollama serve"
-            )
-            return BackendResult(text="", tokens_used=0, model=effective_model)
+        except requests.exceptions.Timeout as e:
+            raise OllamaRequestError(
+                f"Ollama request timed out after {_OLLAMA_COMPLETION_TIMEOUT:.0f}s for model {effective_model} "
+                f"(KGSPIN_OLLAMA_COMPLETION_TIMEOUT raises the limit)") from e
+        except requests.exceptions.ConnectionError as e:
+            raise OllamaRequestError(
+                f"cannot connect to Ollama at {self.base_url}; is Ollama running? Start it with: ollama serve") from e
         except requests.exceptions.HTTPError as e:
-            logger.error(f"Ollama HTTP error: {e}")
-            return BackendResult(text="", tokens_used=0, model=effective_model)
+            raise OllamaRequestError(f"Ollama HTTP error for model {effective_model}: {e}") from e

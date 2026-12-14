@@ -51,7 +51,7 @@ sys.path.insert(0, str(REPO))
 from kgspin_core import data_root as _data_root                   # noqa: E402
 if __name__ == "__main__":
     try:
-        _data_root.export_env(os.environ, _data_root.resolve())
+        _data_root.export_env(os.environ, _data_root.prepare(_data_root.resolve()))
         _data_root.apply_library_cache_env()
     except _data_root.DataRootError as _exc:
         print(f"REFUSING TO START: {_exc}", file=sys.stderr)
@@ -729,7 +729,7 @@ def main(argv):
                     help="with --docs: also write the per-document exit status and wall time here (JSON)")
     args = ap.parse_args(argv)
     try:
-        res = _data_root.resolve()
+        res = _data_root.prepare(_data_root.resolve())
     except _data_root.DataRootError as exc:
         print(f"REFUSING TO START: {exc}", file=sys.stderr)
         return 2
@@ -1178,10 +1178,17 @@ def _load_run_context(args, run_services: Dict[str, Any], replay_backend: Any):
     # for this genre is located, version- and hash-checked and loaded BEFORE the
     # first document. A missing block, an uninstalled model or a pin mismatch exits
     # 2 at second zero, naming what is wrong.
-    from kgspin_core.execution.ner_models import (NerModelRefusal, declaration_of,
-                                                  preload_model_set)
+    from kgspin_core.execution.ner_models import (NerModelRefusal, declaration_of, fetch_archive,
+                                                  needs_archive, preload_model_set)
     try:
         ner_set = declaration_of(bundle).effective(genre.name if genre is not None else None)
+        # An installer that records no hash (uv) leaves the load to check the model against a kept copy of the
+        # pinned archive; with --allow-model-download that copy is fetched here, and its sha256 checked, first.
+        for _m in ner_set.models:
+            if args.allow_model_download and needs_archive(_m):
+                print(f"[preflight] ner_model    {_m.name + '@' + _m.version:<45} fetching the pinned archive "
+                      f"to check the installed files against it")
+                fetch_archive(_m)
         for ev in preload_model_set(ner_set):
             print(f"[preflight] ner_model    {ev['name'] + '@' + ev['version']:<45} "
                   f"{ev['outcome']} ({ev['role']}, {ev['duration_ms']} ms)")
@@ -1244,9 +1251,9 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
     _export_dir = os.environ.get("KGSPIN_STATE_EXPORT", "").strip()
     if _export_dir:
         from kgspin_core.flow import state_export as _SE
-        args.out.mkdir(parents=True, exist_ok=True)
+        _data_root.make_dir(args.out)
         _xdir = args.out if _export_dir in ("1", "beside") else Path(_export_dir)
-        _xdir.mkdir(parents=True, exist_ok=True)
+        _data_root.make_dir(_xdir)
         _stem = f"{doc_id if args.scenario_dir else doc_id.lower()}{args.tag}"
         _export_services = {"main_entity": main_entity,
                             "main_entity_aliases": list(args.main_entity_alias),
@@ -1333,7 +1340,7 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
         return {"rc": RUN_RAISED_RC, "degraded": False, "registrant_absent": None}
     elapsed = time.time() - started
 
-    args.out.mkdir(parents=True, exist_ok=True)
+    _data_root.make_dir(args.out)
     stem = f"{doc_id if args.scenario_dir else doc_id.lower()}{args.tag}"
     ledger = state.signal_ledger()
     # JSONL, not one JSON blob. A 20k-event ledger from a full 10-K exceeded an

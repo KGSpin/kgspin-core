@@ -1,6 +1,6 @@
 [project]
 name = "kgspin-core"
-version = "0.3.1"
+version = "0.3.2"
 description = "KGSpin Core — a knowledge-graph extraction engine for Python, deterministic by default"
 requires-python = ">=3.11"
 authors = [{ name = "Pireno, LLC", email = "info@kgspin.pro" }]

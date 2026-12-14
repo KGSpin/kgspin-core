@@ -53,7 +53,7 @@ only way the gap stays visible enough to be fixed where it belongs.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, FrozenSet, Iterable, Optional, Tuple
+from typing import Any, FrozenSet, Iterable, List, Optional, Sequence, Tuple
 
 __all__ = [
     "ANCHOR_QUALIFIED",
@@ -68,7 +68,6 @@ __all__ = [
     "AnchorHit",
     "SelfReferenceAnchorMatcher",
     "anchor_matcher_from_bundle",
-"DeicticMatcher",
 ]
 
 # ===========================================================================

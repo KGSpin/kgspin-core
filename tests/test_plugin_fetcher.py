@@ -1,7 +1,6 @@
 """AdminPluginFetcher tests.
 
-Uses a ``pytest.httpserver`` fixture to stand in for kgspin-admin.
-Integration against the real admin server happens in Task 9.
+Uses a ``pytest.httpserver`` fixture to stand in for the admin service.
 """
 
 from __future__ import annotations

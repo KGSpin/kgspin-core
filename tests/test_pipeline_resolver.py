@@ -249,11 +249,11 @@ def test_admin_url_from_env_var(monkeypatch) -> None:
     assert resolver.admin_url == "http://admin.example:9000"
 
 
-def test_admin_url_default_when_env_unset(monkeypatch) -> None:
-    """Default matches the fleet-standard admin URL."""
+def test_admin_url_is_required_when_env_unset(monkeypatch) -> None:
+    """There is no built-in registry address: without admin_url or KGSPIN_ADMIN_URL the resolver refuses."""
     monkeypatch.delenv("KGSPIN_ADMIN_URL", raising=False)
-    resolver = PipelineResolver()
-    assert resolver.admin_url == "http://127.0.0.1:8750"
+    with pytest.raises(ValueError, match="KGSPIN_ADMIN_URL"):
+        PipelineResolver()
 
 
 def test_admin_unreachable_alias_is_admin_service_unreachable() -> None:

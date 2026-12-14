@@ -16,7 +16,7 @@ Usage::
 
     from kgspin_core.execution.pipeline_resolver import PipelineResolver
 
-    resolver = PipelineResolver()  # reads KGSPIN_ADMIN_URL, or default
+    resolver = PipelineResolver()  # reads KGSPIN_ADMIN_URL
     config = resolver.resolve("pipeline_config:agentic_flash:1.0.0")
 
 Tests inject ``http_get`` to avoid real HTTP — see ``tests/test_pipeline_resolver.py``.
@@ -47,7 +47,6 @@ AdminUnreachableError = AdminServiceUnreachableError
 
 from kgspin_core.http_config import HTTP_TIMEOUT_SECONDS as _HTTP_TIMEOUT_SECONDS
 
-_DEFAULT_ADMIN_URL = "http://127.0.0.1:8750"
 _DEFAULT_PIPELINE_VERSION = "v1"
 
 
@@ -83,11 +82,12 @@ class PipelineResolver:
         *,
         http_get: Callable[[str], bytes] | None = None,
     ) -> None:
-        self.admin_url = (
-            admin_url
-            or os.environ.get("KGSPIN_ADMIN_URL")
-            or _DEFAULT_ADMIN_URL
-        )
+        url = admin_url or os.environ.get("KGSPIN_ADMIN_URL", "").strip()
+        if not url:
+            raise ValueError(
+                "PipelineResolver needs the registry's address: pass admin_url or set KGSPIN_ADMIN_URL "
+                "(there is no built-in default)")
+        self.admin_url = url
         self._http_get = http_get or self._default_http_get
         self._cache: dict[str, dict] = {}
 

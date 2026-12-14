@@ -87,10 +87,28 @@ def _dir_path() -> Path:
     return Path(os.environ.get(ENV_DIR) or DEFAULT_SLOT_DIR.expanduser())
 
 
+def _make_missing_dirs(path: Path) -> None:
+    """``mkdir -p`` where every folder this call creates is 0700 whatever the umask; folders that already exist are
+    left as they are (a pool folder someone set up to share stays shared)."""
+    missing = []
+    p = path
+    while not p.exists():
+        missing.append(p)
+        if p.parent == p:
+            break
+        p = p.parent
+    for d in reversed(missing):
+        try:
+            d.mkdir(mode=0o700)
+        except FileExistsError:
+            continue
+        os.chmod(d, 0o700)
+
+
 def slot_dir() -> Path:
-    """The pool directory (created)."""
+    """The pool directory (created owner-only when missing)."""
     d = _dir_path()
-    d.mkdir(parents=True, exist_ok=True)
+    _make_missing_dirs(d)
     return d
 
 
@@ -374,7 +392,7 @@ def acquire_extract_slot(label: str = "", *, lane: Optional[str] = None,
     priority = _env_priority() if priority is None else int(priority)
     warn_s = _warn_after() if warn_after_s is None else float(warn_after_s)
     q = d / "queue"
-    q.mkdir(exist_ok=True)
+    _make_missing_dirs(q)
     t0 = time.time()
     with _mutex(d):
         seq = _next_seq(q)

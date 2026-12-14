@@ -8,7 +8,7 @@ example. It installs:
 
 | package | what it is |
 |---|---|
-| [kgspin-core](https://github.com/kgspin/kgspin-core) 0.3.1 | the engine, with [kgspin-interface](https://github.com/kgspin/kgspin-interface) and [kgspin-errors](https://github.com/kgspin/kgspin-errors) |
+| [kgspin-core](https://github.com/kgspin/kgspin-core) 0.3.2 | the engine, with [kgspin-interface](https://github.com/kgspin/kgspin-interface) and [kgspin-errors](https://github.com/kgspin/kgspin-errors) |
 | [kgspin-blueprint](https://github.com/kgspin/kgspin-blueprint) 0.2.0 | the bundle schema with its field documentation, the language packs, genres, flows and example bundles, and the `kgspin-blueprint` command (paths, lint, compile) |
 | the bundled example | one compiled bundle, one genre, one flow and four Wikipedia passages, the inputs of `kgspin-quickstart` |
 
@@ -23,7 +23,7 @@ Status: alpha. The API and the bundle format can still change between releases.
 
 You need Python 3.11 or newer.
 
-**Platforms:** Tested on macOS (Apple silicon). On Linux, the install and quickstart are checked on Ubuntu in CI, and parts of the pipeline have run on cloud Linux machines. Linux and Windows should work but are untested end to end.
+**Platforms:** macOS and Linux. Tested on macOS (Apple silicon). On Linux, the install and quickstart are checked on Ubuntu in CI, and parts of the pipeline have run on cloud Linux machines. Windows is not supported yet: the engine uses parts of Python that exist only on POSIX systems (`os.getuid`, `fcntl`, `resource`). WSL is a Linux system and should work, but is untested.
 
 ```bash
 python -m venv .venv && . .venv/bin/activate

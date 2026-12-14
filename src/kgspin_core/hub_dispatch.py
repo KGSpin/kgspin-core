@@ -171,7 +171,7 @@ def _log_hub_mismatch(plugin: RegisteredPlugin, hook: str, expected: type) -> No
     to identify which bundle needs regeneration.
     """
     logger.error(
-        "plugin hub mismatch (REQ-001 guard): name=%s version=%s hook=%s "
+        "plugin hub mismatch: name=%s version=%s hook=%s "
         "expected=%s actual=%s — skipping plugin",
         plugin.name, plugin.version, hook,
         expected.__name__, type(plugin.plugin).__name__,

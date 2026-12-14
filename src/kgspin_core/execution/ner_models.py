@@ -76,11 +76,14 @@ __all__ = [
     "ROLE_NER",
     "ROLE_SYNTAX",
     "active_model_set",
+    "archive_path",
     "bind_model_set",
     "canonical_overrides_sha256",
     "declaration_of",
+    "fetch_archive",
     "load_events",
     "model_tree_sha256",
+    "needs_archive",
     "ner_pipeline",
     "preload_model_set",
     "syntax_pipeline",
@@ -600,12 +603,32 @@ def _engine_lock() -> Optional[Path]:
     return lock if lock.is_file() else None
 
 
+def _recorded_sha256(archive_info: Mapping[str, Any]) -> Optional[str]:
+    """The sha256 an installer recorded in ``direct_url.json``'s ``archive_info``, or None: ``hashes["sha256"]``
+    (PEP 610 as amended; pip >= 23.0), else the older ``hash`` of the form ``sha256=<hex>`` (every pip). When both
+    are present and disagree, the record is contradictory and the newer key's value is returned for the refusal."""
+    hashes = archive_info.get("hashes")
+    if isinstance(hashes, Mapping) and isinstance(hashes.get("sha256"), str):
+        return hashes["sha256"]
+    legacy = archive_info.get("hash")
+    if isinstance(legacy, str) and "=" in legacy:
+        name, value = legacy.split("=", 1)
+        if name.strip().lower() == "sha256" and value:
+            return value
+    return None
+
+
 def _verify_archive(entry: NerModelEntry) -> None:
-    """``artifact_sha256`` is the ARCHIVE's hash, which an installed model no longer
-    carries. It is verified through the install chain: the installed distribution came
-    from the pinned ``artifact_url`` (its ``direct_url.json``), and the engine's
-    ``uv.lock`` pins that URL at exactly ``artifact_sha256`` — the hash uv checked when
-    it installed the archive."""
+    """``artifact_sha256`` is the ARCHIVE's hash, which an installed model no longer carries. The installed
+    distribution must come from the pinned ``artifact_url`` (its ``direct_url.json``), and then one of three proofs
+    ties it to ``artifact_sha256``, tried in this order:
+
+    1. the installer recorded the hash it checked (pip; :func:`_recorded_sha256`);
+    2. the engine runs from a checkout whose ``uv.lock`` pins that URL at that hash;
+    3. a copy of the archive is kept in the data folder (:func:`archive_path`, written by :func:`fetch_archive`):
+       it is hashed against the pin at every load, and every file the model installed is compared, byte for byte
+       by sha256, with the archive's copy of it (:func:`_installed_differs_from_archive`). This is the proof for an
+       engine installed from a wheel by an installer that records no hash (uv writes ``archive_info: {}``)."""
     def refuse(msg: str) -> NerModelRefusal:
         return NerModelRefusal(ARTIFACT_HASH_MISMATCH, f"{entry.name}@{entry.version}: {msg}",
                                name=entry.name, version=entry.version)
@@ -618,18 +641,33 @@ def _verify_archive(entry: NerModelEntry) -> None:
     installed_url = direct.get("url")
     if installed_url != entry.artifact_url:
         raise refuse(f"installed from {installed_url!r}, the pin names {entry.artifact_url!r}")
-    # An installer that checked the archive against a hash records it (PEP 610 archive_info.hashes; pip does when
-    # the URL carries #sha256=). That record is the proof for an engine installed from a wheel, which has no
-    # uv.lock beside it; a recorded hash that differs from the pin is refused, never passed to the lock check.
-    recorded = ((direct.get("archive_info") or {}).get("hashes") or {}).get("sha256")
+    # An installer that checked the archive against a hash records it when the URL carries #sha256=: pip 23.0 and
+    # later write PEP 610 archive_info.hashes (and the older key too), pip before 23.0 writes only the older
+    # archive_info.hash = "sha256=<hex>". Both keys are read. A recorded hash that differs from the pin is refused,
+    # never passed to the other proofs.
+    recorded = _recorded_sha256(direct.get("archive_info") or {})
     if recorded is not None:
         if recorded == entry.artifact_sha256:
             return
         raise refuse(f"the installer recorded sha256 {recorded}, the pin names {entry.artifact_sha256}")
     lock = _engine_lock()
-    if lock is None:
-        raise refuse("no uv.lock beside the engine and no installer-recorded hash to verify the archive "
-                     "against; install the model from its pinned URL with #sha256=<artifact_sha256>")
+    if lock is not None:
+        _verify_against_lock(entry, lock, refuse)
+        return
+    archive = archive_path(entry)
+    if not archive.is_file():
+        raise refuse(no_proof_message(entry, archive))
+    actual = _file_sha256(archive)
+    if actual != entry.artifact_sha256:
+        raise refuse(f"the kept archive {archive} hashes to {actual}, the pin names {entry.artifact_sha256}; "
+                     f"delete it and fetch it again: {fetch_command(entry, archive)}")
+    differs = _installed_differs_from_archive(entry, archive)
+    if differs:
+        raise refuse(f"the installed model is not the pinned archive's content ({differs}); reinstall it: "
+                     f"uv pip install --reinstall --no-deps \"{entry.artifact_url}#sha256={entry.artifact_sha256}\"")
+
+
+def _verify_against_lock(entry: NerModelEntry, lock: Path, refuse: Any) -> None:
     import tomllib
 
     want = f"sha256:{entry.artifact_sha256}"
@@ -644,6 +682,137 @@ def _verify_archive(entry: NerModelEntry) -> None:
                      f"the artifact says {want}")
     raise refuse(f"{lock} does not lock {entry.artifact_url} (a declared model must be a "
                  f"pinned engine dependency)")
+
+
+# ---------------------------------------------------------------------------
+# The kept archive: the proof for installers that record no hash
+# ---------------------------------------------------------------------------
+
+def archive_path(entry: NerModelEntry, res: Any = None) -> Path:
+    """Where the verified copy of a model's archive is kept: ``<data root>/shared/models/archives/<sha256>/<file>``.
+    Creates nothing."""
+    from kgspin_core import data_root
+
+    name = entry.artifact_url.rsplit("/", 1)[-1].split("#", 1)[0].split("?", 1)[0] or f"{entry.name}.whl"
+    return data_root.shared_dir("models", res) / "archives" / entry.artifact_sha256 / name
+
+
+def fetch_command(entry: NerModelEntry, archive: Path) -> str:
+    """A shell command that puts the archive where :func:`archive_path` expects it (checked at the next load)."""
+    return f"(umask 077; curl -fL --create-dirs -o \"{archive}\" \"{entry.artifact_url}\")"
+
+
+def no_proof_message(entry: NerModelEntry, archive: Path) -> str:
+    return (f"the installer recorded no hash for the installed archive (uv records none), so the engine checks the "
+            f"model against a kept copy of the pinned archive, and there is none at {archive}. Any one of these "
+            f"fixes it: run with --allow-model-download (the runner and kgspin-quickstart fetch and check the "
+            f"archive); or fetch it yourself: {fetch_command(entry, archive)}; or, in an environment that has pip, "
+            f"install the model with pip, which records the hash: python -m pip install --force-reinstall --no-deps "
+            f"\"{entry.artifact_url}#sha256={entry.artifact_sha256}\"")
+
+
+def needs_archive(entry: NerModelEntry) -> bool:
+    """True when the load will rely on the kept archive (no installer-recorded hash, no ``uv.lock``) and it is not
+    there yet. A model that is not installed from the pinned URL is left to the load's own refusal."""
+    try:
+        raw = importlib.metadata.distribution(entry.name).read_text("direct_url.json")
+    except importlib.metadata.PackageNotFoundError:
+        return False
+    direct = (json.loads(raw) or {}) if raw else {}
+    if direct.get("url") != entry.artifact_url or _recorded_sha256(direct.get("archive_info") or {}) is not None:
+        return False
+    return _engine_lock() is None and not archive_path(entry).is_file()
+
+
+def fetch_archive(entry: NerModelEntry, res: Any = None, *, timeout: float = 120.0) -> Path:
+    """Download the pinned archive into :func:`archive_path`, check its sha256 against the pin, and keep it.
+    A download that does not match is deleted and refused; nothing unchecked is left at the kept path."""
+    import os
+    import tempfile
+
+    import requests
+
+    from kgspin_core import data_root
+
+    dest = archive_path(entry, res)
+    if dest.is_file() and _file_sha256(dest) == entry.artifact_sha256:
+        return dest
+    if not entry.artifact_url.startswith("https://"):
+        raise NerModelRefusal(ARTIFACT_HASH_MISMATCH, f"{entry.name}@{entry.version}: the pinned archive URL "
+                              f"{entry.artifact_url!r} is not https; fetch it yourself to {dest}",
+                              name=entry.name, version=entry.version)
+    data_root.make_dir(dest.parent, res)
+    fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=".part-")
+    h = hashlib.sha256()
+    try:
+        with os.fdopen(fd, "wb") as out, requests.get(entry.artifact_url, stream=True, timeout=timeout) as r:
+            r.raise_for_status()
+            for chunk in r.iter_content(1 << 20):
+                h.update(chunk)
+                out.write(chunk)
+        if h.hexdigest() != entry.artifact_sha256:
+            raise NerModelRefusal(ARTIFACT_HASH_MISMATCH, f"{entry.name}@{entry.version}: the download from "
+                                  f"{entry.artifact_url} hashes to {h.hexdigest()}, the pin names "
+                                  f"{entry.artifact_sha256}; nothing was kept",
+                                  name=entry.name, version=entry.version)
+        os.replace(tmp, dest)
+    except requests.RequestException as exc:
+        Path(tmp).unlink(missing_ok=True)
+        raise NerModelRefusal(LOAD_ERROR, f"{entry.name}@{entry.version}: downloading the pinned archive failed "
+                              f"({type(exc).__name__}: {exc}); fetch it yourself: {fetch_command(entry, dest)}",
+                              name=entry.name, version=entry.version) from exc
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    return dest
+
+
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _installed_differs_from_archive(entry: NerModelEntry, archive: Path) -> Optional[str]:
+    """None when every file the archive installs as package content (its ``*.dist-info`` and ``*.data`` excluded)
+    is installed with the same sha256, and the installed package folders hold no other file (``__pycache__``
+    excluded); else the first difference, in words."""
+    import zipfile
+
+    spec = importlib.util.find_spec(entry.name)
+    if spec is None or not spec.submodule_search_locations:
+        return f"package {entry.name!r} is not importable"
+    site = Path(list(spec.submodule_search_locations)[0]).parent
+    want: Dict[str, str] = {}
+    with zipfile.ZipFile(archive) as zf:
+        for info in zf.infolist():
+            top = info.filename.split("/", 1)[0]
+            if info.is_dir() or top.endswith((".dist-info", ".data")):
+                continue
+            h = hashlib.sha256()
+            with zf.open(info) as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    h.update(chunk)
+            want[info.filename] = h.hexdigest()
+    if not want:
+        return "the archive installs no package files"
+    for rel, digest in sorted(want.items()):
+        f = site / rel
+        if not f.is_file():
+            return f"{rel} is missing"
+        if _file_sha256(f) != digest:
+            return f"{rel} differs"
+    for top in sorted({rel.split("/", 1)[0] for rel in want}):
+        base = site / top
+        if not base.is_dir():
+            continue
+        for f in base.rglob("*"):
+            rel = f.relative_to(site).as_posix()
+            if f.is_file() and "__pycache__" not in rel.split("/") and rel not in want:
+                return f"{rel} is not in the archive"
+    return None
 
 
 class _Registry:

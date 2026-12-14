@@ -19,7 +19,7 @@ from kgspin_core.tools import model_loading as ml
 from kgspin_core.tools.relation_model import RELATION_MODEL_DEFAULTS, resolve
 
 REPO = Path(__file__).resolve().parents[2]
-#: the shared conftest makes glirel the ambient backend; these tests read the engine's real default (relex)
+#: the shared conftest replaces the relation model builder; these tests read the engine's real default (relex)
 pytestmark = pytest.mark.real_relation_model_default
 
 

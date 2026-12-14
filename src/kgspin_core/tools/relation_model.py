@@ -4,15 +4,16 @@ The bundle field ``relation_model`` (schema PENDING in kgspin-blueprint; see ``R
 backend and its knobs::
 
     relation_model:
-      backend: relex            # relex (default) | glirel
+      backend: relex            # relex (the default and only backend)
       model: <hub id>           # absent = the backend's default checkpoint below
       revision: <hub revision>  # absent = the backend's default revision (None = latest at download)
       entity_threshold: 0.3     # relex only: the model's own entity score floor, in [0, 1]
       relation_threshold: null  # relex only: in [0, 1]; null = the proposer step's threshold knob
       labels_per_pair: null     # relex only: integer >= 1; null = the step's top_k (1, or 3 per anchor)
 
-Both backends answer the same call (``predict_relations_batch``) with the same records, so the proposer, the
-producer ledger (``model_proposal``) and every step after it keep their shape. The relation labels are the
+The backend answers ``predict_relations_batch`` with the records the proposer, the producer ledger
+(``model_proposal``) and every step after it read. The former ``glirel`` backend was removed; a bundle that still
+names it is refused at load, by name, with the fix. The relation labels are the
 artifact's ``relationships.<REL>.model_label`` (read by the proposer, unchanged).
 
 The backend NAMES are the schema's enum values; the model ids live in this one table of defaults (an instance
@@ -30,13 +31,15 @@ RELATION_MODEL_DEFAULTS: Mapping[str, Mapping[str, Any]] = {
     "relex": {"model": "knowledgator/gliner-relex-large-v1.0",
               "revision": "4aedc9226a5ac9e2f6b5ea3e91c1ee577c88a290",
               "entity_threshold": 0.3, "relation_threshold": None, "labels_per_pair": None},
-    "glirel": {"model": "jackboyla/glirel-large-v0", "revision": None},
+}
+#: Backends that were removed: the name is refused at load with the fix, never accepted and then failed at run time
+REMOVED_BACKENDS: Mapping[str, str] = {
+    "glirel": "relation_model.backend 'glirel' was removed; use 'relex' (the default: delete the backend line)",
 }
 DEFAULT_BACKEND = "relex"
 #: The keys each backend reads; a key a backend does not read is REFUSED at load (an unread lever is no lever).
 BACKEND_KEYS: Mapping[str, Tuple[str, ...]] = {
     "relex": ("backend", "model", "revision", "entity_threshold", "relation_threshold", "labels_per_pair"),
-    "glirel": ("backend", "model", "revision"),
 }
 DEFAULT_BASIS = "engine default (tools/relation_model.py RELATION_MODEL_DEFAULTS); schema row pending in blueprint"
 
@@ -54,6 +57,8 @@ def resolve(block: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
     # a compiled TUNABLE is a cell ``{value, lineage}``; its value is what is read
     block = {k: (v["value"] if isinstance(v, Mapping) and "value" in v else v) for k, v in dict(block or {}).items()}
     backend = block.get("backend", DEFAULT_BACKEND)
+    if isinstance(backend, str) and backend in REMOVED_BACKENDS:
+        raise RelationModelRefused(REMOVED_BACKENDS[backend])
     if backend not in RELATION_MODEL_DEFAULTS:
         raise RelationModelRefused(f"relation_model.backend is {backend!r}, not one of "
                                    f"{sorted(RELATION_MODEL_DEFAULTS)}")
@@ -88,20 +93,8 @@ def resolve(block: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
 
 
 def identity(cfg: Mapping[str, Any]) -> str:
-    """One string naming the model a result came from (the relation memo keys on it for every non-GLiREL backend)."""
+    """One string naming the model a result came from (the relation memo keys on it)."""
     return json.dumps({k: cfg.get(k) for k in sorted(cfg) if k != "basis"}, sort_keys=True)
-
-
-def _build_glirel(cfg: Mapping[str, Any], entity_labels: Any) -> Any:  # noqa: ARG001 — the registry's (cfg, labels) signature; GLiREL takes no entity labels
-    from kgspin_core.tools.glirel_tool import GLiRELTool, get_glirel_tool
-    # the default checkpoint is asked exactly as the proposer always asked it (no argument)
-    tool = (get_glirel_tool() if cfg["model"] == GLiRELTool.DEFAULT_MODEL
-            else get_glirel_tool(model_name=cfg["model"]))
-    if getattr(tool, "is_available", True) is False:
-        # an optional extra since: raised here, the proposer records `relation_model_enrichment/refused`
-        raise ImportError("relation_model.backend is glirel but glirel is not installed "
-                          "(install the extra: kgspin-core[glirel])")
-    return tool
 
 
 def _build_relex(cfg: Mapping[str, Any], entity_labels: Any) -> Any:
@@ -112,9 +105,9 @@ def _build_relex(cfg: Mapping[str, Any], entity_labels: Any) -> Any:
 
 
 #: backend -> builder(cfg, entity_labels). The one place a backend becomes a tool.
-BUILDERS: Mapping[str, Callable[[Mapping[str, Any], Any], Any]] = {"glirel": _build_glirel, "relex": _build_relex}
+BUILDERS: Mapping[str, Callable[[Mapping[str, Any], Any], Any]] = {"relex": _build_relex}
 
 def get_relation_tool(cfg: Mapping[str, Any], entity_labels: Any = ()) -> Any:
     """The relation tool for ``cfg`` (from :func:`resolve`). Each backend's own factory holds its process-wide
-    instance (``get_glirel_tool`` / ``get_relex_tool``), so nothing is cached here."""
+    instance (``get_relex_tool``), so nothing is cached here."""
     return BUILDERS[cfg["backend"]](cfg, entity_labels)

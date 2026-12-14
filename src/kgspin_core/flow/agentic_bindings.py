@@ -62,7 +62,7 @@ _log = logging.getLogger(__name__)
 __all__ = ["AGENTIC_BINDINGS", "bind_agentic", "LLM_BACKEND", "LLM_PROVIDER", "LLM_MODEL", "LLM_UPSTREAM",
            "EXPERIMENT_SLOTS",
            "LLM_MODEL_SLOTS", "PRIMARY_SLOT", "resolve_backend", "resolve_slot", "upstream_pin",
-           "resolve_self_reference", "ProviderUnbuildable", "LLM_STEPS", "provider_refusal"]
+           "resolve_self_reference", "ProviderUnbuildable", "ProviderCallsFailed", "LLM_STEPS", "provider_refusal"]
 
 
 class ProviderUnbuildable(RuntimeError):
@@ -70,6 +70,12 @@ class ProviderUnbuildable(RuntimeError):
     (a broken client package, a bad setting). The run is refused: an agentic
     step with no backend would emit nothing, and a run that made no LLM call
     must not finish as if it had found nothing."""
+
+
+class ProviderCallsFailed(ProviderUnbuildable):
+    """Every LLM call of an agentic pass failed (a wrong model id, no credits, rate limits, a dead endpoint, ...).
+    The run is refused, as for an unbuildable provider: finishing would write an empty graph that reads as "the
+    document has nothing in it"."""
 
 #: Service key: a caller-supplied ModelBackend (tests, recorded responses).
 LLM_BACKEND = "llm_backend"
@@ -764,7 +770,7 @@ def agentic_extract(state: FlowState, step: CompiledStep, ctx: RunContext):
     if backend is None:
         sb._mark(state, step, "agentic_call", "refused",
                  f"template {template_name!r}: no LLM provider — {why}; the step is UNBOUND AT RUN "
-                 f"TIME and emitted nothing (a failure that reports success is the fleet defect family)",
+                 f"TIME and emitted nothing (this is a missing provider, not an empty document)",
                  template=template_name, provider=provider_knob, model=model_knob or "", refusal=why, **stamp)
         return sb._emit(agentic_extraction=state.put("agentic_extraction", []))
     pin = upstream_pin(backend)
@@ -845,7 +851,8 @@ def _is_auth_failure(exc: BaseException) -> bool:
 def _run_pass(*, prompt: "_Prompt", windows: Sequence[Any], backend: Any, provider_ran: str, model_ran: str,
               prior: Sequence[Mapping[str, Any]], stamp: Mapping[str, Any], mark: Any,
               shot: Optional[Mapping[str, Any]] = None,
-              window_values: Optional[Any] = None, parse_reply: Optional[Any] = None) -> List[Dict[str, Any]]:
+              window_values: Optional[Any] = None, parse_reply: Optional[Any] = None,
+              refuse_if_all_failed: bool = True) -> List[Dict[str, Any]]:
     """ONE agentic pass: every window in order, one call each, the entity map
     carried. ``mark(mechanism, outcome, reason, **inputs)`` records each event;
     a consensus shot passes a buffering ``mark`` (its calls run on a worker
@@ -978,6 +985,12 @@ def _run_pass(*, prompt: "_Prompt", windows: Sequence[Any], backend: Any, provid
          tokens_in_total=(tokens_in_total if split_reported else None),
          tokens_out_total=(tokens_out_total if split_reported else None),
          provider=provider_ran, model=model_ran, **stamp, **tag)
+    if refuse_if_all_failed and payloads and failures == len(payloads):
+        # Every call failed (any reason): an empty graph would read as "the document has no entities"
+        last = next(p["error"] for p in reversed(payloads) if p.get("error"))
+        raise ProviderCallsFailed(
+            f"{where}provider={provider_ran} model={model_ran}: every one of the {len(payloads)} call(s) failed; "
+            f"the last error: {last[:300]}; the run is refused")
     return payloads
 
 
@@ -1156,7 +1169,8 @@ def agentic_consensus(state: FlowState, step: CompiledStep, ctx: RunContext):
         started = time.perf_counter()
         payloads = _run_pass(prompt=prompts[gi], windows=windows[gi], backend=_shot_backend(backend, index),
                              provider_ran=provider_ran, model_ran=model_ran, prior=[], stamp=prompts[gi].stamp,
-                             mark=lambda *a, **k: buffered.append((a, k)), shot={"shot": index, "group": gi})
+                             mark=lambda *a, **k: buffered.append((a, k)), shot={"shot": index, "group": gi},
+                             refuse_if_all_failed=False)
         return payloads, buffered, time.perf_counter() - started
 
     with cf.ThreadPoolExecutor(max_workers=cfg.max_parallel) as pool:
@@ -1166,6 +1180,13 @@ def agentic_consensus(state: FlowState, step: CompiledStep, ctx: RunContext):
         for args, kwargs in buffered:
             mark(*args, **kwargs)
     shots = [r[0] for r in results]
+    _calls = [p for shot in shots for p in shot]
+    if _calls and all(p.get("error") for p in _calls):
+        # Every call of every shot failed: refuse, as a single pass does (one failed shot among working ones
+        # is ledgered and the others carry the run)
+        raise ProviderCallsFailed(
+            f"consensus: every one of the {len(_calls)} call(s) over {len(shots)} shot(s) failed; the last error: "
+            f"{_calls[-1]['error'][:300]}; the run is refused")
     merge = merge_shots(shots, sb._normalize)
     total = merge.total_shots
     from kgspin_core.surface.refusal import record_cap  # injected into the consensus core
@@ -2002,9 +2023,11 @@ def resolve_self_reference(state: FlowState, step: CompiledStep, ctx: RunContext
         ptype = bundle.protagonist.declaration_type
         typed_by = "protagonist.declaration_type"
         if not ptype:
-            firsts = sorted((tuple(o.attributes.get("span") or (1 << 62, 0)), o) for o in candidates
-                            if o.attributes.get(sb.RESOLVES_TO) == obj.object_id
-                            and o.verdict is not None and o.verdict.typed)
+            # sorted by span only (a stable sort keeps candidate order on a tie: two spanless mentions are
+            # common, and the objects themselves have no order)
+            firsts = sorted(((tuple(o.attributes.get("span") or (1 << 62, 0)), o) for o in candidates
+                             if o.attributes.get(sb.RESOLVES_TO) == obj.object_id
+                             and o.verdict is not None and o.verdict.typed), key=lambda t: t[0])
             ptype = firsts[0][1].verdict.type_name if firsts else ""
             typed_by = "resolved_mention_claim"
         if not ptype:

@@ -342,6 +342,7 @@ def _bootstrap_config() -> int | None:
     ``config.yaml`` so existing env-reading call sites keep working
     during the alpha compatibility window.
     """
+    import yaml
     from pydantic import ValidationError
 
     from kgspin_core.config import (
@@ -364,6 +365,9 @@ def _bootstrap_config() -> int | None:
             loc = ".".join(str(p) for p in err.get("loc", ()))
             print(f"  - {loc}: {err.get('msg')}", file=sys.stderr)
         return 1
+    except (ValueError, OSError, yaml.YAMLError) as exc:
+        print(f"config.yaml cannot be used: {exc}", file=sys.stderr)
+        return 1
 
     apply_settings_to_env(settings)
     return None
@@ -379,6 +383,8 @@ def _resolve_data_root(args: argparse.Namespace):
 
     try:
         res = data_root.resolve(args.data_root, args.namespace)
+        if args.command != "config":   # `config show` writes nothing; every other command creates the root 0700
+            data_root.prepare(res)
     except data_root.DataRootError as exc:
         print(f"kgspin: {exc}", file=sys.stderr)
         return 4

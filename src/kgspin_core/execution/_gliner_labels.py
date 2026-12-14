@@ -260,8 +260,8 @@ def _plain_set_plan(declared: Any, definitions: Mapping[str, Any],
         if label is None:
             raise ValueError(
                 f"gliner_label_mode is plain_set and type {name!r} declares no "
-                f"model_label — refusing rather than asking for its bare id "
-                f"(CONTRACT-20261003-feature-wireup-fields §1)")
+                f"model_label — refusing rather than asking for its bare id; "
+                f"declare ontology.<SPACY_TYPE>.{name}.model_label")
         if label not in type_of:
             labels.append(label)
             type_of[label] = name

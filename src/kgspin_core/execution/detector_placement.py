@@ -199,9 +199,9 @@ def not_placed_event(component: str, why: str) -> Dict[str, Any]:
         f"{component} is DECLARED by this run's components but was never placed on a "
         f"backend ({why}). Whatever this step emitted is what survived WITHOUT "
         f"{component} — a detector that did not run is not evidence of absence, and "
-        f"this run is not comparable with one where it ran. Per-cell check: "
-        f"4ed7cfe's preflight verifies models once per PROCESS, and a sweep is many "
-        f"cells in one process.",
+        f"this run is not comparable with one where it ran. Checked per document: "
+        f"the model preflight runs once per PROCESS, and one process can run many "
+        f"documents.",
         None,
     )
 
@@ -296,7 +296,7 @@ def assert_declared_detectors_placed(
     components: Iterable[str],
     *,
     has_labels: bool = True,
-    bundle: Any = None,
+    bundle: Any = None,  # noqa: ARG001 — kept so existing callers keep working; the ledger entry does not take it
 ) -> List[Dict[str, Any]]:
     """The PRODUCTION half of the check: record placement on the detection-error ledger.
 
@@ -327,7 +327,6 @@ def assert_declared_detectors_placed(
         entries.append(record_degradation(
             kind=DetectionErrorKind.MODEL_LOAD,
             stage=f"detector_{record['placement']}",
-            bundle=bundle,
             exc=RuntimeError(f"{record['component']} {record['placement']}"),
             context=record,
         ))

@@ -464,7 +464,7 @@ def test_client_recovers_after_http_5xx(fake_admin, admin_state):
     admin_state["get_responses"]["/resources/corpus_document:bad:1.0.0"] = (
         503,
         {
-            "type": "https://kgspin-admin.internal/errors/service-unavailable",
+            "type": "https://admin.example/errors/service-unavailable",
             "title": "Service Unavailable",
             "detail": "temporary backend outage",
             "status": 503,

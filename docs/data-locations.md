@@ -48,12 +48,16 @@ from. So:
 - a folder named in a config file must lie outside every git repository;
 - `.kgspin.local.toml` is read only at the top of the git checkout you run in (never above it, never outside a
   repository), and is ignored, with a warning, when git tracks it, when another user owns it, or when group or others
-  can write it. A `config.yaml` at the top of a checkout is treated the same way;
+  can write it. A `config.yaml` at the top of a checkout is treated the same way, also when you run from the top of
+  the checkout;
 - the plugin and trace folders are created owner-only (0700, trace files 0600) and a folder that is a link or belongs
   to someone else is refused, wherever the data folder came from. These checks need a disk that records ownership: on
   a volume mounted with ownership disabled every file appears to be yours and the checks cannot protect anything;
-- a folder you chose that cannot be created or written (a disk that is not mounted, say) is an error naming it and
-  where the setting came from. Only the built-in `~/kgspin-data` falls back, when it cannot be written, to a folder
+- every folder kgspin creates in the data folder is owner-only (0700) whatever your umask, so a data folder kgspin
+  made is never refused on the next run. A data folder made by an earlier version under umask 002 is refused (or,
+  for the built-in one, replaced by the temp folder) until you close it: `chmod 700 ~/kgspin-data`;
+- a folder you chose that cannot be created or written (a disk that is not mounted, or a link to one) is an error
+  naming it and where the setting came from. Only the built-in `~/kgspin-data` falls back, when it cannot be written, to a folder
   named for you in the temp folder (`<tmp>/kgspin-<uid>`).
 
 ## Seeing what was resolved
@@ -119,10 +123,14 @@ The JSON form has the same fields, in the same order (`data_root`, `data_root_so
   environment or config file), its default becomes `<data folder>/kgspin-core/<namespace>/outputs`.
 - **The extract-slot pool** stays at `~/.cache/kgspin-extract-slots`. It limits how many extractions run at once
   across the whole machine (`KGSPIN_EXTRACT_MAX_CONCURRENT`, default 2), so every process must see the same folder,
-  whatever data folder it was given.
+  whatever data folder it was given. The folders it creates (`~/.cache` when missing, the pool and its `queue/`) are
+  readable by you alone (0700), whatever the umask; a pool folder that already exists is left as it is (one set up
+  with `KGSPIN_EXTRACT_SLOT_DIR` to be shared stays shared).
 - **`config.yaml`** is looked up as: `KGSPIN_CORE_CONFIG`, then `./config.yaml`, then `config.yaml` at the top of the
   git checkout, then `~/.config/kgspin/core.yaml` (`$XDG_CONFIG_HOME/kgspin/core.yaml`). When none exists, the first
-  run copies the template into `./config.yaml`, as before.
+  run copies the template into `./config.yaml`, as before. A `config.yaml` found this way that is plainly not
+  kgspin's (none of its top-level keys is a kgspin setting, or it is not a YAML mapping) is skipped with a warning;
+  if it sits where the first-run copy would go, the template's defaults are used and nothing is written.
 
 ## Models
 
@@ -133,6 +141,14 @@ again. When you choose a data folder, every `kgspin` command, the extraction run
 `<data folder>/shared/models/{hf,sentence-transformers,torch,fastembed}`, each only when you have not set it yourself.
 Importing kgspin-core as a library never changes them. spaCy pipelines are installed Python packages and have no cache
 to move.
+
+**Kept model archives.** Before it loads a spaCy pipeline, the engine proves that the installed files are the pinned
+archive. pip records the archive hash it checked, and that record is the proof. uv records no hash, so for a pipeline
+installed by uv the engine keeps a copy of the archive at
+`<data folder>/shared/models/archives/<sha256>/<file>.whl`. It hashes that copy against the pin at every load and
+compares every installed file of the pipeline with the copy (any edited, missing or extra file is refused).
+`--allow-model-download` (runner or quickstart) fetches and checks the copy; the refusal message prints a `curl`
+command that does the same. Deleting the folder is safe: the copy is fetched again when it is needed.
 
 ## Upgrading from `~/.cache/kgspin`
 
@@ -165,8 +181,8 @@ export KGSPIN_ONNX_CACHE="$HOME/.cache/kgspin/onnx"
 **To move existing data yourself** (copy, check, then delete), with no kgspin command running:
 
 ```bash
-mkdir -p ~/kgspin-data/shared/cache ~/kgspin-data/shared/models
-chmod 700 ~/kgspin-data/shared ~/kgspin-data/shared/cache
+(umask 077; mkdir -p ~/kgspin-data/shared/cache ~/kgspin-data/shared/models)
+chmod 700 ~/kgspin-data ~/kgspin-data/shared ~/kgspin-data/shared/cache ~/kgspin-data/shared/models
 cp -Rp ~/.cache/kgspin/plugins ~/kgspin-data/shared/cache/plugins
 cp -Rp ~/.cache/kgspin/onnx    ~/kgspin-data/shared/models/onnx
 # and each named cache: cp -Rp ~/.cache/kgspin/<name> ~/kgspin-data/shared/cache/<name>

@@ -5298,7 +5298,8 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
                   "NO PROTAGONIST DECLARED for this run: the `main_entity` service "
                   "is empty, so no candidate can be the registrant and every "
                   "declared self-reference below will resolve onto a synthetic id "
-                  "no admitted entity carries. This is a fact about the HARNESS, "
+                  "no admitted entity carries. This is a fact about how the run was "
+                  "called, "
                   "not about the document — a document that simply does not name "
                   "its registrant reports the per-mention refusal instead",
                   reason_code="no_protagonist_declared", declared=False)
@@ -5368,8 +5369,8 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
                   f"{_hit.token!r} at a word boundary, and its residue "
                   f"{list(_hit.residue) or '[]'} is entirely "
                   f"{_residue_class_name(_anchor_ref)} — so the surface REFERS "
-                  f"to the registrant and adds nothing of its own (residue class "
-                  f"per AMENDMENT-2)",
+                  f"to the registrant and adds nothing of its own (residue "
+                  f"class)",
                   object_id=obj.object_id, surface=surface,
                   declared_token=_hit.token, residue=list(_hit.residue),
                   reason_code=_ANCHOR_QUALIFIED,
@@ -5390,7 +5391,7 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
                   + (f". The first non-admitted token "
                      f"{_hit.unqualified[0]!r} is a declared INDEFINITE "
                      f"determiner: this is a generic reference to SOME "
-                     f"company, not to another named one (AMENDMENT-2)"
+                     f"company, not to another named one"
                      if _hit.refusal_class == _RESIDUE_INDEFINITE else ""),
                   object_id=obj.object_id, surface=surface,
                   declared_token=_hit.token, residue=list(_hit.residue),
@@ -6128,7 +6129,7 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
               f"({_DEFINITE_DETERMINERS_BLOCK} absent) — this artifact's "
               f"linguistic pack carries no `{_DEFINITE_DETERMINERS_BLOCK}` "
               f"block, so the self-reference residue FELL BACK to the "
-              f"pre-AMENDMENT-2 class this artifact does inline, "
+              f"earlier residue class this artifact does inline, "
               f"`{_FUNCTION_WORDS_BLOCK}` "
               f"({len(_anchor_ref.function_words)} token(s)). The refusal split "
               f"({_RESIDUE_INDEFINITE} / {_RESIDUE_CONTENT_WORD}) needs "
@@ -7082,7 +7083,7 @@ def _register_defined_terms(state: FlowState, step: CompiledStep,
                               f"{namers[k].attributes.get('surface')!r} only ends with the "
                               f"registrant, which also names "
                               f"{term_obj.attributes.get('surface')!r}; one naming position, "
-                              f"not a second name (JPM-002)",
+                              f"not a second name",
                               object_id=term_obj.object_id, alias_kind=ALIAS_KIND_DEFINED_TERM,
                               reason_code=DEFINED_TERM_SOLID_FORM)
                     namers = {_reg[0]: namers[_reg[0]]}
@@ -7126,7 +7127,7 @@ def _register_defined_terms(state: FlowState, step: CompiledStep,
             _mark(state, step, "doc_alias_registration", "applied",
                   f"{other.attributes.get('surface')!r} is the document's defined term "
                   f"for {canonical.attributes.get('surface')!r}, written SOLID (its "
-                  f"words without the spaces) — one identity (JPM-002)",
+                  f"words without the spaces) — one identity",
                   object_id=other.object_id, alias=other.attributes.get("surface"),
                   canonical=identity_of(canonical), alias_kind=ALIAS_KIND_DEFINED_TERM,
                   reason_code=DEFINED_TERM_SOLID_FORM)
@@ -7867,7 +7868,7 @@ def register_doc_aliases(state: FlowState, step: CompiledStep, ctx: RunContext):
             _mark(state, step, "doc_alias_registration", "refused",
                   f"bare {head_norm!r} NAMES nothing — it is a declared "
                   f"determiner, function word or legal suffix ({_head_residue}) "
-                  f"— so no full form may establish it (AMENDMENT-6)",
+                  f"— so no full form may establish it",
                   alias=head_norm, alias_kind="head", residue=_head_residue,
                   reason_code=ALIAS_REMAINDER_NOT_A_NAME,
                   **_residue_class_input(_anchor_ref))
@@ -8591,12 +8592,13 @@ def _co_member_gap(sent: Mapping[str, Any], head: TypedObject, tail: TypedObject
             # The relative clauses the parse found, so a comma that opens
             # one ("<A>, of which <B> is …") is not read as a list separator
             pos_cache[("relcl", idx)] = _relative_clauses(doc)
-        except OSError:
+        except OSError as exc:
             pos_cache[idx] = None
+            _err = f"{type(exc).__name__}: {exc}"
             _once(state, "co_member_parser_unavailable", lambda: _mark(
                 state, step, "rel_endpoint_binding", "no_op",
                 f"{source}: the co-member test needs a POS parse and the spaCy "
-                f"model is unavailable ({exc}); no proposal is refused on it this "
+                f"model is unavailable ({_err}); no proposal is refused on it this "
                 f"run", source=source, reason_code=COORDINATED_MEMBERS))
     if pos_cache[idx] is None:
         return None
@@ -8985,7 +8987,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
     labels = sorted(bundle.relationships)
     if not labels:
         _mark(state, step, "relation_model_enrichment", "no_op",
-              f"{source}: the bundle declares no relationships; GLiREL has no "
+              f"{source}: the bundle declares no relationships; the relation model has no "
               f"labels to score against and is not consulted", source=source)
         return _emit(relationship_candidate=[])
     # Schema 6.3.25 · GLiREL PLAIN LABELS. When
@@ -8999,18 +9001,18 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
     if _relation_model_map is not None:
         labels = [_to_label[p] for p in labels]
         _mark(state, step, "relation_model_enrichment", "applied",
-              f"{source}: GLiREL is asked for the artifact's {len(labels)} declared "
+              f"{source}: the relation model is asked for the artifact's {len(labels)} declared "
               f"model label(s), each mapped back to its predicate id",
               source=source, label_source="model_labels",
               **_bundle_input("relationships.<REL>.model_label",
                               dict(sorted(_to_label.items()))))
 
     try:
-        # The relation model is the bundle's `relation_model` (default relex); both backends answer the same
-        # batch call with the same records, so everything below keeps its shape.
+        # The relation model is the bundle's `relation_model` (relex); it answers the batch call with the records
+        # everything below reads.
         from kgspin_core.tools.relation_model import get_relation_tool, identity as _rm_identity
         _rm = bundle.relation_model
-        _rm_labels = _relation_model_entity_labels(bundle) if _rm["backend"] != "glirel" else ()
+        _rm_labels = _relation_model_entity_labels(bundle)
         _mark(state, step, "relation_model_enrichment", "applied",
               f"{source}: the relation model is {_rm['backend']} ({_rm['model']} @ {_rm['revision']})",
               source=source, relation_model=_rm["backend"], model=_rm["model"], revision=_rm["revision"],
@@ -9023,14 +9025,14 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
         _memo = ctx.services.get(RELATION_MODEL_MEMO)
         if _memo is not None:
             tool = _memo.wrap(lambda: get_relation_tool(_rm, _rm_labels),
-                              model=None if _rm["backend"] == "glirel" else _rm_identity(_rm))
+                              model=_rm_identity(_rm))
         else:
             tool = get_relation_tool(_rm, _rm_labels)
     except Exception as exc:
         # A detector that fails to load contributes nothing, and WITHOUT an
         # event that is indistinguishable from a document with no relationships.
         _mark(state, step, "relation_model_enrichment", "refused",
-              f"{source}: GLiREL is unavailable ({type(exc).__name__}: {exc}); "
+              f"{source}: the relation model is unavailable ({type(exc).__name__}: {exc}); "
               f"no proposals. This is a missing detector, NOT an absence of "
               f"relationships in the document",
               labels=len(labels), source=source)
@@ -9169,7 +9171,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                     threshold=anchor_threshold, top_k=3)
             except Exception as exc:
                 _mark(state, step, "relation_model_enrichment", "refused",
-                      f"{source}: GLiREL batch failed for {pred!r} "
+                      f"{source}: the relation model batch failed for {pred!r} "
                       f"({type(exc).__name__}: {exc}); no proposals over "
                       f"{len(idxs)} anchor window(s)",
                       windows=len(idxs), source=source, predicate=pred)
@@ -9190,7 +9192,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
             found_per_window = tool.predict_relations_batch(windows, labels, threshold=pair_threshold)
         except Exception as exc:
             _mark(state, step, "relation_model_enrichment", "refused",
-                  f"{source}: GLiREL batch failed ({type(exc).__name__}: "
+                  f"{source}: the relation model batch failed ({type(exc).__name__}: "
                   f"{exc}); no proposals over {len(windows)} window(s)",
                   windows=len(windows), source=source)
             found_per_window = []
@@ -9221,7 +9223,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                     _missing = "head" if head is None else "tail"
                     state.attribute(
                         step, producer=source, decision="refused",
-                        reason=f"GLiREL proposed {str(hit.get('label'))!r} between "
+                        reason=f"the relation model proposed {str(hit.get('label'))!r} between "
                                f"{str(hit.get('head_text', ''))!r} and "
                                f"{str(hit.get('tail_text', ''))!r}, but the {_missing} "
                                f"surface matches no candidate offered to the proposer "
@@ -9243,7 +9245,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                 if state.verbose:
                     state.attribute(
                         step, producer=source, decision="refused",
-                        reason=f"GLiREL proposed {str(hit.get('label'))!r} between two "
+                        reason=f"the relation model proposed {str(hit.get('label'))!r} between two "
                                f"surfaces that resolve to the same identity "
                                f"({subj_id!r}) — a self-loop, not a relationship",
                         predicate=str(hit.get("label") or ""),
@@ -9372,7 +9374,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                     f"{source}: the H-module runs after the collapse and casts no typing vote (its model-proposal "
                     f"seat prior is retired); its proposals still form "
                     f"edges, seat-checked on the endpoints' own mass",
-                    source=source, ruling="hmodule-typing-vote-retired-20261111",
+                    source=source, ruling="hmodule-typing-vote-retired",
                     reason_code=HMODULE_TYPING_VOTE_RETIRED))
             else:
                 _priors = _cast_seat_priors(
@@ -9581,7 +9583,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                 _bound_on = rel.get("bound_on") or []
                 state.attribute(
                     step, producer=source, decision="bound",
-                    reason=f"GLiREL proposed {subj_id!r} -> {obj_id!r} at "
+                    reason=f"the relation model proposed {subj_id!r} -> {obj_id!r} at "
                            f"{score:.3f} over the pair "
                            f"({str(hit.get('head_text', ''))!r}, "
                            f"{str(hit.get('tail_text', ''))!r}) in this sentence"
@@ -9591,7 +9593,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                               if protagonist_id and seats.get("protagonist_role") in
                               ("subject", "object") and
                               set(seats["subject_types"]) == set(seats["object_types"])
-                              else "; GLiREL scores a PAIR, not a direction, and "
+                              else "; the relation model scores a PAIR, not a direction, and "
                                    "nothing overrode the model's own orientation"),
                     predicate=predicate, sentence_index=sent["index"],
                     sentence=sent["text"],
@@ -9662,7 +9664,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
 
     _mark(state, step, "relation_model_enrichment",
           "applied" if (proposed or corroborated) else "no_op",
-          f"{source}: GLiREL proposed {proposed} relationship(s) over "
+          f"{source}: the relation model proposed {proposed} relationship(s) over "
           f"{len(candidates)} candidate(s) against {len(labels)} declared "
           f"label(s); {skipped} proposal(s) skipped as unmatched, self-looping, "
           f"seat-ineligible or already bound"
@@ -15001,7 +15003,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                           f"read inside the anchor's clause "
                           f"[{resolved.clause[0]}, {resolved.clause[1]}) of a "
                           f"{len(str(sent.get('text', '')))}-character sentence the "
-                          f"splitter held together (JPM-002)",
+                          f"splitter held together",
                           object_id=identity_of(_bo.obj),
                           predicate=hit.predicate, sentence_index=sent["index"],
                           subject=identity_of(resolved.subject),
@@ -16930,7 +16932,7 @@ def restore_main_entity_hub(state: FlowState, step: CompiledStep, ctx: RunContex
               f"{rel['object']!r} touches the protagonist and is NOT "
               f"restored: admission refused it on the merits ({_refusal}), "
               f"and a refusal is final. The hub restore reads the ADMITTED "
-              f"set (AMENDMENT-5 (b)); it does not reopen a judgement about "
+              f"set; it does not reopen a judgement about "
               f"an EDGE",
               predicate=rel["predicate"], subject=rel["subject"],
               object=rel["object"], reason_code=_refusal)
@@ -16939,7 +16941,7 @@ def restore_main_entity_hub(state: FlowState, step: CompiledStep, ctx: RunContex
     _mark(state, step, "graduation_gate", "no_op",
           f"SUMMARY (admits nothing itself): hub restore: {len(new_entities)} node(s) added around "
           f"{protagonist_id!r}. NO EDGE IS RESTORED — the source is the "
-          f"ADMITTED set (AMENDMENT-5 (b)) and every admitted edge already has "
+          f"ADMITTED set and every admitted edge already has "
           f"admitted endpoints, so the edge half is inert by construction; "
           f"what this step still guarantees is the protagonist NODE"
           + (f". {refused_final} candidate edge(s) on the protagonist were "
@@ -24553,7 +24555,7 @@ def _form_by_type_signature(state: FlowState, step: CompiledStep, bundle: Any, *
                           f"no capitalised run, no ALL-CAPS token. A common "
                           f"noun a detector settled as an offering is not an "
                           f"offering the document NAMED, and the type was this "
-                          f"path's only guard until AMENDMENT-3",
+                          f"path's only guard before this check",
                           predicate=predicate, sentence_index=sent["index"],
                           module=module, seat="object",
                           object_id=identity_of(judged),
@@ -27759,7 +27761,7 @@ def _bind_one_side(state: FlowState, step: CompiledStep, hit: Any,
              if symmetric else
              f"on READING ORDER (the first takes the {first_seat} seat, the next "
              f"the other). Direction is NOT determined")
-          + f" (TYP-4: the both-sides refusal is retired)",
+          + f" (the both-sides refusal is retired)",
           predicate=hit.predicate, sentence_index=hit.sentence_index,
           subject=identity_of(subject), object=identity_of(obj_end),
           basis="reading_order", selection=selection, determined=False,
@@ -28487,8 +28489,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
             if _kind is not None:
                 _mark(state, step, "relation_kind_stamp", "applied",
                       f"{hit.predicate!r} is declared relation_kind {_kind!r}; the "
-                      f"emitted edge now carries it. Declared since v6.3.1 with no "
-                      f"reader in core until this sprint",
+                      f"emitted edge now carries it",
                       predicate=hit.predicate, sentence_index=hit.sentence_index,
                       **_bundle_input(f"relationships.{hit.predicate}.relation_kind", _kind))
             else:
@@ -28760,7 +28761,7 @@ def _no_relationship_formed(state: FlowState, step: CompiledStep, floor: int,
         return
     _mark(state, step, "graduation_gate", "no_op",
           f"no relationship formed; 0 entities admitted (min_rel_support={floor}). A recall signal: the "
-          f"document's entities ship only through a relationship (retire-zero-support-admission-20261112)",
+          f"document's entities ship only through a relationship",
           floor=floor, candidates=len(state.get("entity_candidate")),
           reason_code=NO_RELATIONSHIP_FORMED,
           **_policy_input("admit.graduation.min_rel_support", floor))
@@ -31014,7 +31015,7 @@ def clean_candidates(state: FlowState, step: CompiledStep, ctx: RunContext):
             f"those declarations under `sieves` / `required_pack_blocks`, so "
             f"the self-contained compile can inline every block a declared rule "
             f"reads. These blocks are LANGUAGE-UNIVERSAL and belong to pack "
-            f"governance (SPEC §D judgement 2); core carries no vocabulary and "
+            f"governance; core carries no vocabulary and "
             f"will not supply them. Where the block awaits pack ratification, "
             f"the OTHER remedy is the flow's: drop the rule from "
             f"`{step.capability.name}.policy.sieves` until the pack carries it. "

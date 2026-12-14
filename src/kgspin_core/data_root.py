@@ -29,8 +29,10 @@ Safety rules, because the root decides where executed plugin code and model weig
   tracks it, another user owns it, or group or others can write it;
 - ``data_root`` must be absolute (``~`` is expanded); an existing root must belong to this user and must not be
   writable by group or others; a root named in a TOML file must not lie inside a git worktree;
-- a root that was set explicitly and cannot be written is an error that names it and where it came from; only the
-  built-in default falls back to a per-user temp folder.
+- a root that was set explicitly and cannot be written (including a link to a disk that is not mounted) is an error
+  that names it and where it came from; only the built-in default falls back to a per-user temp folder;
+- every folder kgspin creates at or under the root is mode 0700, whatever the umask (:func:`make_dir`,
+  :func:`prepare`), so a root kgspin created itself always passes the owner-only check on the next run.
 
 Nothing here touches the disk at import. Resolution reads the two TOML files and asks git for the worktree top.
 """
@@ -51,7 +53,7 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "DataRootError", "Resolution", "resolve", "reset_cache",
-    "shared_dir", "own_dir", "describe", "log_line", "export_env",
+    "shared_dir", "own_dir", "make_dir", "prepare", "describe", "log_line", "export_env",
     "legacy_cache_root", "legacy_read", "apply_library_cache_env", "library_cache_report",
     "worktree_top", "trusted_worktree_file",
     "ENV_ROOT", "ENV_NAMESPACE", "ENV_SOURCE", "LOCAL_FILE", "DEFAULT_NAMESPACE", "REPO_DIR",
@@ -218,6 +220,24 @@ def _nearest_existing(path: Path) -> Path:
     return p
 
 
+def _dangling_link(path: Path) -> Optional[Path]:
+    """The first link at or above ``path`` whose target does not exist (a disk that is not mounted), or None."""
+    p = path
+    while True:
+        if p.is_symlink() and not p.exists():
+            return p
+        if p.exists() or p.parent == p:
+            return None
+        p = p.parent
+
+
+def _unmounted(root: Path, where: str) -> str:
+    link = _dangling_link(root)
+    target = os.readlink(link) if link is not None else "?"
+    return (f"data root {root} (from {where}) goes through the link {link} -> {target}, which does not exist; it may "
+            f"be on a disk that is not mounted")
+
+
 def _check_root(raw: str, where: str, *, from_file: bool) -> Path:
     root = Path(os.path.expanduser(raw))
     if not root.is_absolute():
@@ -236,11 +256,14 @@ def _check_root(raw: str, where: str, *, from_file: bool) -> Path:
         if st.st_uid != os.getuid():
             raise DataRootError(f"data root {root} (from {where}) is owned by uid {st.st_uid}, not this user")
         if stat.S_IMODE(st.st_mode) & 0o022:
-            raise DataRootError(f"data root {root} (from {where}) can be written by group or others")
+            raise DataRootError(f"data root {root} (from {where}) can be written by group or others; if it is "
+                                f"yours, close it with: chmod 700 {root}")
     return root
 
 
 def _writable(root: Path) -> bool:
+    if _dangling_link(root) is not None:
+        return False
     probe = _nearest_existing(root)
     return probe.is_dir() and os.access(probe, os.W_OK | os.X_OK)
 
@@ -321,7 +344,10 @@ def _resolve(flag_root: Optional[str], flag_ns: Optional[str], env: Mapping[str,
     temp_fallback = False
     if raw_root is None:
         root = Path(os.path.normpath(Path.home() / DEFAULT_ROOT_NAME))
-        if root.exists():
+        if _dangling_link(root) is not None:
+            warns.append(f"{_unmounted(root, root_where)}; using {_temp_root()} instead")
+            root, temp_fallback = _temp_root(), True
+        elif root.exists():
             try:
                 root = _check_root(str(root), root_where, from_file=False)
             except DataRootError as exc:
@@ -332,6 +358,9 @@ def _resolve(flag_root: Optional[str], flag_ns: Optional[str], env: Mapping[str,
             root, temp_fallback = _temp_root(), True
     else:
         root = _check_root(raw_root, root_where, from_file=root_src in ("local", "user"))
+        if explicit and _dangling_link(root) is not None:
+            raise DataRootError(f"{_unmounted(root, root_where)}. Mount it, or point {ENV_ROOT} somewhere else; "
+                                f"nothing was written")
         if not _writable(root):
             if explicit:
                 raise DataRootError(
@@ -360,6 +389,70 @@ def own_dir(kind: str, res: Optional[Resolution] = None) -> Path:
         raise ValueError(f"own kind must be one of {OWN_KINDS}, got {kind!r}")
     r = res or resolve()
     return r.root / REPO_DIR / r.namespace / kind
+
+
+# ── creating folders ─────────────────────────────────────────────────────────
+
+def _within(path: Path, root: Path) -> bool:
+    try:
+        path.relative_to(root)
+    except ValueError:
+        return False
+    return True
+
+
+def make_dir(path: Path, res: Optional[Resolution] = None) -> Path:
+    """Create ``path`` and its missing parents (like ``mkdir -p``) and return it.
+
+    Every folder this call creates at or under the data root is mode 0700 whatever the umask, so a root kgspin
+    created never fails the owner-only check on the next run. Folders that already exist are left as they are, and
+    folders outside the data root are created as ``mkdir`` creates them."""
+    path = Path(os.path.normpath(Path(path).absolute()))
+    if path.is_dir():
+        return path
+    root: Optional[Path] = None
+    try:
+        root = (res or resolve()).root
+    except DataRootError:
+        root = None
+    missing: list[Path] = []
+    p = path
+    while not p.exists():
+        missing.append(p)
+        if p.parent == p:
+            break
+        p = p.parent
+    for d in reversed(missing):
+        private = root is not None and _within(d, root)
+        try:
+            d.mkdir(mode=0o700 if private else 0o777)
+        except FileExistsError:
+            continue
+        if private:
+            os.chmod(d, 0o700)   # mkdir's mode is masked by the umask; 0700 must hold whatever the umask is
+    return path
+
+
+def prepare(res: Optional[Resolution] = None) -> Resolution:
+    """Create the data root, ``shared/<kind>`` and ``kgspin-core/<namespace>`` (all mode 0700) before anything else
+    writes under them; entry points call it right after :func:`resolve`. Raises :class:`DataRootError` when the
+    root cannot be made safe (the temp fallback folder exists and another user owns it, or it is a link)."""
+    r = res or resolve()
+    if r.temp_fallback:
+        from kgspin_core.private_dirs import UnsafeFolder, ensure_private_dir
+        try:
+            ensure_private_dir(r.root)
+        except UnsafeFolder as exc:
+            raise DataRootError(f"cannot use the fallback data root: {exc}. Set {ENV_ROOT} to a folder of your "
+                                f"own") from exc
+    try:
+        make_dir(r.root, r)
+        for kind in SHARED_KINDS:
+            make_dir(shared_dir(kind, r), r)
+        make_dir(r.root / REPO_DIR / r.namespace, r)
+    except OSError as exc:
+        raise DataRootError(f"data root {r.root} ({r.source_label('root')}) cannot be created: {exc}") from exc
+    return r
 
 
 # ── reporting and passing on ─────────────────────────────────────────────────

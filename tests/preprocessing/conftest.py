@@ -1,7 +1,7 @@
 """Shared fixtures for the preprocessor-pipeline tests.
 
 The tests need to exercise the pipeline end-to-end without standing up
-``kgspin-admin``. We achieve that by writing fixture ``DocumentPlugin``
+the admin service. We achieve that by writing fixture ``DocumentPlugin``
 sources to a temp directory shaped like ``AdminPluginFetcher``'s cache
 layout (``{cache_dir}/{name}/{version}/plugin.py``). When the fetcher
 is constructed with ``cache_dir`` pointing at this directory and no
