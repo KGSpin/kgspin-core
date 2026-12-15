@@ -109,7 +109,7 @@ is needed:
 ```bash
 mkdir kgspin && cd kgspin
 git clone https://github.com/kgspin/kgspin-core.git      && git -C kgspin-core      checkout v0.3.2
-git clone https://github.com/kgspin/kgspin-blueprint.git && git -C kgspin-blueprint checkout v0.2.0   # example bundles, genres
+git clone https://github.com/kgspin/kgspin-blueprint.git && git -C kgspin-blueprint checkout v0.2.1   # example bundles, genres
 cd kgspin-core
 uv sync --extra dev        # --extra dev adds pytest, ruff, mypy and vulture
 .venv/bin/kgspin --version
@@ -276,6 +276,17 @@ After the "Develop" setup above (`uv sync --extra dev`):
 ```bash
 .venv/bin/python -m pytest tests/unit -q
 ```
+
+## Engine-contract tests
+
+`python -m kgspin_core.contract coverage` checks, statically, that every schema field the engine reads either has a
+test passage tagged at it, a read site in core and a call path from a flow step to that read site, or is on the
+accepted list (`tests/contract/field-coverage-known-gaps.json`) with a class and a reason; it does not check that a
+fact of a passage's ideal graph depends on the field. `python -m kgspin_core.contract lorem --allow-model-download`
+(the flag lets it fetch the models it needs from Hugging Face) extracts each of the
+test passages of kgspin-blueprint's lorem bed (a made-up domain, for engine testing, not for use) and compares the
+graph with the baseline recorded in `tests/contract/baseline/` and with the passage's ideal graph. CI runs both
+against the blueprint commit `tests/contract/blueprint.pin` names. See `tests/contract/README.md`.
 
 ## Known limitations
 

@@ -1,0 +1,153 @@
+"""Command line of the engine-contract tests.
+
+    python -m kgspin_core.contract coverage [--blueprint DIR] [--json FILE]
+    python -m kgspin_core.contract lorem    [--blueprint DIR] [--record] [--json FILE] [--markdown FILE]
+
+``--blueprint`` is a kgspin-blueprint checkout at the version ``tests/contract/blueprint.pin`` names (default:
+``$KGSPIN_BLUEPRINT``, else ``../kgspin-blueprint`` beside this repository). The lorem check's ordinary-word lexicon
+is ``--ordinary-lexicon DIR``, else ``$KGSPIN_ORDINARY_LEXICON``, else the WordNet 3.0 list that blueprint ships at
+``references/lexicon/wordnet-3.0/``; kgspin-core ships no word list. Exit 0 when the check passes, 1 when it fails, 2
+on a usage error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+from .bed import BedError, load_bed
+from .coverage import check_coverage
+from .runner import run_lorem
+
+CORE_ROOT = Path(__file__).resolve().parents[3]
+KNOWN_GAPS = Path("tests/contract/field-coverage-known-gaps.json")
+BASELINE = Path("tests/contract/baseline")
+#: the ordinary-word lexicon kgspin-blueprint ships (WordNet 3.0); the lorem check's default when none is given
+BLUEPRINT_LEXICON = Path("references/lexicon/wordnet-3.0")
+
+
+def _blueprint(arg: str | None, core_root: Path) -> Path:
+    if arg:
+        return Path(arg)
+    if os.environ.get("KGSPIN_BLUEPRINT"):
+        return Path(os.environ["KGSPIN_BLUEPRINT"])
+    return core_root.parent / "kgspin-blueprint"
+
+
+def _ordinary_lexicon(arg: Path | None, blueprint_root: Path) -> Path | None:
+    """The lexicon given, else the blueprint checkout's own copy when it has one, else None."""
+    if arg:
+        return Path(arg)
+    shipped = Path(blueprint_root) / BLUEPRINT_LEXICON
+    return shipped if (shipped / "manifest.json").is_file() else None
+
+
+def load_known_gaps(path: Path) -> dict:
+    """The accepted list: field id -> ``{class, reason[, basis][, step][, overrides]}`` (a bare string reason is kept
+    as it is)."""
+    if not path.is_file():
+        return {}
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    return dict(doc.get("fields") or {})
+
+
+def cmd_coverage(a) -> int:
+    core = Path(a.core_root)
+    rep = check_coverage(blueprint_root=_blueprint(a.blueprint, core), core_root=core,
+                         known_gaps=load_known_gaps(core / a.known_gaps))
+    c = rep.counts()
+    if a.json:
+        Path(a.json).write_text(json.dumps(rep.as_dict(), indent=1) + "\n")
+    print(f"field coverage, schema {rep.schema_version}, flow {rep.flow}:")
+    print(f"  behavioural fields:          {c['behavioural_fields']}  (of {c['schema_fields']} schema fields; not "
+          f"counted: {c['not_engine']} outside the engine, {c['containers']} containers)")
+    print(f"  tagged by a passage and read on the flow:                   {c['tagged_and_read_on_flow']}")
+    print(f"  tagged by a passage, read site known only at block level:   {c['read_site_block_level_only']}")
+    print(f"  accepted, by class:          {c['accepted']}  ("
+          + ", ".join(f"{k} {n}" for k, n in c["accepted_by_class"].items()) + ")")
+    print(f"  failing:                     {c['failing']}")
+    print(f"  read sites on the flow:      {c['mechanisms_covered']}/{c['mechanisms']} reached by a field tagged by a "
+          "passage and read there")
+    for f in rep.failing:
+        print(f"  FAIL {f.field}: {', '.join(f.failures)}")
+    for p in rep.problems:
+        print(f"  FAIL {p}")
+    return 0 if rep.ok else 1
+
+
+def cmd_lorem(a) -> int:
+    core = Path(a.core_root)
+    try:
+        bed = load_bed(_blueprint(a.blueprint, core))
+    except BedError as exc:
+        print(f"FAIL the lorem bed: {exc}", file=sys.stderr)
+        return 1
+    work = Path(a.work) if a.work else Path(tempfile.mkdtemp(prefix="kgspin-lorem-"))
+    res = run_lorem(bed, core_root=core, baseline_dir=core / a.baseline, work_dir=work, record=a.record,
+                    allow_download=a.allow_model_download, only=a.only or None,
+                    extra_env={"PYTHONPATH": a.engine_src} if a.engine_src else None,
+                    ordinary_lexicon=_ordinary_lexicon(a.ordinary_lexicon, bed.blueprint_root))
+    if a.coverage:
+        cov = check_coverage(blueprint_root=bed.blueprint_root, core_root=core,
+                             known_gaps=load_known_gaps(core / KNOWN_GAPS))
+        res.report.coverage = {"counts": cov.counts(), "summary": cov.summary(), "ok": cov.ok}
+    if a.json:
+        res.report.write_json(Path(a.json))
+    md = res.report.markdown()
+    if a.markdown:
+        Path(a.markdown).write_text(md)
+    t = res.report.totals()
+    print(f"lorem: {t['passages']} passages, {t['by_status']}, {t['baseline_differences']} baseline differences, "
+          f"score {t['score_before']['satisfied']}/{t['score_before']['total']} before -> "
+          f"{t['score']['satisfied']}/{t['score']['total']} now, {res.report.header['elapsed_s']} s; work {work}")
+    for r in res.report.rows:
+        if r.status != "ok":
+            print(f"  {r.status.upper()} {r.passage}" + (f": {r.error.splitlines()[0]}" if r.error else ""))
+            for line in r.baseline_diff:
+                print(f"      {line}")
+    if a.record:
+        if not res.recorded:
+            print(f"recorded nothing: {sum(1 for r in res.report.rows if r.status == 'crashed')} passage(s) did not "
+                  f"run; {core / a.baseline} is unchanged", file=sys.stderr)
+            return 1
+        print(f"recorded {len(res.graphs)} baselines in {core / a.baseline}")
+        return 0
+    return 0 if res.ok else 1
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m kgspin_core.contract", description=__doc__.split("\n\n")[0])
+    ap.add_argument("--core-root", default=str(CORE_ROOT), help="the kgspin-core tree under test (default: this one)")
+    ap.add_argument("--blueprint", default=None)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("coverage", help="the static field-coverage check")
+    c.add_argument("--known-gaps", default=str(KNOWN_GAPS))
+    c.add_argument("--json")
+    c.set_defaults(fn=cmd_coverage)
+    lo = sub.add_parser("lorem", help="extract every lorem passage; compare with the baselines; score")
+    lo.add_argument("--baseline", default=str(BASELINE))
+    lo.add_argument("--work", default=None, help="scratch folder for the extractor's output (default: a temp dir)")
+    lo.add_argument("--record", action="store_true", help="write this run's graphs as the baselines")
+    lo.add_argument("--only", nargs="*", help="run only these passage ids")
+    lo.add_argument("--coverage", action="store_true", help="add the coverage summary to the report")
+    lo.add_argument("--allow-model-download", action="store_true")
+    lo.add_argument("--ordinary-lexicon", type=Path, default=os.environ.get("KGSPIN_ORDINARY_LEXICON") or None,
+                    help="the lexicon directory the extractor's --ordinary-lexicon takes (default "
+                         "$KGSPIN_ORDINARY_LEXICON, else the blueprint's references/lexicon/wordnet-3.0); the lorem "
+                         "bundle is refused without one")
+    lo.add_argument("--engine-src", default=None,
+                    help="put this engine source folder first on the extractor's PYTHONPATH (replay on another engine "
+                         "tree given as --core-root; the runner itself stays this one)")
+    lo.add_argument("--json")
+    lo.add_argument("--markdown")
+    lo.set_defaults(fn=cmd_lorem)
+    a = ap.parse_args(argv)
+    return a.fn(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

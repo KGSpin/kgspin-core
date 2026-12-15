@@ -67,7 +67,7 @@ def test_the_kgspin_package_installs_blueprint_and_offers_loom_with_exact_pins()
     meta = tomllib.loads((ROOT / "packaging/kgspin/pyproject.toml").read_text(encoding="utf-8"))["project"]
     version = PYPROJECT["project"]["version"]
     assert meta["version"] == version
-    assert meta["dependencies"] == [f"kgspin-core=={version}", "kgspin-blueprint==0.2.0"]
+    assert meta["dependencies"] == [f"kgspin-core=={version}", "kgspin-blueprint==0.2.1"]
     extras = meta["optional-dependencies"]
     assert extras["loom"] == ["kgspin-loom==0.1.1"]
     reqs = meta["dependencies"] + [r for rs in extras.values() for r in rs]

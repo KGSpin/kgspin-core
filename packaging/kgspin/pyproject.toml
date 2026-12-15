@@ -28,7 +28,7 @@ classifiers = [
 # names kgspin-core only in its `compile` extra), so there is no dependency cycle.
 dependencies = [
     "kgspin-core==0.3.2",
-    "kgspin-blueprint==0.2.0",
+    "kgspin-blueprint==0.2.1",
 ]
 
 [project.optional-dependencies]

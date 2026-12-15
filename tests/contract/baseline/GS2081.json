@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Kettermark Group",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    16
+   ]
+  }
+ ],
+ "relationships": []
+}

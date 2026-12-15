@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Orchard",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    7
+   ]
+  }
+ ],
+ "relationships": []
+}

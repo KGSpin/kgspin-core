@@ -1,0 +1,24 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Orvik",
+   "type": "PERSON",
+   "confidence": null,
+   "span": [
+    40,
+    45
+   ]
+  },
+  {
+   "name": "Pellwater",
+   "type": "PERSON",
+   "confidence": null,
+   "span": [
+    0,
+    9
+   ]
+  }
+ ],
+ "relationships": []
+}

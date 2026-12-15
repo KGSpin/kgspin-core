@@ -1,0 +1,74 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    29,
+    46
+   ]
+  },
+  {
+   "name": "Quintar Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    72,
+    91
+   ]
+  },
+  {
+   "name": "SpinCo",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    6
+   ]
+  },
+  {
+   "name": "Tessaly Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    48,
+    67
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "competes_with",
+   "object": "SpinCo",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Quintar Corporation",
+   "predicate": "competes_with",
+   "object": "SpinCo",
+   "confidence": 0.9988,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "SpinCo",
+   "predicate": "competes_with",
+   "object": "Tessaly Corporation",
+   "confidence": 0.9981,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

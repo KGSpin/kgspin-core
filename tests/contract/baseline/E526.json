@@ -1,0 +1,35 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Quorrel Meridian",
+   "type": "ALPHA",
+   "confidence": null,
+   "span": [
+    0,
+    16
+   ]
+  },
+  {
+   "name": "Vashti Meridian",
+   "type": "BETA",
+   "confidence": null,
+   "span": [
+    49,
+    64
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Quorrel Meridian",
+   "predicate": "overlap_floor_low",
+   "object": "Vashti Meridian",
+   "confidence": 0.8509,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

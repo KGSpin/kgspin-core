@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Tests
+
+- **Engine-contract tests** (`kgspin_core.contract`, `tests/contract/`). `python -m kgspin_core.contract coverage`
+  checks, statically, that every behavioural schema field has a lorem passage, a read site in core and a call path
+  from a lorem-flow step to it, or is on the accepted list with a class and a reason; it fails on an empty
+  list-reader table. `python -m kgspin_core.contract lorem --allow-model-download` extracts kgspin-blueprint's lorem
+  passages and prints each graph's difference from its baseline and its score against the passage's ideal graph.
+  Both read kgspin-blueprint at the commit `tests/contract/blueprint.pin` names; CI runs them in the
+  `engine-contract` job. See `tests/contract/README.md`.
+- The sibling pins move to kgspin-errors 0.1.1 and kgspin-interface 0.59.1.
+
 ## 0.3.2: 2026-12-14
 
 ### Fixes

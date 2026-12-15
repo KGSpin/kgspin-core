@@ -1,0 +1,24 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Dirve Games",
+   "type": "ALPHA",
+   "confidence": null,
+   "span": [
+    32,
+    43
+   ]
+  },
+  {
+   "name": "Maxel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  }
+ ],
+ "relationships": []
+}

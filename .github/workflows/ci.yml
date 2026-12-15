@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kgspin/kgspin-errors
-          ref: v0.1.0                     # the tag uv.lock pins
+          ref: v0.1.1                     # the tag uv.lock pins
           path: kgspin-errors
           persist-credentials: false
 
@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kgspin/kgspin-interface
-          ref: v0.59.0                    # the tag uv.lock pins
+          ref: v0.59.1                    # the tag uv.lock pins
           path: kgspin-interface
           persist-credentials: false
 
@@ -79,7 +79,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kgspin/kgspin-errors
-          ref: v0.1.0                     # the tag uv.lock pins
+          ref: v0.1.1                     # the tag uv.lock pins
           path: kgspin-errors
           persist-credentials: false
 
@@ -87,7 +87,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kgspin/kgspin-interface
-          ref: v0.59.0                    # the tag uv.lock pins
+          ref: v0.59.1                    # the tag uv.lock pins
           path: kgspin-interface
           persist-credentials: false
 
@@ -164,14 +164,14 @@ jobs:
           V="$RUNNER_TEMP/venv/bin"
           "$V/pip" install --upgrade pip
           "$V/pip" install torch --index-url https://download.pytorch.org/whl/cpu
-          # The sibling packages are on PyPI (kgspin-errors 0.1.1, kgspin-interface 0.59.1, kgspin-blueprint 0.2.0,
+          # The sibling packages are on PyPI (kgspin-errors 0.1.1, kgspin-interface 0.59.1, kgspin-blueprint 0.2.1,
           # kgspin-loom 0.1.1). This job still installs them from their public repositories, at fixed tags and
           # commits, so pip finds every pin of kgspin and kgspin[loom] already satisfied and the run does not
           # change when a newer sibling is published.
-          "$V/pip" install "kgspin-errors @ git+https://github.com/kgspin/kgspin-errors@v0.1.0" \
-                           "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@v0.59.0" \
-                           "kgspin-blueprint @ git+https://github.com/kgspin/kgspin-blueprint@40ff742788018ebf4110aae9e859699b67c1c8bb" \
-                           "kgspin-loom @ git+https://github.com/kgspin/kgspin-loom@26e76d7820912cdf934de09f6130c321f2a3dcee"
+          "$V/pip" install "kgspin-errors @ git+https://github.com/kgspin/kgspin-errors@v0.1.1" \
+                           "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@v0.59.1" \
+                           "kgspin-blueprint @ git+https://github.com/kgspin/kgspin-blueprint@a6a2294bf15365db20897d8bfbaef74ecbddbb2b" \
+                           "kgspin-loom @ git+https://github.com/kgspin/kgspin-loom@788f486a70d5f2996484da38c4551cb8523f2932"
           "$V/pip" install --find-links "$RUNNER_TEMP/wheels" "kgspin[loom]==$(python -c 'import tomllib;print(tomllib.load(open("packaging/kgspin/pyproject.toml","rb"))["project"]["version"])')"
           "$V/pip" check
           "$V/pip" install --no-deps "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
@@ -191,3 +191,108 @@ jobs:
           want="kgspin-core==$("$V/python" -c 'import importlib.metadata as m;print(m.version("kgspin-core"))')"
           grep -h -o '"engine_sha": "[^"]*"' "$out"/*-ledger.jsonl | sort | uniq -c
           ! grep -h -o '"engine_sha": "[^"]*"' "$out"/*-ledger.jsonl | grep -v "\"$want\"" || { echo "::error::engine_sha is not $want"; exit 1; }
+
+  # The engine-contract tests (kgspin_core.contract): the lorem bed comes from kgspin-blueprint at the commit
+  # tests/contract/blueprint.pin names, the baselines from tests/contract/baseline/. They fail by themselves only on a
+  # crash, a missing test or a field with no passage, read site or path; a baseline difference or a lower ideal-graph
+  # score is printed for the reviewer, who decides.
+  engine-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out kgspin-core
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: kgspin-core
+          persist-credentials: false
+
+      # The pin must be a full 40-character kgspin-blueprint commit sha. Anything else (the placeholder the file holds
+      # until the blueprint commit carrying the lorem bed exists) fails here, by name, rather than at the checkout.
+      - name: Read the blueprint pin
+        id: pin
+        run: |
+          ref="$(grep -v '^#' kgspin-core/tests/contract/blueprint.pin | tr -d '[:space:]')"
+          if ! printf '%s' "$ref" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error file=tests/contract/blueprint.pin::tests/contract/blueprint.pin is '$ref', not a kgspin-blueprint commit sha. Set it to the blueprint commit that holds references/beds/lorem/ and re-record tests/contract/baseline/ (see tests/contract/README.md)."
+            exit 1
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - name: Check out kgspin-blueprint at the pin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kgspin/kgspin-blueprint
+          ref: ${{ steps.pin.outputs.ref }}
+          path: kgspin-blueprint
+          persist-credentials: false
+
+      - name: Check out kgspin-errors
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kgspin/kgspin-errors
+          ref: v0.1.1                     # the tag uv.lock pins
+          path: kgspin-errors
+          persist-credentials: false
+
+      - name: Check out kgspin-interface
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kgspin/kgspin-interface
+          ref: v0.59.1                    # the tag uv.lock pins
+          path: kgspin-interface
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install (CPU-only PyTorch)
+        working-directory: kgspin-core
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install -e ../kgspin-errors -e ../kgspin-interface -e ".[dev]"
+          # en_core_web_sm is a uv dependency group, not a [project] dependency (PyPI refuses URL references);
+          # pip installs it from the same pinned URL that uv.lock hashes
+          .venv/bin/pip install "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
+
+      - name: Field coverage (static)
+        working-directory: kgspin-core
+        run: .venv/bin/python -m kgspin_core.contract --blueprint ../kgspin-blueprint coverage --json coverage.json
+
+      - name: Cache the entity and relation models
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/huggingface
+          key: hf-gliner_medium-v2.1-gliner-relex-large-v1.0-4aedc922
+
+      # The lorem bundle declares embedded_master_factors.tail_common_penalty, which the extractor refuses to run
+      # without an ordinary-word lexicon. Core ships no word list: the runner reads kgspin-blueprint's WordNet 3.0
+      # list (references/lexicon/wordnet-3.0/) from the pinned blueprint checkout.
+      - name: Ordinary-word lexicon
+        run: |
+          test -f kgspin-blueprint/references/lexicon/wordnet-3.0/manifest.json || {
+            echo "::error::kgspin-blueprint at the pin has no references/lexicon/wordnet-3.0/ (the lorem bundle needs it)"; exit 1; }
+
+      - name: Lorem passages against the baselines
+        working-directory: kgspin-core
+        run: >-
+          .venv/bin/python -m kgspin_core.contract --blueprint ../kgspin-blueprint lorem --coverage
+          --allow-model-download --json lorem-report.json --markdown lorem-report.md
+
+      - name: Lorem report
+        if: always()
+        working-directory: kgspin-core
+        run: test -f lorem-report.md && cat lorem-report.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-contract-reports
+          path: |
+            kgspin-core/coverage.json
+            kgspin-core/lorem-report.json
+            kgspin-core/lorem-report.md
+          if-no-files-found: ignore

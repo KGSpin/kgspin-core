@@ -989,8 +989,8 @@ requires-dist = [
     { name = "google-genai", marker = "extra == 'all'", specifier = ">=1.0" },
     { name = "google-genai", marker = "extra == 'gemini'", specifier = ">=1.0" },
     { name = "huggingface-hub", specifier = ">=0.36,<1.0" },
-    { name = "kgspin-errors", git = "https://github.com/kgspin/kgspin-errors?tag=v0.1.0" },
-    { name = "kgspin-interface", git = "https://github.com/kgspin/kgspin-interface?tag=v0.59.0" },
+    { name = "kgspin-errors", git = "https://github.com/kgspin/kgspin-errors?tag=v0.1.1" },
+    { name = "kgspin-interface", git = "https://github.com/kgspin/kgspin-interface?tag=v0.59.1" },
     { name = "mistralai", marker = "extra == 'all'", specifier = ">=2.0" },
     { name = "mistralai", marker = "extra == 'mistral'", specifier = ">=2.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
@@ -1023,13 +1023,13 @@ spacy-model = [{ name = "en-core-web-sm", url = "https://github.com/explosion/sp
 
 [[package]]
 name = "kgspin-errors"
-version = "0.1.0"
-source = { git = "https://github.com/kgspin/kgspin-errors?tag=v0.1.0#ad3907f70eb21e9acb1268ca9cf3d4db410edc50" }
+version = "0.1.1"
+source = { git = "https://github.com/kgspin/kgspin-errors?tag=v0.1.1#aa0d4bce9a0d83f92c33afa8232f29d940f4911f" }
 
 [[package]]
 name = "kgspin-interface"
-version = "0.59.0"
-source = { git = "https://github.com/kgspin/kgspin-interface?tag=v0.59.0#8cb32779ef770188e5ea0c6c7773d41ac624769c" }
+version = "0.59.1"
+source = { git = "https://github.com/kgspin/kgspin-interface?tag=v0.59.1#674570d8af55d0942ea147d3c98250d353e1aa8b" }
 dependencies = [
     { name = "pydantic" },
 ]

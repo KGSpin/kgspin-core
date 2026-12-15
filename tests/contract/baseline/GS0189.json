@@ -1,0 +1,57 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Orrin Arland",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    9,
+    21
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    24,
+    41
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orrin Arland",
+   "predicate": "advises",
+   "object": "Orvik Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1,
+   "formation": "possessive_fixed_point"
+  },
+  {
+   "subject": "Orrin Arland",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.9409,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "bound_leader",
+   "object": "Orrin Arland",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  }
+ ]
+}

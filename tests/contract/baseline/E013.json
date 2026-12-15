@@ -1,0 +1,24 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Dana Quillon",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    12
+   ]
+  },
+  {
+   "name": "Tessaly Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    17,
+    36
+   ]
+  }
+ ],
+ "relationships": []
+}

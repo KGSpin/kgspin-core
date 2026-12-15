@@ -9,7 +9,7 @@ example. It installs:
 | package | what it is |
 |---|---|
 | [kgspin-core](https://github.com/kgspin/kgspin-core) 0.3.2 | the engine, with [kgspin-interface](https://github.com/kgspin/kgspin-interface) and [kgspin-errors](https://github.com/kgspin/kgspin-errors) |
-| [kgspin-blueprint](https://github.com/kgspin/kgspin-blueprint) 0.2.0 | the bundle schema with its field documentation, the language packs, genres, flows and example bundles, and the `kgspin-blueprint` command (paths, lint, compile) |
+| [kgspin-blueprint](https://github.com/kgspin/kgspin-blueprint) 0.2.1 | the bundle schema with its field documentation, the language packs, genres, flows and example bundles, and the `kgspin-blueprint` command (paths, lint, compile) |
 | the bundled example | one compiled bundle, one genre, one flow and four Wikipedia passages, the inputs of `kgspin-quickstart` |
 
 `pip install "kgspin[loom]"` also installs [kgspin-loom](https://github.com/kgspin/kgspin-loom) 0.1.1, which joins

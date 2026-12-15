@@ -1,0 +1,74 @@
+# Engine-contract tests
+
+Two checks that a change did not break the engine, runnable by anyone on a clean clone (no LLM, no service):
+
+| check | command | fails by itself on |
+|---|---|---|
+| field coverage (static, seconds) | `python -m kgspin_core.contract coverage` | a behavioural schema field with no lorem passage tagged at it, no read site, or no call path from a lorem-flow step to that read site, unless `field-coverage-known-gaps.json` accepts it; an accepted entry the check can see is wrong; a field-step map that no longer matches the code; an empty list-reader table |
+| lorem passages (models, minutes) | `python -m kgspin_core.contract lorem --allow-model-download` | a crash, a passage with no baseline, a baseline with no passage; with `--record`, any passage that did not run (nothing is then written) |
+
+`--allow-model-download` lets the lorem check fetch the models the lorem flow needs that are not in the local cache;
+they come from Hugging Face. Without it, a missing model stops the run before the first passage. The spaCy pipeline
+is installed as the main README describes.
+
+Both read kgspin-blueprint at the commit `blueprint.pin` names (`--blueprint DIR`, `$KGSPIN_BLUEPRINT`, or
+`../kgspin-blueprint`). The lorem check prints, for every passage, the difference from its baseline graph and its
+score against the passage's ideal graph, before and after. A difference or a lower score does not fail the check:
+the reviewer decides. A change that is meant re-records the baselines in the same pull request and says why:
+
+```bash
+python -m kgspin_core.contract lorem --record          # rewrites tests/contract/baseline/
+```
+
+A record run writes only when every passage ran: if one crashed or was refused (for example, no ordinary-word
+lexicon), it writes nothing and exits 1.
+
+- `baseline/<passage>.json`: the canonical graph this engine produced (format `kgspin-contract-graph/1`: admitted
+  entities and relationships, confidence rounded to 4 places); `baseline/meta.json` says which engine, blueprint,
+  bundle and flow recorded them.
+- `field-coverage-known-gaps.json`: the behavioural fields accepted without a passage, read site and path of their own,
+  each with its class and reason (and, for `not_a_lever`, its basis). Shrink the real gaps.
+
+The coverage check counts behavioural fields only: a schema slot outside the engine (the agentic and reference
+surfaces, the bundle's own record) and a container (a slot whose only content is the slots below it) are in neither
+count. For each behavioural field it checks three things: a lorem passage tagged at the field (the bed manifest), a
+read site in core (the field-step map, or core's list-reader table for a `vocabulary` list), and a call path in
+core's call graph from a step of the lorem flow to that read site. It prints:
+
+- the behavioural fields;
+- **tagged by a passage and read on the flow**: all three hold, through a read site of the field itself (a
+  field-step-map key at the field or below it);
+- **tagged by a passage, read site known only at block level**: a passage is tagged, but the only read site on the
+  flow is a key that reads the whole block the field sits in (`ontology`, `relationships.<REL>.formation`,
+  `relationships.<REL>.seats`, `null_prior`). These are reported apart and are not counted as read on the flow;
+- the accepted fields, by class; and the failing fields.
+
+Neither count says that a fact of an ideal graph depends on the field: the check does not read the ideal graphs. A
+field whose tags grade nothing is accepted as `exercised_not_asserted`, naming the tags it overrides.
+
+Limits of the coverage check. The split between `exercised_not_asserted` ("exercised but not asserted") and
+`no_passage` rests on the reasons written in `field-coverage-known-gaps.json`, not on anything the check measures:
+an entry can be moved between those two classes (both need the lorem bundle to set the field and, for a tagged field,
+`overrides` naming every tagged passage) without the check failing. The check does not read the ideal graphs, so it
+cannot tell whether a fact depends on a field. An empty list-reader table fails the check.
+
+| class | meaning |
+|---|---|
+| `not_a_lever` | no passage could exercise it. The entry names a `basis` the check verifies against the schema's own text for the slot: `identity`, `retired`, `compile_only`, `deployment_pin`, `prose`, `single_legal_value`, `governance`, or `no_extraction_read` (the schema says core has no main-line read and the field-step map holds no read site of the field). A field on the TUNABLE surface is never `not_a_lever` |
+| `exercised_not_asserted` | a passage exercises it, but no fact of any passage's ideal graph depends on it |
+| `bundle_unset` | a real gap: the lorem bundle does not set this value |
+| `not_on_flow` | a real gap: core does not read it on the lorem flow (the entry names the step that does) |
+| `no_passage` | a real gap: the lorem bundle sets it and no passage tests it |
+
+At schema 6.3.48 on the lorem flow: 156 behavioural fields (of 259 slots: 68 outside the engine, 35 containers);
+17 tagged by a passage and read on the flow; 21 tagged by a passage with a read site known only at block level;
+118 accepted: 19 `not_a_lever`, 37 `exercised_not_asserted`, 40 `bundle_unset`, 2 `not_on_flow`, 20 `no_passage`.
+
+- The code is the library `kgspin_core.contract` (bed, coverage, codegraph, graph, score, runner, report). Another
+  tool may import it and add columns of its own to the same report instead of keeping its own runner.
+
+The lorem bundle declares `embedded_master_factors.tail_common_penalty`, so the lorem check needs an ordinary-word
+lexicon (a WordNet 3.0 directory in the format `kgspin_core.execution._ordinary_lexicon` reads). kgspin-core ships no
+word list: by default the check reads the one kgspin-blueprint ships at `references/lexicon/wordnet-3.0/`, in the
+blueprint checkout it tests against; `--ordinary-lexicon DIR` or `$KGSPIN_ORDINARY_LEXICON` names another. Without one
+every passage is refused and reported as crashed. The baselines record the lexicon's pin in `baseline/meta.json`.

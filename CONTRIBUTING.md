@@ -35,8 +35,8 @@ Pull requests with unsigned commits cannot be merged. To sign off commits you al
 To develop, install from source. With uv, `uv sync` installs everything, including the two sibling packages
 `kgspin-interface` and `kgspin-errors` from their public repositories at their release tags. With pip, which does not
 read uv's sources, install the two siblings first (from a clone of each, or
-`pip install "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@v0.59.0"
-"kgspin-errors @ git+https://github.com/kgspin/kgspin-errors@v0.1.0"`). From a clone:
+`pip install "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@v0.59.1"
+"kgspin-errors @ git+https://github.com/kgspin/kgspin-errors@v0.1.1"`). From a clone:
 
 ```bash
 python -m venv .venv
