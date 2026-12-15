@@ -90,7 +90,7 @@ def _targets() -> Optional[List[Dict[str, str]]]:
     if _targets_loaded:
         return _targets_cache
     _targets_loaded = True
-    path = os.environ.get(_ENV_TARGETS)
+    path = os.path.expanduser(os.environ.get(_ENV_TARGETS) or "")
     if not path:
         _targets_cache = None
         return None
@@ -138,7 +138,7 @@ def _open_handle():
     if _handle is not None:
         return _handle
     from kgspin_core.private_dirs import ensure_private_dir, open_private_append
-    path = os.environ.get(_ENV_PATH) or _default_path()
+    path = os.path.expanduser(os.environ.get(_ENV_PATH) or "") or _default_path()   # "~/trace.jsonl" as written
     if not os.environ.get(_ENV_PATH):
         ensure_private_dir(os.path.dirname(path))   # the default folder: created 0700, or made this user's alone
     _handle = open_private_append(path)

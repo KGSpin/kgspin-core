@@ -142,7 +142,9 @@ class GeminiBackend(BaseModelBackend):
         Adapted from kgen GeminiProvider._execute_with_retry().
         Retries on 429/500/503/timeout errors.
         """
-        max_retries = self.max_retries
+        # the call is always made once: max_retries 0 means no retry, never no call (a None reply would read as an
+        # empty answer)
+        max_retries = max(1, int(self.max_retries))
         base_delay = self.base_delay
 
         for attempt in range(max_retries):

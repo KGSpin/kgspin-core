@@ -252,26 +252,27 @@ class DocumentParser:
             tmp_path = Path(tmp.name)
             parse_path = tmp_path
 
-        # Plain text files - use fallback parser directly
-        # (docling doesn't support .txt files)
-        if parse_path.suffix.lower() == '.txt':
-            doc = self._parse_fallback(parse_path)
-        elif self._check_docling():
-            try:
-                doc = self._parse_with_docling(parse_path)
-            except Exception as _swallowed:
-                from kgspin_core.surface.refusal import record_swallow
-                record_swallow('execution.document_parser.parse', _swallowed)
+        try:
+            # Plain text files - use fallback parser directly
+            # (docling doesn't support .txt files)
+            if parse_path.suffix.lower() == '.txt':
                 doc = self._parse_fallback(parse_path)
-        else:
-            doc = self._parse_fallback(parse_path)
-
-        # Clean up temp file if we created one
-        if tmp_path is not None and tmp_path.exists():
-            try:
-                tmp_path.unlink()
-            except OSError:
-                pass
+            elif self._check_docling():
+                try:
+                    doc = self._parse_with_docling(parse_path)
+                except Exception as _swallowed:
+                    from kgspin_core.surface.refusal import record_swallow
+                    record_swallow('execution.document_parser.parse', _swallowed)
+                    doc = self._parse_fallback(parse_path)
+            else:
+                doc = self._parse_fallback(parse_path)
+        finally:
+            # Clean up temp file if we created one, also when parsing raised
+            if tmp_path is not None and tmp_path.exists():
+                try:
+                    tmp_path.unlink()
+                except OSError:
+                    pass
 
         return doc
 
@@ -878,6 +879,9 @@ class DocumentParser:
 
         # Find headings
         section_stack: List[DocumentSection] = []
+        # headings are found in document order, so each one is searched for after the previous one (a repeated
+        # title is not placed at its first occurrence)
+        search_from = 0
 
         for match in heading_pattern.finditer(content):
             level = int(match.group(1))
@@ -889,9 +893,10 @@ class DocumentParser:
             section_counter += 1
 
             # Find this heading in clean text
-            start_pos = text.find(title)
+            start_pos = text.find(title, search_from)
             if start_pos == -1:
                 continue
+            search_from = start_pos + len(title)
 
             # Find parent
             parent_id = None

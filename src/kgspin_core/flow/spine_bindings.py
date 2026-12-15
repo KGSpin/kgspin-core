@@ -20030,7 +20030,8 @@ def _enumerated_object_seats(bundle: Any, hit: Any, sent: Any,
         # position the binder does not have, and inventing one would be the
         # re-derivation this helper's docstring rules out.
         return seats
-    occurrences.sort(key=lambda t: t[0])
+    # longest first at one start, as the coordinated-subject walk sorts: a nested name is not the list's next item
+    occurrences.sort(key=lambda t: (t[0], -(t[1] - t[0])))
     for constituent in enumerate_constituents(
         sentence=str(sent.get("text", "")), head_span=head,
         occurrences=occurrences, policy=policy, exclude=(subject, obj_end),
@@ -22001,7 +22002,10 @@ def _is_registrant_surface(surface: str, self_re: Any, protagonist_norms: set) -
     if self_re is not None and _src_case.search(self_re, surface.lower(), surface):
         return True
     norm = _normalize(surface)
-    return bool(norm) and any(norm == p or norm in p for p in protagonist_norms)
+    # whole words only: the registrant's short name ("apple" in "apple inc"), never a run of characters inside
+    # one of its words ("micro" in "microsoft"); word edges as execution._word_edges states
+    from kgspin_core.execution._word_edges import search_whole
+    return bool(norm) and any(norm == p or search_whole(p, norm) is not None for p in protagonist_norms)
 
 
 def _register_span_member(state: FlowState, *, sent: Mapping[str, Any],
@@ -24186,6 +24190,9 @@ def _seat_syntax(cands: Sequence[Any], *, text: str, sent_start: int, cue_start:
         else:
             doc = _seat_parse(stripped)
     except Exception as exc:  # noqa: BLE001 — the parse is one signal; without it the others weigh, and it says so
+        from kgspin_core.execution.ner_models import NerModelRefusal
+        if isinstance(exc, NerModelRefusal):
+            raise            # a declared syntax model that is missing or wrong refuses the run, never absorbed
         doc = None
         if state is not None and step is not None:
             _mark(state, step, "seat_choice", "no_op",
@@ -25463,7 +25470,7 @@ def _contradictor_in(text: str, tokens: Sequence[str]) -> Optional[str]:
     return None
 
 
-def _contradicted_confidence(state: FlowState, step: CompiledStep, bundle: Any, rel: Mapping[str, Any],
+def _contradicted_confidence(state: FlowState, step: CompiledStep, bundle: Any, rel: Dict[str, Any],
                              value: float) -> float:
     """A relationship whose evidence carries one of its predicate's declared contradictors
     (`relationships.<REL>.contradictors`, PROPOSED row) has its confidence lowered by the weighted `contradictor`
@@ -25488,6 +25495,8 @@ def _contradicted_confidence(state: FlowState, step: CompiledStep, bundle: Any, 
                                                          "part": -w}]}]},
           reason_code="contradictor_applied",
           **_bundle_input(f"relationships.{predicate}.contradictors", list(tokens)))
+    # the edge carries the lowered confidence, not only the floor comparison
+    rel["confidence"] = lowered
     return lowered
 
 
@@ -27300,8 +27309,14 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
                               seat_types_of, canonical)
 
     # Residual AMBIGUITY -- s5.1, now shrunk to non-protagonist symmetric cases.
-    before = [o for _, pos, o in [(s, p, o) for s, p, o in subj_pool] if pos < anchor_at]
-    after = [o for _, pos, o in [(s, p, o) for s, p, o in subj_pool] if pos >= anchor_at]
+    # reading order is POSITION: the pool is sorted by mass, so it is put in written order first (the last
+    # candidate before the anchor and the first at or after it are the nearest ones, not the lightest ones).
+    # Candidates at one position are ordered so that the heavier one is the nearer on BOTH sides, and at equal
+    # mass the smaller object id is: the seats never depend on the pool's input order.
+    _by_id = sorted(subj_pool, key=lambda t: str(t[2].object_id), reverse=True)
+    before = [o for _, pos, o in sorted(_by_id, key=lambda t: (t[1], t[0])) if pos < anchor_at]
+    after = [o for _, pos, o in sorted(subj_pool, key=lambda t: (t[1], -t[0], str(t[2].object_id)))
+             if pos >= anchor_at]
     _t(basis="reading_order",
        subject_rule="identical seat types and the registrant is not a side — "
                     "direction falls back to reading order and is NOT determined",

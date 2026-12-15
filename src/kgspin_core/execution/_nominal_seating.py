@@ -259,7 +259,9 @@ def nominal_seats(
                     for n in range(len(words), 0, -1):
                         hit = resolve(" ".join(words[-n:]))
                         if hit is not None and agent_fits(hit):
-                            s0 = m.start(1) + len(m.group(1)) - len(" ".join(words[-n:]))
+                            # the n-th word from the end, at its written offset (the words may be apart by
+                            # more than one space)
+                            s0 = m.start(1) + [w.start() for w in re.finditer(r"\S+", m.group(1))][-n]
                             found = (s0, m.end(1), hit)
                             break
             if found is not None:

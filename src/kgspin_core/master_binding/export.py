@@ -46,6 +46,9 @@ class IdentifierShape:
     __slots__ = ("id", "key_kind", "pattern")
 
     def __init__(self, spec: Mapping[str, Any]) -> None:
+        if not isinstance(spec, Mapping):
+            raise MalformedIdentifierShape(
+                f"an identifier shape is {{id, key_kind, pattern}}; got {type(spec).__name__} {spec!r}")
         sid, kind, pat = (str(spec.get(k) or "") for k in ("id", "key_kind", "pattern"))
         if not sid.strip() or not kind.strip() or not pat:
             raise MalformedIdentifierShape(

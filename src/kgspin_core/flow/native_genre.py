@@ -223,7 +223,11 @@ def load_native_genre(path: Any) -> NativeGenre:
         raise MalformedGenre(f"no genre artifact at {p}") from None
     except yaml.YAMLError as exc:
         raise MalformedGenre(f"genre artifact at {p} is not parseable YAML: {exc}") from None
-    return NativeGenre(data or {}, source=p)
+    if data is None:
+        # an empty file would load as a genre that declares no sections, which nothing downstream can tell from a
+        # genre with no regions
+        raise MalformedGenre(f"genre artifact at {p} is empty")
+    return NativeGenre(data, source=p)
 
 
 def genre_digest(genre: Optional[Any]) -> str:

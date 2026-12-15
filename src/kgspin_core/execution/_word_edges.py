@@ -1,0 +1,52 @@
+"""Whole-word search with the word edge tested only where the searched text has one.
+
+A surface such as "Intel" must not be found inside "Intelligent", so a match is refused when a letter or digit
+stands right before or after it. The edge is tested only on a side where the surface itself begins or ends with a
+letter or digit: "Disney+" ends with "+", so "Disney+Hulu" holds it, and "(Acme)" begins with "(", so "x(Acme)"
+holds it.
+
+Two kinds of neighbour never refuse a match:
+
+* a letter of a script written without spaces between words (Thai, Lao, Myanmar, Khmer, Japanese kana, CJK
+  ideographs). No character boundary there says where a word ends, so "トヨタ" stands in "トヨタ自動車は"
+  exactly as a plain substring search finds it, and a surface that is itself in such a script gets no edge test;
+* the underscore. It joins words in identifiers and file names rather than spelling one, so "Lorem" stands in
+  "Lorem_Ipsum".
+
+A plural or any other longer form is a longer word: "Director" does not stand in "Directors", for the same reason
+it does not stand in "Directorship".
+"""
+from __future__ import annotations
+
+import re
+from typing import Optional
+
+# Thai, Lao, Myanmar, Khmer, kana, CJK ideographs (with extensions), compatibility ideographs, halfwidth kana
+_UNSPACED = (
+    "฀-໿က-႟ក-៿぀-ヿㇰ-ㇿ㐀-䶿一-鿿"
+    "豈-﫿ｦ-ﾟ\U00020000-\U0003134f"
+)
+# a letter or digit of a script written with spaces between words
+WORD_EDGE_CHAR = "[^\\W_" + _UNSPACED + "]"
+_WORD_EDGE_CHAR_RE = re.compile(WORD_EDGE_CHAR)
+
+
+def is_word_edge_char(ch: str) -> bool:
+    """Is ``ch`` one character that a whole-word match may not touch?"""
+    return len(ch) == 1 and _WORD_EDGE_CHAR_RE.match(ch) is not None
+
+
+def whole_word_pattern(body: str, first: str, last: str) -> str:
+    """The regex ``body`` with a word edge on the left when ``first`` (the searched text's first character) is a
+    word character, and on the right when ``last`` (its last character) is one."""
+    left = f"(?<!{WORD_EDGE_CHAR})" if is_word_edge_char(first) else ""
+    right = f"(?!{WORD_EDGE_CHAR})" if is_word_edge_char(last) else ""
+    return left + body + right
+
+
+def search_whole(hay: str, needle: str) -> Optional["re.Match[str]"]:
+    """The first whole-word occurrence of ``needle`` in ``hay``; ``None`` when there is none or ``needle`` is
+    empty (an empty string names no word)."""
+    if not needle:
+        return None
+    return re.search(whole_word_pattern(re.escape(needle), needle[0], needle[-1]), hay)

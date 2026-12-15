@@ -116,7 +116,7 @@ ENV_DEFAULT_MODEL = "OPENROUTER_DEFAULT_MODEL"
 ENV_PROVIDER_ORDER: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("openrouter", ("OPENROUTER_API_KEY",)),
     ("gemini", ("GEMINI_API_KEY", "GOOGLE_GENAI_API_KEY")),
-    ("anthropic", ("ANTHROPIC_API_KEY",)),
+    ("anthropic", ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")),
 )
 #: The flow steps that call an LLM: a flow holding one needs a provider before it runs.
 LLM_STEPS = frozenset({"agentic_extract", "agentic_consensus", "agentic_correct"})
@@ -188,6 +188,12 @@ def _key_names(name: str) -> str:
     return " or ".join(keys)
 
 
+def _every_key_name() -> str:
+    """Every key the deployment default reads, from ENV_PROVIDER_ORDER: one provider's alternatives in brackets."""
+    each = [keys[0] + (f" (or {' or '.join(keys[1:])})" if len(keys) > 1 else "") for _, keys in ENV_PROVIDER_ORDER]
+    return ", ".join(each[:-1]) + " or " + each[-1] if len(each) > 1 else "".join(each)
+
+
 def _sdk_present(module: str) -> bool:
     import importlib.util
     try:
@@ -207,8 +213,7 @@ def provider_refusal(provider: Optional[str]) -> Optional[str]:
     if name in ("env", "default"):
         found = [n for n, keys in ENV_PROVIDER_ORDER if any(os.getenv(k) for k in keys)]
         if not found:
-            return ("no LLM key is set: set OPENROUTER_API_KEY, GEMINI_API_KEY (or GOOGLE_GENAI_API_KEY) or "
-                    "ANTHROPIC_API_KEY")
+            return f"no LLM key is set: set {_every_key_name()}"
         name = found[0]
     elif name not in dict(ENV_PROVIDER_ORDER):
         return (f"provider {name!r} is not one the agentic steps can use: use openrouter (OPENROUTER_API_KEY), "
@@ -239,6 +244,11 @@ def resolve_backend(ctx: RunContext, provider: Optional[str] = None, model: Opti
     """
     services = ctx.services if hasattr(ctx, "services") else {}
     provider = str(provider or services.get(LLM_PROVIDER) or "env").strip().lower()
+    if provider == "default":
+        # "default" names the deployment default, as provider_refusal reads it
+        provider = "env"
+    # a provider named by the request, not the deployment default however it was spelled ("env", "default")
+    named_provider = provider != "env"
     model = model or services.get(LLM_MODEL) or None
     upstream = str(upstream or services.get(LLM_UPSTREAM) or os.getenv(ENV_DEFAULT_UPSTREAM) or "").strip() or None
     reasoning = services.get(LLM_REASONING)
@@ -249,14 +259,13 @@ def resolve_backend(ctx: RunContext, provider: Optional[str] = None, model: Opti
     supplied = services.get(LLM_BACKEND)
     if supplied is not None:
         return supplied, "service", str(model or getattr(supplied, "model", "") or ""), "llm_backend service supplied by the caller"
-    requested = bool(services.get(LLM_PROVIDER) or services.get(LLM_MODEL) or (provider != "env"))
+    requested = bool(named_provider or services.get(LLM_MODEL))
     candidates: List[str]
     if provider == "env":
         candidates = [name for name, keys in ENV_PROVIDER_ORDER if any(os.getenv(k) for k in keys)]
         if not candidates:
-            return None, "", "", ("provider=env: no LLM key in the environment "
-                                  "(OPENROUTER_API_KEY, GEMINI_API_KEY/GOOGLE_GENAI_API_KEY, "
-                                  "ANTHROPIC_API_KEY) — the step is unbound at run time")
+            return None, "", "", (f"provider=env: no LLM key in the environment ({_every_key_name()}) "
+                                  "— the step is unbound at run time")
     else:
         candidates = [provider]
     name = candidates[0]

@@ -244,8 +244,8 @@ def _chain(text: str, pieces: Sequence[Tuple[int, int]],
         if not text[a:b].strip():
             continue                 # "; and X": the connector opened the segment
         lead = a + (len(text[a:b]) - len(text[a:b].lstrip()))
-        if birth is not None and lead < covered:
-            continue                 # inside the previous member's own span
+        if lead < covered:
+            continue                 # inside the previous member's own span (a nested span is not a second member)
         hit = spans_at.get(lead)
         if hit is None and lead_titles:
             # A declared title before the member ("Chairman <Name>", "Dr. <Name>") is not prose;
@@ -414,7 +414,8 @@ def find_list_unit(text: str, cue_hits: Iterable[Tuple[int, int]],
                                   abbreviations=abbreviations))
         if len(members) >= 2:
             return ListUnit(LIST_UNIT_COLON, seg_start, tuple(members))
-        return None
+        # a colon that heads no list (fewer than two members after it) is not the list's header: the cue's own
+        # comma list is still read below
     for _s, end in reversed(hits):
         lead = end + (len(text[end:]) - len(text[end:].lstrip()))
         if lead not in spans_at and birth is not None and copulas:

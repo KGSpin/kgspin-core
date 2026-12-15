@@ -179,8 +179,11 @@ def _proc_start(pid: int) -> Optional[float]:
         except FileNotFoundError:
             return None
         return int(fields[19]) / os.sysconf("SC_CLK_TCK")
-    out = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)],
-                         capture_output=True, text=True, timeout=10)
+    try:
+        out = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)],
+                             capture_output=True, text=True, timeout=10)
+    except OSError:                                     # no `ps` on this system
+        return None
     if out.returncode != 0 or not out.stdout.strip():
         return None
     return time.mktime(time.strptime(out.stdout.strip(), "%a %b %d %H:%M:%S %Y"))
@@ -206,8 +209,16 @@ def _my_start() -> Optional[float]:
 
 
 def _parent_of(pid: int) -> Optional[int]:
-    out = subprocess.run(["ps", "-o", "ppid=", "-p", str(pid)],
-                         capture_output=True, text=True, timeout=10)
+    if Path("/proc/self/stat").exists():                # Linux: field 4 of /proc/<pid>/stat, no `ps` needed
+        try:
+            return int(Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[1])
+        except (OSError, IndexError, ValueError):
+            return None
+    try:
+        out = subprocess.run(["ps", "-o", "ppid=", "-p", str(pid)],
+                             capture_output=True, text=True, timeout=10)
+    except OSError:                                     # no `ps` on this system
+        return None
     raw = out.stdout.strip()
     return int(raw) if out.returncode == 0 and raw.isdigit() else None
 

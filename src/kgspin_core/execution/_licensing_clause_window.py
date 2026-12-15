@@ -119,6 +119,7 @@ from typing import Any, Optional, Sequence
 
 from ._native_precision import HARD_BOUNDARY_CHARS
 from ._native_precision import edge_precision_block as _precision_block
+from ._word_edges import search_whole
 
 #: C0b candidate-trace reason codes for the three refusals.
 CROSS_CLAUSE_REASON = "cross_clause"
@@ -460,7 +461,8 @@ def is_inverted(
     if not window:
         return None
     for marker in policy.inversion_markers:
-        if marker in window:
+        # a contiguous run of whole tokens, as the schema states: "not" is not inside "notably"
+        if search_whole(window, marker) is not None:
             return marker
     return None
 

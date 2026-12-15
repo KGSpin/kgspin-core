@@ -30,6 +30,8 @@ import bisect
 import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from ._word_edges import search_whole, whole_word_pattern
+
 #: The run-level event (one per run, emitted by ``admit``).
 EVIDENCE_OFFSETS_MECHANISM = "evidence_offsets"
 #: The key an admitted relationship (and an admitted entity's attributes) carries.
@@ -202,17 +204,16 @@ def surface_cover(sentence: str, surfaces: Iterable[str]) -> Optional[Tuple[int,
         s = str(surface or "").strip()
         if not s:
             continue
-        i = sentence.find(s)
-        if i >= 0:
-            j = i + len(s)
-        else:
+        # a whole-word occurrence only: "Intel" is not inside "Intelligent" (word edges as _word_edges states)
+        m = search_whole(sentence, s)
+        if m is None:
             parts = [re.escape(p) for p in _SURFACE_WS.split(s) if p]
             if not parts:
                 continue
-            m = re.search(r"[\s ]+".join(parts), sentence)
+            m = re.search(whole_word_pattern(r"[\s ]+".join(parts), s[0], s[-1]), sentence)
             if m is None:
                 continue
-            i, j = m.start(), m.end()
+        i, j = m.start(), m.end()
         lo = i if lo is None else min(lo, i)
         hi = j if hi is None else max(hi, j)
     if lo is None or hi is None:

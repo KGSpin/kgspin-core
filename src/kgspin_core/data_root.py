@@ -408,13 +408,23 @@ def make_dir(path: Path, res: Optional[Resolution] = None) -> Path:
     created never fails the owner-only check on the next run. Folders that already exist are left as they are, and
     folders outside the data root are created as ``mkdir`` creates them."""
     path = Path(os.path.normpath(Path(path).absolute()))
-    if path.is_dir():
-        return path
     root: Optional[Path] = None
     try:
-        root = (res or resolve()).root
+        r = res or resolve()
+        root = r.root
     except DataRootError:
         root = None
+    else:
+        if r.temp_fallback and _within(path, r.root):
+            # the shared temp folder is checked for every writer (library use included), not only by prepare()
+            from kgspin_core.private_dirs import UnsafeFolder, ensure_private_dir
+            try:
+                ensure_private_dir(r.root)
+            except UnsafeFolder as exc:
+                raise DataRootError(f"cannot use the fallback data root: {exc}. Set {ENV_ROOT} to a folder of "
+                                    f"your own") from exc
+    if path.is_dir():
+        return path
     missing: list[Path] = []
     p = path
     while not p.exists():

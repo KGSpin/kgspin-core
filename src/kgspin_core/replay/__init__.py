@@ -140,16 +140,6 @@ def load_cached_document(directory: Path, stem: str, *, base_bundle: Optional[Ma
 
 # ------------------------------------------------------------------ the pre-filter
 
-def _strings(value: Any) -> List[str]:
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, Mapping):
-        return [s for v in value.values() for s in _strings(v)]
-    if isinstance(value, (list, tuple)):
-        return [s for v in value for s in _strings(v)]
-    return []
-
-
 def _element_key(v: Any) -> str:
     return json.dumps(v, sort_keys=True, ensure_ascii=False, default=repr)
 
@@ -173,7 +163,13 @@ def changed_surfaces(base: Mapping[str, Any], new: Mapping[str, Any],
         news = new_v if isinstance(new_v, list) else ([] if new_v is None else [new_v])
         ok, nk = {_element_key(x): x for x in olds}, {_element_key(x): x for x in news}
         for k in set(ok) ^ set(nk):
-            out.update(s for s in _strings(ok.get(k, nk.get(k))) if s.strip())
+            element = ok.get(k, nk.get(k))
+            if not isinstance(element, str):
+                # a structured entry (a `ref` to a list file, a lemma, a legal form) matches text its own strings do
+                # not spell, so its change can act where none of them is written: the pre-filter does not apply
+                return None
+            if element.strip():
+                out.add(element)
     return sorted(out)
 
 

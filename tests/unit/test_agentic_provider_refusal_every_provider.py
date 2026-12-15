@@ -61,7 +61,7 @@ EXPECTED = {
     "": "OPENROUTER_API_KEY, GEMINI_API_KEY (or GOOGLE_GENAI_API_KEY) or ANTHROPIC_API_KEY",
     "default": "OPENROUTER_API_KEY, GEMINI_API_KEY (or GOOGLE_GENAI_API_KEY) or ANTHROPIC_API_KEY",
     "openrouter": "OPENROUTER_API_KEY is not set",
-    "anthropic": "ANTHROPIC_API_KEY is not set",
+    "anthropic": "ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN is not set",
     "gemini": "GEMINI_API_KEY or GOOGLE_GENAI_API_KEY is not set",
     "openai": "use openrouter (OPENROUTER_API_KEY), gemini (GEMINI_API_KEY) or anthropic (ANTHROPIC_API_KEY)",
     "local": "use openrouter (OPENROUTER_API_KEY), gemini (GEMINI_API_KEY) or anthropic (ANTHROPIC_API_KEY)",
@@ -103,7 +103,7 @@ def test_a_key_and_a_client_package_pass(monkeypatch):
 def test_a_named_model_slot_is_checked_too(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "dummy")
     line = RUNNER._llm_provider_refusal(_args("openrouter", ["judge=anthropic:m"]), AGENTIC, {}, None)
-    assert "--model-slot judge: provider anthropic: ANTHROPIC_API_KEY is not set" in line
+    assert "--model-slot judge: provider anthropic: ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN is not set" in line
 
 
 @pytest.mark.usefixtures("no_keys", "all_sdks")

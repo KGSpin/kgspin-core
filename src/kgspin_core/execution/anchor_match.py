@@ -51,6 +51,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import List, Optional, Sequence, Tuple
 
+from ._word_edges import search_whole
+
 __all__ = [
     "TOKEN_STRIP_CHARS",
     "WORD_BOUNDARY",
@@ -611,6 +613,11 @@ def _is_word_char(ch: str) -> bool:
     return bool(ch) and (ch.isalnum() or ch == "_")
 
 
+def _contains_word(hay: str, needle: str) -> bool:
+    """Does ``needle`` stand in ``hay`` as a whole word (word edges as ``_word_edges`` states)?"""
+    return search_whole(hay, needle) is not None
+
+
 def _mention_stands_alone(text: str, start: int, end: int) -> bool:
     """Is the mention at ``[start, end)`` the whole of its LINE, bar a marker?
 
@@ -960,7 +967,7 @@ def match_adjacent_row(text: str, surface: str, token: str, *,
         for at, cell in cells:
             if at == name_at:
                 continue
-            if needle in cell.strip().lower():
+            if _contains_word(cell.strip().lower(), needle):
                 return AnchorMatch(
                     True, WORD_BOUNDARY, ADJACENT, match=WORD_BOUNDARY,
                     position=ROW, side=TRAILING if at > name_at else LEADING,

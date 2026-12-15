@@ -165,7 +165,15 @@ def main(argv: Optional[list[str]] = None) -> int:
     data_root.export_env(run_env, res)
     data_root.apply_library_cache_env(run_env, res)
 
-    out.mkdir(parents=True, exist_ok=True)
+    if not out.is_dir():
+        # the extraction output of your documents: readable by you alone, whatever the umask, like the data folder
+        # (a folder that already exists is left as it is)
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            os.chmod(out, 0o700)
+        except OSError as exc:  # some filesystems refuse a mode change; the run does not need the mode
+            print(f"kgspin-quickstart: could not make {out} readable by you alone ({exc}); continuing",
+                  file=sys.stderr)
     n = len(list(passages.glob("*.txt")))
     print(data_root.log_line(res), file=sys.stderr, flush=True)
     print(f"running {FLOW} on {n} passages (CPU, no LLM) -> {out}", flush=True)

@@ -551,6 +551,7 @@ def score_sentence(cue_set: CueSet, text: str, *,
     declared_spellings = {s.lower() for cue in cue_set.tokens
                           for s in _alternatives(cue.token)}
     for cue in cue_set.tokens:
+        # every alternative is looked for: the cue stands at the EARLIEST of them, not at the first one declared
         for spelling in _alternatives(cue.token):
             at = _find(low, spelling.lower(), stem=cue.stem)
             if at >= 0:
@@ -559,7 +560,6 @@ def score_sentence(cue_set: CueSet, text: str, *,
                     hits[cue.key] = CueHit(token=cue.token, weight=cue.weight,
                                            at=at, spelling=spelling)
                 spellings.add(spelling.lower())
-                break
     extra_max = 0.0
     for token, weight, at in extra:
         key = str(token).lower()

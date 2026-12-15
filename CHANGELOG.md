@@ -2,6 +2,63 @@
 
 ## Unreleased
 
+### Fixes
+
+- **The registrant check compares whole words.** A candidate was refused as the registrant when its letters ran
+  inside the registrant's name ("Micro" for "Microsoft Corp", "OS" for a name ending in "os"); the registrant's short
+  name ("Apple" for "Apple Inc.") is still the registrant. Word edges are read as for evidence surface offsets.
+- **The reading-order fallback seats the nearest candidates.** With identical seat types, the registrant not a side
+  and no parse, an edge is bound on reading order; it took the lightest candidate before the anchor and the heaviest
+  after it, because the pool was sorted by mass. It now takes the last candidate before the anchor and the first at
+  or after it, by position; candidates at one position are taken heaviest first on both sides, then by object id,
+  so the seats do not depend on the order the candidates arrive in.
+- **A colon later in the sentence no longer hides a list.** A colon after a list cue that heads no list (fewer than
+  two members after it) made the cue's own comma list disappear; the comma list is now read.
+- **A recorded name nested inside the previous list member is not a second member** ("Johnson" inside "Johnson and
+  Johnson"), on comma lists as it already was on claimed ones.
+- **Object enumeration walks past a nested candidate.** A shorter candidate starting where a longer one starts
+  ("Dolor" in "Dolor Sit Amet") ended the list; the longest one at a position is now read first.
+- **Evidence surface offsets match whole words** ("Intel" is no longer placed inside "Intelligent"); a surface written
+  only inside a longer word is not located. A word edge is tested only where the surface begins or ends with a
+  letter or digit ("Disney+" is still found in "Disney+Hulu", "(Acme)" in "x(Acme)"); a neighbour in a script
+  written without spaces (Japanese, Chinese, Thai and the like) or an underscore never refuses a match, so "トヨタ"
+  is still found in "トヨタ自動車". A longer form is a longer word: "Director" is not found in "Directors".
+- **A malformed `refuse_type_pairs` list arms no cell.** When none of its entries parsed, the generic-endpoint sieve
+  was armed on every type pair; entries that do parse still arm their cells, and an absent or empty list still arms
+  every pair.
+- **A declared contradictor lowers the edge's confidence.** The lowered value was used only for the floor
+  comparison; the edge kept its old confidence.
+- **A cue declared with alternatives (`a|b`) stands at the earliest one written**, not at the first one declared.
+- **A licensing inversion cue matches whole words** ("not" no longer fires inside "Notably"), as the schema states;
+  word edges as for evidence surface offsets.
+- **A biography-table row matches its token as a whole word**, as the recorded `word_boundary` match says
+  ("director" is no longer found in "Directorship", nor in "Directors"); word edges as for evidence surface offsets.
+- **A possessor written with two spaces between its words is placed at its first word**, not one character late.
+- **A syntax-model refusal during seat choice stops the run** instead of being absorbed as a failed parse; other
+  parse failures are still one missing signal.
+- **An empty genre file is refused at load** instead of loading as a genre with no sections.
+- **Gemini with `max_retries: 0` makes the call once**; it used to make no call and return nothing, which read as an
+  empty reply.
+- **Replay: the surface pre-filter steps aside for structured list entries.** A changed `ref`, lemma or legal-form
+  entry could return the old graph because its strings were not written in the document; the pre-filter now applies
+  only when every changed entry is a plain surface.
+- **`--provider default` runs the deployment default.** It passed the pre-check and was then refused as an unknown
+  provider. A run asking for `default` or `env` is reported as the deployment default, not as a run request.
+- **`ANTHROPIC_AUTH_TOKEN` counts as an Anthropic key in the pre-check**, as the backend already accepted it, and
+  the "no LLM key" messages name it.
+- **The quickstart output folder it creates is readable by you alone** (0700) whatever the umask, like the data
+  folder; an existing folder keeps its mode. On a filesystem that refuses the mode change the quickstart prints a
+  one-line notice and runs on.
+- **The temp fallback data root is checked by every writer**, not only by `prepare()`: library code that creates a
+  folder under it refuses a fallback folder that is a link or another user's.
+- **Extract slots work without `ps`** (minimal Linux images): the parent process is read from `/proc`, and a missing
+  `ps` elsewhere is "cannot tell", not a crash.
+- **A genre identifier shape that is not a mapping is refused by name** instead of raising `AttributeError`.
+- **Trace paths in `KGSPIN_CANDIDATE_TRACE_PATH`, `KGSPIN_CANDIDATE_TRACE_TARGETS` and
+  `KGSPIN_FANOUT_DIAGNOSTIC_PATH` expand `~`.**
+- **`DocumentParser` without docling:** a repeated heading title starts its own section, and the preprocessed temp
+  file is removed also when parsing raises.
+
 ### Tests
 
 - **Engine-contract tests** (`kgspin_core.contract`, `tests/contract/`). `python -m kgspin_core.contract coverage`

@@ -144,8 +144,11 @@ class GenericEndpointPolicy:
     enabled: bool = False
     lexicon: frozenset = frozenset()
     function_words: frozenset = frozenset()
-    #: Empty ⇒ every type pair is armed.
+    #: Empty ⇒ every type pair is armed, unless ``type_pairs_declared``.
     type_pairs: tuple = ()
+    #: The bundle declared ``refuse_type_pairs`` entries; when none of them parsed, no cell is armed (a malformed
+    #: list never widens to every pair).
+    type_pairs_declared: bool = False
     confidence_floor: float = DEFAULT_CONFIDENCE_FLOOR
     #: Adopted default OFF — schema-proposal ask 2, on population
     #: evidence that the partner clause spares adjudicated-FALSE facts.
@@ -156,7 +159,7 @@ class GenericEndpointPolicy:
     def arms(self, subject_type: Optional[str], object_type: Optional[str]) -> bool:
         """Is the sieve armed on this ``(subject_type, object_type)`` cell?"""
         if not self.type_pairs:
-            return True
+            return not self.type_pairs_declared
         subj = (subject_type or "").strip().upper()
         obj = (object_type or "").strip().upper()
         for pair_subj, pair_obj in self.type_pairs:
@@ -318,6 +321,7 @@ def policy_from_bundle(bundle: Any, predicate: Optional[str] = None) -> GenericE
         lexicon=_as_frozenset(block.get("generic_noun_lexicon")),
         function_words=frozenset(str(w).lower() for w in function_words),
         type_pairs=_parse_type_pairs(policy_block.get("refuse_type_pairs")),
+        type_pairs_declared=bool(policy_block.get("refuse_type_pairs")),
         confidence_floor=_as_float(
             policy_block.get("survive_if_confidence_at_least"),
             DEFAULT_CONFIDENCE_FLOOR,
