@@ -31,7 +31,7 @@ DATA = HERE.parent / "src" / "kgspin" / "data"
 QUICKSTART_PASSAGES = ("gary-sinyor", "philip-pendleton-barbour", "sextus-barbour", "stiff-upper-lips")
 
 #: The release tags the bundled files are copied from; ``data/MANIFEST.json`` records each file's tag and commit.
-BLUEPRINT_TAG = "v0.1.0"
+BLUEPRINT_TAG = "v0.2.2"
 EXAMPLES_TAG = "v0.1.0"
 
 #: The kgspin-blueprint files, as (path in the repository, path under data/), by the tag's file-name layout. Up to

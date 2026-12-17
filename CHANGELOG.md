@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.3: 2026-12-17
 
 ### Documentation
 
@@ -13,7 +13,7 @@
 - `KNOWN_LIMITATIONS.md` also states: clause boundaries at every colon and dash, self-reference keys, whole-word role
   words, the spaCy install-record check, and the consensus window's per-call fields.
 - `README.md` "Develop (from source)" clones the default branch of kgspin-core and kgspin-blueprint; the release tags
-  it named do not yet carry the file and module names the rest of the README uses.
+  it named before (v0.3.2, v0.2.1) do not carry the file and module names the rest of the README uses.
 - `README.md` "Develop (from source)" and `CONTRIBUTING.md` install the `kgspin` package
   (`uv pip install -e packaging/kgspin --no-deps`), which a unit test imports; without it that test skips and says
   why, instead of stopping `pytest tests/unit` at collection. CI checks that the package imports.
@@ -138,6 +138,16 @@
   kgspin-blueprint.
 - `packaging/kgspin/scripts/sync_data.py` names the release tags it copies from (`BLUEPRINT_TAG`, `EXAMPLES_TAG`)
   and picks the kgspin-blueprint paths by the tag: the old names up to v0.2.1, the new names from v0.2.2 on.
+- The `kgspin` package's bundled bundle, genre and flow are copied from kgspin-blueprint v0.2.2, the release it
+  pins (`BLUEPRINT_TAG = "v0.2.2"`; they were from v0.1.0): the bundle is v0.2.2's `examples/twowiki.compiled.json`,
+  compiled with kgspin-core 0.3.3. Against the v0.1.0 copy it differs only in `compile_provenance` and in the list
+  records the engine drops at load (`<list>__origins`, `<list>__removed`). The genre and flow bytes are unchanged.
+  `data/MANIFEST.json` records the v0.2.2 tag and commit, so `sync_data.py --check` passes with kgspin-blueprint and
+  kgspin-examples cloned beside kgspin-core. The passages are still kgspin-examples v0.1.0's.
+- The engine-contract tests (`tests/contract/blueprint.pin`, the baseline `meta.json`), the vendored 2Wiki test
+  bundle (`tests/fixtures/round/twowiki/SOURCE.json`) and the quickstart CI job read kgspin-blueprint at the commit
+  of its v0.2.2 release. The lorem bed and the 2Wiki bundle are byte for byte the ones the baselines were recorded
+  with.
 
 ### Tests
 

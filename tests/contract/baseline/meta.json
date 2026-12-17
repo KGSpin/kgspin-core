@@ -5,7 +5,7 @@
   "version": "0.3.3"
  },
  "blueprint": {
-  "commit": "9c44034af41031c3bec08f9770a5cfe9aaf9c0a4"
+  "commit": "6e015a81157ea0238bb00aae6f0319645c976d38"
  },
  "bundle_sha256": "e1b93108e4f39e96b9847cfc795e1577a883976cd6ec7d7ad4f79d0468e80dc2",
  "flow": "lorem_deep",
