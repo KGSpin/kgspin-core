@@ -1,4 +1,4 @@
-"""BUG-976: a model proposal whose OBJECT stands only inside a relative clause about ANOTHER
+"""A model proposal whose OBJECT stands only inside a relative clause about ANOTHER
 candidate is refused at admit, beside the agent check.
 
 "Talbrin Corporation acquired Orvel Corporation, which owned Kesh Corporation.": the trigger licenses Talbrin as the

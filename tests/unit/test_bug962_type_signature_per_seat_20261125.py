@@ -1,4 +1,4 @@
-"""BUG-962 (S20): ``type_signature`` is selected PER SEAT, within that seat's declared types.
+"""``type_signature`` is selected PER SEAT, within that seat's declared types.
 
 Before: ``_type_signature_pairs`` selected one type over the UNION of both seats' types and cast that type's weight
 on every pool the candidate stood in. On ``advises`` (lorem v32 E2110), a COMPANY candidate that entered the

@@ -28,7 +28,7 @@ def test_a_run_with_no_bundle_service_observes_without_asking_for_the_bundle(mon
     monkeypatch.setattr(sb, "_bundle", _no_bundle)
     monkeypatch.setattr(sb, "_cast_label_votes", lambda *a, **k: cast.append(a) or real(*a, **k))
     assert "bundle" not in services()
-    flow = compile_flow_file(REPO / "tests" / "fixtures" / "flows" / "v63" / "discovery_rapid.FLOW-v6.3.yaml")
+    flow = compile_flow_file(REPO / "tests" / "fixtures" / "flows" / "discovery_rapid.FLOW.yaml")
     state = Executor(reference_bindings()).run(flow, CORPUS, ontology=ontology(), services=services())
     assert state is not None
     assert cast == [], "no bundle service: no vote is cast"

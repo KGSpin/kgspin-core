@@ -3,7 +3,7 @@
 Ports the C0a precedent
 (`feature/` @ fd64e70) as the
 SHARED person-canonicalization primitive available to BOTH pipelines
-(RCA-3 bug (c): `Mr. Valdane` never merges with `Jorin Valdane` because
+(a root cause found in review: `Mr. Valdane` never merges with `Jorin Valdane` because
 the document-global honorific coalescer is discovery-only and fan-out
 has only `_strip_honorifics`).
 

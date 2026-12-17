@@ -1,14 +1,14 @@
-"""Within-family specificity and the monotone gate going UP — rulings of 2026-09-17.
+"""Within-family specificity and the monotone gate going UP — decisions of 2026-09-17.
 
 Measured on the JPM
 10-K (discovery_deep, financial-v6.3.13 with ``holds_position_at.subject_types``
-widened to [CORPORATE_LEADER, PERSON] — the tuner's arm A1): BUG-417 cast BOTH
+widened to [CORPORATE_LEADER, PERSON] — the tuner's arm A1): the engine cast BOTH
 seat priors (two ``seat_prior applied`` events, 0.5 each), CORPORATE_LEADER pooled
 0.904 at re-observation and PERSON 0.85, the ratio 1.064 held the more specific
 type AMBIGUOUS, the monotone gate kept the first-pass UNKNOWN, and the director's
 ``holds_position_at`` edge was refused as untyped.
 
-Rulings:
+Decisions:
   (a) siblings in one ``children_by_parent`` family do not contest each other for
       dominance; when both clear, the MORE SPECIFIC one (not the child named like
       its parent) is the verdict;
@@ -59,10 +59,10 @@ def _recorded_first_pass():
 def _first_pass_below_floor():
     """The recorded first pass WITHOUT GLiNER's PERSON vote.
 
-    ruling 2026-09-17 (dedupe keeps one claim per (source, TYPE)): on the
+    decision 2026-09-17 (dedupe keeps one claim per (source, TYPE)): on the
     recorded votes GLiNER's PERSON 0.52 now survives beside its CORPORATE_LEADER
     0.58, so spaCy + GLiNER put PERSON over its floor on the FIRST pass (see the
-    Weinberger test). The two rulings below are about a first pass that is still
+    Weinberger test). The two decisions below are about a first pass that is still
     UNKNOWN; this fixture keeps them testing that.
     """
     arr = MarkerArray()
@@ -84,13 +84,13 @@ def _observe(arr, eligibility=FAMILIES):
 
 
 def test_weinberger_two_type_seat_both_priors_present_and_the_verdict_is_corporate_leader():
-    # The ruling-(a)/(b) path, on a first pass that is UNKNOWN.
+    # The decision-(a)/(b) path, on a first pass that is UNKNOWN.
     obj = TypedObject(object_id="default:lorem holt", markers=_first_pass_below_floor())
     obj.verdict = _observe(obj.markers)
     assert obj.verdict.state == STATE_UNKNOWN, "first pass, no relationship yet"
     _two_type_seat_priors(obj.markers)
     priors = sorted(m.type_name for m in obj.markers.live() if m.family == "seat_prior")
-    assert priors == ["CORPORATE_LEADER", "PERSON"], "BUG-417: one prior per declared type"
+    assert priors == ["CORPORATE_LEADER", "PERSON"], "one prior per declared type"
     re_observe([obj], POLICY, LEASHES, Calibrator(WEIGHTS),
                type_confidence_floor=FLOORS, eligibility=FAMILIES)
     assert obj.verdict.state == STATE_TYPED and obj.verdict.type_name == "CORPORATE_LEADER", (
@@ -194,7 +194,7 @@ def test_an_unknown_first_pass_moves_up_on_the_relationship_pass():
 
 
 # ==========================================================================
-# Phase-3 rulings: master data wins; the refused challenger
+# Phase-3 decisions: master data wins; the refused challenger
 # rides on the verdict record
 # ==========================================================================
 

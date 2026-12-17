@@ -1,7 +1,6 @@
 """GLiNER-private helper functions — prompt parsing, dedup, alias, main-entity.
 
-extracted from the legacy ``backends.py`` god-file together
-with ``GLiNERBackend``. These helpers are private to the GLiNER vendor
+These helpers are private to the GLiNER vendor
 implementation; they are not part of any public API and should not be
 imported by other vendor modules.
 """

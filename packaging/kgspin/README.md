@@ -8,8 +8,8 @@ example. It installs:
 
 | package | what it is |
 |---|---|
-| [kgspin-core](https://github.com/kgspin/kgspin-core) 0.3.2 | the engine, with [kgspin-interface](https://github.com/kgspin/kgspin-interface) and [kgspin-errors](https://github.com/kgspin/kgspin-errors) |
-| [kgspin-blueprint](https://github.com/kgspin/kgspin-blueprint) 0.2.1 | the bundle schema with its field documentation, the language packs, genres, flows and example bundles, and the `kgspin-blueprint` command (paths, lint, compile) |
+| [kgspin-core](https://github.com/kgspin/kgspin-core) 0.3.3 | the engine, with [kgspin-interface](https://github.com/kgspin/kgspin-interface) and [kgspin-errors](https://github.com/kgspin/kgspin-errors) |
+| [kgspin-blueprint](https://github.com/kgspin/kgspin-blueprint) 0.2.2 | the bundle schema with its field documentation, the language packs, genres, flows and example bundles, and the `kgspin-blueprint` command (paths, lint, compile) |
 | the bundled example | one compiled bundle, one genre, one flow and four Wikipedia passages, the inputs of `kgspin-quickstart` |
 
 `pip install "kgspin[loom]"` also installs [kgspin-loom](https://github.com/kgspin/kgspin-loom) 0.1.1, which joins
@@ -59,7 +59,8 @@ relationships from each passage (shortened here):
 - **Later runs:** `kgspin-quickstart` alone reads the models from the local cache.
 - **Your own text:** `kgspin-quickstart --passages DIR` runs a folder of `.txt` files instead.
 - **Linux:** PyTorch pulls NVIDIA CUDA wheels by default. On a CPU-only machine, install the CPU build first:
-  `pip install torch --index-url https://download.pytorch.org/whl/cpu`.
+  `pip install "torch>=2.11,<2.16" --index-url https://download.pytorch.org/whl/cpu` (kgspin-core supports PyTorch
+  2.11 to 2.15).
 
 ## Models
 

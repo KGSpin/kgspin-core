@@ -1,4 +1,4 @@
-"""FLEET-ADR-051 Phase B — byte-for-byte regression bar.
+"""Byte-for-byte regression bar.
 
 For each fixture document, run ``DiscoveryBalancedExtractor.extract`` once
 with ``use_unified_detection=False`` (legacy ``_discovery_rapid_pass``)
@@ -43,8 +43,7 @@ logger = logging.getLogger(__name__)
 def _build_minimal_bundle():
     """Minimal bundle for byte-for-byte fixtures.
 
-    Matches the bundle in ``tests/test_discovery_rapid_early_return.py``
-    so legacy + unified paths see exactly the same configuration surface.
+    One bundle, so legacy + unified paths see exactly the same configuration surface.
     Empty entity_constraints / relationship_constraints / fingerprints
     keep the L-Module tail deterministic.
     """
@@ -79,7 +78,7 @@ def _entity_signature(entities) -> List[Tuple[str, str, float]]:
 
     Sort by (lowercased text, entity_type) for deterministic ordering —
     legacy / unified paths might produce the same entities in different
-    insertion order (per sprint-plan Risks §4). Compare on the bytes
+    insertion order. Compare on the bytes
     that matter for downstream consumers: text, type, confidence.
     """
     sig = []
@@ -107,7 +106,7 @@ def _relationship_signature(relationships) -> List[Tuple[str, str, str, float]]:
     return sorted(sig)
 
 
-# Fixture documents per sprint-plan §Tasks#5 — small in-repo docs that
+# Fixture documents — small in-repo docs that
 # exercise the cases the bar promises to cover:
 #   1. Clean filer + main-entity case (ORG mention without ambiguity)
 #   2. Multi-subsidiary case (parent ORG + child ORG via "subsidiary")

@@ -5,7 +5,7 @@
 ``resolve_self_reference_endpoints`` is THE one shared step (called from
 ``KnowledgeGraphExtractor.run_pipeline``) that resolves self-reference endpoints
 to the filer IN THE EMITTED GRAPH for relationships emitted by ANY source, then
-enforces the registrant-role direction (BUG-038) and drops self-loops.
+enforces the registrant-role direction and drops self-loops.
 
 These tests pin the non-negotiable contracts:
 
@@ -185,7 +185,7 @@ def test_lineage_preserved_evidence_and_original_surface() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Task 2 / BUG-038 — registrant-role direction enforcement
+# Task 2 — registrant-role direction enforcement
 # ---------------------------------------------------------------------------
 
 

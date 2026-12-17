@@ -10,7 +10,7 @@ mutually-divergent maps in code:
     "Consolidated Financial Statements" is tagged ``WORK_OF_ART`` by
     ``en_core_web_sm`` and was routed straight into the PRODUCT taxonomy,
     re-surfacing as a COMMERCIAL_OFFERING).
-  * ``spacy_aligner.py::SPACY_TYPE_MAP`` — the alignment map, which
+  * the legacy spaCy aligner's ``SPACY_TYPE_MAP`` — the alignment map, which
     instead mapped ``GPE → LOCATION`` and omitted ``WORK_OF_ART``.
 
 Two maps, two different verdicts for the same spaCy label, neither

@@ -25,11 +25,12 @@
    "subject": "SpinCo",
    "predicate": "acquired",
    "object": "Kalvory Corporation",
-   "confidence": 0.3,
+   "confidence": 0.6293,
    "sources": [
     "anchor"
    ],
-   "support": 1
+   "support": 1,
+   "formation": "seat_pair"
   }
  ]
 }

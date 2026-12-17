@@ -2,20 +2,20 @@
  "format": "kgspin-contract-graph/1",
  "engine": {
   "commit": null,
-  "version": "0.3.2"
+  "version": "0.3.3"
  },
  "blueprint": {
-  "commit": "f4c639925cc0245a1dbe66b24707863b89342c74"
+  "commit": "9c44034af41031c3bec08f9770a5cfe9aaf9c0a4"
  },
- "bundle_sha256": "b278308e0968eb5381904ad55d1ab92e960a87e2fd6661782d43c05465488aaf",
+ "bundle_sha256": "e1b93108e4f39e96b9847cfc795e1577a883976cd6ec7d7ad4f79d0468e80dc2",
  "flow": "lorem_deep",
  "inputs": {
-  "bundle/lorem.v6.3.48.compiled.json": "b278308e0968eb5381904ad55d1ab92e960a87e2fd6661782d43c05465488aaf",
-  "flow/lorem_deep.FLOW-v6.3.yaml": "5c3bdb40190bd7170ebda7b3adb68ecaadc11fcb0a30357dafa60028a4f5ef38",
-  "genre/lorem.GENRE-v6.3.yaml": "0f1a0e66f63442939aab5e4f07390107fbfccd84f7c689d16ec14582c2a4278f",
+  "bundle/lorem.compiled.json": "e1b93108e4f39e96b9847cfc795e1577a883976cd6ec7d7ad4f79d0468e80dc2",
+  "flow/lorem_deep.FLOW.yaml": "bb32ee3b7f629a66ec4af3c759c7dbba07adc518c20d360420fd0e46ce6d7769",
+  "genre/lorem.GENRE.yaml": "4a365ff1414f0b54053831ec75e944f9b3985490a013b6fa7d01150b41d6a6c1",
   "master-data.json": "38af4effc2eb8e9877fe49892df6643d78a2e5ed83dd716c1c0063c9737cacb2"
  },
  "confidence_dp": 4,
  "ordinary_lexicon": "wordnet-3.0@sha256:640db279c949a88f61f851dd54ebbb22d003f8b90b85267042ef85a3781d3a52+morphy-detach.json@sha256:23609b82da340729d00fa8cc5fae58ef1852f23518e165c3e6918b76b21c0ca1",
- "passages": 41
+ "passages": 57
 }

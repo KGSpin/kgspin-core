@@ -1,4 +1,4 @@
-"""Smoke tests for the graph-aware extraction contract (PRD-060 / Wave I).
+"""Smoke tests for the graph-aware extraction contract.
 
 Minimal coverage — proves:
 - Public types import from both `graph_aware` and the re-export on `extractor`.
@@ -51,7 +51,7 @@ from kgspin_core.execution.graph_aware import (
 
 
 def test_default_top_n_hubs_is_20() -> None:
-    """Per ruling 2026-04-22 + preamble contract."""
+    """Per the preamble contract."""
     assert DEFAULT_TOP_N_HUBS == 20
 
 
@@ -76,7 +76,7 @@ def test_hub_entry_from_json_matches_admin_wire_shape() -> None:
     hub = HubEntry.from_json(payload)
     assert hub.canonical_name == "JOHNSON & JOHNSON"
     assert hub.aliases == ("J&J", "JNJ", "Johnson and Johnson")  # tuple, not list
-    # (FLEET-ADR-088 Rule 1, wave 2):
+    # (wave 2):
     # ``ticker`` and ``cik`` were first-class dataclass fields — two columns of
     # one regulator's identifier scheme on every consumer's hub row. They are
     # entries in a generic ``{scheme: value}`` map now, so the SAME wire row

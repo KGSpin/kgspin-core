@@ -12,9 +12,9 @@ lorem runner's plugin-bearing cell take):
     ``chunk_id`` (the only field that is legitimately
     extraction-instance-specific).
 
-These together are the core of the parity invariant ADR-038 §4 names.
+These together are the core of the parity invariant.
 
-BUG-414 (2026-09-15): the inference entry point these tests used to drive,
+the inference entry point these tests used to drive,
 ``KnowledgeGraphExtractor._dispatch_document_hooks``, was deleted with the
 legacy extractor path (e7a4f06), and the recorder read the pre-cutover
 ``bundle_version`` / ``bundle_domain`` fields. Both tests are re-pointed at the

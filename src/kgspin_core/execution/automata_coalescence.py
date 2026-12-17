@@ -12,7 +12,7 @@ Key features:
 - Predicate co-occurrence rules (bundle YAML driven)
 - Topological isolation signal (support_score + confidence floor)
 - Multi-world exploration with convergence scoring
-- Deactivation provenance (a "death certificate" per deactivated cell)
+- Deactivation provenance (a "deactivation record" per deactivated cell)
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ class CellState(Enum):
 
 @dataclass
 class DeactivationRecord:
-    """Provenance for a deactivated cell — the 'death certificate'."""
+    """Provenance for a deactivated cell — the 'deactivation record'."""
     reason: str          # e.g., "type_constraint_violation", "topological_isolation"
     triggered_by: str    # e.g., "toggle(Column, PERSON->OFF)"
     rule: str            # e.g., "is_executive requires PERSON source"

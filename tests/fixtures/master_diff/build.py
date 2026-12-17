@@ -103,7 +103,7 @@ def documents() -> Dict[str, Dict[str, Any]]:
         # version_mismatch: extracted under another snapshot (evidence it would otherwise have)
         "doc08": {"mv": OTHER, "objects": {**filler, "zq": [
             _marker(1, "master_data", {"record": "m:zq"})]}, "events": [], "text": "ZQ again."},
-        # master_version_unrecorded: a pre-FLEET-ADR-108 header (evidence under --assume-from)
+        # master_version_unrecorded: an older header (evidence under --assume-from)
         "doc09": {"mv": None, "objects": {**filler, "zq": [
             _marker(1, "master_data", {"record": "m:zq"})]}, "events": [], "text": "ZQ once more."},
         # in scope, unaffected

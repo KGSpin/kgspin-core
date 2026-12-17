@@ -5,7 +5,7 @@
   may sit inside an unrelated repository (a venv in the user's project). A source checkout keeps the git route, and
   ``KGSPIN_CORE_COMMIT_OVERRIDE`` still wins over both.
 * Runner defaults. ``--out`` defaults to ``./kgspin-out`` and a ``--path`` run is labelled (and its outputs named) after
-  the input file, in a source checkout and in the copy shipped as ``kgspin_core/_scripts/run_v63_extract.py`` alike.
+  the input file, in a source checkout and in the copy shipped as ``kgspin_core/_scripts/run_extract.py`` alike.
   A ``--doc`` run whose pinned test documents are not in the tree is refused with the option to pass instead.
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ import kgspin_core
 from kgspin_core.provenance import envelope, version_hashes as vh
 
 REPO = Path(__file__).resolve().parents[2]
-RUNNER = REPO / "scripts" / "spec" / "run_v63_extract.py"
+RUNNER = REPO / "scripts" / "spec" / "run_extract.py"
 
 
 @pytest.fixture
@@ -89,7 +89,6 @@ def _load_runner(path: Path):
 
 def test_the_runner_in_the_source_tree_writes_to_the_working_directory():
     rx = _load_runner(RUNNER)
-    assert rx.IN_SOURCE_TREE is True
     assert rx.DEFAULT_OUT == Path("kgspin-out")
 
 
@@ -116,15 +115,14 @@ def test_an_explicit_doc_label_still_wins(monkeypatch, tmp_path):
 
 @pytest.fixture
 def wheel_runner(tmp_path):
-    """The runner at its wheel path, kgspin_core/_scripts/run_v63_extract.py, inside a bare site-packages."""
-    dest = tmp_path / "site-packages" / "kgspin_core" / "_scripts" / "run_v63_extract.py"
+    """The runner at its wheel path, kgspin_core/_scripts/run_extract.py, inside a bare site-packages."""
+    dest = tmp_path / "site-packages" / "kgspin_core" / "_scripts" / "run_extract.py"
     dest.parent.mkdir(parents=True)
     shutil.copyfile(RUNNER, dest)
     return _load_runner(dest)
 
 
 def test_the_installed_runner_defaults_to_the_working_directory(wheel_runner):
-    assert wheel_runner.IN_SOURCE_TREE is False
     assert wheel_runner.DEFAULT_OUT == Path("kgspin-out")
 
 

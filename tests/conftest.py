@@ -56,6 +56,18 @@ def _hermetic_data_root():
     data_root._set_by_kgspin.clear()
 
 
+@pytest.fixture()
+def no_library_cache_env(monkeypatch):
+    """For a test that asserts where the model-library caches go when the user has chosen none: the developer's own
+    model-library cache variables (``data_root.LIBRARY_CACHE_VARS``: ``HF_HOME``, ``SENTENCE_TRANSFORMERS_HOME``,
+    ``TORCH_HOME``, ``FASTEMBED_CACHE_PATH``) are unset for that test only. Not autouse: a test that loads a real
+    model still reads the cache the developer configured, and a test of a user-set variable sets its own."""
+    from kgspin_core.data_root import LIBRARY_CACHE_VARS
+
+    for k in LIBRARY_CACHE_VARS:
+        monkeypatch.delenv(k, raising=False)
+
+
 def _ambient_set():
     import sys
     from pathlib import Path

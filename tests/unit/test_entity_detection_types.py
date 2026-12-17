@@ -1,4 +1,4 @@
-"""FLEET-ADR-051 Phase A — type-surface unit tests.
+"""Type-surface unit tests.
 
 **No orchestrator imports.** Pure unit tests for ProtoEntity,
 EntityDetectionPlan, CollapseContext, CollapseRule subclass-time
@@ -43,7 +43,7 @@ def test_proto_entity_minimum_fields_construct() -> None:
 
 
 def test_proto_entity_extra_field_rejected() -> None:
-    """C-equivalent ADR-042 fail-fast: ``extra='forbid'`` on the
+    """C-equivalent fail-fast: ``extra='forbid'`` on the
     top-level ProtoEntity rejects unknown fields."""
     with pytest.raises(ValidationError):
         ProtoEntity(
@@ -61,11 +61,11 @@ def test_proto_entity_span_is_required() -> None:
 
 
 def test_proto_entity_offsets_are_optional_adr051_addendum() -> None:
-    """ADR-051 addendum: offsets are OPTIONAL.
+    """Offsets are OPTIONAL.
 
     The fan-out spine constructs offset-LESS slugs on purpose — the main-entity coreference slug
     and the deictic-fallback subject slug carry ``char_offset=None`` with the reason in the code:
-    ``# No spoofed offset (ADR-005 compliance)``. Those slugs are the main-entity hub the
+    ``# No spoofed offset``. Those slugs are the main-entity hub the
     zero-orphan / anchor-restore contract rides on, so they cannot be dropped; and spoofing an
     offset to satisfy the schema would fabricate provenance.
 

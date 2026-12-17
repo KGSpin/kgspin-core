@@ -1,6 +1,6 @@
 """5.2 — per-call ``model=`` override on vendor backends.
 
-ADR-002 §7: every vendor backend's ``complete()`` / ``complete_async()``
+every vendor backend's ``complete()`` / ``complete_async()``
 accepts an optional ``model`` kwarg that wins over the ctor-set default.
 This test verifies the wiring without hitting live APIs — a
 unittest.mock-patched SDK inspects the kwargs actually sent.
@@ -73,7 +73,7 @@ def test_ctor_model_wins_when_no_override(_openai_ready):
 
 
 def test_per_call_model_overrides_ctor(_openai_ready):
-    """ADR-002 §7: per-call ``model`` kwarg wins for that call."""
+    """Per-call ``model`` kwarg wins for that call."""
     be = OpenAIBackend(model="ctor-default")
     result = be.complete("hello", model="override-for-this-call")
     assert _openai_ready["model"] == "override-for-this-call"

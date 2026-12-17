@@ -1,4 +1,4 @@
-"""BUG-840: the agentic retry count set without a timeout (or the reverse) binds the openrouter backend.
+"""The agentic retry count set without a timeout (or the reverse) binds the openrouter backend.
 
 ``resolve_backend`` formatted the timeout with ``:g`` whenever EITHER bound was set, so
 ``KGSPIN_AGENTIC_MAX_RETRIES`` alone raised a TypeError inside the provider construction; the swallow

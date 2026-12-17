@@ -143,7 +143,7 @@ def test_missing_block_refuses_and_is_not_an_oserror():
     with pytest.raises(NM.NerModelRefusal) as exc:
         get_nlp_full()
     assert exc.value.reason_code == NM.MISSING_BLOCK
-    assert not isinstance(exc.value, OSError), "the BUG-010 guards would absorb it"
+    assert not isinstance(exc.value, OSError), "the missing-model guards would absorb it"
     assert ("refused", NM.MISSING_BLOCK) in _codes()
 
 

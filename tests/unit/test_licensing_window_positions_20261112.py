@@ -56,7 +56,7 @@ def test_nothing_placed_falls_to_the_evidence_span_then_refuses():
 
 def test_an_undirected_predicates_two_seats_read_each_others_seat_cast_votes():
     """r59: a list pair's member sorted first stands in the SUBJECT seat of an undirected edge; the votes the
-    list cast for the object seat are its votes there too (FLEET-ADR-099: one role). Directed: unchanged."""
+    list cast for the object seat are its votes there too (one role). Directed: unchanged."""
     from types import SimpleNamespace as NS
 
     from kgspin_core.flow._seat_verdict import reads_seat

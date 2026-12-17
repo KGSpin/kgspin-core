@@ -1,4 +1,4 @@
-"""Wave 1-B (ADR-003 §5) — PipelineResolver tests.
+"""Wave 1-B — PipelineResolver tests.
 
 Covers the resolver contract:
 
@@ -11,7 +11,7 @@ Covers the resolver contract:
 Tests inject an ``http_get`` callable rather than stand up a real HTTP
 server — the resolver's contract is "something byte-returning on this
 URL", independent of transport. This matches the LLM alias resolver
-test style from ADR-002 Phase 4.
+test style of the backend factory tests.
 """
 
 from __future__ import annotations

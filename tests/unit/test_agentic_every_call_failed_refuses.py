@@ -88,7 +88,7 @@ def test_a_consensus_shot_that_failed_alone_does_not_refuse_inside_the_pass():
 def test_the_runner_reports_it_as_a_refusal_with_a_non_zero_exit(tmp_path):
     import importlib.util
     from pathlib import Path
-    path = Path(__file__).resolve().parents[2] / "scripts" / "spec" / "run_v63_extract.py"
+    path = Path(__file__).resolve().parents[2] / "scripts" / "spec" / "run_extract.py"
     spec = importlib.util.spec_from_file_location("_runner_every_call_failed", path)
     runner = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(runner)

@@ -1,4 +1,4 @@
-"""BUG-412 — a separator run that crosses a line break is a LAYOUT claim.
+"""A separator run that crosses a line break is a LAYOUT claim.
 
 
 

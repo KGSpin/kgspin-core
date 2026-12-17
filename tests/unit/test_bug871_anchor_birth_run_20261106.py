@@ -1,4 +1,4 @@
-"""BUG-871 (key): the run an anchor entry's `birth: true` reads, and the key's refusals."""
+"""The run an anchor entry's `birth: true` reads, and the key's refusals."""
 
 from __future__ import annotations
 

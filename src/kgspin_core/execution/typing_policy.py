@@ -1,7 +1,7 @@
 """Typing resolution policies — the quorum/consensus seam (WS-B-alpha B1).
 
 Typing contract v2. Implements the typing rule's **Statistical Specification §1.1–1.5**,
-with its four freeze parameters fixed in advance (pre-registered).
+with its four freeze parameters fixed in advance.
 
 ## What this replaces, and why the old gate could never fire
 
@@ -70,7 +70,7 @@ STATE_UNKNOWN = "UNKNOWN"
 #: The sentinel written into ``entity_type`` for the ambiguous state.
 #:
 #: Reuses the SAME string the fan-out dominance gate has long emitted
-#: (``type_scorer.py`` — "NONE/UNKNOWN/AMBIGUOUS entities cannot be collapsed —
+#: (the legacy type scorer — "NONE/UNKNOWN/AMBIGUOUS entities cannot be collapsed —
 #: they have no positive type evidence"). Introducing a second spelling for a
 #: state this codebase already has would have created exactly the divergence
 #: WS-C exists to consolidate.

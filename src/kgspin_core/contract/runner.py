@@ -3,7 +3,7 @@
 Each passage is its own document: the extractor runs over a folder of ``<id>.txt`` files (``--scenario-dir``), one
 document per file, with the lorem bundle, the lorem flow, the lorem genre and the bed's master data. Passages that
 name a main entity run in a batch of their own with ``--main-entity``; the rest run with ``--no-protagonist``. The
-extractor is the one the quickstart runs, ``scripts/spec/run_v63_extract.py`` of the core tree under test, so the
+extractor is the one the quickstart runs, ``scripts/spec/run_extract.py`` of the core tree under test, so the
 graph a contributor sees is the graph a user gets. CPU inference (``KGSPIN_INFERENCE_BACKEND=torch-cpu``).
 
 The run fails by itself only on what it cannot judge: a crash (the extractor failed or wrote no graph for a passage),
@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-from .bed import LoremBed, Passage, sha256_file
+from .bed import LoremBed, Passage, flow_name_of, sha256_file
 from .graph import CONFIDENCE_DP, GRAPH_FORMAT, canonical_graph, diff_graphs
 from .report import ContractReport, PassageRow
 from .score import score_graph
@@ -95,7 +95,7 @@ def _extract(bed: LoremBed, core_root: Path, passages: Sequence[Passage], work: 
              bundle: Optional[Path] = None, flow: Optional[Path] = None,
              ordinary_lexicon: Optional[Path] = None) -> Dict[str, Any]:
     """Run the extractor over the passages, batched by main entity. Returns {pid: output dict | error string}."""
-    extractor = core_root / "scripts/spec/run_v63_extract.py"
+    extractor = core_root / "scripts/spec/run_extract.py"
     results: Dict[str, Any] = {}
     env = dict(os.environ, KGSPIN_INFERENCE_BACKEND="torch-cpu", PYTHONHASHSEED="0", TOKENIZERS_PARALLELISM="false",
                **(extra_env or {}))
@@ -107,7 +107,7 @@ def _extract(bed: LoremBed, core_root: Path, passages: Sequence[Passage], work: 
             (batch / f"{p.id}.txt").write_text(p.text, encoding="utf-8")
         flow_path = Path(flow or bed.flow)
         argv = [python, str(extractor), "--scenario-dir", str(batch), "--native", str(bundle or bed.compiled),
-                "--flow", flow_path.name.split(".FLOW-")[0], "--flow-dir", str(flow_path.parent), "--genre", str(bed.genre),
+                "--flow", flow_name_of(flow_path), "--flow-dir", str(flow_path.parent), "--genre", str(bed.genre),
                 "--master-data", str(bed.master_data), "--out", str(out)]
         argv += ["--main-entity", main_entity] if main_entity else ["--no-protagonist"]
         if ordinary_lexicon:
@@ -210,7 +210,7 @@ def run_lorem(bed: LoremBed, *, core_root: Path, baseline_dir: Path, work_dir: P
     used_bundle, used_flow = Path(bundle or bed.compiled), Path(flow or bed.flow)
     header = {"engine": engine_identity(core_root), "blueprint": blueprint_identity(bed.blueprint_root),
               "bundle": used_bundle.name, "bundle_sha256": sha256_file(used_bundle),
-              "flow": used_flow.name.split(".FLOW-")[0],
+              "flow": flow_name_of(used_flow),
               "inputs": bed.digests(), "confidence_dp": CONFIDENCE_DP, "baseline": meta, "elapsed_s": elapsed,
               "python": sys.version.split()[0], "ordinary_lexicon": lexicon_identity(ordinary_lexicon)}
     report = ContractReport(header=header, rows=rows)

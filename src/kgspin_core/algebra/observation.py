@@ -91,7 +91,7 @@ QUORUM_EXCLUSION_KEY = "counts_toward_quorum"
 #: 0, so every run without one is unchanged.
 AGAINST_FAMILIES = against_family_ids()
 
-#: BUG-1028 / BUG-1029 (the traced RCA): a RELATIONSHIP-DERIVED typing vote — the anchor's
+#: a RELATIONSHIP-DERIVED typing vote — the anchor's
 #: birth vote on an untyped name in its stretch, the seat-scoped model's label over a seat's types — is cast BECAUSE
 #: a relationship cue fired, so it is not independent of the edge it then helps admit (R3). It is filed in the
 #: relationship typing group (family ``seat_prior``: one vote with the seat prior and the role vote, R1) and its
@@ -103,7 +103,7 @@ RELATIONSHIP_DERIVED_KEY = "relationship_derived"
 
 
 def relationship_derived(entry: Any) -> bool:
-    """Is ``entry`` (a calibrated marker) a relationship-derived typing vote (BUG-1028/1029)?"""
+    """Is ``entry`` (a calibrated marker) a relationship-derived typing vote?"""
     marker = getattr(entry, "marker", entry)
     detail = getattr(getattr(marker, "derivation", None), "detail", None) or {}
     return bool(detail.get(RELATIONSHIP_DERIVED_KEY))
@@ -167,7 +167,7 @@ def agreeing_votes(counted: Any, type_name: str) -> Tuple[Dict[str, float], Dict
     mass_by_family: Dict[str, float] = {}
     votes: Dict[str, int] = {}
     against: Dict[str, float] = {}
-    #: per family, is its STRONGEST vote a relationship-derived one (BUG-1028/1029)?
+    #: per family, is its STRONGEST vote a relationship-derived one?
     derived_max: Dict[str, bool] = {}
     for entry in counted or ():
         if entry.type_name != type_name:
@@ -189,7 +189,7 @@ def agreeing_votes(counted: Any, type_name: str) -> Tuple[Dict[str, float], Dict
             derived_max[entry.family] = derived
         mass_by_family[entry.family] = max(cur or 0.0, m)
     if _all_derived(mass_by_family, derived_max):
-        # BUG-1028/1029: only relationship-derived votes agree: they count, and never settle a name alone
+        # only relationship-derived votes agree: they count, and never settle a name alone
         mass_by_family = {}
     for family, m in against.items():
         mass_by_family[family] = -m
@@ -472,7 +472,7 @@ def _all_derived(mass_by_family: Mapping[str, float], derived_max: Mapping[str, 
 
 
 def derived_votes_only(counted: Any, type_name: str) -> bool:
-    """BUG-1028/1029: is every agreeing family's strongest vote for ``type_name`` a relationship-derived one?"""
+    """Is every agreeing family's strongest vote for ``type_name`` a relationship-derived one?"""
     best: Dict[str, Tuple[float, bool]] = {}
     for entry in counted or ():
         if entry.type_name != type_name or entry.family in AGAINST_FAMILIES or _mass_only(entry):
@@ -532,8 +532,7 @@ def pooled_masses(
 
     A list member's OWN
     evidence is this with ``seat_prior`` and ``sibling`` withheld. Equal, to the
-    float, to the distribution of ``observe(..., bar=<withhold those families>)``
-    (tests/execution/test_list_expected_type_vote_20261111.py pins it)."""
+    float, to the distribution of ``observe(..., bar=<withhold those families>)``."""
     excluded = frozenset(exclude_families)
     live = [m for m in markers.live(claim_class) if m.family not in excluded]
     aggregation = getattr(policy, "aggregation", "family_collapsed")
@@ -831,7 +830,7 @@ def observe(
         _mass_by_family, _votes = agreeing_votes(counted, type_name)
         _mass = sum(_mass_by_family.values())          # == type_evidence(counted, type_name)
         _floor = floors.get(type_name)
-        # BUG-1028/1029: agreement made only of relationship-derived votes is no agreement (even with no floor)
+        # agreement made only of relationship-derived votes is no agreement (even with no floor)
         _count_met = (len(_agreeing) >= policy.quorum_min_families
                       and not derived_votes_only(counted, type_name))
         _mass_met = evidence_clears(_mass, _floor)

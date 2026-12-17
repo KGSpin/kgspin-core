@@ -1,4 +1,4 @@
-"""BUG-804 (sprint adr108-master-data-layer-s2) — a fan-out run RECORDS its entity-model calls
+"""A fan-out run RECORDS its entity-model calls
 and a re-run with the recorded memo SERVES them: hits ≥ 1, 0 misses on unchanged inputs, the
 same output; and the memo-unbound run is the run it always was.
 

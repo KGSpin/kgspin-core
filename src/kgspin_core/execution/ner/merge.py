@@ -1,7 +1,5 @@
 """Greedy de-overlap merge across NER provider outputs.
 
-Wave D: extracted from execution/fan_out.py per Wave B blueprint.
-
 Wire-in #1: The merge already greedy-dedupes by start
 offset (typed > untyped, longer > shorter). The optional
 ``main_entity_text`` kwarg adds an extra top-level priority so that

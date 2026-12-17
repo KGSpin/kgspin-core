@@ -25,12 +25,12 @@
    "subject": "Brassvane Corporation",
    "predicate": "divested",
    "object": "Orvik Corporation",
-   "confidence": 0.3,
+   "confidence": 0.8297,
    "sources": [
     "anchor",
     "model_proposal"
    ],
-   "support": 1
+   "support": 2
   }
  ]
 }

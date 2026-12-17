@@ -16,8 +16,6 @@ A package of cohesive submodules, one responsibility each:
 ``enforce``    ONE enforcer: type / predicate / seat (+ parents), optional filters; refuses
 ``prospect``   the prospect task's inputs (seed, target corpus) and its reply contract
 =============  =================================================================
-
-ADR: docs/architecture/decisions/ADR-*-one-shared-prompt-template.md.
 """
 from kgspin_core.prompting.chunk import Window, chunk_windows
 from kgspin_core.prompting.enforce import Enforcer, EnforcerConfig, Refusal

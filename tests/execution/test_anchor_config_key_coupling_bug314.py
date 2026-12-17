@@ -1,4 +1,4 @@
-"""BUG-314 — the shared anchor-config dict must be read by ONE key name.
+"""The shared anchor-config dict must be read by ONE key name.
 
 ## The defect this pins
 
@@ -12,7 +12,7 @@ different pipeline families:
 
 The v5 naming wave renamed the strength key at the fan_out consumer and missed
 the discovery one, which still read the literal ``"confidence"``. Because
-ADR-042 Tenet 1 forbids a runtime fallback, the two readers became mutually
+The fail-fast rule forbids a runtime fallback, the two readers became mutually
 unsatisfiable: a v5-named bundle hard-``KeyError``\\ed discovery, an old-named
 bundle hard-``KeyError``\\ed fan_out, and NO bundle satisfied both.
 
@@ -170,7 +170,7 @@ def test_producer_has_exactly_the_declared_consumers():
 
 
 def test_no_consumer_reads_the_legacy_strength_literal():
-    """BUG-314 proper: the literal ``confidence`` at any consumer read site."""
+    """The defect proper: the literal ``confidence`` at any consumer read site."""
     offenders = []
     for site, reads in _consumer_reads().items():
         for var, keys in reads.items():
@@ -179,7 +179,7 @@ def test_no_consumer_reads_the_legacy_strength_literal():
     assert not offenders, (
         "the shared anchor-config dict is read under the pre-rename key at:\n  "
         + "\n  ".join(offenders)
-        + f"\nADR-042 forbids a fallback, so this key must be {ANCHOR_SIGNAL_STRENGTH_KEY!r} "
+        + f"\nThe fail-fast rule forbids a fallback, so this key must be {ANCHOR_SIGNAL_STRENGTH_KEY!r} "
           "at EVERY consumer or no bundle can satisfy them all."
     )
 
@@ -238,7 +238,7 @@ def test_legacy_named_entry_fails_at_every_consumer_symmetrically():
     If a legacy-named bundle satisfied one consumer and not the other, the pair
     has re-split. Fail-together and succeed-together are the two halves of the
     same invariant, and only checking the success half would miss exactly the
-    BUG-314 shape (fan_out green, discovery red).
+    defect's shape (fan_out green, discovery red).
     """
     kmap = build_anchor_keyword_map({"acquired": _entry(LEGACY_KEY)})
     (_rel, config), = kmap["acquisition"]

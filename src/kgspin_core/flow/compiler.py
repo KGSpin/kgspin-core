@@ -3,7 +3,7 @@
     "THE ORDERED LIST IS THE FILE. ... Order is contract; a step not declared
     does not run. ... No stage-kind taxonomy; validity derives from each
     capability's registry contract."
-        -- pipeline-file.SCHEMA-v6.3.yaml
+        -- the v6.3 pipeline-file schema
 
 Everything this module rejects, it rejects with the rule that rejected it.  A
 compile error that only says "invalid" sends the reader to the schema; one that

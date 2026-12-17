@@ -73,6 +73,6 @@ def _user_facing_ids(path: Path):
 
 
 def test_no_internal_ids_in_help_text_or_messages():
-    files = sorted((REPO / "src").rglob("*.py")) + [REPO / "scripts/spec/run_v63_extract.py"]
+    files = sorted((REPO / "src").rglob("*.py")) + [REPO / "scripts/spec/run_extract.py"]
     hits = [f"{f.relative_to(REPO)}:{line} {tag}" for f in files for line, tag in _user_facing_ids(f)]
     assert hits == []

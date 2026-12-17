@@ -1,4 +1,4 @@
-"""BUG-972 (78): a predicate whose weighted seat choice is NOT ARMED is said so, once per run.
+"""A predicate whose weighted seat choice is NOT ARMED is said so, once per run.
 
 A bundle may legitimately declare no `seat_choice` (the 2Wiki g3x bundle never has), and that is honoured: every
 seat site keeps its rule, outputs unchanged. Before, it was SILENT, so a bundle that LOST its blocks in a compile

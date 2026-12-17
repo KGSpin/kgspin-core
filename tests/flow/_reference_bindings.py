@@ -200,7 +200,7 @@ def register_doc_aliases(state, step, ctx):
 
 def identity_snap(state, step, ctx, _split=True):
     """Master data emits EVIDENCE and never retypes (MODEL s4, no finalizers). On a flow that composes
-    `master_data_evidence` (ADR-106 Am4, D3) the evidence was cast there, so this step casts none."""
+    `master_data_evidence` the evidence was cast there, so this step casts none."""
     if _split and any(getattr(getattr(s_, "capability", None), "name", None) == "master_data_evidence"
                       for s_ in getattr(getattr(ctx, "flow", None), "steps", ()) or ()):
         return _emit(evidence_markers=[])
@@ -210,13 +210,13 @@ def identity_snap(state, step, ctx, _split=True):
 
 
 def master_data_evidence(state, step, ctx):
-    """ADR-106 Amendment 4 (D3): identity_snap's EVIDENCE half, run before the collapse — the same reference
+    """Identity_snap's EVIDENCE half, run before the collapse — the same reference
     master-data evidence the identity_snap double casts (that double casts nothing once this step has run)."""
     return identity_snap(state, step, ctx, _split=False)
 
 
 def _discover(state, step, ctx):
-    """A REFERENCE discover step (ADR-106 Amendment 4): births and votes nothing — a reference bed carries no
+    """A REFERENCE discover step: births and votes nothing — a reference bed carries no
     relationship bind — and emits the kinds the capability declares, so a collapse-order flow is runnable here."""
     return _emit(entity_candidate=state.put("entity_candidate", []), evidence_markers=[])
 

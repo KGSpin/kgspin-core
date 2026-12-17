@@ -1,4 +1,4 @@
-"""FLEET-ADR-114 (sprint bundle-includes-20261124, T4): no list is read around the list-field table.
+"""No list is read around the list-field table.
 
 Every list core reads goes through ``bundle.lists`` (``flow/list_fields.ListFieldsView``) and its one table
 ``LIST_FIELDS``. This lint counts, by AST over ``src/kgspin_core``, the reads that go around it:
@@ -9,7 +9,7 @@ Every list core reads goes through ``bundle.lists`` (``flow/list_fields.ListFiel
   ``x["linguistic_packs"]``).
 
 Outside the allow-list: the table and view (``flow/list_fields.py``), which holds the retired pack-shape key names
-its schema check refuses. The old-shape loader (``flow/_linguistic_packs.py``) and the bundle's old views
+its schema check refuses. The old-shape pack loader and the bundle's old views
 (``flow/native_bundle.py``) went with the old shape (P3), so neither is exempt any more.
 
 The count is 0 at this sprint (origin/main 1320c20c7: 72 sites in 102 rows), so the test passes only at 0;

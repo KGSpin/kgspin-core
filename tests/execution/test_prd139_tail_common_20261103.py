@@ -1,4 +1,4 @@
-"""PRD-139 amendment 1 — the tail-common factor (c43), pure rule only.
+"""The tail-common factor (c43), pure rule only.
 
 The OBJECT REMAINDER of a fired run (its tokens after the mastered head) is read with the same
 ordinary-word lexicon check ``alias.common`` is computed with: whole token run, lowercased, each token
@@ -7,8 +7,7 @@ by ``embedded_master_factors.tail_common_penalty`` (TOP LEVEL, BOOTSTRAP_ONLY, b
 key = factor 1.0 and the claim record byte-identical to the two-factor rule.
 
 The lexicon here is a tiny WordNet-format fixture built in test code (``gpu``, ``card``, the
-collocation ``graphics_card``); invented names only. The real lexicon of record is exercised by the
-parity test against the adapter (``test_ordinary_lexicon_parity_20261103.py``).
+collocation ``graphics_card``); invented names only.
 """
 
 from __future__ import annotations
@@ -199,7 +198,7 @@ def test_a_lexicon_whose_bytes_do_not_match_its_manifest_is_refused(tmp_path):
 def _runner():
     import importlib.util
     spec = importlib.util.spec_from_file_location(
-        "run_v63_extract_tail", Path(__file__).resolve().parents[2] / "scripts" / "spec" / "run_v63_extract.py")
+        "run_extract_tail", Path(__file__).resolve().parents[2] / "scripts" / "spec" / "run_extract.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

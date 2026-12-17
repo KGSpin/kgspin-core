@@ -1,4 +1,4 @@
-"""Fixtures for the ADR-079 storage suite.
+"""Fixtures for the storage suite.
 
 ``fake_s3`` injects the in-memory client from ``_fake_s3`` into ``sys.modules``
 as boto3 + botocore, so ``kgspin_core.storage._s3`` imports against it — which
@@ -39,7 +39,7 @@ def fake_s3(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeS3Client]:
 
         The signature is deliberately keyword-only for ``config``, exactly like
         the real one: a backend that regressed to a positional or missing config
-        (BUG-286) fails here rather than being quietly accepted by a fake that
+        fails here rather than being quietly accepted by a fake that
         swallows ``**kwargs``.
         """
         client.constructed_with = {"service": service, "config": config}
@@ -60,7 +60,7 @@ def fake_s3(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeS3Client]:
     exceptions_mod.ClientError = FakeClientError  # type: ignore[attr-defined]
     botocore_mod.exceptions = exceptions_mod  # type: ignore[attr-defined]
 
-    # botocore.config — where the timeout/retry Config lives (BUG-286).
+    # botocore.config — where the timeout/retry Config lives.
     config_mod = types.ModuleType("botocore.config")
     config_mod.Config = FakeConfig  # type: ignore[attr-defined]
     botocore_mod.config = config_mod  # type: ignore[attr-defined]
@@ -115,7 +115,7 @@ def _clear_s3_tunable_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
     Same reasoning as the cache-root fixture above: every assertion about the
     *documented default* Config is only meaningful in an environment where the
-    override is genuinely unset (BUG-286).
+    override is genuinely unset.
 
     Named one by one rather than cleared by ``KGSPIN_S3_`` prefix: that prefix
     is shared with the moto suite's opt-in switches (``KGSPIN_S3_TEST``,

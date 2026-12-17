@@ -1,4 +1,4 @@
-"""BUG-785 option 3 (ruling 2) — a cell named by its COMPILED path
+"""Option 3 — a cell named by its COMPILED path
 resolves to the steps that read it.
 
 The tuner's eligibility read names a family cell the way the compiled artifact does
@@ -40,7 +40,7 @@ def test_a_compiled_cell_path_reads_like_its_yaml_path(fmap, family):
 
 def test_the_embedded_master_cell_is_read_where_votes_are_calibrated(fmap):
     steps = _steps("evidence_weights.PROBE_TYPE.embedded_master.value", fmap)
-    # ADR-106 Amendment 4: the one collapse reads it; `re_observe` is a ledgered no-op
+    # the one collapse reads it; `re_observe` is a ledgered no-op
     assert "observe_type" in set(steps)
 
 

@@ -1,4 +1,4 @@
-"""BUG-419 — the candidate ORDER uses the quantity the QUORUM settles on.
+"""The candidate ORDER uses the quantity the QUORUM settles on.
 
 
 
@@ -9,7 +9,7 @@ THE LEDGER (AAPL 10-K, ``discovery_deep``, core 7ff130d / 27be2d2), ``App Store`
     extract_relationships_hmodule seat_prior applied competes_with subject COMPANY 0.5
     extract_relationships_hmodule seat_prior applied competes_with object  COMPANY 0.5
     re_observe    candidates COMPANY 1.0, COMMERCIAL_OFFERING 0.587467, PERSON 0.35
-    re_observe    quorum_gate refused  COMPANY mass 0.5 (BUG-412) !> 0.5
+    re_observe    quorum_gate refused  COMPANY mass 0.5 !> 0.5
     re_observe    monotone_gate applied verdict moved to UNKNOWN
 
 The pool SUMMED the two prior votes to lead the order; the quorum counted ONE

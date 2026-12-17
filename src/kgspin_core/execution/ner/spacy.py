@@ -1,6 +1,5 @@
 """Model-NER entity discovery: every DECLARED ``ner`` model, in process.
 
-Wave D: extracted from execution/fan_out.py per Wave B blueprint.
 The module singleton (a hardcoded model
 load that logged a warning and returned no hits when it failed) is gone. The models are the artifact's declared, pinned ``ner`` set,
 loaded by :mod:`kgspin_core.execution.ner_models`; a failed load raises.

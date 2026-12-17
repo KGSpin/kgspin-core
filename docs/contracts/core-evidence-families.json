@@ -2,7 +2,7 @@
   "_authority": "kgspin_core/capabilities/evidence_families.py",
   "_authority_relationship_sources": "kgspin_core/capabilities/relationship_sources.py",
   "_contract": "Every family core can produce or read a weight for, each with its SURFACE and the flows of record it can emit on.  A bootstrap emits ontology.<parent>.<T>.evidence_weights.<name> for every family in `bootstrap_families` (surface TUNABLE or FORMATION_CONFIDENCE); a validator refuses an artifact that omits one.  A family with surface AGENTIC is NOT in that set: it is not a sensitivity surface, the bootstrap emits no live weight for it and no lorem scenario is required.  Core holds no weight, so an omitted cell is not a default — it is a family that produces nothing and says so in the ledger.",
-  "_generated_by": "scripts/spec/export_evidence_families.py --write",
+  "_generated_by": "maintained by hand beside its authority modules; no script in this repository regenerates it. Changes are made here by pull request.",
   "_relationship_sources_contract": "relationships.<p>.confidence_floor is EITHER a scalar (legal; applies to every source) OR a map keyed by exactly these ids.  A map that omits an id is refused at load naming the missing cell, and a map carrying an id not in this list is refused naming it: an unread floor and an absent one are indistinguishable downstream, which is the failure the whole key is a remedy for.",
   "bootstrap_families": [
     "anchor",

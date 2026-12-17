@@ -38,10 +38,12 @@ systems, not of finance.
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Optional, Sequence, Tuple
 
+from kgspin_core.execution._word_edges import search_stem
 from kgspin_core.surface.patterns import active_block, matches
 
 __all__ = [
@@ -149,9 +151,6 @@ _WORD = re.compile(r"[A-Za-z0-9]+")
 #: brand marks — everything a writer puts AROUND a name.
 _EDGE_PUNCT = " \t\r\n.,;:!?()[]{}\"'\u2018\u2019\u201c\u201d\u00ae\u2122\u2120\u00a9*\u2020\u2021"
 
-#: Vowels, for the ELISION arm of the stem rule below. Five letters of an
-#: alphabet — orthography, and the only "list" in this module.
-_VOWELS = frozenset("aeiou")
 
 
 @dataclass(frozen=True)
@@ -261,6 +260,30 @@ def _number(raw: Any, where: str, field: str) -> float:
     return value
 
 
+def _threshold(raw: Any, where: str) -> float:
+    """A cue block's threshold: a number above 0 and at most 100, the same upper bound as a weight.
+
+    A number written as a string ("0.5") is read as that number, as a weight is. A boolean is refused: ``True`` reads
+    as 1.0 in Python, but it is not a threshold anyone wrote on purpose."""
+    field = f"{where}.threshold"
+    if isinstance(raw, bool):
+        raise ValueError(f"{field} is {raw!r}, a boolean. The threshold must be a number above 0.")
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        raise ValueError(f"{field} is {raw!r}, which is not a number. The threshold must be a number above 0.") from None
+    if math.isnan(value):
+        raise ValueError(f"{field} is nan, which is not a number. The threshold must be a number above 0.")
+    if value <= 0.0:
+        raise ValueError(
+            f"{field} is {value!r}. A sentence carrying no cue at all sums to 0 and reaches a threshold of 0, so "
+            f"every sentence would be claimed; the threshold must be above 0."
+        )
+    if value > 100.0:
+        raise ValueError(f"{field} is {value!r}, above 100. The threshold must be above 0 and at most 100.")
+    return value
+
+
 def compile_cue_block(raw: Any, *, where: str,
                       resolve_ref: Optional[Any] = None) -> Optional[CueSet]:
     """Compile ``relationships.<REL>.cues``, or ``None`` when it is absent.
@@ -306,7 +329,7 @@ def compile_cue_block(raw: Any, *, where: str,
             f"chosen by the engine is a tuning decision with no home, and this "
             f"one is the tuning lever."
         )
-    threshold = _number(raw.get("threshold"), where, "threshold")
+    threshold = _threshold(raw.get("threshold"), where)
     entries = raw.get("tokens")
     if not isinstance(entries, Sequence) or isinstance(entries, (str, bytes)):
         raise ValueError(f"{where}.tokens is not a list of cue entries.")
@@ -452,24 +475,19 @@ def _find(low: str, needle: str, *, stem: bool) -> int:
     """
     if not _WORD.search(needle):
         return low.find(needle)
-    prefixes = [needle]
-    if stem and len(needle) > 2 and needle[-1] in _VOWELS:
-        prefixes.append(needle[:-1])
-    best = -1
-    for prefix in prefixes:
-        at = 0
-        while True:
-            at = low.find(prefix, at)
-            if at < 0:
-                break
-            before_ok = at == 0 or not low[at - 1].isalnum()
-            end = at + len(prefix)
-            if before_ok and (stem or end >= len(low) or not low[end].isalnum()):
-                if best < 0 or at < best:
-                    best = at
-                break
-            at += 1
-    return best
+    if stem:
+        # the one stem rule the evidence validator and the provenance also read (``_word_edges.search_stem``)
+        m = search_stem(low, needle)
+        return m.start() if m is not None else -1
+    at = 0
+    while True:
+        at = low.find(needle, at)
+        if at < 0:
+            return -1
+        end = at + len(needle)
+        if (at == 0 or not low[at - 1].isalnum()) and (end >= len(low) or not low[end].isalnum()):
+            return at
+        at += 1
 
 
 def mask_spans(text: str, spans: Iterable[Tuple[int, int]]) -> str:

@@ -1,4 +1,4 @@
-"""5.2 — fleet_aliases DeprecationWarning (ADR-002 Phase 4).
+"""5.2 — fleet_aliases DeprecationWarning.
 
 fleet_aliases.resolve_backend continues to work (regression guard) but
 every call now emits a DeprecationWarning, and the first call in a

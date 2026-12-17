@@ -34,7 +34,7 @@ that started interpreting structure would be the place values crept back in.
 
 ON A GENRE WITH NO ``identity.version``
 ----------------------------------------
-A genre file may lack ``identity.version`` (``*.GENRE-v6.3.yaml`` files that
+A genre file may lack ``identity.version`` (``*.GENRE.yaml`` files that
 predate the field). Core reads what is there:
 :attr:`NativeGenre.version` is ``""`` and :attr:`version_declared` is ``False``,
 and both travel into the ledger. Refusing an unversioned genre would make core
@@ -213,7 +213,7 @@ class NativeGenre:
 
 
 def load_native_genre(path: Any) -> NativeGenre:
-    """Read a ``*.GENRE-v6.3.yaml`` from disk. Refuses at load, never later."""
+    """Read a ``*.GENRE.yaml`` from disk. Refuses at load, never later."""
     import yaml
 
     p = Path(path)

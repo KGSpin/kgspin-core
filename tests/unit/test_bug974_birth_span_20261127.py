@@ -1,4 +1,4 @@
-"""BUG-974 birth-span correction: a detection is recorded WHERE THE DETECTOR HIT IT.
+"""Birth-span correction: a detection is recorded WHERE THE DETECTOR HIT IT.
 
 Before: ``detect_entities``' span inventory found each detection by a raw ``chunk["text"].find(surface)`` and, under
 the default ``first_per_chunk``, kept only the first match. "Lantern" hit by the detector at 27 in "Lantern Vexal

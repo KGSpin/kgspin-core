@@ -1,9 +1,9 @@
-"""PRD-139 — the embedded-master vote: strength cases (A8), pure rule only.
+"""The embedded-master vote: strength cases (A8), pure rule only.
 
 The PRD R2 worked cases at the bootstrap factors (0.5 / 0.5). The engine-level
-cases of T7 (the ``obj`` seat, the BUG-779 L1–L9 analogues, the maker split's
+cases of T7 (the ``obj`` seat, the L1–L9 analogues, the maker split's
 deferral, the family registration) join this file with T5/T6, after the
-ADR-106/107 amendment is signed (G1).
+design amendment is signed (G1).
 """
 
 from __future__ import annotations
@@ -135,8 +135,8 @@ def test_plan_the_common_penalty_and_the_naked_binding_multiply():
 
 
 # ==================================================================== engine level (T7)
-# The vote-level BUG-779 analogues, the deferral, the family, and the FP classes,
-# on the fan-out probe flow (`f`) — the site BUG-779 was filed on is fan-out's
+# The vote-level analogues, the deferral, the family, and the FP classes,
+# on the fan-out probe flow (`f`) — the site the defect was filed on is fan-out's
 # `_attach_hit`. Invented names only.
 
 from tests.flow.test_prd139_embedded_master_flow import (  # noqa: E402
@@ -163,7 +163,7 @@ def _surfaces(state):
 
 
 def _place(state, vote, nth=1):
-    """BUG-779's site: where a model hit cast on the ``nth`` written ``vote`` lands
+    """the site: where a model hit cast on the ``nth`` written ``vote`` lands
     (``_attach_hit`` over the flow's candidates), and whether its vote counts."""
     from kgspin_core.flow.spine_bindings import _attach_hit, _candidate_mention_index
     cands = state.get("entity_candidate")
@@ -186,7 +186,7 @@ def _counted_on(state, vote, nth=1):
     return surface if surface is not None and out.get("counted") else None
 
 
-# --- L1, L3, L5: the run is born whole (PRD-139 seams 1 and 3) ---------------------
+# --- L1, L3, L5: the run is born whole (seams 1 and 3) -------------------------------
 
 
 def test_bug779_L1_prefix_maker_born_whole_and_the_maker_vote_stays_on_the_maker():
@@ -207,7 +207,7 @@ def test_bug779_L3_suffix_born_whole_and_the_vote_is_not_diverted_to_the_standal
     surface, out = _place(on, "Units", nth=1)
     # the vote's mention is the host (not diverted to the standalone name) ...
     assert surface == "Sorrel Pinta Units"
-    # ... and, under ADR-107's rule D14(e) keeps, a suffix vote does not count on it
+    # ... and, under the master-head rule, a suffix vote does not count on it
     assert out["counted"] is False and out["reason"] == "span_mismatch"
 
 

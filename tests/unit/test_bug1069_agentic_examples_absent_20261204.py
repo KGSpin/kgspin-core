@@ -1,4 +1,4 @@
-"""BUG-1069 (release unit 13): ``agentic_flash`` runs on a bundle that declares no examples. Scripted replies; no
+"""``agentic_flash`` runs on a bundle that declares no examples. Scripted replies; no
 network, no model; invented names only.
 
 The flow shows the bundle's declared examples (``include_examples: true``). On an artifact that declares none, the

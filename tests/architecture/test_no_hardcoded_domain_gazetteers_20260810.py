@@ -9,7 +9,7 @@ domain's vocabulary (SEC filing jargon, ticker/issuer names, executives'
 given names, drug names, clinical-trial ids) inside the domain-agnostic
 extraction engine.
 
-Ten BLOCKERs (B3–B12 in ``findings-core.md``) were evacuated that day, each
+Ten BLOCKERs (B3–B12) were evacuated that day, each
 to a bundle-config seam with an empty default. This gate is what stops them
 coming back — and stops the *next* one, which is the point: the class
 re-entered twice before (``registrant``/``issuer``/``filer`` were purged
@@ -280,12 +280,10 @@ def test_core_ships_no_domain_gazetteer() -> None:
 
     assert not violations, (
         "kgspin-core must not ship a domain gazetteer "
-        "(sprint-domain-evacuation-20260810; RCA-20260810: bundle content "
+        "(the domain-data evacuation: bundle content "
         "belongs to the tuner lane, and genre vocabulary belongs to the "
         "bundle). Move the vocabulary to a bundle-config seam with an EMPTY "
-        "default — see the evacuated sites (B3-B12) for the pattern, or the "
-        "chunk_selector.py:169 / spacy_aligner.py:70 / lineage.py:698 "
-        "precedents. If a site is genuinely not a domain gazetteer, add it to "
+        "default — see the evacuated sites (B3-B12) for the pattern. If a site is genuinely not a domain gazetteer, add it to "
         "_ALLOWED_SITES with a reason. Offending sites:\n  "
         + "\n  ".join(violations)
     )
@@ -332,8 +330,8 @@ def test_evacuated_blocker_sites_have_empty_defaults() -> None:
     # more sites are GONE BY DELETION: `type_scorer` (B3/B12's four
     # lexical cue sets, records lexical_*.md), `linguistic_preprocessor` (B5),
     # and `signature_blocks._STRONG_TITLE_TOKENS` / `_CORP_SUFFIXES` (B11 —
-    # the lexicon's titles and suffixes are now the artifact's served homes,
-    # layout_normalization.md). Asserted below as staying deleted.
+    # the lexicon's titles and suffixes are now the artifact's served homes).
+    # Asserted below as staying deleted.
     from kgspin_core.execution import entity_filters, signature_blocks
     for gone_name in ("_CONCEPTUAL_NOUNS", "_THE_PHRASE_SELF_REF_EXEMPTS"):
         assert not hasattr(entity_filters, gone_name), f"entity_filters.{gone_name} is back"
@@ -351,7 +349,7 @@ def test_evacuated_blocker_sites_have_empty_defaults() -> None:
     assert not non_empty, (
         "Evacuated B3-B12 gazetteers must stay EMPTY in core — the vocabulary "
         "is bundle-supplied through the seams "
-        "(sprint-domain-evacuation-20260810). Re-populated:\n  "
+        "(the domain-data evacuation). Re-populated:\n  "
         + "\n  ".join(f"{k} = {v}" for k, v in non_empty.items())
     )
 
@@ -377,7 +375,7 @@ def test_deleted_domain_artifacts_stay_deleted() -> None:
     ``create_financial_patterns`` are gone from ``src/`` and every re-export.
 
     These were the three whole-artifact deletions of wave 1 (B1, B2, and the
-    CEO's no-replacement-guard directive). Import-level assertions so a
+    no-replacement-guard rule). Import-level assertions so a
     re-added factory fails the build rather than waiting for a code review.
     """
     banned_names = (
@@ -405,9 +403,9 @@ def test_deleted_domain_artifacts_stay_deleted() -> None:
 
     assert not offenders, (
         "Deleted wave-1 domain artifacts must not return "
-        "(sprint-domain-evacuation-20260810): the anti-contamination "
+        "(the domain-data evacuation): the anti-contamination "
         "instance-token validator, the demo bundle factory and the EDGAR "
-        "seed-pattern factory were removed by CEO directive with no "
+        "seed-pattern factory were removed by design with no "
         "replacement guard. Offending references:\n  "
         + "\n  ".join(offenders)
     )

@@ -96,7 +96,7 @@ CONTRACT_ATTRIBUTES = {"position": "end_of_name"}
 
 def validate_block(entries: Any, attributes: Any = None, *, block: str = BLOCK) -> Tuple[LegalFormEntry, ...]:
     """Parse and check a declared legal-form list; every refusal names ``block``. Returns the ENABLED entries (none
-    enabled: ``()``, which reads empty). A pure parser of the field (FLEET-ADR-114 §7, sprint bundle-includes P3):
+    enabled: ``()``, which reads empty). A pure parser of the field:
     nothing is required here; an ABSENT field is refused where a reader reads it (``flow/list_fields``).
     ``attributes`` absent: the contract's (:data:`CONTRACT_ATTRIBUTES`)."""
     if not isinstance(entries, (list, tuple)):

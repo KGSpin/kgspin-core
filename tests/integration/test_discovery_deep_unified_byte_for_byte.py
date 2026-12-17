@@ -1,4 +1,4 @@
-"""FLEET-ADR-051 Phase D — like-for-like regression bar for discovery_deep.
+"""Like-for-like regression bar for discovery_deep.
 
 For each fixture document, run ``DiscoveryDeepExtractor.extract`` once
 with ``use_unified_detection=False`` (legacy in-line flow) and once

@@ -83,7 +83,7 @@ def _rows(hits):
     return [(h["start"], h["end"], h["text"], h["ner_model"], h["spacy_type"]) for h in hits]
 
 
-#: GROUP ONLY (ruling): every member keeps its OWN span; a
+#: GROUP ONLY: every member keeps its OWN span; a
 #: group decides only whose votes count under `priority`, never where a vote is cast.
 ALL4 = [(0, 8, "Acme Bio", "fake_a", "COMPANY"), (0, 4, "Acme", "fake_b", "COMPANY"), (5, 14, "Bio tests", "fake_b", "DRUG"), (27, 31, "gout", "fake_b", "CONDITION")]
 EXPECTED = {
@@ -91,7 +91,7 @@ EXPECTED = {
     ("exact_longest", "vote"): ALL4,
     ("exact_longest", "priority"): ALL4,
     # "Acme" sits inside "Acme Bio": one GROUP — under vote both keep their own spans
-    # (ADR-107 then judges the sub-span vote), under priority the later model's goes
+    # (the collapse then judges the sub-span vote), under priority the later model's goes
     ("exact_or_containment_longest", "vote"): ALL4,
     ("exact_or_containment_longest", "priority"): [(0, 8, "Acme Bio", "fake_a", "COMPANY"), (5, 14, "Bio tests", "fake_b", "DRUG"), (27, 31, "gout", "fake_b", "CONDITION")],
     ("exact_or_containment_first", "vote"): ALL4,

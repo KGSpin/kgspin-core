@@ -1,4 +1,4 @@
-"""FLEET-ADR-051 Phase A — span reconciliation unit tests.
+"""Span reconciliation unit tests.
 
 **No orchestrator imports.** Pure unit tests of ``reconcile_spans``
 and the C6 exact-vs-partial-match accounting helpers. Standalone

@@ -1,17 +1,13 @@
-"""INIT-007 Task 1 regression tests.
+"""Task 1 regression tests (no default token cap).
 
 Locks the VP Eng 2026-04-14 memo directive: the production-path LLM
 backend Protocol and every concrete backend must accept
 ``max_tokens=None`` and let the model / SDK use its own ceiling.
 A hardcoded 4096 cap was truncating long JSON responses on JNJ-scale
-documents. See
-``docs/initiatives/INIT-007/initiative-brief.md``.
+documents.
 
-Intentional-bound sites in ``q_head/validator.py`` and
-``h_module/resolver.py`` keep their bounded caps and are tagged
-``# ARCH: INTENTIONAL_BOUND`` so grep audits can tell them apart.
-(``pattern_compiler.py`` was a third such site until
-deleted the compile path.)
+The intentional-bound site in ``q_head/validator.py`` keeps its bounded cap and is tagged
+``# ARCH: INTENTIONAL_BOUND`` so grep audits can tell it apart.
 """
 
 import inspect
@@ -96,7 +92,7 @@ def test_concrete_backend_complete_default_max_tokens_is_none(backend_class_path
     param = sig.parameters["max_tokens"]
     assert param.default is None, (
         f"{backend_class_path}.complete max_tokens default must be None "
-        f"(INIT-007 Sprint 01), got {param.default!r}"
+        f"(no default token cap), got {param.default!r}"
     )
 
 
@@ -132,19 +128,14 @@ def test_intentional_bound_sites_still_have_bounded_caps():
     expected = {
         repo_root / "src" / "kgspin_core" / "q_head" / "validator.py":
             ("max_tokens=200", "INTENTIONAL_BOUND"),
-        # `agents/pattern_compiler.py` was the third entry and is DELETED by
-        # with the compile path. Its
-        # `max_tokens=1024` bound went with the LLM call it bounded — core no
-        # longer compiles a bundle, so there is no such call. Removed rather
-        # than left as a path the audit cannot open: a site the check cannot
-        # read is a site it does not check while appearing to.
-        # `h_module/resolver.py` (max_tokens=100) is DELETED with HModuleResolver (vocabulary review rule 5, G8).
+        # Core no longer compiles a bundle or resolves the main entity with an LLM, so the bounded calls those
+        # paths made are gone; a site the check cannot read is a site it does not check while appearing to.
     }
     for path, (cap_snippet, tag) in expected.items():
         text = path.read_text(encoding="utf-8")
         assert cap_snippet in text, (
             f"{path.name}: expected bounded cap {cap_snippet!r} — "
-            f"don't remove it under the INIT-007 unbound sweep"
+            f"don't remove it when removing default token caps"
         )
         assert tag in text, (
             f"{path.name}: expected INTENTIONAL_BOUND tag for future "

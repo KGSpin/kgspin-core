@@ -1,4 +1,4 @@
-"""BUG-412 — one family's votes do not add up to a win the family could not earn once.
+"""One family's votes do not add up to a win the family could not earn once.
 
 
 
@@ -19,7 +19,7 @@ One family, 1.0 > 0.5, TYPED. On the NVDA 10-K (``fan_out_deep``) that is how
 count was at fault: the COUNT said one family, and the MASS let that one family
 weigh twice.
 
-THE FIX IS GENERAL, NOT A SEAT-PRIOR CASE (ADR-073 rejects both a prior special
+THE FIX IS GENERAL, NOT A SEAT-PRIOR CASE (the design rejects both a prior special
 case and a scored/scoreless split). In the settling test each agreeing family
 contributes its STRONGEST single calibrated vote. That is already what dedupe
 does for a family whose producer uses one bare source id (spaCy, GLiNER); it
@@ -124,7 +124,7 @@ def test_a_prior_weighted_above_the_floor_still_wins_alone_that_is_the_artifacts
 def test_the_collapse_is_general_not_a_seat_prior_case():
     """Two keyword tokens of one family at 0.3 each: 0.3, not 0.6 — refused.
 
-    ADR-073 rejected a prior-only rule and a scored/scoreless split; the same
+    The design rejected a prior-only rule and a scored/scoreless split; the same
     arithmetic must hold for every family whose producer mints a source id per
     token.
     """
@@ -139,7 +139,7 @@ def test_the_collapse_is_general_not_a_seat_prior_case():
 
 
 def test_the_pool_weighs_what_the_quorum_settles_on():
-    """RETRACTED BY BUG-419 (2026-09-16): this test used to pin "what OUTRANKS
+    """RETRACTED (2026-09-16): this test used to pin "what OUTRANKS
     is unchanged — pooled BETA mass keeps both prior votes" (BETA 1.0 over an
     ALPHA anchor 0.85, candidate BETA, verdict UNKNOWN). That is the App Store
     defect exactly: two prior votes led the ORDER on a quantity the quorum does

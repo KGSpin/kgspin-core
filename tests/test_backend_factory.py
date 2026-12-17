@@ -1,4 +1,4 @@
-"""5.2 — BackendFactory + alias resolver tests (ADR-002).
+"""5.2 — BackendFactory + alias resolver tests.
 
 Covers:
 - DefaultBackendFactory.get() — all five precedence branches (alias,
@@ -39,12 +39,12 @@ from kgspin_core.agents.backend_factory import (
 
 class TestDefaultBackendFactoryPrecedence:
     def test_neither_alias_nor_provider_raises(self):
-        """ADR-002 §7 no-null contract: empty call is a startup error."""
+        """The no-null contract: empty call is a startup error."""
         with pytest.raises(BackendFactoryError, match="no alias and no provider/model"):
             DefaultBackendFactory.get()
 
     def test_alias_and_provider_is_ambiguous(self):
-        """ADR-002 §7: alias XOR (provider + model)."""
+        """Alias XOR (provider + model)."""
         with pytest.raises(BackendFactoryError, match="mutually exclusive"):
             DefaultBackendFactory.get(alias="x", provider="gemini", model="m")
 

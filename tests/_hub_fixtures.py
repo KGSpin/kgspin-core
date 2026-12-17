@@ -24,7 +24,7 @@ from kgspin_core.hub_dispatch import RegisteredPlugin, build_plugin_context
 
 
 def make_plugin_context(*, chunk_id: str | None = None) -> PluginContext:
-    # Built THROUGH core's factory (BUG-414): a fixture that constructed the
+    # Built THROUGH core's factory: a fixture that constructed the
     # context by hand kept the pre-cutover shape alive in tests long after the
     # interface refused it.
     return build_plugin_context(

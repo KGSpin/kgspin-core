@@ -17,8 +17,16 @@ Mechanics:
 
 * both sides are NFC-normalised and whitespace-collapsed (every run of Unicode
   whitespace becomes one ASCII space); case is preserved;
-* matching is plain ``str.find`` — no regular expression is ever built from
-  model output (the only patterns here are this module's own constants);
+* a quote is matched with plain ``str.find``; an endpoint surface or a cue is
+  matched as a whole word by the shared rule, ``_word_edges.search_whole``
+  ("Intel" does not stand in "Intelligent"), the same rule the evidence
+  surface offsets use. A cue the bundle declares with ``stem`` is found by the
+  engine's own stem rule (``_word_edges.search_stem``): where it begins a word,
+  as written ("product" in "products") or, ending in a vowel, without it
+  ("include" in "including"); its span is the whole word it begins, the span
+  the deterministic provenance reports too. The only pattern
+  built from model output is that rule's: the escaped text between its own
+  word-edge assertions;
 * normalisation builds a piecewise-linear offset projection, so a normalised
   offset maps back to the RAW prepared text in ``O(log pieces)`` and the whole
   projection is built in one linear pass;
@@ -28,7 +36,8 @@ Mechanics:
   normalisation is ``quote_not_found``.
 
 The engine ships NO cue vocabulary. ``cues`` arrive from the caller's bundle and
-default to empty; with none, ``cue_span`` is always ``None``.
+default to empty; with none, ``cue_span`` is always ``None``. A cue is a
+spelling or a ``(spelling, stem)`` pair; a plain spelling is not stemmed.
 """
 
 from __future__ import annotations
@@ -40,10 +49,14 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
+from kgspin_core.execution._word_edges import search_stem, search_whole
 from kgspin_core.nlp.segmentation import segment_sentences
 
-#: Bumped when the mechanics change in a way that can move a verdict.
-VALIDATOR_VERSION = "1"
+#: Bumped when the mechanics change in a way that can move a verdict. "2": endpoint surfaces and cues are matched
+#: as whole words (a cue declared with ``stem`` at its left word edge only). "3": a cue declared with ``stem`` is
+#: found by the engine's cue matcher's stem rule (its final vowel may drop: "include" in "including") and its span
+#: is the whole word it begins.
+VALIDATOR_VERSION = "3"
 
 VERIFIED = "verified"
 UNVERIFIED = "unverified"
@@ -244,7 +257,7 @@ class _Window:
     _normed_sentences: Dict[Span, Tuple[str, _Composed]] = field(default_factory=dict)
     #: (sentence span, subject, object, cues) -> the located surfaces. A quote that
     #: occurs many times inside one long sentence searches that sentence ONCE.
-    _located: Dict[Tuple[Span, str, str, Tuple[str, ...]], "_Located"] = field(default_factory=dict)
+    _located: Dict[Tuple[Span, str, str, Tuple[Tuple[str, bool], ...]], "_Located"] = field(default_factory=dict)
 
     def sentence_cover(self, a: int, b: int) -> Span:
         """The window-relative span of the sentence(s) overlapping ``[a, b)``,
@@ -373,15 +386,14 @@ def _position(value: Any) -> Optional[int]:
     return value
 
 
-def _find_in(norm: str, proj: _Composed, needle: str) -> Optional[Span]:
-    """First occurrence of a normalised ``needle`` in ``norm``, as RAW offsets
-    of the text ``proj`` projects to. An empty needle occurs nowhere."""
-    if not needle:
+def _find_in(norm: str, proj: _Composed, needle: str, *, stem: bool = False) -> Optional[Span]:
+    """First whole-word occurrence of a normalised ``needle`` in ``norm``
+    (``search_whole``; with ``stem``, the whole word the cue begins by the engine's one stem rule,
+    ``search_stem``), as RAW offsets of the text ``proj`` projects to. An empty needle occurs nowhere."""
+    m = search_stem(norm, needle) if stem else search_whole(norm, needle)
+    if m is None:
         return None
-    at = norm.find(needle)
-    if at < 0:
-        return None
-    return proj.start(at), proj.end(at + len(needle))
+    return proj.start(m.start()), proj.end(m.end())
 
 
 def _find_surface(norm: str, proj: _Composed, surface: str) -> Optional[Span]:
@@ -389,7 +401,9 @@ def _find_surface(norm: str, proj: _Composed, surface: str) -> Optional[Span]:
     the FIRST character also matches in its other case (e.g.
     "The company" opening a sentence is the surface "the company"). The rest of
     the surface stays case-exact; a first character whose case change alters
-    its length is matched as written only. The earliest occurrence wins."""
+    its length is matched as written only. A surface is found only as a whole
+    word (``search_whole``): "Intel" is not in "Intelligent". The earliest
+    occurrence wins."""
     if not surface:
         return None
     head, rest = surface[0], surface[1:]
@@ -397,25 +411,25 @@ def _find_surface(norm: str, proj: _Composed, surface: str) -> Optional[Span]:
     for needle in dict.fromkeys((surface, head.upper() + rest, head.lower() + rest)):
         if len(needle) != len(surface):
             continue
-        at = norm.find(needle)
-        if at >= 0 and (best is None or at < best[0]):
-            best = (at, at + len(needle))
+        m = search_whole(norm, needle)
+        if m is not None and (best is None or m.start() < best[0]):
+            best = (m.start(), m.end())
     return None if best is None else (proj.start(best[0]), proj.end(best[1]))
 
 
-def _find_cue(norm: str, proj: _Composed, cues: Sequence[str]) -> Optional[Span]:
-    """The first declared cue (in the caller's order) the sentence carries.
-    Case-preserved first; a lower-cased retry only where lower-casing keeps
-    every offset (same length)."""
+def _find_cue(norm: str, proj: _Composed, cues: Sequence[Tuple[str, bool]]) -> Optional[Span]:
+    """The first declared cue (in the caller's order) the sentence carries; a
+    cue is ``(spelling, stem)``. Case-preserved first; a lower-cased retry only
+    where lower-casing keeps every offset (same length)."""
     lowered = norm.lower()
     same_len = len(lowered) == len(norm)
-    for cue in cues:
+    for cue, stem in cues:
         needle = normalise(cue)
-        hit = _find_in(norm, proj, needle)
+        hit = _find_in(norm, proj, needle, stem=stem)
         if hit is None and same_len and needle:
             lowered_needle = needle.lower()
             if len(lowered_needle) == len(needle):
-                hit = _find_in(lowered, proj, lowered_needle)
+                hit = _find_in(lowered, proj, lowered_needle, stem=stem)
         if hit is not None:
             return hit
     return None
@@ -434,7 +448,7 @@ class _Located:
 
 
 def _locate(win: _Window, a: int, b: int, subject: str, object_: str,
-            cues: Sequence[str]) -> _Located:
+            cues: Sequence[Tuple[str, bool]]) -> _Located:
     """The sentence holding window span ``[a, b)`` and the surfaces inside it
     (all window-relative)."""
     sent = win.sentence_cover(a, b)
@@ -454,13 +468,43 @@ def _locate(win: _Window, a: int, b: int, subject: str, object_: str,
     return got
 
 
+def _is_pair(value: Any) -> bool:
+    """A ``(spelling, stem)`` pair: a tuple or list of a ``str`` and a ``bool``."""
+    return (isinstance(value, (tuple, list)) and len(value) == 2
+            and isinstance(value[0], str) and isinstance(value[1], bool))
+
+
+def _cue_pairs(cues: Any) -> Tuple[Tuple[str, bool], ...]:
+    """``cues`` as ``(spelling, stem)`` pairs, in order.
+
+    ``cues`` is a sequence of cues; each entry is a spelling (a ``str``, not
+    stemmed) or a pair of a ``str`` spelling and a ``bool`` stem flag. Any other
+    entry is skipped: a pair whose flag is not a ``bool`` (``("a", 1)``), a list
+    of two spellings given as one entry (``["a", "b"]``), a number. A blank
+    spelling is skipped. Two whole-value shapes are read as one cue rather than
+    as a sequence: a bare ``str`` (``"acquired"`` is that one spelling, not its
+    letters) and a bare pair (``("product", True)``, a spelling and a ``bool``,
+    which cannot be two cues since a ``bool`` is not a spelling). A sequence of
+    two spellings (``("acquired", "bought")``) is two cues."""
+    if not cues:
+        return ()
+    if isinstance(cues, str) or _is_pair(cues):
+        cues = (cues,)
+    out: List[Tuple[str, bool]] = []
+    for c in cues:
+        spelling, stem = (c, False) if isinstance(c, str) else (c if _is_pair(c) else (None, False))
+        if spelling is not None and normalise(spelling):
+            out.append((spelling, stem))
+    return tuple(out)
+
+
 def validate_evidence(
     assertion: Any,
     prepared_text: Any,
     *,
     subject_surface: Any,
     object_surface: Any,
-    cues: Iterable[str] = (),
+    cues: Iterable[Any] = (),
     expected_digest: Optional[str] = None,
     window: Optional[Span] = None,
 ) -> EvidenceVerdict:
@@ -473,7 +517,10 @@ def validate_evidence(
     model was actually shown: positions are relative to its start and a quote
     is searched only inside it (``None`` = the whole text). ``expected_digest``
     (``sha256:<hex>`` or bare hex), when given, must equal the prepared text's
-    digest. ``cues`` are the caller's bundle-declared relation cues.
+    digest. ``cues`` are the caller's bundle-declared relation cues, each a
+    spelling or a ``(spelling, stem)`` pair (``_cue_pairs`` says which entries
+    are read and which are skipped): a stemmed cue is found where it
+    begins a longer word, any other cue only as a whole word.
 
     Rules, in order (the contract doc states them for consumers):
 
@@ -489,8 +536,8 @@ def validate_evidence(
        Found more than once: the first occurrence whose sentence holds both
        surfaces wins; none does -> ``ambiguous``.
     5. The located sentence must contain both endpoint surfaces (normalised,
-       non-blank; case-exact except the first character) -> else
-       ``surface_missing``.
+       non-blank; case-exact except the first character; as whole words) ->
+       else ``surface_missing``.
 
     Empty inputs: every evidence field omitted or ``None`` ->
     ``no_evidence_returned``; an empty or whitespace-only window ->
@@ -499,7 +546,7 @@ def validate_evidence(
     """
     prepared = prepared_text if isinstance(prepared_text, PreparedText) else PreparedText(prepared_text)
     digest = prepared.digest
-    cue_list = tuple(c for c in (cues or ()) if isinstance(c, str) and normalise(c))
+    cue_list = _cue_pairs(cues)
 
     if expected_digest is not None:
         want = str(expected_digest).strip()

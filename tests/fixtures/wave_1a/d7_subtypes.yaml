@@ -7,7 +7,7 @@
 #
 # By the time `apply_yaml_post_process` runs, the YAML loader has
 # already converted this subtype tree into a flat `entity_patterns`
-# list so post_process.py:152-158 can populate
+# list so the post-processor can populate
 # `bundle.entity_parent_types` correctly. This fixture asserts that
 # end-to-end behavior so a future regression in either the
 # normalizer OR the post-process loop fails loudly.

@@ -4,7 +4,7 @@ Typing is a property of the entity, not of the seat. When both seats of an edge 
 seat reads the subject seat's verdicts (decided against the object seat's declared types): no second seat-prior
 vote, so no second refusal on a mass the entity's subject seat already settled.
 
-E791 (lorem_d, BUG-855 bind, `self_loop: allow`) was the case: "Brisa 9000 is built on Brisa 9000." The subject
+E791 (lorem_d, bind, `self_loop: allow`) was the case: "Brisa 9000 is built on Brisa 9000." The subject
 seat was typed COMMERCIAL_OFFERING; the object seat had no seat-prior vote (one relationship, one vote), read
 UNKNOWN at 0.35, and `endpoint_untyped` refused the edge. Guard: two different entities still read seat by seat.
 """

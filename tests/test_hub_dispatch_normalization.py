@@ -108,7 +108,7 @@ def test_mutation_emits_plugin_name_tagged_debug_log(
 
 def test_plugins_dispatched_in_bundle_list_order() -> None:
     """Bundle lists plugins in order; dispatch fires in that exact
-    order — no priority sorting (ADR-030 §3.2)."""
+    order — no priority sorting."""
     stamps: list[str] = []
 
     from kgspin_interface.plugin import NormalizationPlugin

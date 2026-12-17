@@ -1,4 +1,4 @@
-"""D0 · section-class dispatch (PRD-129 structural lane; T12; AC10).
+"""Section-class dispatch (structural lane).
 
 A fixture genre (declared HERE, under tests/) classes a 10-K-shaped lorem document. Every heading and
 label is fixture data: core's dispatch reads only the route vocabulary and the genre's own patterns

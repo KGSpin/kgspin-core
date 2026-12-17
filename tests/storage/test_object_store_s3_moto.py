@@ -1,7 +1,7 @@
-"""ADR-079 T6 — the ``s3://`` backend against a REAL S3 implementation (moto).
+"""The ``s3://`` backend against a REAL S3 implementation (moto).
 
 SKIPPED BY DEFAULT, and that is deliberate — not laziness. boto3 is the
-optional ``[s3]`` extra, and the strongest evidence for ADR-079's hard
+optional ``[s3]`` extra, and the strongest evidence for the hard
 constraint ("file-only installs must not import boto3") is that the entire
 suite passes in a venv with no boto3 in it. Installing moto into the dev deps
 would put boto3 in every developer's environment and quietly retire that proof.
@@ -34,7 +34,7 @@ pytestmark = pytest.mark.skipif(
     os.environ.get("KGSPIN_S3_TEST") != "1",
     reason=(
         "SKIPPED by default: needs the optional [s3] extra + moto, which the "
-        "boto3-free dev venv deliberately does not install (ADR-079). "
+        "[dev] install does not include (boto3 is needed only for s3:// URLs). "
         "Set KGSPIN_S3_TEST=1 after `uv pip install 'moto[s3]' boto3` to run."
     ),
 )
@@ -134,7 +134,7 @@ def test_streaming_upload_and_download(s3_root: str, tmp_path: Path) -> None:
 
 
 def test_real_botocore_accepts_and_applies_the_timeout_config(s3_root: str) -> None:
-    """BUG-286 against REAL botocore, not the fake.
+    """The timeout Config against REAL botocore, not the fake.
 
     Two things only real botocore can prove, and both have bitten this kind of
     change before: that ``total_max_attempts`` is a key it actually accepts

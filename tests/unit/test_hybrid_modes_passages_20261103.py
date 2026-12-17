@@ -1,7 +1,6 @@
 """T6 — the lorem passages and recorded replies are internally consistent .
 
-The behavioural asserts that RUN the selector and the corrector over these passages end to end through the
-experiment runner are tests/flow/test_hybrid_modes_lorem_passages_20261104.py (locked). This file pins the
+This file pins the
 fixture itself: the engine's segmenter numbers the sentences as recorded, every recorded quote
 sits where its positions say, and the expected selection follows from the selector inputs by the
 plan's rule as ruled in (option C: signal or >= 2 CANDIDATE mentions, +-1 context, clipped at the

@@ -1,9 +1,8 @@
 """Self-declarations for DYNAMIC bundle-config reads (wave-3 contract).
 
 Why this module exists:
-the bundle-flag read-site registry generator
-(``scripts/contracts/generate_bundle_flag_registry.py``) is a static AST
-scanner. A read site whose key is NOT a string literal (``getattr(bundle,
+a bundle-flag read-site registry built by a static AST scanner cannot
+see every read. A read site whose key is NOT a string literal (``getattr(bundle,
 _key)`` in a loop, a helper that takes the key as a parameter) is invisible
 to literal-tracking static analysis. A generator that silently misses such
 reads recreates the false-confidence problem it exists to kill — so every
@@ -11,9 +10,9 @@ dynamic read site MUST self-declare here, and the generator FAILS when it
 detects a dynamic read with no matching declaration (or a declaration that
 matches no code — stale declarations rot too).
 
-IMPORT-LIGHT CONTRACT: this module is loaded directly from file by the
-generator script (``importlib.util.spec_from_file_location``) *outside* the
-package context, and by the contract test. It must contain only constants —
+IMPORT-LIGHT CONTRACT: this module may be loaded directly from file
+(``importlib.util.spec_from_file_location``) *outside* the package context,
+and by the contract test. It must contain only constants —
 no package imports, no relative imports, no side effects.
 
 Two declaration kinds:
@@ -38,8 +37,8 @@ so a sprint editing one edits both.
 # bare function/attribute name as it appears at the call site.
 #
 # EMPTY. The three seam helpers it
-# declared (the unserved-key and consumer seams of execution/_consumer_bundle_
-# reads.py, and the F16 stamping seam) are DELETED with every read that went
+# declared (the unserved-key and consumer seams and the F16 stamping seam)
+# are DELETED with every read that went
 # through them. "No third state": a key the engine reads is a
 # schema field SERVED by a ``NativeBundle`` accessor, or the read is gone. The
 # mechanism stays for a future helper that reads a SERVED key by parameter.
@@ -49,15 +48,13 @@ BUNDLE_READ_HELPERS: dict = {}
 # by (file, enclosing_function); the generator fails on any detected dynamic
 # read without a matching declaration AND on any declaration that matches no
 # detected site. EMPTY: the last one (`type_scorer._build_lexical_cue_sets`, the
-# four `lexical_*` keys) is deleted with the module (records lexical_*.md).
+# four `lexical_*` keys) is deleted with the module.
 DECLARED_DYNAMIC_BUNDLE_READS: tuple = ()
 
 # `BASELINED_GHOST_READS` — the "unserved, baselined" state — is DELETED
 # A defaulted
 # read of a key no ``NativeBundle`` accessor serves now FAILS the contract gate
-# with no exemption; every read the baseline tolerated was deleted with its
-# intent record in docs/refactor/unserved-keys/ (INDEX.md) and the per-key
-# outcome in COVERAGE.md.
+# with no exemption; every read the baseline tolerated was deleted.
 
 # ---------------------------------------------------------------------------
 # Pipeline-reachability ratchet baselines (guard against the partial-routing
@@ -65,9 +62,7 @@ DECLARED_DYNAMIC_BUNDLE_READS: tuple = ()
 #
 # The registry generator labels every read site with the production pipeline
 # families ({fan_out, discovery}) it is reachable from, via a static
-# call-graph walk from the family roots (see PIPELINE_FAMILY_ROOTS in the
-# generator). The policy gate
-# (tests/architecture/test_pipeline_reachability_contract.py) enforces:
+# call-graph walk from the family roots. The policy gate enforces:
 #
 #   * the two partial-routing canary keys carry a DISCOVERY-reachable read site;
 #   * a key readable from ONE of {fan_out, discovery} is a FLOW_PARTIAL row in
@@ -87,7 +82,7 @@ DECLARED_DYNAMIC_BUNDLE_READS: tuple = ()
 # silently accepted; they stay baselined until they are routed.
 #
 # ``domain_seed_file`` removed — the C1
-# span-shape-filter keep-override (entity_detection/span_shape_filter.py)
+# span-shape-filter keep-override
 # reads it to build the master-alias lookup, making it discovery-reachable
 # for the first time (was fan_out-only via kg_orchestrator's seed-lock pass).
 #
@@ -117,12 +112,9 @@ DECLARED_DYNAMIC_BUNDLE_READS: tuple = ()
 
 # `DISCOVERY_ONLY_KEYS_BASELINE` and `FAN_OUT_ONLY_KEYS_BASELINE` STOOD HERE and
 # are DELETED: an exemption table inside engine code is the pattern
-# deleted with `BASELINED_GHOST_READS`. The fact they carried lives in the
-# GENERATED contract now: `scripts/contracts/generate_declared_vs_wired.py`
-# classes a key read on ONE production family and not the other (fan_out vs
-# discovery) as `FLOW_PARTIAL`, lists its flows, and requires a
-# `docs/backlog/bugs/BUG-*.md` whose title names the key — read from the bugs
-# directory, never from a constant here. Missing bug: exit 2. The three keys the
+# deleted with `BASELINED_GHOST_READS`. A key read on ONE production family
+# and not the other (fan_out vs discovery) is `FLOW_PARTIAL`, never a constant
+# here. The three keys the
 # lists held are `relationships.<REL>.relation_kind`,
 # `relationships.<REL>.self_loop` (fan_out only) and
 # `relationships.<REL>.anchors_bind` (discovery only). The
@@ -176,13 +168,13 @@ CONSUMPTION_ANNOTATIONS = (
     # both because the READ SITE they describe no longer exists:
     #
     #   * `...precision_pass.object_self_reference_binding_enabled` — read at
-    #     `ResolutionEngine.__init__` (resolution_engine.py:97). `resolution_engine`
+    #     `ResolutionEngine.__init__`. `resolution_engine`
     #     was legacy-only and is deleted, so the key has no read site at all and
     #     is no longer a registry key. The annotation recorded an effect/read
     #     ASYMMETRY (read on both families, effect on discovery only); with the
     #     read gone there is no asymmetry left to record.
     #   * `...precision_pass.proper_noun_exemption_evidence_types` — read at
-    #     `kg_orchestrator._fan_out_pass` (kg_orchestrator.py:2236), also deleted.
+    #     `kg_orchestrator._fan_out_pass`, also deleted.
     #     `cleaning_sieve._earns_exemption` still takes the value as a PARAMETER,
     #     which is a different thing from reading it off a bundle: nothing now
     #     supplies it, so discovery AND fan_out both run the gate on the
@@ -229,7 +221,7 @@ CONSUMPTION_ANNOTATIONS = (
     # residual.
     # THE THREE
     # `*_type_prior_weight` ANNOTATIONS REMOVED. All three read sites were
-    # `fan_out_orchestrator.py:444-446`, and that module is deleted. Their
+    # in the fan-out orchestrator, and that module is deleted. Their
     # status was `read_but_not_consumed`: read, passed to
     # `slug_fan_out._fan_out_slugs`, whose body never referenced them. They are
     # now not read EITHER — the weakest possible state — so they leave the
@@ -319,8 +311,7 @@ OFF_PATH_AFTER_LEGACY_DELETION: tuple[str, ...] = (
     # `entity_constraints.types` / `entity_constraints.types_hierarchy` —
     # REMOVED by the same sprint with the two callerless seams that read them
     # (`anchor_scanner._build_deterministic_anchor_registry`,
-    # `SieveRegistry.from_bundle_config`;
-    # docs/refactor/naming-parity/entity_constraints.types.md). The quarantine is
+    # `SieveRegistry.from_bundle_config`). The quarantine is
     # EMPTY: every key it held was triaged, and a key going off-path from here on
     # is in neither list and fails the suite.
 )
@@ -341,11 +332,9 @@ OFF_PATH_KEYS_BASELINE = (
     # config the engine carried, and it gave a real defect ten places to hide.
     #
     # The fix: declare the two
-    # funnels as ROOTS — `DISPATCH_FUNNEL_ROOTS` in
-    # `scripts/contracts/_pipeline_roots.py`, walked as their own `funnel`
+    # funnels as ROOTS, walked as their own `funnel`
     # family — and let the walk see what was always there. The partial-routing ratchets
-    # deliberately do NOT count that family; see the reasoning in
-    # `tests/architecture/test_pipeline_reachability_contract.py`.
+    # deliberately do NOT count that family.
     #
     # TWO REMAIN, each named with its cause, which is the bar.
     #
@@ -360,7 +349,7 @@ OFF_PATH_KEYS_BASELINE = (
     # (`linguistic_preprocessor._text_to_sentences`) is deleted with the module,
     # and the on-path read (`spine_bindings.preprocess_layout`, served by
     # `VocabularyView.dotted_abbreviations`) is one the taint tracker does not
-    # resolve — so the key has no recorded site at all (dev-report, Mechanism gaps).
+    # resolve — so the key has no recorded site at all.
     # ---- the entry is GONE, and not because its bug was fixed ----
     # `type_entropy_thresholds` was baselined because its consumer
     # (`type_scorer._resolve_type_for_constraint`) is ORPHANED, so the walk
@@ -378,7 +367,7 @@ OFF_PATH_KEYS_BASELINE = (
     # ---- NOT dead config ----
     # `ner_models` is read at the RUN ENTRY, `flow.executor.ner_model_binding`
     # (called by `Executor.run` / `Executor.resume` before the first step), and at
-    # `run_v63_extract`'s preflight — never inside a step handler. The steps reach
+    # `run_extract`'s preflight — never inside a step handler. The steps reach
     # the declared models through the bound set (`execution.ner_models.
     # active_model_set`, the SERVICE_MEDIATED_READS entry below). The walk starts at
     # step handlers and the dispatch funnels, and `Executor.run` is neither, so the
@@ -386,16 +375,15 @@ OFF_PATH_KEYS_BASELINE = (
     # fixed for `run_pipeline`. Until `Executor.run` is declared a funnel root,
     # it is named here.
     "ner_models",
-    # `identity.linguistic_pack.parser_facts` left this list in (FLEET-ADR-114): the
+    # `identity.linguistic_pack.parser_facts` left this list in (the move to declared list fields): the
     # parser facts are read through the declared list fields (`flow/list_fields.py`, `bundle.lists`), and the old key
     # is read nowhere, so the ratchet reported its row stale.
 )
 
 
 # ---------------------------------------------------------------------------
-# The FIELD -> STEP MAP's declarations. Read by
-# scripts/contracts/_field_steps.py; each entry is checked against the registry
-# (a declaration naming no read site is STALE and fails generation).
+# The FIELD -> STEP MAP's declarations. Each entry is checked against the
+# registry (a declaration naming no read site is STALE).
 # ---------------------------------------------------------------------------
 
 #: Bundle fields a step reads through a SERVICE the entrypoint builds from the
@@ -407,7 +395,7 @@ SERVICE_MEDIATED_READS: tuple = (
         "service": "calibrator",
         "keys": ("ontology.<TYPE>.evidence_weights", "ontology.<TYPE>.key_path"),
         "accessor": "kgspin_core.flow.bindings:_calibrator",
-        "built_by": ("scripts/spec/run_v63_extract.py",
+        "built_by": ("scripts/spec/run_extract.py",
                      "kgspin_core.flow.state_export:_calibrator_for"),
         "why": ("The entrypoint builds Calibrator(weights, type_paths) from every type's "
                 "evidence_weights and key_path and hands it in as the `calibrator` "
@@ -418,7 +406,7 @@ SERVICE_MEDIATED_READS: tuple = (
         "keys": ("ner_models",),
         "accessor": "kgspin_core.execution.ner_models:active_model_set",
         "built_by": ("kgspin_core.flow.executor:ner_model_binding",
-                     "scripts/spec/run_v63_extract.py"),
+                     "scripts/spec/run_extract.py"),
         "why": ("The executor resolves the artifact's "
                 "ner_models block (the document's genre override, else the domain set) once "
                 "per run and binds it; every step that runs a declared model — model NER, "
@@ -442,9 +430,7 @@ SERVICE_MEDIATED_READS: tuple = (
 )
 
 #: A read site that reads only NAMED CELLS under its key (a family constant at
-#: the site), so a change to any other cell does not touch it. Pinned by
-#: tests/architecture/test_field_step_map_adr106_20261012.py against the code's
-#: own constants.
+#: the site), so a change to any other cell does not touch it.
 CELL_NARROWINGS: tuple = (
     {
         "key_path": "ontology.<TYPE>.evidence_weights",
@@ -463,7 +449,7 @@ CELL_NARROWINGS: tuple = (
     # `cells` tuple: the site reads the KEY SET only (the predicate names).
     {
         "key_path": "relationships",
-        # BUG-958/959: the relationship negation cues are read by evidence_anchors itself (the bind it injects
+        # the relationship negation cues are read by evidence_anchors itself (the bind it injects
         # receives them), so the read site is reachable on every flow that runs the step
         "seam": "kgspin_core.flow.spine_bindings:_relationship_negation_cues",
         "cells": ("<REL_NAME>.negation",),
@@ -472,7 +458,7 @@ CELL_NARROWINGS: tuple = (
     },
     {
         "key_path": "relationships",
-        # BUG-969: the list-unit site reads the shared parse, so this is reached from discover_relationship_candidates
+        # the list-unit site reads the shared parse, so this is reached from discover_relationship_candidates
         # too; recorded whole, it put every relationship cell's replay class at the pretyping cut
         "seam": "kgspin_core.flow.spine_bindings:_passive_seat",
         "cells": ("<REL_NAME>.direction", "<REL_NAME>.symmetric"),
@@ -481,7 +467,7 @@ CELL_NARROWINGS: tuple = (
     },
     {
         "key_path": "relationships",
-        # BUG-972: the predicate names, to record each whose seat choice is not armed; each predicate's
+        # the predicate names, to record each whose seat choice is not armed; each predicate's
         # seat_choice is read through _seat_spec_of (its own read site)
         "seam": "kgspin_core.flow.spine_bindings:_record_seat_choice_not_armed",
         "cells": (),
@@ -508,6 +494,20 @@ CELL_NARROWINGS: tuple = (
         "why": ("NativeBundle._subtype_prior reads evidence_weights.spacy.subtype_prior "
                 "and no other cell"),
     },
+    # the sentence window is a cell of the seat-choice block: its view reads `sentence_window` under each source and
+    # no other cell, so a seat-weight edit never reaches the steps that read only a width
+    {
+        "key_path": "relationships.<REL>.sentence_window",
+        "source": "relationship_defaults.seat_choice",
+        "cells": ("sentence_window",),
+        "why": "RelationshipView.sentence_window reads seat_choice.sentence_window of the defaults and no other cell",
+    },
+    {
+        "key_path": "relationships.<REL>.sentence_window",
+        "source": "relationships.<REL>.seat_choice",
+        "cells": ("sentence_window",),
+        "why": "RelationshipView.sentence_window reads seat_choice.sentence_window of the override and no other cell",
+    },
 )
 
 #: (registry key, derived-view source) pairs that read PLACEMENT only — where a
@@ -516,9 +516,8 @@ CELL_NARROWINGS: tuple = (
 #: (label_projection: evidence_weights). Placement changes only when a type is
 #: added, removed or moved, and such a STRUCTURAL delta is a full rerun
 #: (kgspin_core.replay); a change to a type's fields does not touch these
-#: sources. Pinned by tests/architecture/test_field_step_map_adr106_20261012.py:
-#: every derived view declaring a whole type or the whole parent tier as a
-#: source must appear here (or be reviewed and left value-read).
+#: sources. Every derived view declaring a whole type or the whole parent tier
+#: as a source must appear here (or be reviewed and left value-read).
 PLACEMENT_SOURCES: tuple = (
     ("ontology.<TYPE>.key_path", "ontology.<SPACY_TYPE>.<DOMAIN_TYPE>"),
     ("ontology.<TYPE>.parent", "ontology.<SPACY_TYPE>"),

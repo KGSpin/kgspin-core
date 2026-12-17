@@ -4,15 +4,13 @@ Sprint ``superposition-restoration-20260520``.
 
 ## Why this module exists
 
-``_score_entity_type`` (``type_scorer.py``) was documented as a "multi-signal
+The legacy ``_score_entity_type`` was documented as a "multi-signal
 entity type scorer" but combined its three technique signals by **sequential
 overwrite**: the keyword stage, then the NER stage, then the deterministic-anchor
 stage each *re-assigned* the whole type-score distribution. The NER stage runs
 after the keyword stage, so a GLiNER type label structurally **erased** any
 keyword vote — "trust whichever technique is loudest," where loudest meant
-"latest stage in the cascade." See
-``docs/backlog/.md`` for the
-verified code-trace.
+"latest stage in the cascade."
 
 This module replaces that cascade with a genuine **linear opinion pool**: every
 technique casts a vote, all votes pool additively, and the per-technique
@@ -36,15 +34,14 @@ kgspin-interface:
 
     CredibilityCell            one {weight, floor} pair, both in [0, 1]
 
-**The bundle reader is gone** (see
-``docs/refactor/naming-parity/credibility_weights.md``): ``resolve_credibility`` had no
+**The bundle reader is gone**: ``resolve_credibility`` had no
 caller once the legacy orchestrators were deleted, and no v6.3 artifact carries the
 matrix — the v6.3 calibration is ``ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.evidence_weights``,
 per R4 family. What remains is the pool and its cell shapes, which the typing policy
 and the calibration log still use.
 
 Core mirrors that shape as plain dataclasses and parses the compiled bundle's
-nested dict tolerantly — the same posture ``_bundle_types.py`` takes toward the
+nested dict tolerantly — the same posture the legacy bundle types took toward the
 interface schema. Malformed config fails the load **loudly** (no
 silent default-fill, no ``max()`` fallback).
 
@@ -178,13 +175,11 @@ class CredibilityWeights:
 # Built-in calibration-prior defaults
 # --------------------------------------------------------------------------
 #
-# These mirror kgspin-interface's per-technique defaults verbatim (interface
-# sprint dev-report §2). They are the *calibration prior* — used when a bundle
-# omits a technique (or omits credibility_weights entirely). The empirical
-# Credibility Calibration Curve (scripts/calibration/credibility_calibration.py)
-# is the mechanism for refining them; until a bin is adequately powered, the
-# prior stands (sprint VP condition 1: no weight derived from an underpowered
-# bin).
+# These mirror kgspin-interface's per-technique defaults verbatim. They are the
+# *calibration prior* — used when a bundle omits a technique (or omits
+# credibility_weights entirely). An empirical calibration curve is the
+# mechanism for refining them; until a bin is adequately powered, the
+# prior stands (no weight derived from an underpowered bin).
 #
 #   gliner          0.70 / 0.30  model-NER; discounts OOD overconfidence
 #   spacy           0.70 / 0.30  model-NER; same prior as gliner (correlated)

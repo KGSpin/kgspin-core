@@ -1,6 +1,6 @@
 """Tests for ``kgspin_core.constants`` — Phase A module-constant home.
 
-**ADR-004 Phase A (lifecycle anchor).** ADR-004 governs the
+**Phase A (lifecycle anchor).** The design record governs the
 "Promotion to Constant" policy: cluster-wide values that are not
 tuner-mutable and whose cross-bundle stability is required for
 reproducibility live in ``kgspin_core.constants`` rather than the
@@ -9,8 +9,8 @@ three criteria — mathematical fixity, tuner-immutability, and
 cross-bundle reproducibility need — before approving promotion.
 
 **Why this docstring exists** (Phase B R2.B — VP-Eng Phase 3 MINOR):
-future maintainers extending ``constants.py`` should read ADR-004
-Phase A first to confirm the candidate clears all three criteria.
+future maintainers extending ``constants.py`` should read the
+Phase A record first to confirm the candidate clears all three criteria.
 Mathematical hyperparameters such as ``RRF_K`` (RRF reciprocal-rank
 fusion constant, 60.0) are the canonical examples; tuner-mutable
 levers such as ``confidence_threshold`` are deliberately *not*
@@ -24,7 +24,7 @@ promoted because they violate the tuner-immutability criterion.
   require a Technical Review Memo justifying why the value was
   not captured in the initial schema reshape.
 
-This test module asserts the contract expected by ADR-004 Phase A:
+This test module asserts the contract expected by Phase A:
 the constants module imports cleanly, exposes the documented public
 surface, and its module docstring anchors the lifecycle reference so
 the ADR trail is grep-able from the source.
@@ -55,7 +55,7 @@ def test_constants_module_imports_clean() -> None:
 
 
 def test_constants_module_docstring_anchors_lifecycle() -> None:
-    """The module docstring names ADR-004 Phase A so readers can trace
+    """The module docstring names the lifecycle category so readers can trace
     the lifecycle anchor without grepping for it."""
     constants_path = (
         Path(__file__).resolve().parent.parent

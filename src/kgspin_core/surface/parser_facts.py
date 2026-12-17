@@ -215,7 +215,7 @@ def binding(services: Optional[Mapping[str, Any]]) -> Any:
     reader = getattr(lists, "parser_facts", None)
     if reader is None:
         return contextlib.nullcontext()
-    # FLEET-ADR-114: the six fields through the list-field view (flow/list_fields), read whole at run entry
+    # the six fields through the list-field view (flow/list_fields), read whole at run entry
     return bound(reader())
 
 

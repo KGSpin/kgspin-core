@@ -116,8 +116,8 @@ class FanOutHint(BaseModel):
     collapse rule, not by the proposer. Role-compatibility on the fan-out spine
     (``type_scorer._is_type_compatible``) consumes the whole distribution with a dominant-ratio
     superposition test; a single ``entity_type`` cannot express it. Collapse therefore *commits*
-    a label without *destroying* the superposition (design.md §1, Option B:
-    "collapse PRESERVES the type distribution").
+    a label without *destroying* the superposition ("collapse PRESERVES the type
+    distribution").
     """
 
     model_config = ConfigDict(extra="allow")
@@ -211,7 +211,7 @@ class AnchorContext(BaseModel):
 #
 # These are declarative shells in Phase A. Concrete producer + enricher
 # classes (spaCy NER adapter, GLiNER adapter, GST enricher, ...) land in
-# Phases B–D. The dispatcher (detect_entities.py) calls ``producer.run(...)``
+# Phases B–D. The dispatcher calls ``producer.run(...)``
 # / ``enricher.run(...)`` — the protocol is duck-typed here to keep the
 # Phase A contract small.
 # ---------------------------------------------------------------------------
@@ -230,8 +230,7 @@ class ProducerSpec(BaseModel):
     name: str
     # ``runner`` is intentionally typed as Any in Phase A — the concrete
     # producer-class hierarchy lands in Phase B. The dispatcher invokes
-    # ``runner.run(...)``; tests in Phase A use the stub ``EchoProducer``
-    # in ``detect_entities.py``.
+    # ``runner.run(...)``.
     runner: Any = None
 
 

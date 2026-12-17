@@ -1,6 +1,5 @@
 """Ollama local model backend via REST API.
 
-extracted from the legacy ``backends.py`` god-file.
 Imports from ``._base`` only; does not reference any other vendor.
 """
 
@@ -68,10 +67,7 @@ class OllamaBackend(BaseModelBackend):
         self._test_connection()
 
     def _test_connection(self):
-        """Test Ollama connectivity and model availability.
-
-        Adapted from kgen OllamaProvider._test_connection().
-        """
+        """Test Ollama connectivity and model availability."""
         try:
             response = requests.get(f"{self.base_url}/api/tags", timeout=5)
             response.raise_for_status()

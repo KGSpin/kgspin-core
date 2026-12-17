@@ -1,7 +1,7 @@
 """The engine capability registry honours its own requirements spec (R1-R9).
 
 These are CONTRACT tests, not unit tests: each asserts a property
-``capability-registry.REQUIREMENTS-v1.md`` asks the registry to have, so that a
+the registry's requirements (R1-R9) ask it to have, so that a
 later edit which quietly drops one fails here rather than in a flow compile six
 months later.
 """
@@ -137,12 +137,12 @@ def test_r4_evidence_families_are_the_model_s4_six_minus_fingerprint_plus_agenti
         "anchor",
         "master_data",
         # "fingerprint" was the sixth s4 family. Removed by
-        # (ruling): its only producer
+        #: its only producer
         # was the centroid mechanism, dropped on measurement, so the family
         # had no emitter. Quorum counts FAMILIES, so this is a design act and
         # not a tidy-up — which is exactly why it is asserted here.
-        "agentic",  # ruling 2026-09-02: the agentic family's settled claim (kick-out 3)
-        "capitalization",  # BUG-371 (1b), ruling 2026-11-06: the capitalisation vote (scope: declared_only)
+        "agentic",  # 2026-09-02: the agentic family's settled claim (kick-out 3)
+        "capitalization",  # 2026-11-06: the capitalisation vote (scope: declared_only)
         # AMENDMENT-3 . TYPING FROM A CLAIMED
         # SPAN: a proper-noun run inside a sentence whose declared cues reached
         # their threshold carries the claiming predicate's object type at the
@@ -155,12 +155,12 @@ def test_r4_evidence_families_are_the_model_s4_six_minus_fingerprint_plus_agenti
         # `span_claim` was cue-path-only and no artifact ever declared its
         # weight cell, so it failed closed at every read site — 261 claimed
         # sentences across four filings typed nothing. `seat_prior` is the same
-        # design act with the scope the CEO's 2026-09-12 ruling gives it: the
+        # design act with the scope the 2026-09-12 decision gives it: the
         # rel's seat types are the prior for its members WHEREVER a rel fixed
         # point exists (cue claim, H-module proposal, declared anchor), on
         # every flow. `assert_family("span_claim")` now raises with a pointer.
         "seat_prior",
-        # BUG-389 (ADR-071). Typing by
+        # Typing by
         # STRUCTURAL ROLE: the object seat of a relationship whose anchor entry
         # declares `bind.role_types` votes on its own type. A DESIGN ACT for
         # the reason this file states about every entry here — quorum counts
@@ -172,14 +172,13 @@ def test_r4_evidence_families_are_the_model_s4_six_minus_fingerprint_plus_agenti
         # delimiter. Independence is real: `anchor` observes the SURFACE and
         # `role` observes the SYNTACTIC POSITION, and the two can disagree.
         "role",
-        # item 4
-        # (ADR-074, PROPOSED). A cue-headed list is one unit and its members vote
+        # item 4 (PROPOSED). A cue-headed list is one unit and its members vote
         # on each other's type: the share of siblings without contrary evidence.
         # A DESIGN ACT for this file's reason — quorum counts FAMILIES; the list
         # is an observer independent of the models, of `seat_prior` and of
         # `anchor`. The one family with a core neutral default weight.
         "sibling",
-        # PRD-139 (ADR-106/107 amendment D14(g), ACCEPTED at G1 2026-10-30). The
+        # The embedded-master family. The
         # embedded-master claim: a mastered name at the HEAD of a proper-noun run
         # votes the flagged predicate's other-seat type. A DESIGN ACT for this
         # file's reason — quorum counts FAMILIES. Its independence claim (it
@@ -232,12 +231,12 @@ def test_r6_extraction_hints_are_the_three_a5_flags():
 
 def test_r6_provisional_rosters_are_marked_as_such():
     # The honesty property: a roster read off a schema EXAMPLE must not be
-    # indistinguishable from one a ruling closed.
+    # indistinguishable from one a decision closed.
     assert vocab.THRESHOLD_NAMES_ARE_PROVISIONAL is True
 
 
 def test_r6_section_shape_classes_are_engine_owned_and_domain_free():
-    """C6, as the split ruling settles it.
+    """C6, as the split decision settles it.
 
     "engine-recognizable SHAPE CLASSES ... are engine capability and STAY in the
     registry; the section-NAME roster and any filing-format jargon move out."
@@ -398,9 +397,9 @@ def test_r9_cross_chunk_barred_set_is_the_f3_ruling():
     """F3 (2026-08-29) resolved R9's broken composition.
 
     As written, R9 composed the barred-set from ``office_titles + class_nouns +
-    anaphora_tokens``; two of those stopped existing the same day.  The ruling is
+    anaphora_tokens``; two of those stopped existing the same day.  The decision is
     ``office_titles`` ONLY -- "the set grows via demonstrated leakage, never
-    pre-seeded" -- and the single ref is the ruling, not a shortcut.
+    pre-seeded" -- and the single ref is the decision, not a shortcut.
     """
     composition = compositions.resolve_composition("cross_chunk_barred_set")
     assert composition.refs == ("linguistic/vocabulary/office_titles",)
@@ -423,9 +422,9 @@ def test_r9_composition_refs_are_grammatical_full_path_uris():
 
 
 def test_f11_spacy_parent_vocabulary_is_the_enumerated_eighteen():
-    # AMENDED by ADR-116: the 18 en_core_web_sm
-    # labels + the reserved OTHER (CEO). BUG-775: no domain model's labels are listed;
-    # a declared model derives its own (tests/capabilities/test_model_derived_parents_bug775.py)
+    # AMENDED: the 18 en_core_web_sm
+    # labels + the reserved OTHER. No domain model's labels are listed;
+    # a declared model derives its own
     assert len(vocab.SPACY_PARENT_VOCABULARY) == 19
     assert vocab.SPACY_PARENT_VOCABULARY[18:] == ("OTHER",)
     assert vocab.OTHER_PARENT == "OTHER" and vocab.is_spacy_parent("OTHER")
@@ -437,9 +436,9 @@ def test_f11_spacy_parent_vocabulary_is_the_enumerated_eighteen():
 
 
 def test_r6_spacy_vocabulary_is_a_vocabulary_not_a_map():
-    """Structural guard against re-creating what FLEET-ADR-069 deleted.
+    """Structural guard against re-creating the spaCy label->TYPE map that was deleted.
 
-    ADR-069 makes the spaCy label->TYPE mapping bundle-declared and bans it from
+    The design makes the spaCy label->TYPE mapping bundle-declared and bans it from
     engine code.  F11 asks the registry for the label VOCABULARY.  Keeping this a
     flat tuple of labels -- with no values attached -- is what stops the second
     from quietly becoming the first.
@@ -472,7 +471,7 @@ def test_c5_the_obligation_reaches_every_emitting_capability():
         name for name, cap in reg.CAPABILITIES.items()
         if "entity_candidate" in cap.emitted_kinds()
     ]
-    # BUG-390 / ADR-072 added the fourth: `extract_relationships_trigger`
+    # A later fix added the fourth: `extract_relationships_trigger`
     # synthesises a candidate for a member of a BOUND list row that no detector
     # born, before it resolves the seats that member fills. The pin is UPDATED
     # rather than loosened — the point of enumerating the emitters is that a new
@@ -484,15 +483,14 @@ def test_c5_the_obligation_reaches_every_emitting_capability():
     # member born after `observe_type` is never typed and seats UNKNOWN. Same
     # rule as the fourth: the pin is UPDATED, not loosened, because a new birth
     # seam is a decision somebody made.
-    # (BUG-351, ADR-103) adds two:
+    # A later change adds two:
     # `evidence_anchors` and `resolve_self_reference` put the protagonist
     # PLACEHOLDER on the wire when no candidate is the declared protagonist.
     # adds another: `evidence_model_ner`
     # births from a model hit inside an anchor window when the flow declares
     # `birth_components` (absent = evidence only, as before). Same rule: the pin
     # is UPDATED because a new birth seam is a decision somebody made.
-    # ADR-106 Amendment 4:
-    # `discover_relationship_candidates` is the pre-collapse birth seam of the relationship's rules (BUG-907 fixed by
+    # `discover_relationship_candidates` is the pre-collapse birth seam of the relationship's rules (a defect fixed by
     # the move). The trigger keeps its declared port; under the collapse order it births nothing.
     assert set(emitters) == {"claim_spans", "evidence_anchors", "resolve_self_reference", "coalesce_slugs", "detect_entities",
                              "enforce_schema", "evidence_model_ner",

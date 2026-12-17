@@ -1,4 +1,4 @@
-"""FLEET-ADR-108 §2, §6.1 (T1, T4) — the master version taken in, checked and recorded.
+"""The master version taken in, checked and recorded.
 
 * omit-on-None: with no master version, the identity event, the ledger header, the
   output's ``provenance`` and the ``_provenance`` block carry no ``master_version`` key;
@@ -27,12 +27,12 @@ from kgspin_core.provenance import master_version as MV
 from kgspin_core.provenance.envelope import build_provenance_block
 
 REPO = Path(__file__).resolve().parents[2]
-RUNNER = REPO / "scripts" / "spec" / "run_v63_extract.py"
+RUNNER = REPO / "scripts" / "spec" / "run_extract.py"
 
 
 @pytest.fixture(scope="module")
 def runner():
-    spec = importlib.util.spec_from_file_location("_t_run_v63_extract_adr108", RUNNER)
+    spec = importlib.util.spec_from_file_location("_t_run_extract_master_version", RUNNER)
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)

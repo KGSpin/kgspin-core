@@ -312,8 +312,7 @@ class DocumentContext:
     """
     H-Module output: complete entity inventory for a document.
 
-    This is created by Claude Code during the /kgen skill execution
-    and passed to the L-Module for relationship extraction.
+    It is passed to the L-Module for relationship extraction.
     """
 
     # Main entity (the company/organization the document is about)

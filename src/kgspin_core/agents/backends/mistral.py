@@ -1,6 +1,5 @@
 """Mistral cloud API backend. UNTESTED scaffolding.
 
-extracted from the legacy ``backends.py`` god-file.
 Imports from ``._base`` only; does not reference any other vendor.
 """
 

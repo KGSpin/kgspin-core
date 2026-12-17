@@ -4,7 +4,7 @@ No proper nouns anywhere: every authority, type, token and name is invented, and
 list the binder reads comes from the service mapping below. Pins the ladder (i)-(iii),
 the coverage check and its identity-key override, the four states, ties and the
 cannot-link veto, short-alias corroboration, the provisional key (casefold, marks,
-discriminator rules), the in-document merge with edge re-point and ADR-099 dedupe, the
+discriminator rules), the in-document merge with edge re-point and direction-aware dedupe, the
 decision events, purity / determinism, and that a master change touches only what it
 binds (6.2(d), at fixture scale).
 """
@@ -349,7 +349,7 @@ def test_merge_unions_mentions_and_dedupes_edges(svc):
     peer = next(x for x in rels if x["predicate"] == "peer")
     assert peer["evidence"] == {"sentence_text": "lorem"}     # the first one is kept as is
     s, o = peer["subject"]["id"], peer["object"]["id"]
-    assert s.encode() <= o.encode()                            # ADR-099 canonical order
+    assert s.encode() <= o.encode()                            # canonical order
 
 
 def test_only_ids_move(svc):

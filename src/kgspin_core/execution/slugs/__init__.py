@@ -1,11 +1,8 @@
 """Slug-handling utilities for the Emergent Extraction Strategy.
 
-Wave E carve (2026-04-22): this package collects the slug registry
-post-processing steps (condensation, overlap coalescence, winner
-selection) carved out of ``fan_out.py`` per the Wave B blueprint.
-
-Public API is re-exported here and from ``fan_out.py`` so existing
-callers keep working unchanged.
+This package collects the slug registry post-processing steps
+(condensation, overlap coalescence, winner selection). Its public API is
+re-exported here.
 """
 
 from .merger import (

@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # The PyTorch range pyproject.toml declares: transformers below 5.0 calls torch.jit.script, which torch 2.16 no
+  # longer provides. Every job installs torch from the CPU index within this range.
+  TORCH_SPEC: "torch>=2.11,<2.16"
+
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
@@ -44,12 +49,14 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install "$TORCH_SPEC" --index-url https://download.pytorch.org/whl/cpu
           .venv/bin/pip install -e ../kgspin-errors -e ../kgspin-interface -e ".[dev]"
           # en_core_web_sm is a uv dependency group, not a [project] dependency (PyPI refuses URL references);
           # pip installs it from the same pinned URL that uv.lock hashes
           .venv/bin/pip install "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
           .venv/bin/pip install -e packaging/kgspin --no-deps
+          # tests/unit/test_quickstart_output_folder_owner_only.py skips when kgspin is missing; here it must run
+          .venv/bin/python -c "import kgspin.quickstart"
 
       - name: Lint
         working-directory: kgspin-core
@@ -100,7 +107,7 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install "$TORCH_SPEC" --index-url https://download.pytorch.org/whl/cpu
           .venv/bin/pip install -e ../kgspin-errors -e ../kgspin-interface -e ".[dev]"
           # en_core_web_sm is a uv dependency group, not a [project] dependency (PyPI refuses URL references);
           # pip installs it from the same pinned URL that uv.lock hashes
@@ -127,6 +134,63 @@ jobs:
         env:
           KGSPIN_WHEEL_INSTALL_TEST: "1"
         run: .venv/bin/python -m pytest tests/install -q -rs
+
+  # Every test folder the two jobs above do not run (tests/ minus unit, architecture and install), so that each test
+  # file in the repository runs in some job (tests/architecture/test_every_test_file_runs_in_ci.py checks it). The one
+  # model these tests load is GLiNER's default, urchade/gliner_medium-v2.1 at its pinned revision (with the config and
+  # tokenizer of its backbone); it is cached under its own key. Tests that need something the repository does not
+  # hold skip and say why (-rs).
+  more-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out kgspin-core
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: kgspin-core
+          persist-credentials: false
+
+      - name: Check out kgspin-errors
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kgspin/kgspin-errors
+          ref: v0.1.1                     # the tag uv.lock pins
+          path: kgspin-errors
+          persist-credentials: false
+
+      - name: Check out kgspin-interface
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kgspin/kgspin-interface
+          ref: v0.59.1                    # the tag uv.lock pins
+          path: kgspin-interface
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install (CPU-only PyTorch)
+        working-directory: kgspin-core
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install "$TORCH_SPEC" --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install -e ../kgspin-errors -e ../kgspin-interface -e ".[dev]"
+          # en_core_web_sm is a uv dependency group, not a [project] dependency (PyPI refuses URL references);
+          # pip installs it from the same pinned URL that uv.lock hashes
+          .venv/bin/pip install "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
+          .venv/bin/pip install -e packaging/kgspin --no-deps
+
+      - name: Cache the entity model
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ runner.os }}-gliner_medium-v2.1-40ec4193
+
+      - name: Tests (every folder but unit, architecture and install)
+        working-directory: kgspin-core
+        run: .venv/bin/python -m pytest tests --ignore=tests/unit --ignore=tests/architecture --ignore=tests/install -q -rs
 
   # The pip-install path on Linux: build the two wheels from this checkout, install them into a clean venv (no
   # checkout on sys.path), and run the documented quickstart. The sibling packages install from their public
@@ -163,14 +227,15 @@ jobs:
           python -m venv "$RUNNER_TEMP/venv"
           V="$RUNNER_TEMP/venv/bin"
           "$V/pip" install --upgrade pip
-          "$V/pip" install torch --index-url https://download.pytorch.org/whl/cpu
-          # The sibling packages are on PyPI (kgspin-errors 0.1.1, kgspin-interface 0.59.1, kgspin-blueprint 0.2.1,
-          # kgspin-loom 0.1.1). This job still installs them from their public repositories, at fixed tags and
-          # commits, so pip finds every pin of kgspin and kgspin[loom] already satisfied and the run does not
-          # change when a newer sibling is published.
+          "$V/pip" install "$TORCH_SPEC" --index-url https://download.pytorch.org/whl/cpu
+          # kgspin-errors 0.1.1, kgspin-interface 0.59.1 and kgspin-loom 0.1.1 are on PyPI; kgspin-blueprint 0.2.2,
+          # which kgspin pins, is not yet (PyPI has 0.2.1, whose flow and genre file names this core's runner does
+          # not read). This job installs all four from their public repositories, at fixed tags and commits, so pip
+          # finds every pin of kgspin and kgspin[loom] already satisfied and the run does not change when a newer
+          # sibling is published.
           "$V/pip" install "kgspin-errors @ git+https://github.com/kgspin/kgspin-errors@v0.1.1" \
                            "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@v0.59.1" \
-                           "kgspin-blueprint @ git+https://github.com/kgspin/kgspin-blueprint@a6a2294bf15365db20897d8bfbaef74ecbddbb2b" \
+                           "kgspin-blueprint @ git+https://github.com/kgspin/kgspin-blueprint@9c44034af41031c3bec08f9770a5cfe9aaf9c0a4" \
                            "kgspin-loom @ git+https://github.com/kgspin/kgspin-loom@788f486a70d5f2996484da38c4551cb8523f2932"
           "$V/pip" install --find-links "$RUNNER_TEMP/wheels" "kgspin[loom]==$(python -c 'import tomllib;print(tomllib.load(open("packaging/kgspin/pyproject.toml","rb"))["project"]["version"])')"
           "$V/pip" check
@@ -191,6 +256,30 @@ jobs:
           want="kgspin-core==$("$V/python" -c 'import importlib.metadata as m;print(m.version("kgspin-core"))')"
           grep -h -o '"engine_sha": "[^"]*"' "$out"/*-ledger.jsonl | sort | uniq -c
           ! grep -h -o '"engine_sha": "[^"]*"' "$out"/*-ledger.jsonl | grep -v "\"$want\"" || { echo "::error::engine_sha is not $want"; exit 1; }
+
+      # The installed runner reads the installed kgspin-blueprint's own files: its compiled twowiki example, its
+      # news_article genre and the discovery_deep flow from its flows folder (by the runner's name rule,
+      # <flow>.FLOW.yaml). The models are kept out of reach (an empty Hugging Face folder, offline), so the runner
+      # stops at its model preflight, which it reaches only after the bundle, the flow and the genre have loaded. A
+      # blueprint whose file names this core cannot read fails here, before any model loads.
+      - name: The installed runner loads a flow, a genre and a bundle from the installed kgspin-blueprint
+        run: |
+          V="$RUNNER_TEMP/venv/bin"
+          P="$RUNNER_TEMP/blueprint-pairing"
+          mkdir -p "$P/hf" "$P/passages"
+          cp "$("$V/python" -c 'import kgspin.quickstart as q; print(q.PASSAGES)')/sextus-barbour.txt" "$P/passages/"
+          bp() { "$V/python" -c "import kgspin_blueprint as b; print($1)"; }
+          rc=0
+          HF_HOME="$P/hf" HF_HUB_OFFLINE=1 "$V/python" "$("$V/python" -c 'import kgspin.quickstart as q; print(q.runner_path())')" \
+            --scenario-dir "$P/passages" --no-protagonist --out "$P/out" \
+            --native "$(bp 'b.examples_dir() / "twowiki.compiled.json"')" \
+            --genre "$(bp 'b.genres_dir() / "news_article.GENRE.yaml"')" \
+            --flow discovery_deep --flow-dir "$(bp 'b.flows_dir()')" > "$P/log.txt" 2>&1 || rc=$?
+          cat "$P/log.txt"
+          if [ "$rc" -ne 2 ] || ! grep -q '^\[preflight\] FAIL' "$P/log.txt"; then
+            echo "::error::the installed runner did not load the installed kgspin-blueprint's bundle, genre and flow (rc $rc)"
+            exit 1
+          fi
 
   # The engine-contract tests (kgspin_core.contract): the lorem bed comes from kgspin-blueprint at the commit
   # tests/contract/blueprint.pin names, the baselines from tests/contract/baseline/. They fail by themselves only on a
@@ -251,7 +340,7 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install "$TORCH_SPEC" --index-url https://download.pytorch.org/whl/cpu
           .venv/bin/pip install -e ../kgspin-errors -e ../kgspin-interface -e ".[dev]"
           # en_core_web_sm is a uv dependency group, not a [project] dependency (PyPI refuses URL references);
           # pip installs it from the same pinned URL that uv.lock hashes

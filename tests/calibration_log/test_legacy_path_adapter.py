@@ -144,7 +144,7 @@ def test_marker_won_is_relative_to_the_pool_top(tmp_path):
     assert all(r.verdict == "COMPANY" for r in rows)
 
 
-def test_a_v63_row_and_a_legacy_row_are_distinguishable(tmp_path):
+def test_a_modern_row_and_a_legacy_row_are_distinguishable(tmp_path):
     """The whole point of the stamp: nobody conflates the populations."""
     import numpy as np  # noqa: F401  (kept out of the import path above)
 

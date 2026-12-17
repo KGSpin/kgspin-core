@@ -1,4 +1,4 @@
-"""FLEET-ADR-099 probe artifacts — BUILT IN TEST CODE, never vendored from a generator.
+"""Direction probe artifacts — BUILT IN TEST CODE, never vendored from a generator.
 
 Hand-authored test input (VP Eng m2):
 this module lives under ``tests/fixtures/`` and writes nothing under ``bundles/**``.

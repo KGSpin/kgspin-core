@@ -1,7 +1,7 @@
 """H-Module version constant — separate module to avoid import cycles.
 
 Wave-A (2026-04-22): consolidates the three hardcoded ``"v2.0.0"``
-literals (``agents/h_module_agent.py`` ×2, ``execution/h_module.py``)
+literals (two in the former H-Module agent, one in ``execution/h_module.py``)
 onto one source. Lives here rather than in ``h_module/__init__.py`` so
 modules that pull the constant don't drag in ``HModuleResolver`` /
 ``GlobalContextResolver`` — those have heavy transitive dependencies

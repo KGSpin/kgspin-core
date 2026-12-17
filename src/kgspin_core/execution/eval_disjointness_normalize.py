@@ -1,21 +1,10 @@
-"""Manifest-conforming surface normalization for the disjointness gate.
+"""Surface normalization and compiled-artifact reads for callers outside a flow run.
 
-The eval-entity-set manifest (produced by the consumer that builds the eval set) declares
-its matching normalizer
-— a ``normalize`` + ``core_form`` policy. The disjointness gate compares
-bundle surfaces against the eval set, so it MUST build its comparison keys
-with the *same* normalization the manifest entries were built with.
-Otherwise the gate keys differently than the manifest and a leak the
-manifest would catch slips through (under-catch).
+An evaluation entity set compares surfaces with a ``normalize`` + ``core_form`` policy. A caller that compares
+bundle or document surfaces against such a set builds its keys with this module, so both sides are keyed the same
+way; callers outside core call these functions rather than keeping a copy.
 
-This module is THE implementation of that contract; callers outside core call this
-function rather than keeping a copy. The import surface is documented in
-``docs/contracts/legal-forms-import-surface.md``, and
-``tests/execution/test_disjointness_gate_normalizer_parity.py`` pins the exact,
-named divergence the legal-forms matcher introduces against an older copy.
-
-Two normalized forms per surface string (manifest's "match on EITHER"
-rule):
+Two normalized forms per surface string (a match on EITHER counts):
 
 * ``normalize(s)`` — NFKD accent-fold, lowercase, strip punctuation,
   collapse whitespace. ``"Apple Inc."`` and ``"apple inc"`` → ``"apple inc"``.
@@ -25,11 +14,10 @@ rule):
 
 NOTE: this is DELIBERATELY distinct from extraction's
 ``_variant_entity_coalescence.normalize_surface`` (which maps ``&`` → "and"
-and keeps internal punctuation). The gate conforms to the *manifest*
-normalizer for eval-set comparison; the extraction alias matcher
-(``match_entity_to_alias_set``) is layered on top as an additional,
-never-subtractive net, so the gate's coverage is a superset of the
-manifest's and cannot under-catch relative to it.
+and keeps internal punctuation): it is the evaluation-set comparison policy, not the extraction one.
+
+The module also carries the public reads of a COMPILED artifact's list fields (``legal_forms_from_compiled``,
+``pack_block_from_compiled``), so no caller outside a flow parses the artifact itself.
 """
 
 from __future__ import annotations
@@ -44,7 +32,7 @@ from kgspin_core.surface.legal_forms import BLOCK, LegalForms, PackBlockMissing,
 #: The pattern-block reader, public beside the legal-form and cue-word reads
 from kgspin_core.surface.patterns import PatternBlock, PatternBlockRefusal, matches
 
-#: The public surface (docs/contracts/legal-forms-import-surface.md). ``PackShapeRefusal`` is the refusal every
+#: The public surface. ``PackShapeRefusal`` is the refusal every
 #: ``*_from_compiled`` raises on an artifact it refuses (importable from here).
 __all__ = ["normalize", "core_form", "surface_keys", "legal_forms_from_compiled", "cue_words_from_compiled",
            "pack_block_from_compiled", "PackBlockMissing", "PackShapeRefusal", "PatternBlock",
@@ -113,7 +101,7 @@ def _parsed(compiled: Union[Mapping[str, Any], str, Path]) -> Mapping[str, Any]:
 
 def legal_forms_from_compiled(compiled: Union[Mapping[str, Any], str, Path]) -> LegalForms:
     """The :class:`LegalForms` of a COMPILED artifact (the declared field ``list_fields.corporate_legal_forms``),
-    for callers outside a flow run (the disjointness gate's CLI and other consumers). ``compiled`` is the parsed
+    for callers outside a flow run. ``compiled`` is the parsed
     artifact or a path to its ``bundle.json``. Every load refusal applies (``flow/list_fields.read_declared_lists``,
     ``PackShapeRefusal``: the retired pack shape, a malformed entry …); the field absent is refused by name
     (``[m]``). A declared list with nothing enabled reads empty."""
@@ -137,7 +125,7 @@ def cue_words_from_compiled(compiled: Union[Mapping[str, Any], str, Path]) -> Tu
 def pack_block_from_compiled(compiled: Union[Mapping[str, Any], str, Path], block: str, *,
                              reader: str) -> Tuple[str, ...]:
     """A words field of a COMPILED artifact (``list_fields.<field>``), whole, in entry order, for a caller outside a
-    flow run (the gate and other consumers). One read, so no caller parses the artifact itself.
+    flow run. One read, so no caller parses the artifact itself.
 
     ``reader`` names the caller in every refusal. Refusals: every ``read_declared_lists`` refusal (the retired pack
     shape and the rest); the field absent or empty (:class:`PackBlockMissing`, ``[m]``); a field with its own read

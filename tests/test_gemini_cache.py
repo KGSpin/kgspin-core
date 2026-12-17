@@ -1,4 +1,4 @@
-"""INIT-007 Task 2 regression tests — Gemini context caching.
+"""Task 2 regression tests — Gemini context caching.
 
 Locks the ``GeminiBackend`` cache-create-or-reuse flow and the
 aligned_extractor wiring that threads cache keys through for the

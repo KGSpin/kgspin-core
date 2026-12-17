@@ -1,4 +1,4 @@
-"""BUG-974: a seat site places a candidate at EVERY occurrence, where it was BORN.
+"""A seat site places a candidate at EVERY occurrence, where it was BORN.
 
 Before: ``_identity_occurrences``, the one occurrence rule the seat indexes share, returned the FIRST word-bounded
 occurrence of the surface only, and ``_list_unit_pairs`` placed a list member with ``row.text.find(surface)``. A name

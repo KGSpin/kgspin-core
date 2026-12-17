@@ -1,4 +1,4 @@
-"""BUG-224 — preprocessor spec coercion: valid shapes load, invalid fail loud.
+"""Preprocessor spec coercion: valid shapes load, invalid fail loud.
 
 The financial quality run was blocked because the production financial
 bundle's declared preprocessors resolved to an **empty** chain: core's
@@ -6,7 +6,7 @@ bundle's declared preprocessors resolved to an **empty** chain: core's
 both ``name`` and ``version`` keys, and ``logger.warning``-and-skipped
 everything else. The bundle the tuner seeds from declares the version-less
 legacy ``{name, phase, file_types}`` shape, so every entry was silently
-dropped → empty chain → invalid tuning signal (ADR-038 §3).
+dropped → empty chain → invalid tuning signal.
 
 These tests lock the fix:
 
@@ -49,7 +49,7 @@ def _ctx(bundle: FakeBundle):
 
 def test_versioned_dict_with_extra_keys_loads(cache):
     """The production blueprint shape — ``{name, version, phase,
-    file_types}`` (financial-v0.2.yaml:899). Extra keys are metadata core
+    file_types}``. Extra keys are metadata core
     ignores; name + version coerce to a spec that resolves."""
     cache.write("html_to_text", "1.0.0", body='return raw_content.decode("utf-8").upper()')
     bundle = FakeBundle(preprocessors=[
@@ -110,7 +110,7 @@ def test_mixed_valid_shapes_load_in_declaration_order(cache):
 
 
 def test_version_less_legacy_dict_raises_not_silently_dropped():
-    """The exact BUG-224 trigger: the version-less legacy
+    """The exact trigger: the version-less legacy
     ``{name, phase, file_types}`` shape the tuner's seed bundle declares.
     Previously silently dropped → empty chain; now fails loud."""
     bundle = FakeBundle(preprocessors=[
@@ -166,8 +166,7 @@ def test_all_invalid_entries_aggregate_into_one_error():
 
 def test_empty_list_is_still_a_legitimate_empty_chain(cache):
     """A bundle that declares NO preprocessors is a legitimate
-    zero-length chain — distinct from silent-drop (ADR-038 §"What does
-    NOT fail")."""
+    zero-length chain — distinct from silent-drop."""
     bundle = FakeBundle(preprocessors=[])
     pipeline = build_from_holder(bundle, cache.fetcher())
     assert pipeline.plugins == ()
@@ -177,9 +176,9 @@ def test_empty_list_is_still_a_legitimate_empty_chain(cache):
 
 
 def test_financial_shaped_chain_is_non_empty_and_transforms_sample(cache):
-    """BUG-224 acceptance: the production financial preprocessor chain
-    shape (4 versioned entries, ``{name, version, phase, file_types}``,
-    matching financial-v0.2.yaml:899) loads into a NON-EMPTY chain and
+    """Acceptance: the production financial preprocessor chain
+    shape (4 versioned entries, ``{name, version, phase, file_types}``)
+    loads into a NON-EMPTY chain and
     actually transforms a sample HTML document.
 
     Fixture plugins stand in for the admin-hosted financial plugins
@@ -196,7 +195,7 @@ def test_financial_shaped_chain_is_non_empty_and_transforms_sample(cache):
     cache.write("html_entity_decode", "1.0.0",
                 body='return raw_content.decode("utf-8").replace("&amp;", "&")')
 
-    # Mirrors financial-v0.2.yaml:899 verbatim in shape.
+    # The production preprocessor chain, verbatim in shape.
     bundle = FakeBundle(preprocessors=[
         {"name": "ixbrl_strip", "version": "1.0.0", "phase": "pre",
          "file_types": [".html", ".htm"]},

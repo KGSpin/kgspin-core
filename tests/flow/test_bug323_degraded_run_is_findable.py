@@ -1,4 +1,4 @@
-"""BUG-323 round 2 — a degraded run must be findable from its ledger alone.
+"""Round 2 — a degraded run must be findable from its ledger alone.
 
 The 2026-09-03 tuner sweep ran with GLiNER intermittently failing to load. Every
 affected run completed and reported success: spaCy still births candidates, so
@@ -12,12 +12,11 @@ Two checks land here, both RECORDING rather than
 refusing:
 
   1. ``pack_resolution`` — SUPERSEDED, and the tests that pinned it are gone.
-     FLEET-ADR-095 (core Stream 2, 2026-09-05) made the compiled artifact
+     A change of 2026-09-05 made the compiled artifact
      self-contained: the vocabulary is INLINE and core walks nothing, so a
      resolution that could fail no longer exists. The successor contract —
      refuse a pre-format-2 artifact at load, recompute the digest, record
-     ``linguistic_pack_provenance`` — is pinned in
-     ``tests/flow/test_self_contained_bundle_20260905.py``. Named here rather
+     ``linguistic_pack_provenance``. Named here rather
      than deleted silently, because "the tests for this went away" is the
      question a reader of this file will otherwise ask.
 
@@ -140,7 +139,7 @@ def test_the_check_never_breaks_a_run(monkeypatch):
 
 
 def test_a_degraded_run_is_distinguishable_from_an_empty_document(monkeypatch):
-    """The BUG-323 defect, stated as a property.
+    """The defect, stated as a property.
 
     Losing GLiNER and reading an empty document produce the same
     ``model_detection no_op``. What must differ is that the degraded run ALSO
@@ -181,7 +180,7 @@ def test_a_degraded_run_is_distinguishable_from_an_empty_document(monkeypatch):
 
 
 def test_a_misaligned_gliner_batch_records_a_degradation(monkeypatch):
-    """BUG-323 (iii). The third failure path in ``_gliner_extract_entities_batch``.
+    """The third failure path in ``_gliner_extract_entities_batch``.
 
     Its two siblings — tool unavailable, predict raising — have recorded a
     degradation since ``8db25b5``. This one discarded the batch and returned
@@ -245,7 +244,7 @@ def test_an_aligned_gliner_batch_records_nothing(monkeypatch):
 
 def test_every_failure_path_in_the_batch_call_now_records(monkeypatch):
     """The property, not the instance: all three exits that return empty lists
-    record a degradation. A fourth added later without one re-opens BUG-323."""
+    record a degradation. A fourth added later without one re-opens the defect."""
     from kgspin_core.execution import detection_errors as de
     from kgspin_core.execution.ner import gliner as g
 
@@ -272,7 +271,7 @@ def test_every_failure_path_in_the_batch_call_now_records(monkeypatch):
         assert out == [[], []], label
         assert ledger.exception_counts()["total"] == 1, (
             f"{label}: returned [] for every sentence without recording a "
-            f"degradation — this is the BUG-323 shape"
+            f"degradation — this is the defect's shape"
         )
 
 
@@ -335,7 +334,7 @@ def test_declared_gliner_with_no_labels_produces_no_not_placed(monkeypatch, site
 
     class _Bundle(NativeBundleDouble):
         # an artifact declaring nothing: no types, no relationships, no
-        # protagonist block (ADR-075 — every such view reads empty on the
+        # protagonist block (every such view reads empty on the
         # delegate); the registrant is the `main_entity` service below.
         entity_constraints: dict = {}
 
@@ -367,9 +366,7 @@ def test_declared_gliner_with_no_labels_produces_no_not_placed(monkeypatch, site
     # This test found the asymmetry and could not pin it: the two sites reported
     # the no-labels condition differently, and ``detect_entities`` did not report
     # it at all (`if "gliner" in components and labels:` with no else — a declared
-    # detector skipped in SILENCE, on the site every discovery cell runs). It was
-    # recorded as GAP-3 in docs/backlog/bugs/BUG-323-*.md and scoped by
-    #
+    # detector skipped in SILENCE, on the site every discovery cell runs).
     #
     # Both sites now emit the SHARED ``no_labels`` record
     # (``execution/detector_placement``): declared, never invoked, no load
@@ -380,7 +377,7 @@ def test_declared_gliner_with_no_labels_produces_no_not_placed(monkeypatch, site
         f"{site}: a declared detector with an empty label vocabulary must be "
         f"reported, once — got {no_labels!r}. Skipping it in silence leaves "
         f"'declared but not invoked' with the same trace as 'invoked and found "
-        f"nothing', which is BUG-323 itself."
+        f"nothing', which is the defect itself."
     )
     ev = no_labels[0]
     assert ev["outcome"] == "refused"

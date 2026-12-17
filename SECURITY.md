@@ -52,9 +52,12 @@ plugin code. Point `KGSPIN_ADMIN_URL` only at a server you control, and keep the
 
 ## Known limitations
 
-- **Downloaded model weights are not verified against a hash**, and only the default relation model is pinned to a
-  revision (`knowledgator/gliner-relex-large-v1.0` at `4aedc922…`). The software does not check a checksum or
-  signature of the files it downloads, and every other model name resolves to the latest revision at download time. If a model endpoint, a mirror or the network path is compromised, modified weights would
+- **Downloaded model weights are not verified against a hash**, and only GLiNER's default model
+  (`urchade/gliner_medium-v2.1` at `40ec4193…`) and the relation model (the default
+  `knowledgator/gliner-relex-large-v1.0` at `4aedc922…`, or the revision a bundle's `relation_model` sets) are
+  pinned to a revision. The software does not check a checksum or signature of the files it downloads, and every
+  other model (MiniLM, the NLI cross-encoder, the encoder GLiNER's default model reads its configuration and tokenizer
+  from) resolves to the latest revision at download time. If a model endpoint, a mirror or the network path is compromised, modified weights would
   be loaded without warning. Until verification is added, use the mitigations above.
 - **Plugin code is fetched over plain HTTP and executed unsigned** (see "Trust boundary: plugins").
 

@@ -80,8 +80,7 @@ def phrase_scan_enabled(bundle: Any) -> bool:  # noqa: ARG001 - the decision is 
 
     The v6.3 native loader always scans phrases; the legacy v0.2.x opt-in
     (``entity_constraints.precision_pass.anchor_phrase_scan_enabled``) and its
-    read are REMOVED — intent record
-    ``docs/refactor/unserved-keys/entity_constraints.md``. Kept as the ONE
+    read are REMOVED. Kept as the ONE
     function the scanner and the load-time reachability guard both ask, so the
     two cannot drift.
     """

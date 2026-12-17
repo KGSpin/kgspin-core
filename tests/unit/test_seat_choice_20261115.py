@@ -1,4 +1,4 @@
-"""ADR-120 (PROPOSED; slice, c8 all pairs): the seat signals, `execution/_seat_choice`.
+"""The seat signals, `execution/_seat_choice`.
 
 Pure-function tests: the spec read from a bundle (absent = not armed; floor and margin retired), the signals' signs,
 every ordered pair formed in both directions with nothing chosen, the pair confidence (the weaker saturated seat

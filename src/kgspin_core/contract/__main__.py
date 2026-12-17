@@ -57,8 +57,12 @@ def load_known_gaps(path: Path) -> dict:
 
 def cmd_coverage(a) -> int:
     core = Path(a.core_root)
-    rep = check_coverage(blueprint_root=_blueprint(a.blueprint, core), core_root=core,
-                         known_gaps=load_known_gaps(core / a.known_gaps))
+    try:
+        rep = check_coverage(blueprint_root=_blueprint(a.blueprint, core), core_root=core,
+                             known_gaps=load_known_gaps(core / a.known_gaps))
+    except BedError as exc:
+        print(f"FAIL the lorem bed: {exc}", file=sys.stderr)
+        return 1
     c = rep.counts()
     if a.json:
         Path(a.json).write_text(json.dumps(rep.as_dict(), indent=1) + "\n")

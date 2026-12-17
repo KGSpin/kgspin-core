@@ -1,6 +1,6 @@
 """D — the null-hypothesis prior at the identity seat (schema 6.3.33).
 
-The rule is pre-registered and implemented here exactly. Pure functions: the record's parse, the weight's source
+The rule was fixed in advance and is implemented here exactly. Pure functions: the record's parse, the weight's source
 and the decision. ``identity_snap`` reads the signals and emits the events.
 
 Core holds no number. The weight is the bundle's (``weight_source: declared``) or the matched master
@@ -84,7 +84,7 @@ def weight_for(prior: NullPrior, record: Mapping[str, Any]) -> Optional[float]:
 
 
 def decide(signals: Mapping[str, int], weight: float, confidence: float) -> Tuple[bool, int, float]:
-    """``(master_wins, support, posterior)`` by the pre-registered rule (T7 §3): master wins iff
+    """``(master_wins, support, posterior)`` by the rule fixed in advance: master wins iff
     support > 0, or support == 0 and weight < 0.5; the posterior is confidence × (1 − weight)."""
     support = int(sum(int(v) for v in signals.values()))
     master = support > 0 or (support == 0 and weight < MIDPOINT)

@@ -55,7 +55,7 @@ def test_the_relation_model_is_the_one_the_bundle_names_with_its_revision(cache,
     bundle = types.SimpleNamespace(relation_model=resolve({"model": "acme/relations", "revision": "abc123"}))
     names = {(m["name"], m["kind"], m["revision"]) for m in ml.models_for_run(FLOW, bundle)}
     assert ("acme/relations", "relex", "abc123") in names
-    assert (ml.GLINER_DEFAULT_MODEL, "gliner", None) in names
+    assert (ml.GLINER_DEFAULT_MODEL, "gliner", ml.GLINER_DEFAULT_REVISION) in names
 
 
 def test_no_bundle_block_means_the_engine_default_and_its_pinned_revision(cache):
@@ -67,7 +67,8 @@ def test_no_bundle_block_means_the_engine_default_and_its_pinned_revision(cache)
 
 def test_the_backbone_a_checkpoint_fetches_by_name_is_listed(cache, tmp_path):
     # no embedded encoder config and no tokenizer: gliner reads the backbone repository for both
-    cache[(ml.GLINER_DEFAULT_MODEL, None)] = _checkpoint(tmp_path, "g", {"model_name": "acme/backbone-base"})
+    cache[(ml.GLINER_DEFAULT_MODEL, ml.GLINER_DEFAULT_REVISION)] = _checkpoint(tmp_path, "g",
+                                                                            {"model_name": "acme/backbone-base"})
     # an embedded encoder config and a shipped tokenizer: no backbone fetch
     cache[("acme/relations", "abc123")] = _checkpoint(
         tmp_path, "r", {"model_name": "acme/backbone-large", "encoder_config": {"model_type": "deberta-v2"}},
@@ -82,7 +83,8 @@ def test_the_backbone_a_checkpoint_fetches_by_name_is_listed(cache, tmp_path):
 def test_a_local_folder_named_by_the_bundle_counts_as_cached(tmp_path):
     folder = tmp_path / "my-relation-model"
     folder.mkdir()
-    bundle = types.SimpleNamespace(relation_model=resolve({"model": str(folder)}))
+    # another model than the default names its revision; a local folder has none (null)
+    bundle = types.SimpleNamespace(relation_model=resolve({"model": str(folder), "revision": None}))
     rows = ml.preflight_models([m for m in ml.models_for_run(FLOW, bundle) if m["kind"] == "relex"])
     assert rows[0]["cached"] and rows[0]["path"] == str(folder)
 
@@ -95,7 +97,7 @@ def test_the_cache_test_asks_for_the_entry_revision(cache):
 
 
 def test_the_runner_gate_is_the_library_list_and_its_hint_names_the_revision():
-    spec = importlib.util.spec_from_file_location("_runner_for_test", REPO / "scripts" / "spec" / "run_v63_extract.py")
+    spec = importlib.util.spec_from_file_location("_runner_for_test", REPO / "scripts" / "spec" / "run_extract.py")
     runner = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(runner)
     bundle = types.SimpleNamespace(relation_model=resolve({"model": "acme/relations", "revision": "abc123"}))

@@ -1,7 +1,7 @@
-"""BUG-977, extended: every sentence map PLACES a candidate by its recorded spans AND its
+"""Extended: every sentence map PLACES a candidate by its recorded spans AND its
 standalone detector hits.
 
-The first BUG-977 change made the seat sites read ``hit_spans``, but the sentence maps that decide which candidates a
+The first change made the seat sites read ``hit_spans``, but the sentence maps that decide which candidates a
 sentence holds (the GLiREL proposer, discover, the trigger, claim_spans, the binder) placed a candidate by its
 recorded ``all_spans`` only. Under ``first_per_chunk`` the inventory records a name once, at its earliest hit, so a
 name the detector hit again in a later sentence ("Brassvane is the registrant ... Brassvane competes with Alder

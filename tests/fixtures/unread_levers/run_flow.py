@@ -1,7 +1,5 @@
 """Full-pipeline harness for the gap (a) probes: one probe flow, end to end.
 
-Used by ``tests/flow/test_unread_levers_relation_kind_cues_20261008.py`` and by the
-sprint demo (``demo-output.md``), so the demo and the test run the SAME path.
 The artifact and the flows are built in test code (``synthetic.py``); no
 generated file is vendored. The agentic flow's model call is stubbed at the
 ``LLM_BACKEND`` service — the boundary every agentic step calls through — with a

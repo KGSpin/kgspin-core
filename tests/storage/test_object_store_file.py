@@ -1,4 +1,4 @@
-"""ADR-079 T1 — the ``file://`` backend and the scheme-routing seam."""
+"""The ``file://`` backend and the scheme-routing seam."""
 
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ def test_join_uri(root: str, parts: tuple[str, ...], expected: str) -> None:
 
 
 def test_local_path_expands_user(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """``file://~/x`` — the form ADR-079 writes into the env — must expand."""
+    """``file://~/x`` — the form the storage config writes into the env — must expand."""
     monkeypatch.setenv("HOME", str(tmp_path))
     assert store.local_path("file://~/.cache/kgspin") == tmp_path / ".cache/kgspin"
 

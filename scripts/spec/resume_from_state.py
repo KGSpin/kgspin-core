@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Resume a run from its ADR-107 state export: from the export's boundary on
+"""Resume a run from its state export: from the export's boundary on
 (``pretyping``: typing → seating → edge formation → admission; ``post_typing``:
 seating → edge formation → admission).
 
-    KGSPIN_STATE_EXPORT=1 python scripts/spec/run_v63_extract.py ... --out DIR   # writes DIR/<doc>-state.json.gz
+    KGSPIN_STATE_EXPORT=1 python scripts/spec/run_extract.py ... --out DIR   # writes DIR/<doc>-state.json.gz
     python scripts/spec/resume_from_state.py --state DIR/<doc>-state.json.gz \\
         --native <bundle.json> --flow discovery_rapid --flow-dir <flows> --genre <genre.yaml> \\
         [--master-data <md.json>] [--oracle-typing <oracle.json>] --out RESUME_DIR
@@ -14,14 +14,14 @@ extraction runner writes, plus the identity block the resume ran under, so a
 graph digest compares directly. ``--native`` may name a DIFFERENT bundle (the
 replay's point); a state exported by another ENGINE is refused.
 
-``--oracle-typing`` (ADR-107 amendment 3)
+``--oracle-typing``
 supplies the entity verdicts of a ``kgspin.oracle_typing`` file instead of
 re-executing typing for them (``pretyping`` exports only). The run also writes
 ``<doc>-ledger.jsonl``: a header record carrying ``typing_source``
 (``oracle`` | ``deterministic``) and the oracle's sha256, then one verdict
 record per candidate with ``typed_by``, then the mechanism events.
 
-``--unit`` (ADR-107 amendment 4, D13)
+``--unit``
 reads a ``kgspin.unit_context`` envelope: the resumed state is restricted to the
 unit's candidates (with all their mentions) and the sentences its spans cover,
 and only ``steps.from`` .. ``steps.to`` run. A unit run stamps
@@ -32,7 +32,7 @@ nothing. ``--timing`` adds the load / restriction / step-range / write split.
 ``--allow-engine-change`` resumes an export taken by another engine (a named,
 deliberate cross-version experiment; refused otherwise).
 
-``--normalizer-record`` (ADR-109 amendment 1):
+``--normalizer-record``:
 the resume carries the export's ``identity.normalizer`` stamp forward unchanged
 into the output and ledger headers; a record given here must be the export's,
 else the resume is refused (``normalizer_resume_mismatch``, code and field
@@ -68,12 +68,12 @@ def main(argv) -> int:
                          "(pretyping boundary only)")
     ap.add_argument("--unit", type=Path, default=None,
                     help="a kgspin.unit_context JSON envelope: restrict the resumed state to "
-                         "the unit and run only its declared step range (ADR-107 amdt 4)")
+                         "the unit and run only its declared step range")
     ap.add_argument("--allow-engine-change", action="store_true",
                     help="resume an export taken by another engine (named experiment)")
     ap.add_argument("--normalizer-record", type=Path, default=None,
                     help="the normalizer record JSON the export was taken under; refused "
-                         "unless it equals the export's stamp (ADR-109 amdt 1)")
+                         "unless it equals the export's stamp")
     ap.add_argument("--timing", action="store_true",
                     help="write the load / restriction / step range / write split")
     args = ap.parse_args(argv)
@@ -83,8 +83,8 @@ def main(argv) -> int:
     from kgspin_core.flow.native_bundle import load_native_bundle
     from kgspin_core.flow import state_export as SE
 
-    flow_path = next((d / f"{args.flow}.FLOW-v6.3.yaml" for d in args.flow_dir
-                      if (d / f"{args.flow}.FLOW-v6.3.yaml").exists()), None)
+    flow_path = next((d / f"{args.flow}.FLOW.yaml" for d in args.flow_dir
+                      if (d / f"{args.flow}.FLOW.yaml").exists()), None)
     if flow_path is None:
         raise SystemExit(f"no flow file for {args.flow!r}")
     flow = compile_flow_file(flow_path)
@@ -95,7 +95,7 @@ def main(argv) -> int:
         services["genre"] = load_native_genre(args.genre)
     if args.master_data:
         spec = __import__("importlib.util").util.spec_from_file_location(
-            "rv", REPO / "scripts/spec/run_v63_extract.py")
+            "rv", REPO / "scripts/spec/run_extract.py")
         rv = __import__("importlib.util").util.module_from_spec(spec)
         spec.loader.exec_module(rv)
         weights = {n: s.evidence_weights for n, s in bundle.ontology.items() if s.evidence_weights}
@@ -144,8 +144,8 @@ def main(argv) -> int:
                str(r.get("predicate")) for r in state.get("relationship_candidate")).items())),
            "elapsed_s": round(time.time() - started, 1), **graph}
     if unit_header:
-        # ADR-107 amdt 4: the version-pinned stamp beside the feature stamps
-        # (ADR-109), the restriction record, and the formation wire
+        # the version-pinned stamp beside the feature stamps
+        # the restriction record, and the formation wire
         out["unit_context"] = unit_header["unit_context"]
         out["unit_restriction"] = unit_header
         out["relationship_candidates"] = [
@@ -164,12 +164,12 @@ def main(argv) -> int:
                                  "verdict": v}, allow_nan=False) + "\n")
         for e in ledger["mechanism_events"]:
             fh.write(json.dumps({"_record": "event", **e}, allow_nan=False, default=str) + "\n")
-        # ADR-063 amendment 1: part 5, last (see run_v63_extract)
+        # part 5, last (see run_extract)
         for r in ledger.get("suppression_records") or ():
             fh.write(json.dumps({"_record": "suppression_record", **r}, allow_nan=False,
                                 default=str) + "\n")
     if args.timing:
-        # the split (ADR-107 amdt 4, AC5); restriction and step range are timed
+        # the split (AC5); restriction and step range are timed
         # inside the resume, the rest of the resume (engine identity, rehydrate,
         # checks) is `setup_s`
         ut = getattr(state, "unit_timing", None) or {}

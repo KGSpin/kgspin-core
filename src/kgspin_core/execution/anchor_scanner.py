@@ -1,7 +1,6 @@
 """Anchor scanning for the Emergent Extraction Strategy.
 
-Wave E carve (2026-04-22): relocated from ``fan_out.py`` per the
-Wave B blueprint. Scans sentences for relationship predicate anchors
+Scans sentences for relationship predicate anchors
 (keyword path) and
 builds the deterministic anchor registry from the bundle's type
 hierarchy.
@@ -25,7 +24,7 @@ from kgspin_core.surface import dispatch as _surface
 #: The pack block the scanner's stopword filter reads, whole.
 STOPWORD_BLOCK = "function_words"
 
-#: BUG-987: the ``clause_punctuation`` group (language pack) that cuts a sentence into clauses. A phrase anchor
+#: the ``clause_punctuation`` group (language pack) that cuts a sentence into clauses. A phrase anchor
 #: written again in a LATER clause is a new trigger with its own subject, never a repeat of the first.
 CLAUSE_CUT_GROUP = "clause_cut"
 
@@ -33,7 +32,7 @@ CLAUSE_CUT_GROUP = "clause_cut"
 def _clause_cut_chars() -> str:
     """The run's clause-cut characters (``clause_punctuation.clause_cut``). The scanner also runs outside a run (a
     library caller, a test double with no pack bound); with no pack bound it holds no clause punctuation, so a
-    sentence is one clause - the scanner's behaviour before BUG-987. A bound pack without the group is refused by
+    sentence is one clause - the scanner's behaviour before that change. A bound pack without the group is refused by
     name (``ParserFactsRefusal``): core holds no fallback literal."""
     from kgspin_core.surface.parser_facts import ParserFactsRefusal, active
     try:
@@ -227,7 +226,7 @@ def stopword_anchor_tokens(anchor_scan: Optional[Dict[str, Any]], stopwords: fro
 #
 # Without this table, fan-out's Path 2 matched single
 # tokens only, so bundle keywords like ``a treatment for`` / ``is
-# indicated for`` could never anchor (RCA-2 S1 drop point). The phrase
+# indicated for`` could never anchor (a drop point found in review). The phrase
 # table indexes multi-word keywords by FIRST token; the per-sentence scan
 # stays O(sentence): one pass over the cleaned tokens, a dict probe per
 # position, and a bounded tuple comparison only on first-token hits — no
@@ -235,8 +234,8 @@ def stopword_anchor_tokens(anchor_scan: Optional[Dict[str, Any]], stopwords: fro
 #
 # vp-eng Major Vigilance (binding): the table is pre-built ONCE per
 # bundle load via the ``id(bundle)``-keyed module cache below (the same
-# memoization pattern as ``type_scorer._keyword_type_index_cache`` —
-# see ``entity_detection/cache_prewarm.py``), never per sentence or per
+# memoization pattern as the legacy type scorer's keyword index cache),
+# never per sentence or per
 # candidate.
 
 # first_token -> [(phrase_tokens, phrase_text, rel_type, config), ...]
@@ -359,7 +358,7 @@ def _scan_for_anchors(
     # declarations are warned at bundle load (``stopword_anchor_tokens``).
     #
     # Relationship/predicate anchors live in domain bundles only.
-    # Common YAML (``en-linguistic-v1.yaml``) does NOT contain
+    # The language pack (kgspin-blueprint ``references/common/linguistic/en@7.0.0.yaml``) does NOT contain
     # predicate_anchors: relationships are never universal across domains, and
     # unioning universal prose anchors with bundle-local ones was tried and
     # broke a fan-out self-reference signal.
@@ -565,7 +564,7 @@ def _scan_for_anchors(
                     # One hit per (sentence, predicate, phrase, CLAUSE): a repeat
                     # inside one clause adds no information, but a repeat in a
                     # later clause (past the pack's clause_cut) is that clause's
-                    # own trigger (BUG-987: "A competes with B; C competes with D")
+                    # own trigger ("A competes with B; C competes with D")
                     _cl = _clause_of(text, anchor_start, _cut)
                     duplicate = any(
                         h.sentence_index == sent_idx
@@ -608,7 +607,7 @@ def _scan_for_anchors(
 
         if _v2_compiled is not None:
             for a0, a1, kw, rel_type, rel_config, _fold in _surface.anchor_matches_v2(_v2, text, *_v2_compiled):
-                # a repeat of the same keyword counts as a duplicate only inside one clause (BUG-987)
+                # a repeat of the same keyword counts as a duplicate only inside one clause
                 if any(h.sentence_index == sent_idx and h.predicate == rel_type
                        and (h.anchor_start < a1 and a0 < h.anchor_end
                             or h.anchor_span == kw and _clause_of(text, h.anchor_start, _cut) == _clause_of(text, a0, _cut))
@@ -682,8 +681,8 @@ SEMANTIC_ANCHORS_KEY = "semantic_anchors"
 LEGACY_ANCHORS_KEY = "deterministic_anchors"
 
 
-# `_build_deterministic_anchor_registry` STOOD HERE and is REMOVED
-# (docs/refactor/naming-parity/entity_constraints.types.md): callerless since the
+# `_build_deterministic_anchor_registry` STOOD HERE and is REMOVED:
+# callerless since the
 # legacy extractors went, and its reads (`entity_constraints.types_hierarchy` /
 # `entity_constraints.types`) name a block no v6.3 artifact carries. Anchor
 # typing on v6.3 is the `evidence_anchors` step over `ontology.<TYPE>.anchors`.

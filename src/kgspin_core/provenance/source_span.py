@@ -1,8 +1,5 @@
 """Phase-A source-span capture for relationship provenance.
 
-Authoritative contract (Phase A):
-``docs/cross-repo/provenance-contract-20260617.md``.
-
 Every relationship must carry a provenance block exposing the verbatim
 sentence it was extracted from, the source document id, and the character
 offsets of that sentence inside the document::

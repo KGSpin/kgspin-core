@@ -1,6 +1,5 @@
 """GLiNER-based local NER backend — no LLM calls.
 
-extracted from the legacy ``backends.py`` god-file.
 Imports from ``.._base`` only; vendor-private helpers live in
 ``._helpers``.
 """

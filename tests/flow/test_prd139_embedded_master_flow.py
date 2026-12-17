@@ -1,6 +1,6 @@
-"""PRD-139 T5 — the embedded-master claim at the span stage, both flow families.
+"""The embedded-master claim at the span stage, both flow families.
 
-ADR-106/107 amendment D14: a master alias at the head of a proper-noun run births
+A master alias at the head of a proper-noun run births
 the WHOLE run as a host of the other seat's type; the head is the master's own
 mention; the host draws one ``embedded_master`` vote per flagged predicate's
 other-seat type; the maker split defers on the host; the edge forms after
@@ -199,7 +199,7 @@ def test_the_obj_seat_votes_the_subject_type(name):
     assert claim["naked_bound"] is False and claim["strength"] == 0.5
 
 
-# ------------------------------------------------------------------ ruling (c)
+# ------------------------------------------------------------------ decision (c)
 # a head written only inside its run is unsettled at formation
 # (the master-data vote counts from re_observe on); the claim's own master binding
 # seats it, for that formation only. Diagnosed on blueprint's T12 ledgers (EM-2/3,
@@ -219,7 +219,7 @@ def test_ruling_c_the_head_is_seated_with_its_master_type(name):
     head = candidates(st)["Velmora"]
     edges = [r for r in rels(st, "offers") if r["object"] == host.object_id]
     assert len(edges) == 1
-    # RE-PINNED 2026-11-11 (ADR-106 Amendment 4): ruling C's INTENT is that the head is
+    # RE-PINNED 2026-11-11: decision C's INTENT is that the head is
     # seated with its master type. Its master-data vote is now cast BEFORE the one collapse (`master_data_evidence`),
     # so the head is SETTLED when the edge forms: same entities, types and edges as before the amendment (diffed
     # against a `git archive` of f0c852943), and the head's type comes from its own `master_data` marker. On
@@ -239,7 +239,7 @@ def test_ruling_c_the_head_is_seated_with_its_master_type(name):
     assert not any(m.family == "embedded_master" for m in head.markers)
 
 
-#: the input that still reaches ruling C's claim-binding path under ADR-106 Amendment 4 — a
+#: the input that still reaches decision C's claim-binding path under the collapse order — a
 #: master record whose own mass (`master_data` 0.8 x confidence 0.5 = 0.4) does not clear the head type's 0.5 floor,
 #: so the head is UNSETTLED when the claim seats it.
 INSIDE_MASTER_WEAK = {"velmora": {**INSIDE_MASTER["velmora"], "confidence": 0.5}}
@@ -270,10 +270,10 @@ def test_ruling_c_a_settled_head_keeps_its_own_basis(name):
         assert bound.inputs["head_type_basis"] == "verdict"
 
 
-# ------------------------------------------------------------------ EM-10 (ruling 1, g8)
+# ------------------------------------------------------------------ EM-10
 # A first-name master alias: "Yenna" is a COMPANY master, "Yenna Okafor" a person.
 # The claim fires and its edge is refused, and the head it cut out of the run must
-# not graduate as a company on master data alone (ADR-072 endpoint_only).
+# not graduate as a company on master data alone (endpoint_only).
 
 FIRST_NAME_MASTER = {"yenna": {"id": "M-YEN", "type": "COMPANY", "surface": "Yenna",
                                "source": "probe", "confidence": 1.0, "common": False}}
@@ -296,16 +296,16 @@ def test_em10_a_claim_born_head_never_admits_without_the_claims_edge(name):
     assert [e for e in events(st, "graduation_gate", "endpoint_only")
             if e.object_id == head.object_id]
     # control, flag off: discovery never births the head; fan-out's maker split
-    # does, and admits it as a company: "Yenna" is `common: false`, so the BUG-788
-    # common gate leaves it -- the known gap, the ADR-108 stoplist class
+    # does, and admits it as a company: "Yenna" is `common: false`, so the
+    # common gate leaves it -- the known gap, the stoplist class
     off = run(name, artifact(seat=None), master=FIRST_NAME_MASTER, text=EM10_TEXT)
     if name == "d":
         assert "Yenna" not in candidates(off)
     else:
-        assert _admitted(off)["Yenna"].verdict.type_name == "COMPANY"   # BUG-788 known gap
+        assert _admitted(off)["Yenna"].verdict.type_name == "COMPANY"   # known gap
 
 
-# BUG-788: fan-out, flag OFF. A lead the maker split
+# fan-out, flag OFF. A lead the maker split
 # alone cuts out is born endpoint_only only when its matched alias is `common: true`.
 COMMON_LEAD_MASTER = {"yenna": dict(FIRST_NAME_MASTER["yenna"], common=True)}
 

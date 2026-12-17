@@ -1,5 +1,5 @@
-"""BUG-424 — an anchor-bound assertion on a pair another producer already
-proposed forms its OWN anchor-sourced edge (VP Eng ruling adopted at accept,
+"""An anchor-bound assertion on a pair another producer already
+proposed forms its OWN anchor-sourced edge (a review decision adopted at accept,
 2026-09-17 12:00; JPM-001).
 
 Measured: the H-module proposed ``<bank> is_subsidiary_of <registrant>`` at
@@ -35,7 +35,7 @@ def _obj(oid, surface):
 def _emit(monkeypatch, held):
     monkeypatch.setattr(spine_bindings, "_role_vote", lambda *a, **k: False)
     monkeypatch.setattr(spine_bindings, "_seat_trace", lambda *a, **k: {})
-    # BUG-488 (2026-10-02): a held bind now casts the seat prior; this unit bed
+    # a held bind now casts the seat prior; this unit bed
     # passes no bundle, so the cast is stubbed like the role vote above.
     monkeypatch.setattr(spine_bindings, "_cast_seat_priors", lambda *a, **k: {})
     st = FlowState()

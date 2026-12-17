@@ -7,7 +7,7 @@ him as CORPORATE_LEADER, but the consolidated entity list ALSO carried
 an ORGANIZATION-typed entry, and the bidirectional source/target gate
 selected the ORG copy for is_subsidiary_of.
 
-VP-Eng mandate (test-eval.md item 2, MAJOR): the parent-typed entry
+The rule: the parent-typed entry
 must be removed from the candidate pool when a child variant is
 created via the TYPE_PROMOTE Split path.
 

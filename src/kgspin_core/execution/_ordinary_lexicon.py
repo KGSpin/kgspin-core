@@ -3,9 +3,7 @@
 The embedded-master claim tests the OBJECT REMAINDER (the tokens after the mastered head) with the SAME
 membership check the master pack's ``alias.common`` was computed with. That check is
 the ingest adapter's alias classifier (``classify``); core does not
-depend on the adapter, so this module is a line-for-line port of its classification half, and
-``tests/execution/test_ordinary_lexicon_parity_20261103.py`` holds the two to the same verdict on the
-adapter's own lexicon whenever the adapter checkout is present. Overrides are NOT ported: they are
+depend on the adapter, so this module is a line-for-line port of its classification half. Overrides are NOT ported: they are
 keyed by (entity id, alias surface) and a remainder is not an alias.
 
 The rule (as the adapter states it): after normalization (lowercase, whitespace collapsed, trimmed),

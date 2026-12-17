@@ -1,4 +1,4 @@
-"""PRD-139 T2 — the proper-noun run a MASTER HEAD heads (ADR-106/107 amendment D14(e)).
+"""The proper-noun run a MASTER HEAD heads.
 
 ``master_head_run`` is a second entry point beside ``proper_noun_runs``: after a
 master head the run continues over name-shaped tokens, model codes and a bare

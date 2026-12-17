@@ -1,12 +1,11 @@
 """Replay phase 1 — which flow step a BUNDLE CHANGE reaches first.
 
-``docs/architecture/contracts/field-step-map.json`` (generated with the read-site
-registry, derived-artifact gate) says which steps read each registry key. This module turns a
+``docs/architecture/contracts/field-step-map.json`` (maintained in this repository; the coverage
+check holds its handlers and seams to the code) says which steps read each registry key. This module turns a
 change between two compiled bundles into the set of steps it touches and, for a
 compiled flow, the earliest of them — so :func:`kgspin_core.replay.apply` can resume
-from the latest cut no touched step precedes. The generator classifies the flows of
-record with these same functions, so the published table and the runtime decision
-are one computation.
+from the latest cut no touched step precedes. The map's step classes follow these
+same functions, so the published table and the runtime decision agree.
 
 DELTAS are taken over the bundle's YAML leaves (:func:`yaml_leaves`: the compiled
 artifact read through ``COMPILED_TO_YAML``, lists as leaves). A leaf present in only
@@ -56,7 +55,7 @@ def load_field_step_map(path: Optional[Path] = None) -> Dict[str, Any]:
     except (OSError, ValueError) as exc:
         raise FieldMapUnavailable(
             f"cannot read the field -> step map at {p} ({type(exc).__name__}: {exc}); "
-            f"regenerate it with scripts/contracts/generate_bundle_flag_registry.py --write"
+            f"restore docs/architecture/contracts/field-step-map.json from this repository"
         ) from None
 
 

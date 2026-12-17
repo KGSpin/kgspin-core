@@ -1,15 +1,15 @@
-"""BUG-450 (row-width tables) and BUG-399 (multi-column tables) at the officer-table recogniser.
+"""Row-width tables and multi-column tables at the officer-table recogniser.
 
 Model-free: layout geometry and the
 title vocabulary only. Every name is invented (lorem bed).
 
-BUG-450 — a trading-arrangement table writes five value cells after each row's
+a trading-arrangement table writes five value cells after each row's
 title cell (action, date, mark, count, expiry), so its name cells stand seven
 lines apart and the line-gap run rule saw two tables of one row each. The run
 is now also measured in ROWS: two rows of the same width (same name→title
 step, the same number of short value cells after the title) are one table.
 
-BUG-399 — a two-column director layout writes two name cells side by side and
+a two-column director layout writes two name cells side by side and
 their titles and employers interleaved beneath. Pairing each name with the
 next title cell read across the columns and seated the EMPLOYER as a name cell
 ("<Employer> holds a position at <filer>"). A run whose span holds two name

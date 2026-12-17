@@ -42,6 +42,10 @@ class BoundaryClass(str, enum.Enum):
     LIST_SEPARATOR = "list_separator"
 
 
+#: A blank line: the ``paragraph`` boundary (a run of newlines with only spaces or tabs between). A sentence window
+#: stops at it too (``flow/spine_bindings._window_break``).
+PARAGRAPH_BREAK = re.compile(r"\n[ \t]*\n")
+
 #: Classes a span never crosses (``line`` only where the layout marks no continuation).
 HARD_CLASSES = frozenset({BoundaryClass.PARAGRAPH, BoundaryClass.HEADING, BoundaryClass.TABLE_ROW,
                           BoundaryClass.LIST_ROW, BoundaryClass.SECTION_SHAPE, BoundaryClass.SYNTHETIC,
@@ -238,7 +242,7 @@ def _boundaries(text: str, sentences: Sequence[Mapping[str, Any]], tokens: Seque
         if title and title == str(sent.get("text") or "").strip():
             out.append(Boundary(start, BoundaryClass.HEADING, "layout_heading"))
             out.append(Boundary(int(sent.get("end") or start), BoundaryClass.HEADING, "layout_heading_end"))
-    for m in re.finditer(r"\n[ \t]*\n[\s]*|\n", text):
+    for m in re.finditer(PARAGRAPH_BREAK.pattern + r"[\s]*|\n", text):
         cls = BoundaryClass.PARAGRAPH if m.group(0).count("\n") > 1 else BoundaryClass.LINE
         out.append(Boundary(m.start(), cls, "layout_text"))
     for t in tokens:

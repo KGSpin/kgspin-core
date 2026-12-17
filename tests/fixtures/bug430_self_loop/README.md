@@ -1,7 +1,7 @@
-# `tests/fixtures/bug430_self_loop/` — BUG-430 bed
+# `tests/fixtures/bug430_self_loop/` — test bed
 
-`bundle.json` is blueprint
-`references/bundles/compiled/financial-v6.3.5/bundle.json` (sha256 `2c1155b011bbb2b2…`) with ONE
+`bundle.json` is a kgspin-blueprint financial compiled bundle, schema 6.3.5
+(sha256 `2c1155b011bbb2b2…`), with ONE
 predicate armed — `competes_with` anchors = `competes with` and `self_loop: allow` — every other
 predicate's anchors removed, `evidence_weights.*.seat_prior` = 0.5 bootstrap. The tests flip
 `self_loop` to `refuse` in memory for the controls. Texts are fictional.

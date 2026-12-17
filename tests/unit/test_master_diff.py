@@ -1,4 +1,4 @@
-"""FLEET-ADR-108 §6.5–6.6 (sprint adr108-master-data-layer-s2, T3) — the master-diff detector.
+"""The master-diff detector.
 
 Synthetic, domain-free ledgers from the fixture builder (``tests/fixtures/master_diff/build.py``);
 placeholder masters only."""
@@ -132,7 +132,7 @@ def test_the_impact_is_the_interface_model_and_checks_against_its_diff(plain):
 
 
 def test_bug812_formation_summary_refused_count_is_not_iterated(tmp_path):
-    """BUG-812: the round-2 ledgers carry BOTH embedded_master summaries. The TRIGGER summary
+    """The round-2 ledgers carry BOTH embedded_master summaries. The TRIGGER summary
     lists refused heads (`refused` = list); the FORMATION summary writes `refused` as a COUNT
     (int). The detector raised `TypeError: 'int' object is not iterable` on the count. Shapes as
     written by flow/spine_bindings.py (inputs + top-level reason_code)."""

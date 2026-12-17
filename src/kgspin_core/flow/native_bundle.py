@@ -28,7 +28,7 @@ that used to locate ``references/common/<pack>.yaml`` is DELETED, and with it
 ``_pack``/``_pack_values``/``pack_resolution``/``_pack_cache`` — resolution that
 depended on where the artifact FILE sat, so two byte-identical bundles could
 extract differently. What replaces it is the bundle's declared list fields
-(``list_fields``, FLEET-ADR-114; ``flow/list_fields``), and a REFUSAL, by the
+(``list_fields``; ``flow/list_fields``), and a REFUSAL, by the
 bundle's schema check, of any artifact in the retired pack shape.
 
 **SCHEMA NAMING PARITY.**
@@ -37,7 +37,7 @@ Core's names ARE the YAML schema's field names: ``bundle.identity.domain_version
 ``bundle.relationships["offers"].cues``, ``bundle.lists`` (the list fields).
 The compiled artifact is not shaped like the YAML everywhere; where it is not,
 ONE table says where each compiled key lives in the YAML
-(``flow/_compiled_shape.py``, generated with ``compile_v63.py`` citations) and the
+(``flow/_compiled_shape.py``, generated with citations into the blueprint compiler at a pinned commit) and the
 LOADER below restructures the artifact by it, once, at construction. No read
 site ever sees a compiled name. An attribute that COMPUTES over declared fields
 says so with :func:`derived_view` and names the YAML paths it reads; the
@@ -79,7 +79,7 @@ class MalformedArtifact(ValueError):
 
     Raised from :class:`NativeBundle`'s constructor — BEFORE the first document,
     so a sweep cannot bank a cell that a bad artifact produced. The entrypoint
-    turns it into exit 2 (``scripts/spec/run_v63_extract.py``).
+    turns it into exit 2 (``scripts/spec/run_extract.py``).
 
     Refusing rather than degrading is the whole point, and restores the
     rule of no silent empty-set fallback
@@ -229,7 +229,7 @@ class TypeView(_View):
     @property
     @derived_view(source=("ontology.<TYPE>.keywords",))
     def keywords_match(self) -> Dict[str, str]:
-        """``{token: match}`` for the keyword entries that declare ``match`` (BUG-975: the schema's
+        """``{token: match}`` for the keyword entries that declare ``match`` (the schema's
         ``word_boundary`` default, ``exact``, ``compositional``). A token no entry adorns reads the default."""
         out: Dict[str, str] = {}
         for entry in self._spec().get("keywords") or ():
@@ -1140,13 +1140,36 @@ class RelationshipView(_View):
         """PROPOSED (scratch arm) — the weighted seat choice's block for this predicate:
         ``{"defaults": relationship_defaults.seat_choice, "override": relationships.<REL>.seat_choice}``, raw (the
         engine's `execution/_seat_choice.seat_spec` validates and merges them). Both absent = ``{}``: the choice is
-        not armed. Not yet in the schema of record (v6.3.44)."""
+        not armed. Not yet in the schema of record."""
         base = ((self._b._d.get("relationship_defaults") or {}).get("seat_choice") or {})
         over = (self._spec().get("seat_choice") or {}) or (
             ((self._b._d.get("relationships") or {}).get(self._name) or {}).get("seat_choice") or {})
         if not base and not over:
             return {}
         return {"defaults": dict(base), "override": dict(over)}
+
+    @property
+    @derived_view(source=("relationship_defaults.seat_choice", "relationships.<REL>.seat_choice"))
+    def sentence_window(self) -> Dict[str, int]:
+        """The predicate's sentence window per producer (``execution/_seat_choice.sentence_window``): the defaults
+        merged with the predicate's override, key by key, every windowed producer present (0 where undeclared); ``{}``
+        where neither block declares one. Read apart from :attr:`seat_choice` so that a seat-weight edit and a width
+        edit reach the steps that read each: the view reads only the ``sentence_window`` cell of each source (its
+        source narrowing, ``execution/_bundle_read_declarations.CELL_NARROWINGS``). Checked at load
+        (:meth:`NativeBundle._validate_sentence_window`)."""
+        from kgspin_core.execution._seat_choice import SENTENCE_WINDOW, sentence_window
+        base = ((self._b._d.get("relationship_defaults") or {}).get("seat_choice") or {})
+        over = (self._spec().get("seat_choice") or {}) or (
+            ((self._b._d.get("relationships") or {}).get(self._name) or {}).get("seat_choice") or {})
+        if SENTENCE_WINDOW not in base and SENTENCE_WINDOW not in over:
+            return {}
+        raw = {"relationship_defaults": {"seat_choice": {SENTENCE_WINDOW: base.get(SENTENCE_WINDOW) or {}}},
+               "relationships": {self._name: {"seat_choice": {SENTENCE_WINDOW: over.get(SENTENCE_WINDOW) or {}}}}}
+        if SENTENCE_WINDOW not in base:
+            raw["relationship_defaults"]["seat_choice"].pop(SENTENCE_WINDOW)
+        if SENTENCE_WINDOW not in over:
+            raw["relationships"][self._name]["seat_choice"].pop(SENTENCE_WINDOW)
+        return sentence_window(raw, self._name, priced=False)
 
     @property
     @derived_view(source=("relationships.<REL>.evidence_weights", "relationships.<REL>.confidence_floor",
@@ -1368,7 +1391,7 @@ class RelationshipView(_View):
     @property
     @derived_view(source=("relationships.<REL>.negation",))
     def negation_entries(self) -> List[Dict[str, Any]]:
-        """BUG-958/959: the predicate's negation entries WHOLE (``tokens`` with their ``window`` and ``position``), a
+        """The predicate's negation entries WHOLE (``tokens`` with their ``window`` and ``position``), a
         fresh copy per read; a bare string entry reads as ``{tokens: [it]}``. The relationship negation bind reads
         them, so the declared window and side reach it (``negation`` above keeps the tokens only)."""
         out: List[Dict[str, Any]] = []
@@ -1382,8 +1405,8 @@ class RelationshipView(_View):
     @property
     @derived_view(source=("relationships.<REL>.contradictors",))
     def contradictors(self) -> List[str]:
-        """PROPOSED row (scratch arms only): the predicate's contradictor entries, the same shape
-        as ``negation`` (``[{source, tokens}]``), as their tokens; a contradictor standing in a hit's sentence lowers
+        """PROPOSED row (scratch arms only): the predicate's contradictor entries (``[{tokens}]``), as their
+        tokens; a contradictor standing in a hit's sentence lowers
         every pair of the hit through the weighted `contradictor` seat signal. Absent = none."""
         return _tokens(self._spec().get("contradictors"))
 
@@ -1479,8 +1502,7 @@ class ProtagonistView(_View):
         there as suppression entries, and reading a suppression entry as a
         resolve source would invent the very declaration whose absence is the
         finding. The per-type ``self_reference`` arm is gone: no schema declares
-        it and no compile emits it (docs/refactor/naming-parity/
-        ontology.effective_lists.self_reference.md).
+        it and no compile emits it.
         """
         seen: Dict[str, None] = {}
         for entry in self._block().get("self_reference") or ():
@@ -1491,7 +1513,7 @@ class ProtagonistView(_View):
     @property
     @derived_view(source=("protagonist.self_reference",))
     def self_reference_sensitive(self) -> Tuple[str, ...]:
-        """BUG-979: the declared tokens whose entry says ``case: sensitive``, as written, first-seen order.
+        """The declared tokens whose entry says ``case: sensitive``, as written, first-seen order.
 
         Every other token (no ``case``, or ``insensitive``) is read case-folded, which is today's reading. A token
         declared both ways is insensitive: an insensitive declaration already matches every spelling.
@@ -1600,8 +1622,7 @@ class CompileProvenanceView(_View):
         """sha256 over the whole COMPILED artifact's canonical JSON. F14 identity field.
 
         Computed by core at load from the bytes it was handed — the compiler's
-        identity of the artifact, not a field the author writes (see
-        docs/refactor/naming-parity/digest.md). Over the WHOLE
+        identity of the artifact, not a field the author writes. Over the WHOLE
         artifact, not over any sub-block: a change to one stoplist entry is a
         change to the domain of record, and a digest that covered only part of
         the file would report two different domains as one — which is the
@@ -1664,7 +1685,7 @@ class NativeBundle:
         self._parent_of = {t: ps[0] for t, ps in _placed.items()}
         #: Validated AT CONSTRUCTION — before the first document. A refusal that
         #: fired on first use would fire mid-sweep, after cells had banked.
-        #: FLEET-ADR-114: every list field core reads, through the one table (``flow/list_fields``). The schema
+        #: every list field core reads, through the one table (``flow/list_fields``). The schema
         #: check refuses the retired pack shape here, naming its key.
         self._lists = ListFieldsView(self._read_lists())
         #: The artifact's sections, as views. Built BEFORE the validators
@@ -1717,6 +1738,9 @@ class NativeBundle:
         #: embedded-master flag, its genre overrides and its two factors — after
         #: direction, which the undirected refusal reads.
         self._validate_embedded_master()
+        #: the seat choice's sentence window: known producer keys, integer widths >= 0, the relation model's width
+        #: on the defaults only, and a declared `sentence_distance` weight wherever a width is above 0
+        self._validate_sentence_window()
         #: Schema 6.3.42:
         #: `list_vote.min_margin` is refused at load when it is not a number in [0, 1).
         self.list_vote_min_margin
@@ -1755,7 +1779,7 @@ class NativeBundle:
         #: armed is GONE, and a key that no longer does anything must say so
         #: rather than sit in the artifact looking load-bearing.
         self._validate_no_definitive_assert()
-        #: BUG-979. `protagonist.self_reference.case: positional` is not a legal value:
+        #: `protagonist.self_reference.case: positional` is not a legal value:
         #: no reader of a self-reference can supply the occurrence's sentence position the rule needs.
         self._validate_self_reference_case()
         #: The served alias map, validated before the first document.
@@ -1781,7 +1805,7 @@ class NativeBundle:
         if not any((cfg or {}).get("keywords") for cfg in scans.values()):
             return []
         if not self._lists.has("function_words"):
-            # FLEET-ADR-114 §7: nothing is required at load. Without the list there is nothing to warn about here;
+            # nothing is required at load. Without the list there is nothing to warn about here;
             # the anchor scanner refuses the absent field by name where it reads (and at run entry)
             return []
         dropped = stopword_anchor_tokens(scans, anchor_stopwords(self))
@@ -1871,10 +1895,9 @@ class NativeBundle:
     @property
     @derived_view(source=("identity.linguistic_packs",))
     def lists(self) -> "ListFieldsView":
-        """FLEET-ADR-114: the list fields core reads (``flow/list_fields.ListFieldsView``), each through the one
+        """The list fields core reads (``flow/list_fields.ListFieldsView``), each through the one
         table ``LIST_FIELDS``, from the compiled ``list_fields`` (schema 6.3.47 ``vocabulary.<F>``). The declared
-        source names the pack-list path of the schema the declared-vs-wired generator is pinned to (6.3.45,
-        ``scripts/contracts/_bundle_reads.py``); it moves to ``vocabulary`` when that generator re-pins."""
+        source names the pack-list path of schema 6.3.45."""
         return self._lists
 
     @property
@@ -2178,7 +2201,7 @@ class NativeBundle:
                 )
 
     def _validate_self_reference_case(self) -> None:
-        """BUG-979 — ``protagonist.self_reference[].case: positional`` is REFUSED, by name.
+        """``protagonist.self_reference[].case: positional`` is REFUSED, by name.
 
         ``positional`` means "case-insensitive at a sentence start, as written elsewhere", and every reader of a
         self-reference searches running text (or a candidate surface) with no sentence position to apply it to. The
@@ -2372,7 +2395,7 @@ class NativeBundle:
                  "       predicate (formation.type_signature, or formation.object_seat:\n"
                  f"       {OBJECT_SEAT_TYPED_OFFERINGS}) or remove its `cues` block, and\n"
                  "       recompile through kgspin-blueprint's generator\n"
-                 "       (scripts/v63/compile_v63.py). Core never edits a compiled\n"
+                 "       (scripts/compiler/compile.py). Core never edits a compiled\n"
                  "       artifact by hand."),
         )
 
@@ -2380,7 +2403,7 @@ class NativeBundle:
         """``relationships.<REL>.direction`` and its alias, at load.
 
         Refused (each is a compile refusal in kgspin-blueprint
-        ``scripts/v63/direction.py`` from 6.3.27, so an artifact that reaches core
+        ``scripts/compiler/direction.py`` from 6.3.27, so an artifact that reaches core
         with one was not produced by the generator of record):
 
         * a ``direction`` outside ``directed | undirected``, a non-boolean
@@ -2435,7 +2458,7 @@ class NativeBundle:
                 "`direction`, must say the same thing.",
                 fix=("Fix: in the domain instance, write `direction: directed|undirected`\n"
                      "       and recompile through kgspin-blueprint's generator\n"
-                     "       (scripts/v63/compile_v63.py). Core never edits a compiled\n"
+                     "       (scripts/compiler/compile.py). Core never edits a compiled\n"
                      "       artifact by hand."))
         # The compiler refuses this FROM 6.3.27 (`direction.applies`); an
         # artifact compiled below it was legal when it was compiled, so core
@@ -2463,7 +2486,7 @@ class NativeBundle:
                 "bundle. kgspin-blueprint refuses this at compile from 6.3.27.",
                 fix=("Fix: in the domain instance, remove `protagonist_role` from the\n"
                      "       undirected predicate(s) and recompile through\n"
-                     "       kgspin-blueprint's generator (scripts/v63/compile_v63.py)."))
+                     "       kgspin-blueprint's generator (scripts/compiler/compile.py)."))
         self.direction_alias_predicates: Tuple[str, ...] = tuple(aliased)
         if aliased:
             _log.warning("%s — artifact %s reads it for: %s", ALIAS_DEPRECATION,
@@ -2558,6 +2581,30 @@ class NativeBundle:
                 seen.append(t)
         return seen
 
+    def _validate_sentence_window(self) -> None:
+        """``seat_choice.sentence_window`` is refused at load when malformed (an unknown producer key, a width that is
+        not an integer >= 0, ``model_proposal`` on a predicate) or unpriced (a width above 0 with no
+        ``seat_choice.weights.sentence_distance`` in the merged block). Silent where no block declares a window."""
+        from kgspin_core.execution._seat_choice import SENTENCE_WINDOW, sentence_window
+        base = ((self._d.get("relationship_defaults") or {}).get("seat_choice") or {})
+        names = sorted(self._y["relationships"])
+        declared = SENTENCE_WINDOW in base or any(
+            SENTENCE_WINDOW in ((self._rel_block(n).get("seat_choice") or {})) for n in names)
+        if not declared:
+            return
+        for name in names:
+            raw = {"relationship_defaults": {"seat_choice": base},
+                   "relationships": {name: {"seat_choice": self._rel_block(name).get("seat_choice") or {}}}}
+            try:
+                sentence_window(raw, name)
+            except ValueError as exc:
+                raise self._refuse(
+                    f"{exc}",
+                    "A sentence window says how far a relationship's seats may stand from its anchor or cue; its "
+                    "price is the `sentence_distance` weight, read at admission on every producer's edge.",
+                    fix="Correct `seat_choice.sentence_window` / `seat_choice.weights.sentence_distance` in the "
+                        "domain instance and recompile.") from None
+
     def _validate_embedded_master(self) -> None:
         """The embedded-master flag and its factors, at load.
 
@@ -2585,7 +2632,7 @@ class NativeBundle:
         from kgspin_core.relation_direction import UNDIRECTED, declared_direction
 
         fix = ("Fix: correct the declaration in the domain instance and recompile through\n"
-               "       kgspin-blueprint's generator (scripts/v63/compile_v63.py, schema\n"
+               "       kgspin-blueprint's generator (scripts/compiler/compile.py, schema\n"
                "       6.3.31). Core never edits a compiled artifact by hand.")
         for type_name in self._types:
             self.ontology[type_name].master_data
@@ -2681,7 +2728,7 @@ class NativeBundle:
                 "declared lever with no effect is the defect this field was found in.",
                 fix=("Fix: correct the `excludes` entry in the domain instance and\n"
                      "       recompile through kgspin-blueprint's generator\n"
-                     "       (scripts/v63/compile_v63.py). Core never edits a compiled\n"
+                     "       (scripts/compiler/compile.py). Core never edits a compiled\n"
                      "       artifact by hand."),
             ) from exc
 
@@ -2752,7 +2799,7 @@ class NativeBundle:
             "otherwise, because a lever that is never consulted can never refuse.",
             fix=("Fix: rewrite the anchor as the message above says and recompile\n"
                  "       through kgspin-blueprint's generator\n"
-                 "       (scripts/v63/compile_v63.py). Core never edits a compiled\n"
+                 "       (scripts/compiler/compile.py). Core never edits a compiled\n"
                  "       artifact by hand."),
         )
 
@@ -2821,7 +2868,7 @@ class NativeBundle:
     def _read_lists(self) -> Any:
         """The bundle's list fields, read by the ONE reader (``flow/list_fields.read_declared_lists``), after the
         bundle's schema check: the retired pack shape (``linguistic_packs`` / ``linguistic_pack``) or a schema below
-        6.3.47 is refused here, naming the key. Nothing is required at load (FLEET-ADR-114 §7)."""
+        6.3.47 is refused here, naming the key. Nothing is required at load."""
         from kgspin_core.flow.list_fields import (
             MIN_SCHEMA, NEW_SHAPE_KEY, old_shape_key, read_declared_lists, schema_below_minimum)
         minimum = ".".join(map(str, MIN_SCHEMA))
@@ -2856,8 +2903,8 @@ if _LOADER_HANDLES != {row[0] for row in COMPILED_TO_YAML}:  # pragma: no cover
     raise ImportError(
         "NativeBundle's loader and flow/_compiled_shape.py disagree: loader "
         f"maps {sorted(_LOADER_HANDLES)}, table cites "
-        f"{sorted(row[0] for row in COMPILED_TO_YAML)}. Regenerate the table "
-        "(scripts/contracts/generate_compiled_shape.py) or implement the row.")
+        f"{sorted(row[0] for row in COMPILED_TO_YAML)}. Add the row to the table "
+        "(flow/_compiled_shape.py) or implement the row.")
 
 #: Top-level keys whose compiled path IS their YAML path: carried verbatim.
 _VERBATIM = ("relationships", "protagonist", "sections", "gliner_label_aliases",

@@ -1,4 +1,4 @@
-"""FLEET-ADR-110 (T4) — one legal-form list, static.
+"""One legal-form list, static.
 
 1. No `src` file names `corporate_suffixes` / `corporate_legal_suffixes` except the refusal messages and the declared
    transitional lines T11 deletes (each listed below with its reason).
@@ -41,7 +41,7 @@ CUE_ALLOWED = {
     "flow/spine_bindings.py",              # skipped by the strip-set builder
     "execution/_seat_surface.py",          # skipped by the seat lexicon
     "flow/native_bundle.py",               # the view accessor (typing)
-    "flow/list_fields.py",                 # FLEET-ADR-114: the RETIRED list, with its code proof
+    "flow/list_fields.py",                 # the RETIRED list, with its code proof
     "capabilities/mechanisms.py",          # anchor_assert DECLARES requires_pack_block: company_cue_words (T5)
     "execution/eval_disjointness_normalize.py",  # cue_words_from_compiled: the public typing-side read (b7-core)
 }
@@ -70,7 +70,7 @@ def test_no_src_reads_a_retired_block():
         for n, line in enumerate(text.splitlines(), 1):
             if RETIRED.search(line) and not any(f in line for f in RETIRED_LINES.get(rel, ())):
                 bad.append(f"{rel}:{n}: {line.strip()}")
-    assert not bad, "retired block names in src (FLEET-ADR-110):\n" + "\n".join(bad)
+    assert not bad, "retired block names in src:\n" + "\n".join(bad)
 
 
 #: (file, function) -> the matcher calls / reads that function's body must make (N2: the CALL is
@@ -91,7 +91,7 @@ READER_CALLS = {
     ("flow/spine_bindings.py", "_anchor_evidence"): {"_strip_legal_forms"},                         # S2 (E1: no case)
     ("flow/spine_bindings.py", "_legal_strip_tokens"): {"_strip_legal_forms", "spellings"},         # R12
     ("flow/spine_bindings.py", "_strip_legal_forms"): {"require", "_LEGAL_BLOCK"},
-    # FLEET-ADR-114: the readers read the one list through the list-field view (`bundle.lists`); the surface pack
+    # the readers read the one list through the list-field view (`bundle.lists`); the surface pack
     # carries the parsed list under its name
     ("flow/list_fields.py", "surface_pack"): {"require", "LEGAL_BLOCK"},
     ("flow/spine_bindings.py", "_strip_sets"): {"_legal_strip_tokens"},                             # S3-S10

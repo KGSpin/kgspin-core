@@ -1,6 +1,5 @@
 """OpenAI cloud API backend.
 
-extracted from the legacy ``backends.py`` god-file.
 Imports from ``._base`` only; does not reference any other vendor.
 
 Sprint llm-validation-20260523: ``base_url`` and ``api_key_env`` added so

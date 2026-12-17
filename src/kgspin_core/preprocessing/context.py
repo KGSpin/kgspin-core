@@ -2,7 +2,7 @@
 
 Every caller that hands a context to ``PreprocessorPipeline.run_on_*`` —
 ``DocumentParser.parse(...)``, the lorem conformance runner's plugin-bearing
-cell (``scripts/spec/run_v63_extract.py --preprocessors``) and the tuning workflow's
+cell (``scripts/spec/run_extract.py --preprocessors``) and the tuning workflow's
 ``prepare_document`` — builds it with :func:`build_preprocessor_context`.
 Centralising the constructor forecloses on subtle
 field-by-field divergence between callers.
@@ -19,9 +19,8 @@ Field-source contract (the pinned ``kgspin_interface.plugin.PluginContext``):
 There are no environment-derived overrides and no caller-injected
 mutations beyond the listed fields. The repo-grep test
 ``test_plugincontext_constructor_only_in_factory`` statically guards the
-invariant that no other site constructs ``PluginContext``, and
-``tests/test_plugin_context_contract_bug414.py`` pins the field set this
-factory passes to the one the installed interface declares.
+invariant that no other site constructs ``PluginContext``. The field set this
+factory passes is the one the installed interface declares.
 """
 
 from __future__ import annotations

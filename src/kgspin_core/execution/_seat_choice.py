@@ -67,10 +67,15 @@ SIGNALS = ("type", "role", "coordination", "aside", "possessive", "position",
            "anchor_possessor",
            # the weight of the anchor's typing vote on an untyped born name in the hit's
            # stretch, cast at discovery before the type collapse (one vote per name); a weight row, not a seat signal
-           "birth_anchor")
+           "birth_anchor",
+           # the sentences a relationship's seats and its anchor or cue lie apart (max - min of their sentence
+           # indexes): a pair signal read at admission on every producer's edge, raw -d; required (0 allowed)
+           # wherever a sentence window above 0 is declared, so that no window is unpriced
+           "sentence_distance")
 
 #: the signals that speak for a pair (added to both of its seat masses), never for one candidate
-PAIR_SIGNALS = ("cue", "co_member", "contradictor")  # contradictor: recorded at admission (any producer)
+PAIR_SIGNALS = ("cue", "co_member", "contradictor",  # contradictor: recorded at admission (any producer)
+                "sentence_distance")                   # sentence_distance: recorded at admission (any producer)
 
 #: the signals whose WEIGHT carries the direction (raw +1 when present): `co_member` is negative
 #: for `offers` (co-members are never each other's subject and object) and positive for `competes_with` ("competitors
@@ -117,6 +122,30 @@ POSSESSIVE_SEAT_VALUES = ("subject", "object", "none")
 #: undeclared = True
 LONE_CANDIDATE_KEEPS_TYPE_DEFAULT = True
 
+#: ``seat_choice.sentence_window`` - per producer, the sentences on each side of a hit's sentence whose candidates
+#: compete for the hit's seats. The keys are the relationship collapse's producer names (``flow/_rel_producers``):
+#: ``anchor`` (discovery's trigger pairs and the fan-out binder), ``cue_claim`` (cue-claimed sentences) and
+#: ``model_proposal`` (the relation model's windows). ``embedded_master`` has no sentence and takes no window. Absent =
+#: 0 = the hit's own sentence, the code path of a bundle that declares nothing. Core holds no width: every number is
+#: the bundle's. The stretch never crosses a paragraph or section break (``flow/spine_bindings._stretch``).
+SENTENCE_WINDOW = "sentence_window"
+WINDOW_PRODUCERS = ("anchor", "cue_claim", "model_proposal")
+#: the relation model is asked every label in one window, so a per-predicate width cannot shape it: its width is
+#: read from ``relationship_defaults`` only, and a predicate override of it is refused
+WINDOW_DEFAULTS_ONLY = frozenset({"model_proposal"})
+#: the pair signal that prices a window (``weights.sentence_distance``)
+SENTENCE_DISTANCE = "sentence_distance"
+
+
+class WindowWidths(dict):
+    """A predicate's merged widths (``{producer: width}``), plus ``keys_of``: per producer, the bundle key that set
+    its width (the predicate's override where it declares the producer, else the defaults'). Compares equal to the
+    plain mapping."""
+
+    def __init__(self, merged: Mapping[str, int], keys_of: Mapping[str, str]) -> None:
+        super().__init__(merged)
+        self.keys_of: Dict[str, str] = dict(keys_of)
+
 
 @dataclass(frozen=True)
 class SeatSpec:
@@ -139,6 +168,72 @@ class SeatSpec:
     #: ``keeps_seats`` / ``swaps_seats`` as declared, or None where the block
     #: declares none (= ``swaps_seats``, today's reading: the passive subject is the object)
     passive_voice: Optional[str] = None
+    #: ``{producer: width}`` merged from the defaults and the predicate's override (every
+    #: :data:`WINDOW_PRODUCERS` key, 0 where undeclared), or empty where no block declares ``sentence_window``
+    sentence_window: Mapping[str, int] = field(default_factory=dict)
+
+
+def _widths(raw: Any, where: str) -> Dict[str, int]:
+    """A producer -> width mapping at ``where``, checked: known producer keys, integer widths >= 0."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, Mapping):
+        raise ValueError(f"{where}: a mapping of producer to width, got {raw!r}")
+    out: Dict[str, int] = {}
+    for k, v in raw.items():
+        if k == SENTENCE_DISTANCE or k == "weights":
+            raise ValueError(f"{where}.{k}: a window's price is a seat-choice weight "
+                             f"(seat_choice.weights.{SENTENCE_DISTANCE}), not a width")
+        if k not in WINDOW_PRODUCERS:
+            raise ValueError(f"{where}.{k}: not a windowed producer (one of {', '.join(WINDOW_PRODUCERS)})")
+        if isinstance(v, Mapping):
+            v = v.get("value")
+        if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+            raise ValueError(f"{where}.{k}: a width is an integer >= 0, got {v!r}")
+        out[str(k)] = int(v)
+    return out
+
+
+def _window_block(blk: Mapping[str, Any], where: str) -> Dict[str, int]:
+    """One block's ``sentence_window`` mapping, checked: known producer keys, integer widths >= 0."""
+    return _widths(blk.get(SENTENCE_WINDOW), f"{where}.{SENTENCE_WINDOW}")
+
+
+def width_of(widths: Mapping[str, int], producer: str) -> Tuple[int, Optional[str]]:
+    """The width ``producer`` reads from a predicate's merged :func:`sentence_window` and the bundle key that set it: the predicate's override where it declares the producer, else the defaults'. ``(0, None)`` where neither
+    declares it (today's path)."""
+    key = getattr(widths, "keys_of", {}).get(producer)
+    return int((widths or {}).get(producer, 0) or 0), key
+
+
+def sentence_window(raw_bundle: Mapping[str, Any], predicate: str, *, priced: bool = True) -> Dict[str, int]:
+    """The predicate's merged ``sentence_window`` (every :data:`WINDOW_PRODUCERS` key; 0 where undeclared), or ``{}``
+    where neither block declares one. Refuses (ValueError): an unknown producer key, a width that is not an integer
+    >= 0, a predicate override of a defaults-only producer, and - with ``priced`` - a width above 0 where the merged
+    block declares no ``weights.sentence_distance`` (0 is a declaration): a window is never unpriced. The bundle
+    loader runs every check; a reader of the window alone passes ``priced=False`` (it reads no weight)."""
+    base = ((raw_bundle.get("relationship_defaults") or {}).get("seat_choice") or {})
+    over = (((raw_bundle.get("relationships") or {}).get(predicate) or {}).get("seat_choice") or {})
+    b = _window_block(base, "relationship_defaults.seat_choice")
+    o = _window_block(over, f"relationships.{predicate}.seat_choice")
+    for k in sorted(set(o) & WINDOW_DEFAULTS_ONLY):
+        raise ValueError(f"relationships.{predicate}.seat_choice.{SENTENCE_WINDOW}.{k}: declared in "
+                         f"relationship_defaults only (the relation model is asked every label in one window)")
+    if SENTENCE_WINDOW not in base and SENTENCE_WINDOW not in over:
+        return {}
+    merged = {k: 0 for k in WINDOW_PRODUCERS}
+    merged.update(b)
+    merged.update(o)
+    keys_of = {k: f"relationship_defaults.seat_choice.{SENTENCE_WINDOW}.{k}" for k in b}
+    keys_of.update({k: f"relationships.{predicate}.seat_choice.{SENTENCE_WINDOW}.{k}" for k in o})
+    if priced and any(v > 0 for v in merged.values()):
+        priced = any(SENTENCE_DISTANCE in (blk.get("weights") or {}) for blk in (base, over))
+        if not priced:
+            wide = sorted(k for k, v in merged.items() if v > 0)
+            raise ValueError(f"relationships.{predicate}.seat_choice.{SENTENCE_WINDOW}: width above 0 for "
+                             f"{', '.join(wide)} with no seat_choice.weights.{SENTENCE_DISTANCE} declared (0 is "
+                             f"allowed): a window is never unpriced")
+    return WindowWidths(merged, keys_of)
 
 
 def _num(v: Any) -> Optional[float]:
@@ -209,7 +304,8 @@ def seat_spec(raw_bundle: Mapping[str, Any], predicate: str) -> Optional[SeatSpe
             lone = v
     return SeatSpec(weights=weights, anchor_seats={k: v for k, v in anchor_seats.items() if v != "none"},
                     list_member_seat=list_member_seat, possessive_seat=possessive_seat,
-                    lone_candidate_keeps_type=lone, passive_voice=passive_voice)
+                    lone_candidate_keeps_type=lone, passive_voice=passive_voice,
+                    sentence_window=sentence_window(raw_bundle, predicate))
 
 
 @dataclass

@@ -1,6 +1,6 @@
-"""PRD-139 T4 — the embedded-master declaration at load (ADR-106/107 amendment D14(a)-(d)).
+"""The embedded-master declaration at load.
 
-Schema 6.3.31 (blueprint sprint-prd139 Phase A names):
+Schema 6.3.31 (blueprint's Phase A names):
 
 * ``relationships.<P>.embedded_master``: ``subj | obj | off``, absent = ``off``;
 * ``relationships.<P>.embedded_master_by_genre``: ``{<genre>: subj | obj | off}``;

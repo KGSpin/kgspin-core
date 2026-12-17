@@ -1,15 +1,15 @@
 """
 Structural pipeline regression tests.
 
-INIT-004 BUG-010: the structural pipeline previously called
-`get_nlp_full()` unguarded at `extractor.py:2627`. When the spaCy
+The structural pipeline previously called
+`get_nlp_full()` unguarded. When the spaCy
 `en_core_web_sm` model was not installed (e.g., after a `uv sync`
 dropped the data-science packages), `get_nlp_full()` raised OSError
 and the entire structural pipeline crashed.
 
 The emergent pipeline already wraps its equivalent call in
-`try/except (ImportError, OSError)` at `emergent.py:2974-2979` and
-warns-and-continues. BUG-010 aligns structural with that defensive-
+`try/except (ImportError, OSError)` and
+warns-and-continues. The fix aligns structural with that defensive-
 coding pattern.
 
 This test is explicitly designed to fail against the pre-fix
@@ -36,7 +36,7 @@ from unittest.mock import patch
 
 
 class TestBug010StructuralSpacyGracefulDegradation:
-    """Guards the INIT-004 BUG-010 fix — structural pipeline must warn-
+    """Guards the fix — structural pipeline must warn-
     and-continue when the spaCy model is not installed, matching the
     emergent pipeline's defensive-coding pattern."""
 
@@ -84,7 +84,7 @@ class TestBug010StructuralSpacyGracefulDegradation:
         nlp = None
         chunk_texts = ["NMS acquired Corvix.", "Lina Ro is CEO of NMS."]
 
-        # The fix pattern at extractor.py:2670-2671
+        # The fix pattern
         spacy_docs = nlp.pipe(chunk_texts, batch_size=32) if nlp is not None else []
         results = list(spacy_docs)
 
@@ -104,7 +104,7 @@ class TestBug010StructuralSpacyGracefulDegradation:
         This is the AUDIT 6 sibling for spaCy-specific defensive coding:
         even though missing-spaCy is a known degradation mode, a new
         call site being added without a guard would reintroduce the
-        BUG-010 class of failure for that code path.
+        missing-model crash for for that code path.
         """
         import ast
         from pathlib import Path
@@ -172,6 +172,6 @@ class TestBug010StructuralSpacyGracefulDegradation:
 
         assert not unguarded_sites, (
             "The following spaCy call sites are NOT wrapped in try/except, "
-            "which would reintroduce BUG-010 (missing-model crash):\n  "
+            "which would reintroduce the missing-model crash:\n  "
             + "\n  ".join(unguarded_sites)
         )

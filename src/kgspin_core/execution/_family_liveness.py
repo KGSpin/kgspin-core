@@ -17,7 +17,7 @@ THE CONTRACT, per evidence family:
 
       family=gliner state=DEGRADED refused_chunks=6/10 reason=RuntimeError
 
-* the runner (``scripts/spec/run_v63_extract.py``) and the scorecard read ONLY
+* the runner (``scripts/spec/run_extract.py``) and the scorecard read ONLY
   ``family_state``; a DEGRADED run is not a measurement.
 """
 from __future__ import annotations

@@ -7,7 +7,7 @@ and engine commit give the same graph; the six non-agentic flows use local model
 call an LLM the user configures. The engine holds no domain content: every domain word comes from the bundle.
 """
 
-__version__ = "0.3.2"
+__version__ = "0.3.3"
 
 from .models.lineage import (
     Entity,

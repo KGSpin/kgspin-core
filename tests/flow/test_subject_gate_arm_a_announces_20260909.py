@@ -25,7 +25,7 @@ pool — was a list comprehension::
 A list comprehension emits nothing. A bundle-armed decision that changes WHICH
 candidate takes a seat is a contract-1.3 event; without one, "the field is flat"
 and "the field acted and nothing downstream moved" are the same reading, and the
-sweep could not tell them apart. That is the shape of BUG-326, in the gate this
+sweep could not tell them apart. That is the shape of an earlier defect, in the gate this
 time.
 
 This pins the event. It does not change what ships — arm (A) filtered exactly
@@ -56,7 +56,7 @@ DOC = (
 class _GateBundle(_ArtifactDouble):
     """`offers` arms `subject_gate`, exactly as `financial-v6.3.3` does.
 
-    ADR-075: the content is in the YAML schema's shape and served by a real
+    the content is in the YAML schema's shape and served by a real
     NativeBundle."""
 
     MAIN_ENTITY = "Acme Holdings Inc."
@@ -106,7 +106,7 @@ def _run(bundle_cls):
 
     flow = compile_flow_file(
         served_fixture_dir()
-        / "discovery_balanced.FLOW-v6.3.yaml")
+        / "discovery_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
                                     "master_data")}
                for t in ("COMPANY", "PERSON")}

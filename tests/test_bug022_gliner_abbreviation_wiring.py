@@ -1,4 +1,4 @@
-"""BUG-022 regression — `create_backend()` must thread the bundle-sourced
+"""Regression — `create_backend()` must thread the bundle-sourced
 abbreviation sets into the GLiNER backend's internal sentence pre-split.
 
 Sprint relocated the abbreviation
@@ -35,7 +35,7 @@ def _stub_gliner_tool(monkeypatch):
 
 
 def test_create_backend_forwards_abbreviations_to_gliner(_stub_gliner_tool):
-    """REGRESSION (BUG-022): a GLiNER backend built via `create_backend()`
+    """REGRESSION: a GLiNER backend built via `create_backend()`
     receives the abbreviation sets — it must NOT run with empty sets."""
     be = create_backend(
         "gliner",
@@ -46,7 +46,7 @@ def test_create_backend_forwards_abbreviations_to_gliner(_stub_gliner_tool):
     assert be.__class__.__name__ == "GLiNERBackend"
     assert be._dotless_abbreviations == _PROTECTED
     assert be._dotted_abbreviations == _MULTI_DOT
-    # The gap this test closes — empty here is the BUG-022 regression:
+    # The gap this test closes — empty here is the regression:
     assert be._dotless_abbreviations, "GLiNER got EMPTY dotless_abbreviations"
     assert be._dotted_abbreviations, "GLiNER got EMPTY dotted_abbreviations"
 

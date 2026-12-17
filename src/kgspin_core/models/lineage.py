@@ -1,7 +1,7 @@
 """
 Lineage-aware data models for kgspin-core.
 
-Every extracted fact carries a "birth certificate" with full provenance:
+Every extracted fact carries a "birth record" with full provenance:
 - Source document and sentence
 - Extraction rationale (why this was extracted)
 - Version of extraction logic used
@@ -100,7 +100,7 @@ def _slug_span_to_dict(s: Any) -> Dict[str, Any]:
 class ExtractionContext:
     """Token-level extraction provenance metadata.
 
-     Every entity candidate carries a "birth certificate" describing
+     Every entity candidate carries a "birth record" describing
     what triggered its extraction, where it appeared, and what was adjacent.
     Enables self-healing reassembly, audit trails, and tuning replay.
 
@@ -425,8 +425,8 @@ class Entity:
     superseded_by: Optional[str] = None
 
     # Extraction stamps, targeting the
-    # kgspin-interface v0.33.0 @ affa904 DTO surface. Each is written by
-    # :mod:`kgspin_core.stamping` only when its own bundle flag is on, and each
+    # kgspin-interface v0.33.0 @ affa904 DTO surface. Each is written
+    # only when its own bundle flag is on, and each
     # follows the ABSENT-not-empty contract established by
     # ``unattached_mentions`` below: ``None`` means the stamp did not run and
     # the key is omitted from to_dict(), so the all-flags-off payload is
@@ -475,7 +475,7 @@ class Entity:
         if verbosity == "full":
             d["slug_bag"] = [_slug_span_to_dict(s) for s in self.slug_bag]
         # Lane-3 stamps: emitted ONLY when the stamp ran (not None), keeping the
-        # all-flags-off payload byte-identical. See kgspin_core.stamping.
+        # all-flags-off payload byte-identical.
         for _key, _value in (
             ("tri_temporal", self.tri_temporal),
             ("provenance_stamp", self.provenance_stamp),
@@ -647,7 +647,7 @@ class Relationship:
         if self.ambiguous_actor_pool is not None:
             result["ambiguous_actor_pool"] = [c.to_dict() for c in self.ambiguous_actor_pool]
         # Lane-3 stamps: emitted ONLY when the stamp ran (not None), keeping the
-        # all-flags-off payload byte-identical. See kgspin_core.stamping.
+        # all-flags-off payload byte-identical.
         for _key, _value in (
             ("tri_temporal", self.tri_temporal),
             ("provenance_stamp", self.provenance_stamp),
@@ -822,7 +822,7 @@ class Provenance:
     """
     Complete provenance for an extraction run.
 
-    This is the "birth certificate" for all facts extracted from a document.
+    This is the "birth record" for all facts extracted from a document.
 
     (Phase A1) extends the
     triple-hash surface with three additional fields and a tuple of

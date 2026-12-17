@@ -1,4 +1,4 @@
-"""ADR-079 T3 — hot tier: read-through, population, atomicity, window math."""
+"""Hot tier: read-through, population, atomicity, window math."""
 
 from __future__ import annotations
 

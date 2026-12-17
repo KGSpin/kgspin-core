@@ -183,7 +183,7 @@ def test_a_defined_common_noun_phrase_is_not_born(monkeypatch):
     assert len(ev) == 1 and ev[0].inputs["surfaces"] == ["Orvik acquisition"]
 
 
-# ── item 2 · the quorum floor (schema 6.3.42 `minimum_members`, ADR-074 am. 2) ─
+# ── item 2 · the quorum floor (schema 6.3.42 `minimum_members`) ─────────
 
 def _typed(surface, type_name):
     """A member whose OWN evidence is one spaCy vote for ``type_name`` (none: no own evidence)."""
@@ -201,7 +201,7 @@ class _Ontology(dict):
 
 def _bundle(attributes=None):
     return SimpleNamespace(
-        # RE-PINNED (ADR-110): the pack view carries the parsed legal-form list
+        # RE-PINNED: the pack view carries the parsed legal-form list
         lists=ListFieldsView.of({"list_delimiters": CONNECTORS, "corporate_legal_forms": LegalForms.none(),
                                  "abbreviations": [], "honorifics": [], "office_titles": []},   # declared empty (P3)
                                 settings=attributes or {}),
@@ -329,9 +329,9 @@ def test_a_list_members_maker_is_the_name_inside_its_own_span(subject, obj, code
 
 
 def test_a_member_naming_no_maker_takes_the_nearest_maker_before_it():
-    # part 1A (ruling): a member that names no maker takes the maker of the nearest member before
+    # part 1A: a member that names no maker takes the maker of the nearest member before
     # it that names one - "Drift" and "Halo" follow "Quintar Lumen", so they are Quintar's. Was (impact batch 3):
-    # Drift is Brassvane's and Quintar -> Drift refused another_members_maker; the ruling reverses that reading.
+    # Drift is Brassvane's and Quintar -> Drift refused another_members_maker; the decision reverses that reading.
     text = "Brassvane ships the Quintar Lumen, Drift and Halo lines."
     members = [("Quintar Lumen", "quintar lumen"), ("Drift", "drift"), ("Halo", "halo")]
     makers = [("Brassvane", "brassvane"), ("Quintar", "quintar")]
@@ -387,7 +387,7 @@ def test_the_registrant_makes_the_members_that_name_no_maker():
     kw = dict(object_mentions=_mentions(text, members), maker_mentions=_mentions(text, makers),
               connectors=CONNECTORS)
     assert maker_refusal(text, subject="brassvane", obj="drift", registrant="brassvane", **kw) is None
-    # part 1A (ruling): with no registrant, Drift takes the maker of the nearest member before it
+    # part 1A: with no registrant, Drift takes the maker of the nearest member before it
     # ("Brassvane Halo") - Brassvane - so the edge is kept. Was: refused another_members_maker (the shape-B miss)
     assert maker_refusal(text, subject="brassvane", obj="drift", **kw) is None
 
@@ -486,7 +486,7 @@ def test_the_block_is_read_from_the_compiled_provenance():
 
 def test_the_compiled_shape_carries_the_attributes_row():
     from kgspin_core.flow._compiled_shape import COMPILED_TO_YAML
-    # re-asserted (F7a.5, FLEET-ADR-110): was a row of its own,
+    # re-asserted (F7a.5): was a row of its own,
     # `linguistic_pack.attributes` -> `identity.linguistic_pack.attributes`; a format-4 artifact carries the pack
     # attributes inside the one `linguistic_packs` block, whose row names them among its served fields
     # P3: the pack-list rows went with the pack shape; the list settings are single list fields

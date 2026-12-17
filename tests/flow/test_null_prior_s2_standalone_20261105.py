@@ -1,6 +1,6 @@
 """Row D's S2 (name case) reads the alias's first STANDALONE, non-sentence-initial mention .
 
-ruling (ledger), closing BUG-843: S2 reads the alias's
+The rule: S2 reads the alias's
 first occurrence in the document that is not inside a longer candidate mention and not sentence-initial:
 capitalised there +1; lower case 0; none 0; ALL-CAPS 0. An occurrence in a line that is title-cased
 throughout, or in a sentence the layout marks as a heading or table row, does not count.
@@ -57,7 +57,7 @@ E570 = "She hung a brass lantern by the door of the shop."
 
 
 def test_e568_said_lantern_is_plus_one_although_the_candidate_records_the_head_span():
-    # the engine records `Lantern`'s span as the head inside the full name (BUG-843's export), which is
+    # the engine records `Lantern`'s span as the head inside the full name (the export), which is
     # sentence-initial; the standalone mention `said Lantern` is the one S2 reads
     full = _obj("default:lantern vexal systems", "Lantern Vexal Systems", 0)
     alias = _obj("default:lantern", "Lantern", 0)

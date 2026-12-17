@@ -12,8 +12,7 @@ stoplist cannot express this lever: the very same surface must keep surviving
 as an ENTITY while being refused as a RELATIONSHIP ENDPOINT. ``GPU`` is a
 legitimate node; ``GPU —builds_on→ Latency`` is not a fact. So this module
 exposes exactly one decision function, it takes a relationship's two
-endpoints, and it is called only from relationship-emission seams (pinned by
-``tests/architecture/test_precision_lever_call_sites_20260808.py``).
+endpoints, and it is called only from relationship-emission seams.
 
 THE GATE SHAPE
 --------------
@@ -80,8 +79,7 @@ accept them silently and ignore them, :func:`policy_from_bundle` raises on a
 value that claims core behaves in a way it does not
 (:class:`GenericEndpointScopeError`).
 
-``policy.gazetteer_override`` is REMOVED with the gazetteer (record
-``docs/refactor/unserved-keys/gazetteer.md``).
+``policy.gazetteer_override`` is REMOVED with the gazetteer.
 
 Core ships the mechanism and the schema; the consumer's bundle
 ships the lexicon and the policy values. No domain content lives here.
@@ -200,10 +198,9 @@ ADMITTED = SieveVerdict(True)
 
 # NOTE — the ``entity_constraints`` → ``precision_pass`` chain is written out
 # inline in every function that reads a flag, rather than factored into a
-# ``_precision_pass(bundle)`` helper. That is not style: the bundle-flag
-# registry generator's taint tracker is INTRA-function, so a factored accessor
-# makes every one of these keys invisible to
-# ``docs/architecture/contracts/bundle-flag-read-sites.json`` — the precise
+# ``_precision_pass(bundle)`` helper. That is not style: a read-site
+# scanner's taint tracker is INTRA-function, so a factored accessor
+# makes every one of these keys invisible to the read-site registry — the precise
 # "carried but not visible in the contract" failure the wave-3 contract exists
 # to kill. ``_symmetric_self_loop`` sets the same precedent.
 #
@@ -306,15 +303,14 @@ def policy_from_bundle(bundle: Any, predicate: Optional[str] = None) -> GenericE
             "relationship-emission seams."
         )
 
-    # MAP (vocabulary row; intent record
-    # docs/refactor/unserved-keys/function_words.md). The legacy
+    # MAP (vocabulary row). The legacy
     # `function_words` key is gone: the served home is the pack block
     # `identity.linguistic_pack.vocabulary.function_words`, which the artifact
     # of record INLINES — so the sieve now recognises a generic endpoint by its
     # determiner/preposition shape on v6.3, where the legacy read left it blind.
     # A bundle without a pack (a consumer double) yields the empty
     # set: absent = the old behaviour.
-    # FLEET-ADR-114: through the list-field view; an absent field on a declared-shape bundle is refused by name
+    # through the list-field view; an absent field on a declared-shape bundle is refused by name
     function_words = frozenset(bundle.lists.require("function_words", reader="generic_endpoint_sieve") or ())
     return GenericEndpointPolicy(
         enabled=bool(block.get("enabled", False)),

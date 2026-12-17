@@ -2,11 +2,10 @@
 
 ## Why this module exists
 
-``credibility.py`` (the linear opinion pool) and ``type_scorer._score_entity_type``
+``credibility.py`` (the linear opinion pool) and the legacy ``_score_entity_type``
 (the per-slug vote gatherer) were wired into exactly one pipeline — ``fan_out`` /
 ``slug_fan_out``. discovery-deep typed entities by GLiNER's zero-shot label alone;
-discovery-rapid by spaCy / harvester / GST single-technique guesses. The RCA
-``cto-rca-20260521-deep-discovery-gliner-only-typing.md`` proved the multi-technique
+discovery-rapid by spaCy / harvester / GST single-technique guesses: the multi-technique
 pool was *architecturally absent* from two of the three pipelines.
 
 This module generalises the pool into a **pipeline-agnostic stage** that any caller
@@ -60,7 +59,7 @@ UNKNOWN_TYPE = "UNKNOWN"
 # value; this is the fallback when no bundle is available.
 DEFAULT_UNKNOWN_THRESHOLD = 0.40
 
-# Cross-technique correlation discount (technique-correlation-scheme.md, Decision B).
+# Cross-technique correlation discount.
 # When >1 member of a correlation group votes, the highest-credibility member votes
 # at full weight; every other member is scaled by this factor. A stated prior.
 CORRELATION_DISCOUNT = 0.5
@@ -72,8 +71,8 @@ CORRELATION_DISCOUNT = 0.5
 # independent votes") — so they share the ``model_ner`` group. The deterministic
 # techniques (``harvester`` pure-detection, ``gst`` dep-parse, ``semantic_anchor``
 # pattern, ``keyword`` lexical) have near-independent error modes and are left
-# ungrouped — each votes at full weight (a deliberate, documented simplification;
-# see technique-correlation-scheme.md §5). Per pipeline only one model-NER
+# ungrouped — each votes at full weight (a deliberate simplification).
+# Per pipeline only one model-NER
 # technique fires (deep→gliner, rapid→spacy), so within one run the group has a
 # single active member; the grouping enforces the invariant for any combined or
 # future pipeline rather than assuming it.
@@ -146,7 +145,7 @@ def _clamp_unit(value: float) -> float:
 def consolidate_signals(signals: Sequence[TypeSignal]) -> List[TechniqueVote]:
     """Collapse N per-mention observations per technique into ONE vote.
 
-    technique-correlation-scheme.md Decision A. For each technique:
+    For each technique:
 
     * tally a weighted score per type — ``score(t) = Σ raw_signal`` over that
       technique's observations labelled ``t``;
@@ -193,7 +192,7 @@ def _apply_correlation_groups(
 ) -> List[TechniqueVote]:
     """De-weight correlated techniques that share a group.
 
-    technique-correlation-scheme.md Decision B. Within each correlation group the
+    Within each correlation group the
     highest-credibility technique votes at full weight; every other group member
     is scaled by :data:`CORRELATION_DISCOUNT`. Techniques with no declared group,
     or alone in their group, pass through untouched.

@@ -1,9 +1,8 @@
 """Shared credibility type-resolution stage — .
 
-Covers FLEET-ADR-049 Phase 1: the pipeline-agnostic type-resolution stage
-(``type_resolution.py``), the bundle-coupled signal gatherers
-(``type_signal_gather.py``), document-level reconciliation
-(``discovery_typing.py``), and the GST PERSON-leak fix.
+Covers Phase 1: the pipeline-agnostic type-resolution stage
+(``type_resolution.py``), the bundle-coupled signal gatherers,
+document-level reconciliation, and the GST PERSON-leak fix.
 """
 
 from __future__ import annotations
@@ -36,7 +35,7 @@ from kgspin_core.execution.type_resolution import (
 
 
 # ---------------------------------------------------------------------------
-# Within-technique consolidation (technique-correlation-scheme.md Decision A)
+# Within-technique consolidation
 # ---------------------------------------------------------------------------
 
 
@@ -85,7 +84,7 @@ def test_flip_flopping_model_plus_lone_keyword_now_abstains():
     """FLIPPED by WS-B-alpha B1. Was
     ``test_drug_brand_resolves_to_drug_not_gliner_misfire``.
 
-    The headline case from technique-correlation-scheme.md §3: GLiNER
+    The headline case: GLiNER
     flip-flops a drug brand across three types while a coherent keyword vote
     says DRUG.
 
@@ -128,7 +127,7 @@ def test_flip_flopping_model_plus_lone_keyword_now_abstains():
 def test_keyword_still_beats_model_noise_when_quorum_is_met():
     """The ORIGINAL intent of the drug-brand case, preserved under B1.
 
-    The purpose of technique-correlation-scheme.md §3 was that a coherent
+    The purpose of the case was that a coherent
     keyword vote should not be drowned out by a flip-flopping model. That is
     still true — it just needs a second credible family to be allowed to
     speak at all. Here a semantic anchor corroborates DRUG, quorum is met, and
@@ -303,7 +302,7 @@ def test_unknown_threshold_is_superseded_and_recorded_not_deleted():
 
 def test_correlation_group_deweights_gliner_and_spacy():
     """gliner and spacy share the model_ner correlation group (shared training
-    priors — FLEET-ADR-049). When both vote, one keeps full weight and the other
+    priors). When both vote, one keeps full weight and the other
     is discounted by CORRELATION_DISCOUNT — they are not two independent votes."""
     votes = [
         TechniqueVote("gliner", "ORGANIZATION", 0.9),

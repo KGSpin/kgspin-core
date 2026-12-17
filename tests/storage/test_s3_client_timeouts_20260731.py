@@ -1,9 +1,9 @@
-"""BUG-286 — the shared S3 client carries an explicit botocore ``Config``.
+"""The shared S3 client carries an explicit botocore ``Config``.
 
 Before this, ``_s3.client()`` was ``boto3.client("s3")``: no connect timeout, no
 read timeout, and botocore's ``legacy`` retry policy — an unstated network
 policy in the one code path every ``object_store`` consumer in the fleet reaches.
-BUG-284 is what that costs when an endpoint stops answering: a worker thread
+An outage showed what that costs when an endpoint stops answering: a worker thread
 parked in ``sock_recv`` for 70+ minutes, holding its pool slot, raising nothing,
 so the per-document quarantine built for exactly "one document goes wrong"
 never fired.
@@ -17,7 +17,7 @@ one of them independently:
    perfect Config nobody passes to ``boto3.client`` fixes nothing.
 
 Everything here runs against the in-memory fake (see ``_fake_s3``) in a venv
-with no boto3 in it, per ADR-079. The fake's ``Config`` mirrors the real one's
+with no boto3 in it (boto3 is an optional extra). The fake's ``Config`` mirrors the real one's
 attribute surface, and the opt-in moto test asserts the same attributes against
 real botocore so the fake cannot drift into agreeing only with itself.
 """
@@ -36,7 +36,7 @@ def _backend(fake_s3: FakeS3Client) -> Any:
     """The freshly-imported ``_s3`` module bound to the fake.
 
     Imported inside the test body, never at module scope — the import-locality
-    gate (ADR-079) requires it, and at module scope this would import against
+    gate requires it, and at module scope this would import against
     real boto3, which is not installed.
     """
     from kgspin_core.storage import _s3
@@ -92,7 +92,7 @@ def test_default_config_bounds_retries_in_standard_mode(
 def test_module_constants_match_the_documented_defaults(
     fake_s3: FakeS3Client,
 ) -> None:
-    """The constants are the documented interface — the dev report, the module
+    """The constants are the documented interface — the module
     docstring and any runbook quote these names. Pin them so a value change has
     to be a deliberate edit to a test, not a silent drift."""
     s3 = _backend(fake_s3)
@@ -205,7 +205,7 @@ def test_non_positive_timeout_is_rejected(
 ) -> None:
     """Zero is worse than a typo here: botocore treats a falsy timeout as *no*
     timeout, so accepting ``0`` would hand back the exact unbounded client
-    BUG-286 is about — via the very knob added to prevent it."""
+    this guard is about — via the very knob added to prevent it."""
     s3 = _backend(fake_s3)
     monkeypatch.setenv(env_var, value)
 
@@ -247,7 +247,7 @@ def test_the_config_is_passed_to_the_boto3_constructor(
     fake_s3: FakeS3Client,
 ) -> None:
     """The wiring assertion, and the one that would actually have caught
-    BUG-286: a Config that is built but not passed bounds nothing."""
+    a Config that is built but not passed bounds nothing."""
     s3 = _backend(fake_s3)
 
     s3.client()

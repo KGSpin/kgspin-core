@@ -1,4 +1,4 @@
-"""ADR-106 Amendment 4 — the vendored v6.3 flows in the COLLAPSE ORDER (see ``tests._fixture_flows.collapse_order_text``).
+"""The vendored v6.3 flows in the COLLAPSE ORDER (see ``tests._fixture_flows.collapse_order_text``).
 
 ``served_fixture_dir()`` serves every deterministic vendored flow in the collapse order; this module names that
 directory for a reader who looks for the order by name."""

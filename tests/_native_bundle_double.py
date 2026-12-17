@@ -31,7 +31,7 @@ next time an accessor is added.
 So this base does not RESTATE the accessor surface. It DELEGATES to a real
 ``NativeBundle``, built from a minimal but genuinely valid compiled artifact
 (``artifact_format: 4``, schema 6.3.48, the declared list fields under ``list_fields`` and the parser's
-``ner_models.dependency_roles``: the one shape core reads, FLEET-ADR-114). Every
+``ner_models.dependency_roles``: the one shape core reads). Every
 accessor a subclass does not override answers exactly what a real artifact
 declaring nothing answers — ``{}``, ``[]``, ``''``, ``frozenset()`` — and a new
 accessor on ``NativeBundle`` is inherited by every double in the suite the day it
@@ -48,7 +48,7 @@ Overriding with a plain class attribute works because ``__getattr__`` is only
 consulted for attributes normal lookup does not find.
 
 **Prefer :func:`native_bundle` for anything under ``ontology`` /
-``relationships`` / ``protagonist`` / the pack.** Since ADR-075 those are
+``relationships`` / ``protagonist`` / the pack.** Those are
 section VIEWS keyed by the YAML schema's own names, and the honest way to put
 content under them is to put it in the artifact: :func:`native_bundle` takes the
 content in the YAML's shape and builds a real ``NativeBundle`` over the compiled
@@ -90,7 +90,7 @@ def _pack_defaults() -> dict:
 
 #: The words fields the double DECLARES EMPTY (``[]``): the pack-shape double carried no block for them and every
 #: reader read the absence as empty; the declared shape refuses an absent field where a reader reads it, so the double
-#: declares them, as a real bundle for a language without them would (FLEET-ADR-114: declared ``[]`` reads empty).
+#: declares them, as a real bundle for a language without them would (declared ``[]`` reads empty).
 _DECLARED_EMPTY = {name: [] for name in ("indefinite_determiners", "determiners", "abbreviations", "honorifics",
                                          "list_introducers", "office_titles", "agent_markers", "copulas",
                                          "brand_symbols")}
@@ -112,7 +112,7 @@ def _pattern_blocks() -> dict:
 
     from tests._round import round_bundle
     vocab = round_bundle("twowiki")["list_fields"]
-    # rulings F12: the run's name connectives are pack content too (a flat block, taken whole from the arm)
+    # the run's name connectives are pack content too (a flat block, taken whole from the arm)
     return {**{name: vocab[name] for name in PATTERN_BLOCKS}, "name_connectives": vocab["name_connectives"]}
 
 
@@ -296,7 +296,7 @@ def bundle_double(**overrides: Any) -> NativeBundleDouble:
 
 
 # ---------------------------------------------------------------------------
-# BUG-364 (2026-09-08) — arming the offers/symmetry levers THE WAY AN ARTIFACT DOES
+# arming the offers/symmetry levers THE WAY AN ARTIFACT DOES
 # ---------------------------------------------------------------------------
 #
 # Until this sprint these levers were armed in tests with bundle-wide keys —
@@ -304,12 +304,12 @@ def bundle_double(**overrides: Any) -> NativeBundleDouble:
 # ``enumeration_fan_out_predicates``, ``offers_subject_gate_enabled``,
 # ``offers_object_typing_by_role_enabled``, ``symmetric_predicates``. No
 # compiled v6.3 artifact serves any of them, so the tests were green while the
-# levers could not be armed on ANY real run. That gap is the whole of BUG-364,
+# levers could not be armed on ANY real run. That gap is the whole of the defect,
 # and a stub that can arm something the compiler cannot is how it stayed
 # invisible for a month.
 #
 # The successors are per predicate: ``relationships.<REL>.formation.<feature>``
-# (F7, ruling C7) and ``relationships.<REL>.symmetric``. These two helpers
+# (F7, C7) and ``relationships.<REL>.symmetric``. These two helpers
 # build those shapes, WITH THE WORDS THE SCHEMA DECLARES — ``protagonist`` and
 # ``enabled``, never ``True``. The vocabulary is closed and ``bool("disabled")``
 # is ``True``, so a test that armed with a boolean would be testing a coercion

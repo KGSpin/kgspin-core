@@ -158,6 +158,15 @@ written to the new place. An old cached plugin is used only when its folders are
 not writable by others, as before; otherwise it is fetched again. Old debug traces stay where they are; new ones start
 in the new folder.
 
+An ONNX export's folder is named by the model and the revision name it was exported under (`org--model@<revision>`;
+the model name alone for a model loaded with no revision). The revision is percent-encoded, so `refs/pr/1` is written
+`refs%2Fpr%2F1` and two names never share a folder (except names that differ only in letter case, on a file system
+that ignores case, as macOS does by default); a commit sha is written unchanged. The folder is keyed by the name,
+not by the commit behind it: an export made under a moving name such as a branch is reused after the branch moves.
+Delete that folder to export again. An export of GLiNER's default model made before its revision was
+pinned sits in a folder named by the model alone and is not read: the model is exported again at the pinned revision,
+and the old folder is left where it is.
+
 | Old default | New default |
 |---|---|
 | `~/.cache/kgspin/plugins` | `~/kgspin-data/shared/cache/plugins` (old entries still read) |

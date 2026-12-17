@@ -126,8 +126,7 @@ SCORING_SCOPES: Tuple[str, ...] = ("full_vocab", "birth_seeded")
 #: brings its own parents when a bundle declares it, and an engine with no such
 #: model admits none of them.
 #: blueprint's registry (`references/ner_models.yaml::parent_vocabulary`, base
-#: plus reserved) must hold the identical static set;
-#: `tests/capabilities/test_parent_vocabulary_parity_20261021.py`.
+#: plus reserved) must hold the identical static set.
 SPACY_PARENT_VOCABULARY: Tuple[str, ...] = (
     "PERSON", "ORG", "PRODUCT", "GPE", "LOC", "NORP", "FAC", "EVENT", "LAW",
     "WORK_OF_ART", "DATE", "TIME", "MONEY", "QUANTITY", "PERCENT", "CARDINAL",
@@ -332,8 +331,6 @@ class BindKindSpec:
     #: ``nsubj_via_head_verb`` fills the SUBJECT seat and ``nsubj`` fills the
     #: OBJECT seat (the object-first case), and the inversion is expressed
     #: by which KIND you name, not by naming one kind on either seat.
-    #: ``tests/flow/test_anchor_bind_port_20260910`` re-reads the contract from
-    #: the schema archive and fails if these tables drift from it.
     seats: Tuple[str, ...]
     summary: str
     #: ``subject_patterns`` / ``object_patterns`` entry handed to the legacy

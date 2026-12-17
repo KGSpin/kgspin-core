@@ -1,4 +1,4 @@
-"""BUG-875 at the mark run (execution/_mark_runs, BUG-418): a declared mark written in letters ("(R)", "(TM)") is
+"""Declared marks at the mark run (execution/_mark_runs): a declared mark written in letters ("(R)", "(TM)") is
 the same mark in any case, and a span a detector cut INSIDE such a mark ("Larkspan(r") is read from the mark's start
 so the whole mark is consumed ."""
 from __future__ import annotations

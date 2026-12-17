@@ -112,7 +112,7 @@ def test_core_hardcodes_no_domain_default() -> None:
             offenders.append(f"{py_file.relative_to(_REPO_ROOT)}:{lineno}: {detail}")
 
     assert not offenders, (
-        "kgspin-core must not hard-code a domain (sprint-domain-purge-20260621: "
+        "kgspin-core must not hard-code a domain (the domain purge: "
         "core is domain-agnostic; the domain is injected from the bundle / "
         "demo-app). Allowed neutral sentinels: "
         f"{sorted(_ALLOWED)}. Offending domain literals:\n  "

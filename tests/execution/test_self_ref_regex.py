@@ -1,4 +1,4 @@
-"""Unit tests for ``_compile_self_ref_pattern`` (ADR-036 hotfix).
+"""Unit tests for ``_compile_self_ref_pattern`` (hotfix).
 
 The helper compiles a punctuation-tolerant ``\\b<token>\\b`` regex from
 each ``coref_map`` key. Multi-token phrases like ``"the company"`` must

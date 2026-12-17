@@ -1,7 +1,7 @@
-"""BUG-399: the seat-family screen judges EVERY producer, not only model proposals.
+"""The seat-family screen judges EVERY producer, not only model proposals.
 
 A COMPANY seated as the subject of a person-seat predicate was refused only when a model
-proposed it (BUG-420); the trigger path and the officer-table path admitted it. The screen
+proposed it; the trigger path and the officer-table path admitted it. The screen
 is now general: after type settlement, an endpoint whose settled type lies outside the
 family of every declared seat type is refused (``reason_code=seat_family_mismatch``,
 ledgered with the producer). A predicate with no declared seat types is unconstrained.

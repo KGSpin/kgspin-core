@@ -9,11 +9,10 @@ extraction runtime.
 Agents:
 - OntologyDiscoveryAgent: Discovers new entity/relationship types from corpus
 
-``PatternCompilerAgent`` is gone with
-``pattern_compiler.py``. It compiled ``PatternDefinition`` objects into an
-the v0.2.x compiled bundle dataclass. That format, its type, and
-``kgspin compile`` are all deleted this sprint; the v6.3 artifact core reads is
-compiled by kgspin-blueprint's own ``scripts/v63/compile_v63.py``, which never
+``PatternCompilerAgent`` is gone. It compiled ``PatternDefinition`` objects into
+the v0.2.x compiled bundle dataclass. That format and its type are gone with it;
+the v6.3 artifact core reads is
+compiled by kgspin-blueprint's own ``scripts/compiler/compile.py``, which never
 touched this module. ``OntologyDiscoveryAgent`` is unaffected: it proposes
 types from a corpus and constructs no bundle.
 

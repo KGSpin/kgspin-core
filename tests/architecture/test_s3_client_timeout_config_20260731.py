@@ -1,10 +1,10 @@
-"""BUG-286 build-fail gate — no object-store client is ever built without a
+"""Build-fail gate — no object-store client is ever built without a
 botocore ``Config``.
 
 The bug was one line: ``boto3.client("s3")``, cached process-wide, with no
 timeouts and botocore's ``legacy`` retry policy behind it. Every
 ``object_store`` consumer in the fleet reaches that client, so the exposure was
-never local to the caller that happened to hang (BUG-284).
+never local to the caller that happened to hang.
 
 The unit tests in ``tests/storage/test_s3_client_timeouts_20260731.py`` pin the
 *values* the Config carries. They cannot pin the thing that actually caused the
@@ -27,7 +27,7 @@ from pathlib import Path
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 _SRC_ROOT = _REPO_ROOT / "src" / "kgspin_core"
 
-#: The only module permitted to import boto3 at all (ADR-079), and therefore the
+#: The only module permitted to import boto3 at all, and therefore the
 #: only place a client can be constructed. The import-locality gate
 #: (``test_boto3_import_locality_20260712.py``) is what makes that true; this
 #: gate depends on it and the two are meant to be read together.
@@ -61,7 +61,7 @@ def _boto3_constructions(tree: ast.AST) -> list[ast.Call]:
 
 
 def test_every_boto3_client_is_constructed_with_a_config() -> None:
-    """No client or resource is built without ``config=`` (BUG-286)."""
+    """No client or resource is built without ``config=``."""
     tree = ast.parse(_S3_BACKEND.read_text(), filename=str(_S3_BACKEND))
     constructions = _boto3_constructions(tree)
 
@@ -81,13 +81,13 @@ def test_every_boto3_client_is_constructed_with_a_config() -> None:
     assert not offenders, (
         "every boto3 client in the object-store path must carry an explicit "
         "botocore Config with connect/read timeouts and a bounded retry policy "
-        "(BUG-286 — an unbounded client wedged a demo-app worker for 70+ "
-        "minutes as BUG-284). Offenders:\n  " + "\n  ".join(offenders)
+        "(an unbounded client once wedged an app worker for 70+ "
+        "minutes). Offenders:\n  " + "\n  ".join(offenders)
     )
 
 
 def test_the_gate_would_catch_the_original_bug() -> None:
-    """Self-test: the detector must flag the exact line BUG-286 was filed on.
+    """Self-test: the detector must flag the exact line the original defect was filed on.
 
     A structural gate that silently matches nothing is worse than no gate — it
     reports green forever. This pins that the matcher fires on the regression it
@@ -130,8 +130,8 @@ def test_no_other_core_module_constructs_a_boto3_client() -> None:
             )
 
     assert not offenders, (
-        "storage/_s3.py is the single client-construction site in core "
-        "(ADR-079 + BUG-286). A client built elsewhere gets neither the shared "
+        "storage/_s3.py is the single client-construction site in core. "
+        "A client built elsewhere gets neither the shared "
         "timeout Config nor the error-translation layer. Offenders:\n  "
         + "\n  ".join(offenders)
     )

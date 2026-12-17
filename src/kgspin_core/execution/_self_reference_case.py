@@ -1,4 +1,4 @@
-"""BUG-979: a declared self-reference honours ``case: sensitive``.
+"""A declared self-reference honours ``case: sensitive``.
 
 The readers of ``protagonist.self_reference`` search running text that they case-fold first
 (``self_re.search(text.lower())``), so a token declared ``case: sensitive`` ("the Company", the defined

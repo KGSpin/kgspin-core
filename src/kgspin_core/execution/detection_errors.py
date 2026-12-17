@@ -28,8 +28,7 @@ the count is visible in the payload, not only in a log stream nobody reads.
 policy, not a domain lever: a declared registrant that never becomes a candidate
 exits 4 (`registrant_absent`, the run harness); every other detection failure is
 recorded here with its kind and stage and is never silently defaulted. The
-legacy ``detection_fail_loud_enabled`` bundle read is removed (intent record:
-``docs/refactor/unserved-keys/detection_fail_loud_enabled.md``).
+legacy ``detection_fail_loud_enabled`` bundle read is removed.
 
 With no failures, the
 ledger is empty and the ``ExtractionResult`` field stays ``None``, so

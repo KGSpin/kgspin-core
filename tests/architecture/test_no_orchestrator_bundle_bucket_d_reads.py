@@ -7,16 +7,11 @@ is ``sieve_registry`` (its registry-init seam migration is queued as
 a follow-on sprint). This gate continues to forbid NEW orchestrator
 reads via direct ``<X>.bundle.sieve_registry`` access.
 
-This is the verbatim sibling of
-``test_no_orchestrator_bundle_linguistic_schema_read.py``.
-
 Allowlist
 ---------
-- ``_bundle_types.py`` — dataclass field declarations + serialization
-  round-trip writers.
-- ``_post_dispatch.py`` — pre-existing ``bundle.sieve_registry``
-  readers are allowlisted as a follow-on seam-migration target.
-  Documented in the Phase B dev-report.
+- the legacy bundle dataclass module (field declarations + serialization
+  round-trip writers) and the legacy post-dispatch module (pre-existing
+  ``bundle.sieve_registry`` readers), by file name.
 """
 
 from __future__ import annotations
@@ -37,7 +32,7 @@ _BUCKET_D_FIELDS: frozenset[str] = frozenset(
 )
 
 # Files allowlisted to read Bucket-D bundle fields. Adding to this set
-# requires a sprint-plan note explaining the migration timeline (Phase
+# requires a note explaining the migration timeline (Phase
 # D / Wave 1C is the canonical home for physical deletion).
 _ALLOWLIST_FILENAMES: frozenset[str] = frozenset(
     {
@@ -140,8 +135,8 @@ def test_gate_does_not_flag_unrelated_bundle_reads() -> None:
 def test_gate_handles_plain_bundle_variable() -> None:
     """Self-test — the gate flags ``bundle.<bucket_d>`` even when
     accessed via a local variable (not just ``self.bundle.<bucket_d>``).
-    This mirrors how ``_post_dispatch.py`` reads ``bundle.sieve_registry``
-    after a ``bundle = kge.bundle`` rebinding."""
+    This mirrors a read of ``bundle.sieve_registry`` after a
+    ``bundle = kge.bundle`` rebinding."""
     src = "bundle = obj.bundle\nx = bundle.sieve_registry\n"
     tree = ast.parse(src)
     visitor = _BundleBucketDReadVisitor()

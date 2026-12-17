@@ -1,4 +1,4 @@
-"""Unit tests for ``kgspin_core.shadow_replay`` (PRD-106 Phase A)."""
+"""Unit tests for ``kgspin_core.shadow_replay``."""
 
 from __future__ import annotations
 

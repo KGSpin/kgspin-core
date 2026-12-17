@@ -1,10 +1,10 @@
-"""BUG-932 and BUG-933, the two latent seat defects found in the c37 diagnosis.
+"""The two latent seat defects found in the c37 diagnosis.
 
-BUG-932: spaCy's ``Token.head`` returns a fresh object on every access, so an identity test (``t.head is t``) never
+spaCy's ``Token.head`` returns a fresh object on every access, so an identity test (``t.head is t``) never
 holds, even at the ROOT. The seat code compares indices. The test tokens below behave like spaCy's: ``.head`` builds
 a new object each time.
 
-BUG-933: a filer mention resolved from a self-reference ("we") enters seat choice with the WRITTEN mention's span,
+a filer mention resolved from a self-reference ("we") enters seat choice with the WRITTEN mention's span,
 not one as long as the canonical name. The tokens and names are test tokens, not language content.
 """
 from __future__ import annotations
@@ -93,7 +93,7 @@ def test_bug933_without_a_written_lookup_the_span_is_unchanged():
     assert cands[0].end == 100 + len("Varnel Corporation")
 
 
-# BUG-934: the type-signature site gives the written self-reference its own token and extent.
+# the type-signature site gives the written self-reference its own token and extent.
 
 class _Stop(Exception):
     pass

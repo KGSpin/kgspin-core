@@ -130,7 +130,7 @@ def test_noun_frame_possessor_is_the_anchor_nouns_poss_child():
 
 
 def test_a_member_of_a_detected_list_votes_object_at_the_trigger_site():
-    """(ruling A): the list unit's own rule, extended to the trigger site."""
+    """: the list unit's own rule, extended to the trigger site."""
     a, b, c = _cand("a", 0, 0, start=10, end=15), _cand("b", 0, 0, start=20, end=25), _cand("c", 0, 0, start=40, end=44)
     SC.apply_list_groups([a, b, c], [("L", [(10, 15), (20, 25)])])
     SC.mark_detected_list_members([a, b, c])

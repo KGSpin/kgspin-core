@@ -202,7 +202,7 @@ _TABLE: Tuple[Capability, ...] = (
         mechanisms=("section_scoping", "layout_normalization",
                     # D0: genre section-class dispatch
                     "section_dispatch",
-                    # FLEET-ADR-114: the list fields the flow reads (the run header)
+                    # the list fields the flow reads (the run header)
                     "list_field_header",
                     # F13: WHICH genre this run used — name, identity.version,
                     # digest, sections. Emitted on every run, genre or none: a
@@ -211,7 +211,7 @@ _TABLE: Tuple[Capability, ...] = (
                     # signature-block render from the genre's own declaration.
                     "genre_identity"),
         provenance=(
-            "fan_out_balanced.FLOW-v6.3.yaml: 'preprocess_layout  # sections "
+            "fan_out_balanced.FLOW.yaml: 'preprocess_layout  # sections "
             "toggles from the domain apply here'.  First step of all eight flows."
         ),
     ),
@@ -314,7 +314,7 @@ _TABLE: Tuple[Capability, ...] = (
             # constant on the step) and F8 (window_tokens, the legacy token
             # budget, declared by the flow instead of held in the engine).
             "confidence_floor_gate", "policy_cap",
-            # BUG-964: relationship negation binds at hit birth, here
+            # relationship negation binds at hit birth, here
             "negation_bind",
          "declared_input",),
         summary="Locate relationship signals in text before any entity exists.",
@@ -395,13 +395,12 @@ _TABLE: Tuple[Capability, ...] = (
         #   * this KNOB is what says the step ACCEPTS a `policy:` block at all.
         #
         # Only the second reaches the capability export
-        # (`scripts/spec/export_capability_registry.py` projects `cap.knobs`
-        # and not `cap.policy`), and blueprint judges its experimental cells
+        # (the export projects `cap.knobs` and not `cap.policy`), and
+        # blueprint judges its experimental cells
         # HERMETICALLY against that export. So a capability that took a policy
         # block without declaring this knob exported `knobs: []` while every
         # flow of record wrote `birth_slugs.policy.{top_k, max_candidates_per_role}` — which reads, correctly and
-        # uselessly, as UNDECLARED_KNOB. Re-pinning `core.lock` to 153e856
-        # turned 53 blueprint tests red on exactly that.
+        # uselessly, as UNDECLARED_KNOB; blueprint's tests fail on exactly that.
         #
         # NOT required, and that is the difference from `observe_type`'s: an
         # observation step MUST carry its policy inline, and an absent block
@@ -724,7 +723,7 @@ _TABLE: Tuple[Capability, ...] = (
                 provenance=(
                     "Fan-out restore, scope 2 — the E4 "
                     "'GLiNER as birth' design (detect_entities.birth_components) "
-                    "on the fan-out spine; RCA-20260926 RC-2 (a GLiNER hit was "
+                    "on the fan-out spine; it fixes a root cause (a GLiNER hit was "
                     "dropped unless its surface was already a slug candidate)."
                 ),
                 members=DETECTOR_FAMILIES,
@@ -742,7 +741,7 @@ _TABLE: Tuple[Capability, ...] = (
     Capability(
         name="evidence_anchors",
         mechanisms=(
-            # BUG-964: `negation_bind` moved to scan_relationship_signals (relationship negation binds at hit birth)
+            # `negation_bind` moved to scan_relationship_signals (relationship negation binds at hit birth)
             "anchor_assert", "suppression", "capitalization",
             # On a flow with no detect_entities (fan-out) the anchor producer's proposals are
             # placed here by position; on every flow the one-vote-per-entry rule drops a duplicate here
@@ -974,13 +973,12 @@ _TABLE: Tuple[Capability, ...] = (
         #   * this KNOB is what says the step ACCEPTS a `policy:` block at all.
         #
         # Only the second reaches the capability export
-        # (`scripts/spec/export_capability_registry.py` projects `cap.knobs`
-        # and not `cap.policy`), and blueprint judges its experimental cells
+        # (the export projects `cap.knobs` and not `cap.policy`), and
+        # blueprint judges its experimental cells
         # HERMETICALLY against that export. So a capability that took a policy
         # block without declaring this knob exported `knobs: []` while every
         # flow of record wrote `clean_candidates.policy.sieves` — which reads, correctly and
-        # uselessly, as UNDECLARED_KNOB. Re-pinning `core.lock` to 153e856
-        # turned 53 blueprint tests red on exactly that.
+        # uselessly, as UNDECLARED_KNOB; blueprint's tests fail on exactly that.
         #
         # NOT required, and that is the difference from `observe_type`'s: an
         # observation step MUST carry its policy inline, and an absent block
@@ -1581,13 +1579,12 @@ _TABLE: Tuple[Capability, ...] = (
         #   * this KNOB is what says the step ACCEPTS a `policy:` block at all.
         #
         # Only the second reaches the capability export
-        # (`scripts/spec/export_capability_registry.py` projects `cap.knobs`
-        # and not `cap.policy`), and blueprint judges its experimental cells
+        # (the export projects `cap.knobs` and not `cap.policy`), and
+        # blueprint judges its experimental cells
         # HERMETICALLY against that export. So a capability that took a policy
         # block without declaring this knob exported `knobs: []` while every
         # flow of record wrote `bind_relationships.policy.max_occurrences_per_role` — which reads, correctly and
-        # uselessly, as UNDECLARED_KNOB. Re-pinning `core.lock` to 153e856
-        # turned 53 blueprint tests red on exactly that.
+        # uselessly, as UNDECLARED_KNOB; blueprint's tests fail on exactly that.
         #
         # NOT required, and that is the difference from `observe_type`'s: an
         # observation step MUST carry its policy inline, and an absent block
@@ -1674,7 +1671,6 @@ _TABLE: Tuple[Capability, ...] = (
                 ),
                 minimum=0.0, maximum=1.0,
             ),
-            # R-2 (lifted-constants.md, 2026-09-07):
             # `type_compat_dominant_ratio`, `promotion.top_k` and
             # `promotion.min_prior` are DELETED from this table. They were
             # declared here with legacy provenance and NOTHING in `src/` read

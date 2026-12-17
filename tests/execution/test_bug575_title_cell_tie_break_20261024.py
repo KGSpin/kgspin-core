@@ -1,4 +1,4 @@
-"""BUG-575 site 2: equal-length declared title tokens tie-break by text, not hash seed.
+"""Site 2: equal-length declared title tokens tie-break by text, not hash seed.
 
 ``_title_cell`` tried the longest declared token first with ``sorted(key=len)`` over a
 frozenset, so on a cell carrying both ``director`` and ``chairman`` (8 characters each)

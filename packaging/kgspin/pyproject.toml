@@ -1,6 +1,6 @@
 [project]
 name = "kgspin"
-version = "0.3.2"
+version = "0.3.3"
 description = "KGSpin: a knowledge-graph extraction engine for Python, deterministic by default. Installs kgspin-core, kgspin-blueprint and a runnable example."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -27,19 +27,19 @@ classifiers = [
 # example bundles, linter and compiler. Neither kgspin-blueprint nor kgspin-loom depends on kgspin (blueprint
 # names kgspin-core only in its `compile` extra), so there is no dependency cycle.
 dependencies = [
-    "kgspin-core==0.3.2",
-    "kgspin-blueprint==0.2.1",
+    "kgspin-core==0.3.3",
+    "kgspin-blueprint==0.2.2",
 ]
 
 [project.optional-dependencies]
 # Loom joins the per-document graphs into one graph by shared canonical entities.
 loom = ["kgspin-loom==0.1.1"]
 # The LLM providers of the agentic flows, passed through to kgspin-core's extras of the same name.
-anthropic = ["kgspin-core[anthropic]==0.3.2"]
-gemini = ["kgspin-core[gemini]==0.3.2"]
-openai = ["kgspin-core[openai]==0.3.2"]
-local = ["kgspin-core[local]==0.3.2"]
-all = ["kgspin-core[all]==0.3.2"]
+anthropic = ["kgspin-core[anthropic]==0.3.3"]
+gemini = ["kgspin-core[gemini]==0.3.3"]
+openai = ["kgspin-core[openai]==0.3.3"]
+local = ["kgspin-core[local]==0.3.3"]
+all = ["kgspin-core[all]==0.3.3"]
 
 [project.urls]
 Homepage = "https://github.com/kgspin/kgspin-core"

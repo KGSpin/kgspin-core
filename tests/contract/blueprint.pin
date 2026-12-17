@@ -1,4 +1,4 @@
 # The kgspin-blueprint commit whose references/beds/lorem/, references/lexicon/ and references/schemas/ the
 # engine-contract tests read (CI checks kgspin/kgspin-blueprint out at this ref). Bump it in the pull request that
 # re-records the baselines the new bed moves. One line, a full 40-character commit sha.
-f4c639925cc0245a1dbe66b24707863b89342c74
+9c44034af41031c3bec08f9770a5cfe9aaf9c0a4

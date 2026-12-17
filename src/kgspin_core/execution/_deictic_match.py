@@ -232,7 +232,7 @@ def _anchor_words(text: str, keep_case: bool = False) -> List[str]:
 
     "The Company's" -> ["the", "company", "'s"], so the clitic can be admitted
     in the residue without the stem it was attached to becoming unmatchable.
-    ``keep_case`` (BUG-979) returns the same words as WRITTEN, word for word,
+    ``keep_case`` returns the same words as WRITTEN, word for word,
     for a ``case: sensitive`` declaration to be compared against.
     """
     out: List[str] = []
@@ -279,7 +279,7 @@ class SelfReferenceAnchorMatcher:
     #: AMENDMENT-2 — the residue class, and the class that names its refusal.
     definite_determiners: FrozenSet[str] = frozenset()
     indefinite_determiners: FrozenSet[str] = frozenset()
-    #: BUG-979 — a ``case: sensitive`` declaration: its folded word list ->
+    #: a ``case: sensitive`` declaration: its folded word list ->
     #: the words AS WRITTEN, which the surface must carry at the match.
     sensitive: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = ()
 
@@ -374,7 +374,7 @@ class SelfReferenceAnchorMatcher:
         whose raw surface carries junk but whose stripped identity key does not
         still resolves.
 
-        ``folded`` (BUG-979): further surfaces, walked after ``surfaces``, that a caller has already
+        ``folded``: further surfaces, walked after ``surfaces``, that a caller has already
         case-folded or normalised (a stripped identity key). A ``case: sensitive`` token is never
         satisfied by one of them, because their case is no longer the text's; every other token reads
         them as before.
@@ -391,9 +391,9 @@ class SelfReferenceAnchorMatcher:
             for needle in self.declared:
                 at = _find(words, needle)
                 if at in range(len(words)) and needle in exact and is_folded:
-                    at = -1                 # BUG-979: a folded surface has lost the case a sensitive token needs
+                    at = -1                 # a folded surface has lost the case a sensitive token needs
                 elif at in range(len(words)) and needle in exact:
-                    # BUG-979: a `case: sensitive` token stands only as written
+                    # a `case: sensitive` token stands only as written
                     at = next((k for k in range(len(words) - len(needle) + 1)
                                if tuple(as_written[k:k + len(needle)]) == exact[needle]), -1)
                 if at < 0:

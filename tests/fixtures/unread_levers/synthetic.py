@@ -11,7 +11,7 @@ generator's output path. Everything here is written from scratch for the probe:
 * :func:`flow` — the five flow classes the probe runs (discovery D/DH, fan-out
   F/FG, agentic), as step lists; step names and positions follow the ratified
   v6.3 flows, which ``test_the_probe_flows_keep_the_ratified_step_order`` checks
-  against the governed copies in ``tests/fixtures/flows/v63`` (read, not copied).
+  against the governed copies in ``tests/fixtures/flows`` (read, not copied).
 
 Every surface name in a probe text is fabricated.
 """
@@ -88,7 +88,7 @@ def build_artifact(kinds: Optional[Dict[str, Optional[str]]] = None) -> Dict[str
     ``None`` removes the field (the undeclared arm)."""
     from tests._native_bundle_double import _pack_defaults, _with_lists
 
-    # ADR-110 T11: a format-4 artifact; the round's blocks from the shared double, this probe's
+    # a format-4 artifact; the round's blocks from the shared double, this probe's
     # own blocks over them
     from tests._adr110 import legal_block
     vocabulary = {**_pack_defaults(), **copy.deepcopy(_VOCABULARY),
@@ -238,7 +238,7 @@ def flow(name: str) -> Dict[str, Any]:
                         "description": f"unread-levers probe, step order of {ratified}",
                         **_IDENTITY},
            "dependencies": {"linguistic_pack": "linguistic/en@6"},
-           "flow": __import__("tests._fixture_flows", fromlist=["x"]).collapse_order_steps(steps())}  # ADR-106 Am4
+           "flow": __import__("tests._fixture_flows", fromlist=["x"]).collapse_order_steps(steps())}
     if name == "agentic":
         out["prompts"] = {"full_shot": {"region": "extraction", "value": _FULL_SHOT}}
     else:

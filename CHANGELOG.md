@@ -2,11 +2,48 @@
 
 ## Unreleased
 
+### Documentation
+
+- `CONTRIBUTING.md` names the lint command CI runs, `ruff check src`; it named `ruff check .` and `mypy src`,
+  which CI does not run and which do not pass on a clean checkout.
+- `README.md` "Where kgspin writes" says that choosing a data folder also moves the model library caches
+  (`HF_HOME` and the others) under `<data folder>/shared/models/`, as `docs/data-locations.md` already did.
+- `README.md` "Extract one document from a source checkout" names the input file (`passage.txt`) its example
+  output line starts with.
+- `KNOWN_LIMITATIONS.md` also states: clause boundaries at every colon and dash, self-reference keys, whole-word role
+  words, the spaCy install-record check, and the consensus window's per-call fields.
+- `README.md` "Develop (from source)" clones the default branch of kgspin-core and kgspin-blueprint; the release tags
+  it named do not yet carry the file and module names the rest of the README uses.
+- `README.md` "Develop (from source)" and `CONTRIBUTING.md` install the `kgspin` package
+  (`uv pip install -e packaging/kgspin --no-deps`), which a unit test imports; without it that test skips and says
+  why, instead of stopping `pytest tests/unit` at collection. CI checks that the package imports.
+- The comments and provenance fields of `flow/_schema_defaults.py`, `flow/_compiled_shape.py`,
+  `docs/architecture/contracts/field-step-map.json`, `docs/contracts/core-evidence-families.json`,
+  `tests/fixtures/flows/` and `tests/fixtures/round/twowiki/SOURCE.json`, and two error messages, say the files are
+  maintained in this repository. The quickstart's `discovery_deep` flow carries kgspin-blueprint's new first comment
+  line (the flow's content is unchanged); `packaging/kgspin/src/kgspin/data/MANIFEST.json` and
+  `tests/fixtures/flows/manifest.json` record the new sha256.
+
 ### Fixes
+
+- **A stemmed cue is found and reported as the whole word, by one rule.** The evidence validator, the deterministic
+  provenance and the engine's cue claim read a stemmed cue the same way: a word that starts with the cue, or with the
+  cue less a final vowel ("include" finds "including", "merge" "merging", "license" "licensing", "acquire"
+  "acquiring", "produce" "producing"). All three report the whole word they matched. "supply" still does not match
+  "supplies". The validator's version is now `"3"`.
+- **The NLI gate scores with the model the run asks for.** The NLI tool was one shared instance, so the first model
+  loaded scored every later request. Tools are now kept per (model, revision), load through the offline-first loader,
+  and the default model is pinned to a revision; every `nli_entailment` ledger event names the model and revision.
+- **A relation model other than the default no longer takes the default model's revision.** The default revision
+  goes with the default model only. A bundle naming another `relationships.<REL>.relation_model.model` with no
+  `revision` is refused at load and asked to write one (`revision: null` reads the model's current files).
 
 - **The registrant check compares whole words.** A candidate was refused as the registrant when its letters ran
   inside the registrant's name ("Micro" for "Microsoft Corp", "OS" for a name ending in "os"); the registrant's short
   name ("Apple" for "Apple Inc.") is still the registrant. Word edges are read as for evidence surface offsets.
+- **A cue threshold of 0 or below is refused at load**, naming `relationships.<REL>.cues.threshold`. A sentence
+  carrying no cue sums to 0, so a threshold of 0 claimed every sentence for the predicate. A boolean or nan threshold
+  is refused too, and a refused threshold now gets its own message rather than the cue-weight one.
 - **The reading-order fallback seats the nearest candidates.** With identical seat types, the registrant not a side
   and no parse, an edge is bound on reading order; it took the lightest candidate before the anchor and the heaviest
   after it, because the pool was sorted by mass. It now takes the last candidate before the anchor and the first at
@@ -23,6 +60,16 @@
   letter or digit ("Disney+" is still found in "Disney+Hulu", "(Acme)" in "x(Acme)"); a neighbour in a script
   written without spaces (Japanese, Chinese, Thai and the like) or an underscore never refuses a match, so "トヨタ"
   is still found in "トヨタ自動車". A longer form is a longer word: "Director" is not found in "Directors".
+- **The evidence validator finds endpoint surfaces and cues as whole words**, by the same rule as evidence surface
+  offsets: "Intel" in "Intelligent Systems acquired Beta" no longer verifies an edge whose subject is "Intel". Quotes
+  are still found as written. An endpoint surface is no longer verified inside a longer word, and that includes a
+  singular inside its plural ("iPhone" in "iPhones") and an abbreviation inside its longer form ("Acme Corp" in
+  "Acme Corporation"): such an edge now gets an `unverified` / `surface_missing` verdict, and under the default
+  `keep` evidence policy it is kept and flagged by that verdict, not dropped. A cue declared with `stem` is found
+  where it starts a word, also when the word runs on ("product" in "products", with the cue as written for its
+  span); by the shared rule a word also starts after an underscore or next to a letter of a script written without
+  spaces. An inflection that drops or changes a letter of the cue is not found ("include" in "including").
+  `VALIDATOR_VERSION` is now "2"; verdicts recorded with "1" can differ.
 - **A malformed `refuse_type_pairs` list arms no cell.** When none of its entries parsed, the generic-endpoint sieve
   was armed on every type pair; entries that do parse still arm their cells, and an absent or empty list still arms
   every pair.
@@ -36,9 +83,24 @@
 - **A possessor written with two spaces between its words is placed at its first word**, not one character late.
 - **A syntax-model refusal during seat choice stops the run** instead of being absorbed as a failed parse; other
   parse failures are still one missing signal.
+- **GLiNER's default model loads at a pinned revision** (`urchade/gliner_medium-v2.1` at
+  `40ec419335d09393f298636f471328b722c6da9e`), as the default relation model already did; the run's model check asks
+  for that revision in the local cache. Another GLiNER model passed to the tool loads at the revision its caller gives.
+  The `onnx-int8` export folder is named by the model and its revision name (`org--model@<revision>`, the revision
+  percent-encoded so two names never share a folder on a case-sensitive file system; a commit sha is written
+  unchanged). Exports are keyed by the revision name, not by the commit it points at: an export made under another
+  name is not read, but a moving name such as a branch keeps reusing its export. An existing export of the default
+  model, made before the pin, is not read and the model is exported again once. An empty revision is read as none given; a revision holding `@` or a
+  backslash, or longer than 128 characters, is refused before anything loads.
 - **An empty genre file is refused at load** instead of loading as a genre with no sections.
 - **Gemini with `max_retries: 0` makes the call once**; it used to make no call and return nothing, which read as an
   empty reply.
+- **A request for a second GLiNER model gets that model.** `get_gliner_tool` kept the first tool it built, so in
+  one process a later request for another model, revision or device silently got the first model. There is now one
+  tool per model name, revision and device, kept for the life of the process (on the `torch-cpu` backend no device
+  and `"cpu"` are one tool); callers asking at once for one tool get the same one, and extraction and the placement
+  check use the default model's tool. A failed model load is remembered per model and revision, so it no longer
+  stops another revision of the same model from loading.
 - **Replay: the surface pre-filter steps aside for structured list entries.** A changed `ref`, lemma or legal-form
   entry could return the old graph because its strings were not written in the document; the pre-filter now applies
   only when every changed entry is a plain surface.
@@ -49,6 +111,9 @@
 - **The quickstart output folder it creates is readable by you alone** (0700) whatever the umask, like the data
   folder; an existing folder keeps its mode. On a filesystem that refuses the mode change the quickstart prints a
   one-line notice and runs on.
+- **The extraction runner requires `--flow-dir`.** Without it a run fell back to the older test copies in
+  `tests/fixtures/flows/` without saying so; it now stops before any model loads, naming the option, and a
+  `--flow-dir` that does not hold the flow stops naming the folders searched.
 - **The temp fallback data root is checked by every writer**, not only by `prepare()`: library code that creates a
   folder under it refuses a fallback folder that is a link or another user's.
 - **Extract slots work without `ps`** (minimal Linux images): the parent process is read from `/proc`, and a missing
@@ -59,8 +124,26 @@
 - **`DocumentParser` without docling:** a repeated heading title starts its own section, and the preprocessed temp
   file is removed also when parsing raises.
 
+### Packaging
+
+- kgspin-core declares `torch>=2.11,<2.16`, and every CI job installs torch from the CPU index within that range.
+  Transformers below 5.0 calls `torch.jit.script`, which torch 2.16 no longer provides, so with torch 2.16 the
+  entity model fails to load; 2.11 is the lowest version the lock is tested on. `uv.lock` records the new
+  requirement (the locked versions are unchanged).
+- kgspin-core declares classifiers: Alpha, the Apache-2.0 licence, macOS and Linux, Python 3.11 and 3.12 (the
+  versions CI runs).
+- `kgspin` pins `kgspin-blueprint==0.2.2`, the first kgspin-blueprint release with the flow, genre and example
+  bundle names this core reads (0.2.1 has the old names, so the runner could not load a flow from it). The
+  quickstart CI job checks that the installed runner loads a bundle, a genre and a flow from the installed
+  kgspin-blueprint.
+- `packaging/kgspin/scripts/sync_data.py` names the release tags it copies from (`BLUEPRINT_TAG`, `EXAMPLES_TAG`)
+  and picks the kgspin-blueprint paths by the tag: the old names up to v0.2.1, the new names from v0.2.2 on.
+
 ### Tests
 
+- A test of where the model-library caches go no longer fails when the developer's shell exports `HF_HOME` (or
+  `SENTENCE_TRANSFORMERS_HOME`, `TORCH_HOME`, `FASTEMBED_CACHE_PATH`): such tests take the `no_library_cache_env`
+  fixture, which unsets them for that test only.
 - **Engine-contract tests** (`kgspin_core.contract`, `tests/contract/`). `python -m kgspin_core.contract coverage`
   checks, statically, that every behavioural schema field has a lorem passage, a read site in core and a call path
   from a lorem-flow step to it, or is on the accepted list with a class and a reason; it fails on an empty
@@ -69,6 +152,45 @@
   Both read kgspin-blueprint at the commit `tests/contract/blueprint.pin` names; CI runs them in the
   `engine-contract` job. See `tests/contract/README.md`.
 - The sibling pins move to kgspin-errors 0.1.1 and kgspin-interface 0.59.1.
+- **CI runs every test file.** The new `more-tests` job runs the test folders the other jobs did not (`tests/`
+  minus `unit`, `architecture` and `install`), with GLiNER's default model cached. A guard,
+  `tests/architecture/test_every_test_file_runs_in_ci.py`, fails when a test file is run by no CI job that fails on
+  it: a pytest command in a job or step with `if: false` or `continue-on-error: true`, one that narrows what runs
+  (`-k`, `-m`, `--deselect`, `--ignore-glob`, `--collect-only`) or one followed by `|| true` does not count.
+
+### Renamed
+
+- The schema version is no longer part of these script, folder and test names (no old names are kept):
+  - the extraction runner `scripts/spec/run_v63_extract.py` is now `scripts/spec/run_extract.py`, and its copy in the
+    wheel `kgspin_core/_scripts/run_v63_extract.py` is now `kgspin_core/_scripts/run_extract.py`;
+  - `scripts/spec/v63_flow_report.py` is now `scripts/spec/flow_report.py`;
+  - the test flows in `tests/fixtures/flows/v63/` are now directly in `tests/fixtures/flows/`;
+  - `tests/fixtures/list_fields/schema-v6.3.48-list-fields.json` is now
+    `tests/fixtures/list_fields/schema-list-fields.json`;
+  - the runner's tests are `tests/unit/test_run_extract_docs_list.py` and
+    `tests/unit/test_run_extract_requires_flow_dir.py`.
+- Core reads kgspin-blueprint's data files under their new names, without the schema version, and no longer finds
+  the old names:
+  - a flow is `<name>.FLOW.yaml` (was `<name>.FLOW-v6.3.yaml`) and a genre `<name>.GENRE.yaml` (was
+    `<name>.GENRE-v6.3.yaml`): `--flow-dir` in `scripts/spec/run_extract.py` and `scripts/spec/resume_from_state.py`
+    looks for `<flow>.FLOW.yaml`;
+  - the engine-contract tests read the lorem bed's `bundle/lorem.yaml`, `bundle/lorem.compiled.json`,
+    `flow/lorem_deep.FLOW.yaml` and `genre/lorem.GENRE.yaml`, so they need a kgspin-blueprint checkout with the new
+    names;
+  - the test flows are `tests/fixtures/flows/<name>.FLOW.yaml`;
+  - the quickstart data in the `kgspin` package is `bundle/twowiki.compiled.json`, `flows/discovery_deep.FLOW.yaml`
+    and `genres/news_article.GENRE.yaml`, with the same contents as before.
+- Messages that tell you to recompile a bundle name kgspin-blueprint's compiler at its current path,
+  `scripts/compiler/compile.py`.
+
+### Removed
+
+- **The example-disjointness check: the `kgspin validate-disjoint` command and the library function
+  `validate_examples_disjoint` (`execution/disjointness_gate.py`).** It read only an earlier bundle layout
+  (`types.<T>.subtypes`, `relationship_patterns`, top-level stoplists, `class_anchors`, `cross_hub_linking_prompt`,
+  `orchestration.prompts`), so on a current bundle it scanned no field and reported success. Its exact-alias helper
+  `execution/entity_alias_matching.py`, which nothing else used, is removed with it. The surface normalizer and the
+  compiled-artifact reads in `execution/eval_disjointness_normalize.py` stay.
 
 ## 0.3.2: 2026-12-14
 

@@ -1,11 +1,11 @@
-"""BUG-967 + BUG-968 (70): which list an anchor entry came from is told BY CONTENT.
+"""Which list an anchor entry came from is told BY CONTENT.
 
 Before: five readers asked "is this the legal-form anchor / the cue-word anchor / the office-titles anchor?" through
 the entry's ``source`` string. A bundle that inlines its lists (lorem v31) writes ``source: literal``, so:
 
-* BUG-967: the name-token gate's strip set took every word of every legal-form spelling ("finance" from "Housing
+* the name-token gate's strip set took every word of every legal-form spelling ("finance" from "Housing
   Finance Company"), and 'Finance' was refused as ``adornment_only``;
-* BUG-968: ``office_titles_adjacency_requires`` never applied;
+* ``office_titles_adjacency_requires`` never applied;
 * the load and compile refusals (j) and (k) never fired on an inline anchor.
 
 Now every site reads through ``compile.anchor_lists``: the list the ``source`` names, else the list whose spellings
@@ -63,7 +63,7 @@ def test_legal_form_spellings_follow_the_inlining_rule():
     assert sorted(legal_form_spellings(LEGAL_FORMS)) == sorted(LEGAL)
 
 
-# -- BUG-967: the name-token gate's strip set ------------------------------------------------------------------------
+# -- the name-token gate's strip set -------------------------------------------------------------------------------
 
 def test_an_inline_legal_form_anchor_puts_no_legal_word_in_strip():
     lex = lexicon_from_types(_types("literal"), legal_forms=LEGAL_FORMS)
@@ -80,7 +80,7 @@ def test_inline_and_referencing_bundles_build_the_same_strip_set():
 
 
 def test_an_honorific_a_legal_form_also_spells_still_strips():
-    """The per-token test of the first BUG-967 tree dropped "Ms."/"Sr."/"Gen." from every bundle's strip set (the
+    """The per-token test of the first fix dropped "Ms."/"Sr."/"Gen." from every bundle's strip set (the
     migration rows found it): only the entry that IS the legal-form list leaves."""
     lex = lexicon_from_types(_types("literal"), legal_forms=LEGAL_FORMS)
     assert "ms" in lex.strip
@@ -91,7 +91,7 @@ def test_without_a_legal_form_list_the_anchor_strips_as_written():
     assert {"finance", "housing", "inc", "tm"} <= lex.strip
 
 
-# -- BUG-961's site, through the same helper -------------------------------------------------------------------------
+# -- the site, through the same helper -------------------------------------------------------------------------
 
 @pytest.mark.parametrize("legal_source", ["literal", "linguistic/vocabulary/corporate_legal_forms"])
 def test_the_decoration_strip_sets_leave_out_the_legal_form_entry_whole(monkeypatch, legal_source):
@@ -102,7 +102,7 @@ def test_the_decoration_strip_sets_leave_out_the_legal_form_entry_whole(monkeypa
     assert leading == {SB._normalize(h) for h in HONORIFICS}       # "Ms." stays: it is an honorific entry
 
 
-# -- BUG-968: the adjacency requirement -----------------------------------------------------------------------------
+# -- the adjacency requirement ------------------------------------------------------------------------------------
 
 REQUIRES = {"office_titles": "name_evidence"}
 

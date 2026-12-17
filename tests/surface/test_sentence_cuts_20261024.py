@@ -1,11 +1,11 @@
-"""ADR-117 §1 / ruling (a): the v2 seam removes a v1 sentence cut after a pack suffix only when the
+"""The v2 seam removes a v1 sentence cut after a pack suffix only when the
 next token is a pack suffix that closes the name (the stacked designation). Pack blocks are declared by each test."""
 from __future__ import annotations
 
 from kgspin_core.surface.cuts import cut_census, cuts_to_remove, suffix_forms
 from tests._adr110 import legal_block
 
-# RE-PINNED (ADR-110 R3-R6): the retired suffix blocks become one corporate_legal_forms block
+# RE-PINNED: the retired suffix blocks become one corporate_legal_forms block
 FORMS = ("Inc", "Corp", "Ltd", "Co", "LLC", "LLP")
 PACK = {"corporate_legal_forms": legal_block(*FORMS)}
 
@@ -39,7 +39,7 @@ def test_the_rule_reads_only_the_declared_blocks():
     pack = {"corporate_legal_forms": legal_block(*FORMS, "Pte", "Ltd")}
     assert cuts_to_remove(text, [cut], pack) == [cut]
     assert cuts_to_remove(text, [cut], {}) == []
-    assert {"pte", "ltd"} <= suffix_forms(pack).keys()  # RE-PINNED (ADR-110 R5): the forms are a LegalForms matcher
+    assert {"pte", "ltd"} <= suffix_forms(pack).keys()  # RE-PINNED: the forms are a LegalForms matcher
 
 
 def test_census_counts_cuts_after_suffix_and_removed():

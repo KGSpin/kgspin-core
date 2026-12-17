@@ -1,8 +1,7 @@
 """The placeholder contract -- ONE grammar, THREE memberships, asymmetric rule.
 
-Authority: ``placeholder-contract-v1.yaml`` (the v6.3 design set), restated by
-MODEL s5: "the placeholder vocabulary is declared once and validated --
-undeclared placeholder = compile failure".
+Authority: the v6.3 placeholder contract: "the placeholder vocabulary is declared
+once and validated -- undeclared placeholder = compile failure".
 
     extraction  may use EXTRACTION and SHARED only.
     evaluation  may use ANY region.
@@ -14,12 +13,8 @@ should be told it grabbed an EVALUATION slot, which is a region violation with a
 rule behind it, and not merely that the name is undeclared.  The difference is
 the whole content of the asymmetric rule.
 
-STATUS NOTE.  ``placeholder-contract-v1.yaml`` carries a self-contradictory
-header -- line 1 says "RATIFIED v1 -- the single authority the
-validators check", ``status:`` two lines later says "DRAFT -- staged, wired to
-nothing".  MODEL s5 resolves it in favour of ratified ("The ratified placeholder
-vocabulary is placeholder-contract-v1.yaml ... the artifact validators check"),
-which is the reading implemented here.  Divergence ledger D-8.
+STATUS NOTE.  The contract is read as RATIFIED (the single authority the
+validators check), which is the reading implemented here.
 """
 
 from __future__ import annotations

@@ -26,7 +26,7 @@ from kgspin_core.flow.spine_bindings import SPINE_BINDINGS, _lower_token_counts,
 from tests._native_bundle_double import native_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
-FLOWS = ROOT / "tests" / "fixtures" / "flows" / "v63"
+FLOWS = ROOT / "tests" / "fixtures" / "flows"
 
 
 # --------------------------------------------------------------------------- the lower-case count
@@ -110,7 +110,7 @@ def _bundle():
 
 
 def _flow(tmp_path):
-    raw = yaml.safe_load((FLOWS / "agentic_flash.FLOW-v6.3.yaml").read_text())
+    raw = yaml.safe_load((FLOWS / "agentic_flash.FLOW.yaml").read_text())
     if not any(s["step"] == "resolve_self_reference" for s in raw["flow"]):
         out = []
         for st in raw["flow"]:
@@ -118,7 +118,7 @@ def _flow(tmp_path):
             if st["step"] == "enforce_schema":
                 out.append({"step": "resolve_self_reference"})
         raw["flow"] = out
-    path = tmp_path / "agentic_flash_seat.FLOW-v6.3.yaml"
+    path = tmp_path / "agentic_flash_seat.FLOW.yaml"
     path.write_text(yaml.safe_dump(raw, sort_keys=False))
     return compile_flow_file(path)
 

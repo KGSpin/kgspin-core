@@ -1,6 +1,6 @@
 """LANE ADHERENCE — the D1 lever CONTENT lives ONLY in the artifact.
 
-Authority: ruling 2026-09-07 — "the F1 lever content is DOMAIN vocabulary,
+Authority: the decision of 2026-09-07 — "the F1 lever content is DOMAIN vocabulary,
 in the domain, tunable."
 
 THE RISK THIS FILE EXISTS TO HOLD
@@ -101,7 +101,7 @@ def test_the_lever_carries_no_d1_vocabulary_of_its_own(lever, content_key, modul
                 if v.strip().lower() in D1_TOKENS]
     assert not offences, (
         f"{lever} carries D1 vocabulary in core: {offences}. The list is the "
-        f"DOMAIN's (CEO ruling 2026-09-07) and reaches the engine only through "
+        f"DOMAIN's (decision of 2026-09-07) and reaches the engine only through "
         f"`relationships.<REL>.precision.{lever}.{content_key}`. A default here "
         f"would make every consumer inherit one customer's corpus."
     )

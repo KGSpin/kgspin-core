@@ -1,7 +1,7 @@
-"""BUG-977: the seat sites read EVERY detector hit of a candidate in the sentence.
+"""The seat sites read EVERY detector hit of a candidate in the sentence.
 
 Under the default ``first_per_chunk`` the identity inventory records one span per surface per chunk, the earliest
-hit (BUG-974). A later standalone hit ("Brassvane competes with Alder Corporation, ..." after "Brassvane is the
+hit. A later standalone hit ("Brassvane competes with Alder Corporation, ..." after "Brassvane is the
 registrant ...") was suppressed there, and the seat sites read only recorded spans, so the name was never seated
 where it is written. The detector's hits now travel on the candidate (``hit_spans``) and the seat rule reads them.
 """

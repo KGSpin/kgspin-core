@@ -1,4 +1,4 @@
-"""The CHUNK-LEVEL ENTITY-MODEL MEMO ("cut 0"; design-cdc.md §5).
+"""The CHUNK-LEVEL ENTITY-MODEL MEMO ("cut 0").
 
 The entity models (spaCy, GLiNER) read one CHUNK at a time in ``detect_entities``, and
 their output for a chunk is a pure function of the chunk's text and the label plan. Under

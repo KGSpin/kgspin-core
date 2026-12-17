@@ -1,6 +1,6 @@
 """T1 INVARIANTS, under adversarial input.
 
-WORKS-DEFINITION-v1.md, tier 1:
+Tier 1 of the definition of working:
 
     INVARIANTS hold under adversarial tests (no verdict bypasses the pool;
     marker arrays never destroyed; induced oscillation terminates at the leash;

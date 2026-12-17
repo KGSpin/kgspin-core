@@ -1,4 +1,4 @@
-"""BUG-1028 (birth_anchor) and BUG-1029 (seat-scoped GLiNER): relationship-derived typing votes.
+"""The birth anchor and seat-scoped GLiNER: relationship-derived typing votes.
 
 Each vote let one relationship cue type its own endpoint and then form the
 edge, while counting as independent evidence. Both are now filed in the relationship typing group (family

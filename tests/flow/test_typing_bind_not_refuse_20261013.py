@@ -239,7 +239,7 @@ def _voted(name: str, pos: int, votes) -> TypedObject:
     ([("gliner", "gliner", 0.3, False), ("spacy", "spacy", 0.2, False)], True),
 ])
 def test_the_floor_compares_the_agreeing_mass_not_the_pooled_mass(votes, seated):
-    """ruling 2026-10-13 (FLOORSCALE): the floor's scale is the agreeing mass for the
+    """Decision of 2026-10-13 (FLOORSCALE): the floor's scale is the agreeing mass for the
     seat type — each family's strongest vote, mass-only votes excluded — never the pooled
     mass, which sums every vote."""
     obj = _voted("Ipsum", 30, votes)
@@ -278,12 +278,12 @@ def test_a_missing_seat_key_is_todays_guard_for_that_seat():
 
 
 def test_the_cast_under_a_declared_floor_never_settles_alone():
-    """BUG-410's COVID-19 shape: a zero-mass candidate seated at floor 0.0 receives the
+    """the COVID-19 shape: a zero-mass candidate seated at floor 0.0 receives the
     seat prior (0.5) — one vote, not strictly above the type's 0.5 floor: UNKNOWN."""
     bundle = _floor(object=0.0)
     subj, obj = _cand("Lorem", 0), _cand("Covid", 30, mass=0.0)
     state = FlowState()
-    # ADR-106 Amendment 4 (re-pinned 2026-11-11): the cast is the pre-collapse step's (the binder only seats)
+    # the cast is the pre-collapse step's (the binder only seats)
     step = CompiledStep(0, CAPABILITIES["discover_relationship_candidates"], (), {})
     hit = SimpleNamespace(predicate="merged_with", sentence_index=0)
     markers: list = []
@@ -326,7 +326,7 @@ def test_a_malformed_first_seat_is_refused():
 
 def test_the_refusal_reports_the_agreeing_mass_not_the_pooled_mass():
     """`default:these`: gliner 0.366 agreeing, plus two seat-prior votes of ONE family
-    (BUG-412: the family weighs its strongest vote once). Pooled mass 1.366 is above
+    (the family weighs its strongest vote once). Pooled mass 1.366 is above
     the floor; the agreeing mass the verdict settled on is 0.866 ... and with the
     second prior mass-only it is 0.366. The record reports what decided."""
     from kgspin_core.flow._seat_verdict import seat_verdict

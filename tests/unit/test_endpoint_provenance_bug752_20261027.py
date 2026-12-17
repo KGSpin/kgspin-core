@@ -1,4 +1,4 @@
-"""BUG-752 — every exported endpoint carries a position or a declared basis (D2, per RCA class).
+"""Every exported endpoint carries a position or a declared basis (per root-cause class).
 
 One smallest failing test per failure class, on :mod:`kgspin_core.execution._endpoint_provenance` and the v1 span
 completion record. Names are fictional.

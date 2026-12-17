@@ -62,7 +62,7 @@ def test_a_buildable_backend_is_unchanged(monkeypatch):
 
 
 def test_the_runner_turns_the_refusal_into_a_non_zero_exit_and_one_stderr_line(tmp_path):
-    spec = importlib.util.spec_from_file_location("_runner_for_test", REPO / "scripts" / "spec" / "run_v63_extract.py")
+    spec = importlib.util.spec_from_file_location("_runner_for_test", REPO / "scripts" / "spec" / "run_extract.py")
     runner = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(runner)
     exc = ab.ProviderUnbuildable("provider=openrouter: backend could not be constructed "

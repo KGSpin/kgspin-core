@@ -124,13 +124,12 @@ _SCAN_MAX_CHARS = 400
 # and therefore name-shaped to a purely structural test. A line containing a
 # title token is skipped so the scan reaches the signatory's clean-name line.
 #
-# EVACUATED (domain evacuation, findings-core.md
-# B11). The token list was the officer/director vocabulary of a US corporate
+# EVACUATED (domain evacuation). The token list was the officer/director vocabulary of a US corporate
 # execution page. It is a LAYOUT LEXICON, but it is one document genre's
 # layout lexicon, and core is not allowed to pick a genre.
 #
-# Empty default per the ``chunk_selector.py:169`` SECDocumentSegmenter
-# precedent: the scanning MECHANISM stays here (it is generic line
+# Empty default, as the legacy SEC document segmenter set
+# the precedent: the scanning MECHANISM stays here (it is generic line
 # geometry); the vocabulary arrives from the bundle under
 # ``layout_normalization.title_tokens``. With none declared the title-cell
 # skip simply never fires and the scan falls through to its other tests.
@@ -161,8 +160,7 @@ def layout_lexicon_from_bundle(bundle: Any,
                                title_tokens: Iterable[str] = ()) -> LayoutLexicon:
     """The layout lexicon, from the artifact's SERVED homes (MAP, 2026-09-18).
 
-    The legacy ``layout_normalization`` block no v6.3 artifact serves is gone
-    (intent record ``docs/refactor/unserved-keys/layout_normalization.md``):
+    The legacy ``layout_normalization`` block no v6.3 artifact serves is gone:
 
       * ``title_tokens`` are the artifact's own ``position: adjacent`` anchor
         tokens (``officer_tables.title_tokens_from_types``),
@@ -373,7 +371,7 @@ def referent_from_bundle(bundle: Any, main_entity: str = "") -> Tuple[str, str]:
         words = choice.split()
         rendered = " ".join(words[:-1] + [words[-1][:1].upper() + words[-1][1:]])
         if choice in {str(t).strip() for t in (getattr(bundle.protagonist, "self_reference_sensitive", ()) or ())}:
-            rendered = choice    # BUG-979: a `case: sensitive` token is written exactly as declared, or no reader sees it
+            rendered = choice    # a `case: sensitive` token is written exactly as declared, or no reader sees it
         return rendered, ("protagonist.self_reference"
                           + ("" if len(words) > 1 else " (bare: the artifact "
                              "declares no article-led form)"))

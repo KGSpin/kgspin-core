@@ -1,4 +1,4 @@
-"""PRD-139 am. 1 — the tail-common factor at the span stage, both flow families .
+"""The tail-common factor at the span stage, both flow families.
 
 The probe of ``test_prd139_embedded_master_flow`` with ``embedded_master_factors.tail_common_penalty``
 declared TOP LEVEL (la-c43) and a fixture lexicon bound as ``ctx.services['ordinary_lexicon']``:

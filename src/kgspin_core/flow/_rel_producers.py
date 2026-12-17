@@ -23,6 +23,12 @@ taken in the fixed order of :data:`PRODUCERS`, with no epsilon. The comparison i
 AN UNDECLARED STRENGTH (c36 (1)). An anchor-type producer (anchor, bind, embedded_master) on a predicate that
 declares no ``signal_strength`` counts confidence 1.0.
 
+THE SENTENCE DISTANCE. An edge formed across sentences (a declared ``seat_choice.sentence_window`` above 0) carries
+``sentences_apart`` (max - min of the sentence indexes of its seats and its anchor or cue). The CLOSEST formation
+counts: a formation inside one sentence (every producer that takes no window) sets it to 0, and an edge that never
+carried it was formed inside one sentence. Under the collapse the distance enters as one negative contributor after
+the producers (``sentence_distance``, weight ``w``, raw ``-d``, part ``-w*d``), so the sum still faces one floor.
+
 Absent (no ``evidence_weights`` / no mass floor on the predicate) = today's behaviour: the per-source floor of the
 first producer. Core holds no number: every weight and floor is the artifact's.
 """
@@ -55,6 +61,13 @@ UNDECLARED_KEY = "confidence_undeclared"
 COLLAPSE_KEY = "evidence_collapse"
 
 MECHANISM = "rel_evidence_collapse"
+
+#: The sentences an edge's seats and its anchor or cue lie apart, stamped only where it is above 0 (closest
+#: formation); and the sentence indexes of that formation (``{subject, object, anchor}``).
+SENTENCES_APART_KEY = "sentences_apart"
+SENTENCE_INDEXES_KEY = "sentence_indexes"
+#: The pair signal that prices the distance (``seat_choice.weights.sentence_distance``).
+DISTANCE_SIGNAL = "sentence_distance"
 
 
 def _float(value: Any) -> Optional[float]:
@@ -91,9 +104,32 @@ def ensure(rel: MutableMapping[str, Any]) -> Dict[str, Optional[float]]:
     return _record(rel)
 
 
-def corroborate(existing: MutableMapping[str, Any], producer: Optional[str], confidence: Any) -> None:
+def nearest(existing: MutableMapping[str, Any], sentences_apart: Optional[int],
+            indexes: Optional[Mapping[str, Any]] = None) -> None:
+    """Another formation of ``existing`` ``sentences_apart`` sentences apart (None: a producer with no sentence,
+    which says nothing about distance). The closest formation counts; an edge with no stamp was formed inside one
+    sentence and stays so."""
+    if sentences_apart is None:
+        return
+    have = existing.get(SENTENCES_APART_KEY)
+    if have is None or int(sentences_apart) >= int(have):
+        return
+    if int(sentences_apart) <= 0:
+        # formed inside one sentence too: the edge is a one-sentence edge again, with no stamp
+        existing.pop(SENTENCES_APART_KEY, None)
+        existing.pop(SENTENCE_INDEXES_KEY, None)
+        return
+    existing[SENTENCES_APART_KEY] = int(sentences_apart)
+    if indexes is not None:
+        existing[SENTENCE_INDEXES_KEY] = dict(indexes)
+
+
+def corroborate(existing: MutableMapping[str, Any], producer: Optional[str], confidence: Any,
+                sentences_apart: Optional[int] = 0, indexes: Optional[Mapping[str, Any]] = None) -> None:
     """A second producer met ``existing`` (one edge per fact): record it beside the first. The same producer
-    again keeps its strongest confidence (one producer, one vote)."""
+    again keeps its strongest confidence (one producer, one vote). ``sentences_apart``: how far apart this
+    formation's sentences lie (0, the default: inside one sentence; None: a producer with no sentence)."""
+    nearest(existing, sentences_apart, indexes)
     rec = _record(existing)
     if producer not in PRODUCERS:
         return
@@ -109,6 +145,7 @@ def corroborate(existing: MutableMapping[str, Any], producer: Optional[str], con
 
 def merge(kept: MutableMapping[str, Any], other: Mapping[str, Any]) -> None:
     """Two edges folded into one (the undirected canonical write): every producer of ``other`` joins ``kept``."""
+    nearest(kept, int(other.get(SENTENCES_APART_KEY) or 0), other.get(SENTENCE_INDEXES_KEY))
     other_rec = other.get(PRODUCERS_KEY)
     if not isinstance(other_rec, dict):
         first = initial_producer(other)
@@ -119,9 +156,11 @@ def merge(kept: MutableMapping[str, Any], other: Mapping[str, Any]) -> None:
 
 
 def collapse(rel: MutableMapping[str, Any], weights: Mapping[str, float], *,
-             strength_declared: bool) -> Tuple[float, List[Dict[str, Any]]]:
+             strength_declared: bool, distance_weight: Optional[float] = None) -> Tuple[float, List[Dict[str, Any]]]:
     """``(mass, contributors)`` of one edge: each recorded producer's weight x confidence, summed in
-    :data:`PRODUCERS` order. ``contributors`` is the per-producer record written to the ledger and the output."""
+    :data:`PRODUCERS` order. ``contributors`` is the per-producer record written to the ledger and the output.
+    ``distance_weight``: the declared ``sentence_distance`` weight; where it is given and the edge carries
+    ``sentences_apart`` above 0, one negative contributor follows the producers (``-w*d``)."""
     rec = _record(rel)
     mass = 0.0
     contributors: List[Dict[str, Any]] = []
@@ -138,6 +177,13 @@ def collapse(rel: MutableMapping[str, Any], weights: Mapping[str, float], *,
         mass += part
         contributors.append({"producer": producer, "confidence": confidence, "weight": weight, "mass": part,
                              "confidence_basis": basis})
+    d = int(rel.get(SENTENCES_APART_KEY) or 0)
+    if distance_weight is not None and d > 0:
+        w = float(distance_weight)
+        part = -w * d
+        mass = round(mass + part, 6)
+        contributors.append({"signal": DISTANCE_SIGNAL, "weight": w, "raw": -float(d), "part": round(part, 6),
+                             "mass": round(part, 6)})
     return mass, contributors
 
 

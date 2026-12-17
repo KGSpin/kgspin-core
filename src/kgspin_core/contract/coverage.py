@@ -59,6 +59,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
+from .bed import FLOW_SUFFIX, BedError, flow_name_of
 from .codegraph import CodeGraph, build_code_graph
 
 #: tagged by a passage, with a read site of the field's own and a call path to it from a lorem-flow step
@@ -445,7 +446,10 @@ def check_coverage(*, blueprint_root: Path, core_root: Path, schema_version: Opt
     surface_path = blueprint_root / f"references/schemas/v{schema_version}.surface.json"
     schema_yaml = blueprint_root / f"references/schemas/v{schema_version}.yaml"
     if flow_path is None:
-        flow_path = next(iter(sorted((bed / "flow").glob("*.FLOW-v6.3.yaml"))))
+        flows = sorted((bed / "flow").glob(f"*{FLOW_SUFFIX}"))
+        if not flows:
+            raise BedError(f"{bed / 'flow'}: no *{FLOW_SUFFIX}")
+        flow_path = flows[0]
     fsm_path = core_root / "docs/architecture/contracts/field-step-map.json"
     fsm = json.loads(fsm_path.read_text(encoding="utf-8"))
     version, slots = schema_fields(surface_path)
@@ -466,7 +470,7 @@ def check_coverage(*, blueprint_root: Path, core_root: Path, schema_version: Opt
         if slot in slots and not any(o.startswith(slot + "/") for o in slots):
             problems.append(f"own-value slot {slot} has no slot below it: it is a plain field, drop it from OWN_VALUE_SLOTS")
 
-    # the map must describe the code it was generated from
+    # the map must describe the code in this tree
     handlers = fsm.get("capability_handlers") or {}
     for step in steps:
         hs = handlers.get(step)
@@ -626,5 +630,5 @@ def check_coverage(*, blueprint_root: Path, core_root: Path, schema_version: Opt
               "bed_manifest": (bed / "manifest.json").relative_to(blueprint_root).as_posix(),
               "flow": Path(flow_path).name, "field_step_map": fsm_path.relative_to(core_root).as_posix(),
               "code_graph": f"{len(graph.nodes)} functions, {graph.edge_count} edges, sources {graph.digest()[:16]}"}
-    return CoverageReport(schema_version=version, flow=Path(flow_path).name.split(".FLOW-")[0], fields=out,
+    return CoverageReport(schema_version=version, flow=flow_name_of(flow_path), fields=out,
                           mechanisms={k: sorted(v) for k, v in mechanisms.items()}, problems=problems, inputs=inputs)

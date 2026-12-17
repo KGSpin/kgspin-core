@@ -4,7 +4,7 @@
 
 THE RULE, AND WHY IT IS TESTED PER ROW
 ----------------------------------------
-``CLAUDE.md``: a repo declared **domain-agnostic** carries, in production code,
+A repo declared **domain-agnostic** carries, in production code,
 no instance names from any one consumer's domain, no embedded vocabularies or
 gazetteers, no domain-literal branching. Domain content is INJECTED from
 configuration with empty defaults, so the engine works identically for a

@@ -54,7 +54,7 @@ def test_enum_values_are_snake_case_strings():
 def test_sieve_codes_match_existing_cleaning_sieve_literals():
     """The enum includes the existing CleaningSieve string literals so
     callers can migrate without changing the wire format. If a
-    cleaning_sieve.py reason_code drifts from the enum, downstream
+    cleaning-sieve reason_code drifts from the enum, downstream
     aggregators that join across the two surfaces fragment."""
     expected_legacy_codes = {
         "dead_zone_section",

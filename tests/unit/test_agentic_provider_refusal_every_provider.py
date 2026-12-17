@@ -37,7 +37,7 @@ def all_sdks(monkeypatch):
 
 
 def _runner():
-    spec = importlib.util.spec_from_file_location("_runner_provider_test", REPO / "scripts/spec/run_v63_extract.py")
+    spec = importlib.util.spec_from_file_location("_runner_provider_test", REPO / "scripts/spec/run_extract.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

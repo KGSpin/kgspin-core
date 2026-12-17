@@ -54,12 +54,12 @@
    "subject": "Talbrin Corporation",
    "predicate": "acquired",
    "object": "Orvel Corporation",
-   "confidence": 0.3,
+   "confidence": 0.9974,
    "sources": [
     "anchor",
     "model_proposal"
    ],
-   "support": 1
+   "support": 2
   }
  ]
 }

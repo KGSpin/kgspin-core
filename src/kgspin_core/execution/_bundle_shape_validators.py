@@ -1,7 +1,7 @@
 """Load-boundary validators for the compiled-bundle **shape**.
 
 This module is the surviving half of the
-retired ``_anti_contamination.py``. That module carried two unrelated
+retired anti-contamination module. That module carried two unrelated
 validators:
 
 * ``validate_anti_contamination`` — a hardcoded instance-token gazetteer

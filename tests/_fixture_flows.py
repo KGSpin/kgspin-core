@@ -1,10 +1,10 @@
 """The vendored v6.3 flows AS SERVED by a test artifact double (fixture-roster sweep, 2026-09-24).
 
-``tests/fixtures/flows/v63/`` is a GENERATED copy of kgspin-blueprint's ratified flows
-(``scripts/spec/sync_v63_flows.py``; drift-gated by ``tests/capabilities/test_v63_flow_fixtures.py``).
+``tests/fixtures/flows/`` holds copies of an earlier version of kgspin-blueprint's public flows
+(``manifest.json`` there records what each file was derived from and its digest).
 Those flows name every surface sieve the production artifact serves. A test that pairs one with an
 ``_ArtifactDouble`` / ``NativeBundleDouble`` pairs it with an artifact whose linguistic pack carries
-only the blocks the double was given — usually none — and since the BUG-385 warn bridge ended
+only the blocks the double was given — usually none — and since that change warn bridge ended
 (``executor.UNSERVED_POLICY_SUNSET``, 2026-09-24T00:00Z) that pairing refuses at ``clean_candidates``
 with ``UnservedPolicy``. Before the sunset the engine dropped the unserved sieve from the run's
 roster and ran on. This module makes the SAME drop, in the fixture, where a reader can see it:
@@ -14,10 +14,9 @@ roster and ran on. This module makes the SAME drop, in the fixture, where a read
 
 A sieve is dropped iff ``capabilities/sieves.py`` declares it needs a pack block the double does
 not carry — nothing else changes, so every fixture's output is the output it had under the bridge
-(0 moved objects, by construction; measured per fixture in the sweep's dev-report). The generated
-copies are never edited; ``tests/flow/test_fixture_flow_serviceability_20260924.py`` refuses a test
-that executes a vendored flow without coming through here, so the next sunset cannot strand a
-fixture the way this one did.
+(0 moved objects, by construction). The
+copies' keys and values are never edited. A test that executes a vendored flow comes through here, so the next
+sunset cannot strand a fixture the way this one did.
 """
 
 from __future__ import annotations
@@ -29,7 +28,7 @@ from typing import Dict, Iterable, List, Tuple
 
 from kgspin_core.capabilities.sieves import SIEVES
 
-VENDORED = Path(__file__).resolve().parent / "fixtures" / "flows" / "v63"
+VENDORED = Path(__file__).resolve().parent / "fixtures" / "flows"
 
 #: blocks carried -> (served dir, {flow file: [dropped sieves]}) — one temp dir per block set.
 _SERVED: Dict[Tuple[str, ...], Tuple[Path, Dict[str, List[str]]]] = {}
@@ -68,7 +67,7 @@ def _drop_step(text: str, name: str) -> str:
 
 
 def collapse_order_text(text: str, *, fan_out: bool) -> str:
-    """ADR-106 Amendment 4 — a flow in the COLLAPSE ORDER, exactly as relayed to blueprint:
+    """A flow in the COLLAPSE ORDER, exactly as relayed to blueprint:
 
     * discovery: ``… register_doc_aliases → scan_relationship_signals → discover_relationship_candidates →
       master_data_evidence → observe_type → identity_snap → …``, no ``re_observe``;
@@ -88,7 +87,7 @@ def collapse_order_text(text: str, *, fan_out: bool) -> str:
 
 
 def collapse_order_steps(steps):
-    """ADR-106 Amendment 4 — a HAND-BUILT test flow's step list in the collapse order: the pre-collapse
+    """A HAND-BUILT test flow's step list in the collapse order: the pre-collapse
     ``discover_relationship_candidates`` and ``master_data_evidence`` before the first observation step, and no
     ``re_observe``. A list with no relationship step (``extract_relationships_trigger`` / ``bind_relationships``) or
     already in the order is returned unchanged."""
@@ -112,14 +111,14 @@ def served_fixture_dir(blocks: Iterable[str] = ()) -> Path:
     """A directory holding all vendored flows as served by a double carrying ``blocks``."""
     key = tuple(sorted(set(blocks)))
     if key not in _SERVED:
-        out = Path(tempfile.mkdtemp(prefix="served-v63-flows-"))
+        out = Path(tempfile.mkdtemp(prefix="served-flows-"))
         drops: Dict[str, List[str]] = {}
         for src in sorted(VENDORED.iterdir()):
             if src.is_file():
                 text = src.read_text(encoding="utf-8")
                 if src.name.endswith(".yaml"):
                     text, drops[src.name] = served_flow_text(text, key)
-                    # ADR-106 Amendment 4: served in the collapse order until blueprint's 6.3.42 flows land
+                    # served in the collapse order until blueprint's 6.3.42 flows land
                     text = collapse_order_text(text, fan_out=src.name.startswith("fan_out_"))
                 (out / src.name).write_text(text, encoding="utf-8")
         _SERVED[key] = (out, drops)

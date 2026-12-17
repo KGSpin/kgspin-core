@@ -1,4 +1,4 @@
-"""BUG-979: ``protagonist.self_reference.case: sensitive`` is honoured; ``positional`` refused.
+"""``protagonist.self_reference.case: sensitive`` is honoured; ``positional`` refused.
 
 "the Company", the defined term of a filing, is not "the company". Every reader of the declared self-reference
 case-folded its text first, so a ``sensitive`` declaration could never be told apart. The running-text readers
@@ -112,7 +112,7 @@ def test_positional_is_refused_at_load_by_name():
 
 def test_the_evidence_callers_hand_the_matcher_the_surface_as_written():
     """The matcher folds what it must itself; a caller that folds FIRST erases a `sensitive` token's case (the lorem
-    E2704 run on the first BUG-979 tree: `self_reference_match` still slugged "the Company" at `sensitive`). Every
+    E2704 run on the first fix: `self_reference_match` still slugged "the Company" at `sensitive`). Every
     probe/match on the self-reference matcher in the flow passes the written surface once a sensitive token is
     declared, and the folded one otherwise (so a default bundle's ledger is byte-for-byte today's)."""
     import inspect
@@ -126,7 +126,7 @@ def test_the_evidence_callers_hand_the_matcher_the_surface_as_written():
 
 
 def test_a_folded_identity_key_never_satisfies_a_sensitive_token():
-    """The lorem E2704 run on BUG-979 v2: the bundle declares `company` (lower case) as `sensitive`, and the head-noun
+    """The lorem E2704 run on the second fix: the bundle declares `company` (lower case) as `sensitive`, and the head-noun
     path also probes the candidate's STRIPPED identity key, which is normalised to lower case. "Company" folded to
     "company" then matched the lower-case token "as written". A caller-folded surface is passed as ``folded`` and a
     sensitive token never matches it; an insensitive token reads it exactly as before."""

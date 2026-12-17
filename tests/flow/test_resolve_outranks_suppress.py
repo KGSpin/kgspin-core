@@ -1,6 +1,6 @@
 """DEFECT-3 + P07 — suppression is adjudicated, and resolve outranks it.
 
-ruling 2026-08-31, in their words: *"the company shouldn't be suppressed, it
+The decision of 2026-08-31, in its words: *"the company shouldn't be suppressed, it
 should be slugged to the self ref."*
 
 Two defects closed together:
@@ -11,7 +11,7 @@ Two defects closed together:
   (JNJ) vetoes suppressed nothing downstream, and `The Company` was vetoed and
   admitted in the same run.
 * **P07** — resolution must be evaluated BEFORE suppression, and the ORDERING is
-  the ruling. Asserting only the outcome would pass on any document whose
+  the decision. Asserting only the outcome would pass on any document whose
   stoplist happened not to contain the token.
 
 The bundle content half (a real `protagonist.self_reference` block) is the
@@ -51,7 +51,7 @@ DOC = (
 # declaring nothing answers, instead of raising. Before the cutover the engine
 # read config as `getattr(bundle, key, default)`, so a partial stub was enough;
 # reads of served keys are direct now and an absent attribute RAISES, which is
-# the point. See tests/_native_bundle_double.py. ADR-075: the content is written
+# the point. See tests/_native_bundle_double.py: the content is written
 # in the YAML schema's shape and served by a real NativeBundle (_ArtifactDouble).
 class _Bundle(_ArtifactDouble):
     """A minimal v6.3-shaped bundle with BOTH a self-reference and a stoplist
@@ -83,7 +83,7 @@ class _Bundle(_ArtifactDouble):
 
 def _run(bundle=None):
     bundle = bundle or _Bundle()
-    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW-v6.3.yaml")
+    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
                                     "master_data", "fingerprint")}
                for t in ("COMPANY", "PERSON")}
@@ -132,11 +132,11 @@ def test_resolve_applies_and_says_it_ran_before_suppress():
 
 
 def test_the_company_is_slugged_to_the_protagonist_not_suppressed():
-    """The CEO's sentence, as an assertion."""
+    """The decision's sentence, as an assertion."""
     state = _run()
     obj = _obj(state, "The Company")
     assert obj is not None, "the surface was never born as a candidate"
-    # ruling 2026-08-31: resolution SUBSTITUTES IDENTITY, so resolves_to
+    # decision 2026-08-31: resolution SUBSTITUTES IDENTITY, so resolves_to
     # carries the REFERENT'S OBJECT ID, not the placeholder word "protagonist".
     # The id is what binding and admission both read, and pinning the word
     # instead would let the mention keep an identity no consumer can act on.
@@ -234,7 +234,7 @@ def test_every_branch_emits_an_event_per_r10():
     assert any(e["outcome"] == "vetoed" for e in _events(vetoed, "entityhood_veto"))
 
 
-# --- ruling 2026-08-31: resolution SUBSTITUTES IDENTITY ----------------
+# --- decision 2026-08-31: resolution SUBSTITUTES IDENTITY ----------------
 #
 # Measured cause of the first extract's central failure: the registrant finished
 # with degree 0 on all three 10-Ks because binding saw the mention and admission
@@ -253,7 +253,7 @@ def test_a_resolved_endpoint_binds_under_its_referent():
     assert acquired, "the 'acquired' anchor never bound; the case is not exercised"
     assert all(r["subject"] == protagonist.object_id for r in acquired), (
         "a relationship whose subject is a resolved mention still carries the "
-        "mention's id — this is the split the ruling removes: "
+        "mention's id — this is the split the decision removes: "
         f"{[r['subject'] for r in acquired]}"
     )
     mention = _obj(state, "The Company")
@@ -269,9 +269,9 @@ def test_admission_counts_a_mentions_relationships_on_the_referent():
     Asserted at the graduation gate rather than on the admitted graph: this
     fixture's ratified flow carries ``min_rel_support: 3`` and a four-sentence
     document cannot clear it, so admission is empty here for a reason that has
-    nothing to do with identity. What the ruling changes is WHOSE support the
+    nothing to do with identity. What the decision changes is WHOSE support the
     gate counts — the protagonist's only relationship is one it holds through
-    the mention "The Company", and before the ruling that support landed on the
+    the mention "The Company", and before the decision that support landed on the
     mention and the gate saw 0.
     """
     state = _run()
@@ -339,7 +339,7 @@ def test_ampersand_names_are_born():
     candidate in its own filing — `protagonist_found_as_candidate=False` — and a
     protagonist that is never born cannot be the core of anything.
     """
-    # held row C5 (rulings F12): the run is a token reader over the pack's name_connectives
+    # held row C5: the run is a token reader over the pack's name_connectives
     from kgspin_core.flow.spine_bindings import _connective_res, _normalize, _proper_runs
 
     def born(text):
@@ -372,7 +372,7 @@ def test_declared_self_reference_surfaces_are_born_regardless_of_case():
     class _Bundle2(_Bundle):
         pass
 
-    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW-v6.3.yaml")
+    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
                                     "master_data", "fingerprint")}
                for t in ("COMPANY", "PERSON")}

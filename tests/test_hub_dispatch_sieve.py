@@ -71,7 +71,7 @@ def test_drop_all_sieve_removes_every_triple() -> None:
 
 def test_any_false_drops_across_chain() -> None:
     """If ANY plugin returns False, the triple is dropped — even when
-    other plugins voted True. ADR-030 §2.5."""
+    other plugins voted True."""
     triples = _triples()
     result = apply_sieve_hooks(
         [wrap(KeepAllSieve()), wrap(DropAllSieve()), wrap(KeepAllSieve())],
@@ -97,7 +97,7 @@ def test_predicate_sieve_drops_specific_predicates() -> None:
 def test_sieve_plugin_exception_logs_error_keeps_triple(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Permissive-on-failure (ADR-030 §2.5, VP Eng BLOCKER rev2): a
+    """Permissive-on-failure (VP Eng BLOCKER rev2): a
     plugin that raises doesn't drop the triple (its vote defaults to
     keep). ERROR log + counter fire."""
     triples = _triples()

@@ -1,13 +1,13 @@
-"""BUG-1068 (release unit 12): an agentic flow's candidates clear the bundle's per-type confidence floor on the
+"""An agentic flow's candidates clear the bundle's per-type confidence floor on the
 model's own claim. Scripted replies; no network, no model; invented names only.
 
-Since BUG-1014 (one definition of a type's evidence: the agreeing mass of the votes an observation COUNTED), the admit
+Since the change to one definition of a type's evidence: the agreeing mass of the votes an observation COUNTED), the admit
 per-type floor reads ``verdict.counted``. The agentic path types a candidate by the model's claim and runs no
 observation, so its verdict counted nothing and EVERY agentic candidate was refused on any bundle that declares
 ``ontology.<T>.confidence_floor`` (both shipped twowiki examples declare 0.5): the graph was empty and the run reported
 success. The fix: ``enforce_schema`` records the claim as the verdict's ONE counted vote, its mass the model's confidence
 (1.0, labelled uncalibrated, when the model gave none). The floor then compares the model's confidence with the
-domain's floor, as it did before BUG-1014.
+domain's floor, as it did before that change.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from kgspin_core.flow.spine_bindings import SPINE_BINDINGS
 from tests._native_bundle_double import native_bundle
 from tests._round import round_bundle
 
-FLOWS = Path(__file__).resolve().parents[1] / "fixtures" / "flows" / "v63"
+FLOWS = Path(__file__).resolve().parents[1] / "fixtures" / "flows"
 FLOOR = 0.5
 REGISTRANT, TARGET, PRODUCT = "Northwind Holdings Corporation", "Brightwave Sensors Inc.", "Tideline Gauge"
 TEXT = (f"{REGISTRANT} Annual Report\n"
@@ -115,7 +115,7 @@ def _run(flow, bundle, backend, text, main_entity, types):
     services = {"bundle": bundle, "calibrator": Calibrator(_weights(types)), "main_entity": main_entity,
                 "doc_id": "bug1068", LLM_BACKEND: backend}
     return Executor(ALGEBRA_BINDINGS.extend(SPINE_BINDINGS)).run(
-        compile_flow_file(FLOWS / f"{flow}.FLOW-v6.3.yaml"), text, ontology=bundle.ontology.eligibility,
+        compile_flow_file(FLOWS / f"{flow}.FLOW.yaml"), text, ontology=bundle.ontology.eligibility,
         services=services)
 
 

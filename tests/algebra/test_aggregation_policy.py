@@ -1,4 +1,4 @@
-"""Observation aggregation variants (ruling 2026-09-01).
+"""Observation aggregation variants.
 
 Measured motivation, from the JNJ ledger: `default:johnson johnson` carried 152
 markers (62 spaCy + 89 GLiNER observation contexts) and TWO survived A12;
@@ -119,7 +119,7 @@ def test_a_marker_without_context_falls_back_to_the_collapsed_key():
 
 def test_the_key_shape_differs_only_under_span_aware_modes():
     m = _markers(1)[0]
-    # ruling 2026-09-17: the TYPE joins the key under every aggregation (one
+    # decision 2026-09-17: the TYPE joins the key under every aggregation (one
     # claim per source AND type); the observation context joins it only under
     # the span-aware modes.
     source_id, claim_class = m.marker.dedupe_key
@@ -131,12 +131,12 @@ def test_the_key_shape_differs_only_under_span_aware_modes():
 
 
 def test_multiplicity_cannot_run_away():
-    """THE property the ruling names: 152 markers must NOT sum to ~100."""
+    """THE property the decision names: 152 markers must NOT sum to ~100."""
     pooled = _pool(_markers(152), "span_pooled_bounded")
     assert pooled["COMPANY"] <= 1.0
     assert pooled["COMPANY"] <= 1 / (1 + math.exp(-LOG_ODDS_CAP)) + 1e-9
-    # The same array under `family_collapsed` WAS the runaway the ruling forbids
-    # (it summed to 106.4). BUG-419 retracted the plain sum: a family adds its
+    # The same array under `family_collapsed` WAS the runaway the decision forbids
+    # (it summed to 106.4). A later fix retracted the plain sum: a family adds its
     # strongest single vote once, so multiplicity cannot run away there either.
     summed = _pool(_markers(152), "family_collapsed")
     assert summed["COMPANY"] == pytest.approx(0.7)
@@ -151,13 +151,13 @@ def test_pooling_has_diminishing_returns_and_stays_ordered():
 
 
 def test_family_collapsed_pools_each_familys_strongest_vote():
-    """BUG-419 (2026-09-16) retracts "summation, exactly as before": the pool is
+    """A fix of 2026-09-16 retracts "summation, exactly as before": the pool is
     the quantity the quorum settles on — per type, each family's strongest
     single vote, summed over families. Three votes of one family weigh one."""
     assert _pool(_markers(3), "family_collapsed")["COMPANY"] == pytest.approx(0.7)
 
 
-# --- a family weighted 0 contributes NO mass (ruling 2026-09-03) -----------------
+# --- a family weighted 0 contributes NO mass -----------------
 
 
 def _weights(**company_cells):
@@ -183,7 +183,7 @@ def test_calibration_applies_the_weight_multiplicatively_and_never_clamps_zero()
         c = Calibrator(_weights(spacy=w),
                        type_paths={"COMPANY": "ontology.ORG.COMPANY"}).calibrate(marker)
         assert c.calibrated == pytest.approx(w * 1.0)
-        # ADR-075: the basis names the FULLY-QUALIFIED YAML path.
+        # the basis names the FULLY-QUALIFIED YAML path.
         assert c.basis_ref == "ontology.ORG.COMPANY.evidence_weights.spacy"
 
 

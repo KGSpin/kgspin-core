@@ -1,4 +1,4 @@
-"""ADR-053 byte-parity tests — chunker + anchor scanner agree on segmentation.
+"""Byte-parity tests — chunker + anchor scanner agree on segmentation.
 
 Three layers:
 
@@ -12,7 +12,7 @@ Three layers:
    end_offset)`` tuples agree in canonical-document coordinates.
 
 These are pure code-correctness tests: no model fit, no LLM call, no
-real corpus. The fixtures are deliberately small — ADR-053's RICE
+real corpus. The fixtures are deliberately small — the RICE
 score is structural correctness, not statistical sampling.
 """
 
@@ -23,7 +23,7 @@ from __future__ import annotations
 # THIS FILE WAS SPLIT, NOT
 # DELETED, and the reason is AC-6.
 #
-# `DocumentChunker` (execution/chunking_pipeline.py) went with the legacy
+# `DocumentChunker` went with the legacy
 # extractor path, and with it the eleven chunker/anchor-scanner PARITY tests
 # below line 150 of the original file: they asserted that the chunker's
 # per-chunk segmentation is byte-exact against `nlp.segment_sentences`, and
@@ -80,7 +80,7 @@ def test_canonicalize_horizontal_whitespace_collapsed():
 
 
 def test_canonicalize_ascii_symbol_equivalents_stripped():
-    """ADR-053 §2.4 — (R) (TM) (SM) removed; Unicode forms preserved."""
+    """(R) (TM) (SM) removed; Unicode forms preserved."""
     assert canonicalize_text("Acme(R) widget") == "Acme widget"
     assert canonicalize_text("Acme (TM) widget") == "Acme widget"
     assert canonicalize_text("Acme(sm) widget") == "Acme widget"
@@ -98,7 +98,7 @@ def test_canonicalize_idempotent():
 
 
 def test_canonicalize_ellipsis_vs_three_dots_preserved_as_emitted():
-    """ADR-053 does NOT rewrite `…` to `...` (semantic-preserving)."""
+    """Canonicalisation does NOT rewrite `…` to `...` (semantic-preserving)."""
     assert "…" in canonicalize_text("Lorem ipsum…")
     assert "..." in canonicalize_text("Lorem ipsum...")
 

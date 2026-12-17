@@ -1,4 +1,4 @@
-"""ADR-106 (draft): the positional
+"""The positional
 mention index. One per-document interval index over every tagged span; mention
 identity by OVERLAP, not by normalized string; votes pool across the cluster.
 
@@ -12,7 +12,7 @@ MUST-FAILs (red at 32850c939, green here):
   (d) two DISJOINT mentions stay disjoint: overlap never merges them, and a
       nested vote moves without absorbing the standalone object;
   (e) no overlapping variants -> the objects carry no new attribute (the
-      finance fixtures' byte identity is measured on the bed, demo-output.md).
+      finance fixtures' byte identity is measured on the bed).
   (I) THE INDEX IS THE IDENTITY (condition 1): a fan-out model hit that
       overlaps candidate X attaches to X even when its own exact string names
       a different candidate Y.
@@ -133,7 +133,7 @@ def _families(obj):
 
 
 def _need_gliner(by, st=None):
-    # (ADR-107): a GLiNER vote
+    # a GLiNER vote
     # can now be EXCLUDED (cast on another span) and land on no marker; it still
     # proves the double declares GLiNER labels, so it is read off the ledger too.
     # Without this the skip silently hid three assertions (Phase-3 finding M5).
@@ -162,7 +162,7 @@ def test_MUSTFAIL_a_one_mention_bounded_three_ways_is_one_object(monkeypatch):
     # (The declared-decoration case is the Dr. Smith MUST-FAIL below.)
     assert obj.attributes["surface"] == "Dana Voss, CEO"
     assert obj.attributes["surface_basis"] == "name_core"
-    # (ADR-107) SUPERSEDES the
+    # SUPERSEDES the
     # pooling half of this pin: identity is still ONE object, but with no
     # declared decoration the three bounds are three name cores, and a vote
     # counts only on the core it was cast on — the spaCy "Dana Voss" and the
@@ -184,7 +184,7 @@ def test_MUSTFAIL_b_nested_line_name_is_an_alias_of_the_maximal_span(monkeypatch
     assert "nova phi" not in by, sorted(by)
     obj = by["kestrel nova phi"]
     assert "Nova Phi" in obj.attributes["aliases"]
-    # (ADR-107 D2) SUPERSEDES
+    # SUPERSEDES
     # the pooling half: "Nova Phi" is still the maximal span's alias (identity),
     # but the GLiNER vote cast on that SUB-SPAN no longer types the container
     # (excluded `span_mismatch`; MUST-FAIL (S) in test_vote_attribution_20261003).
@@ -273,7 +273,7 @@ def test_MUSTFAIL_I_the_index_is_the_identity_on_fan_out():
 
 
 def test_I_a_nested_name_written_standalone_keeps_its_hit_on_fan_out():
-    """The nested-name rule (ADR-106 D2): Y is ALSO written standalone, so the
+    """The nested-name rule: Y is ALSO written standalone, so the
     hit inside X is a mention of Y — standalone recurrence, read off Y's own
     recorded mentions — and the standalone hit reaches Y by position."""
     from kgspin_core.flow.spine_bindings import _attach_hit
@@ -335,7 +335,7 @@ def test_typer_vote_longer_than_the_born_mention_is_not_pooled_onto_it(monkeypat
 
 # ============================================================ the decomposition (next step)
 
-# ============================================================ freeze 6 · the DECOMPOSITION (ADR-106 D4)
+# ============================================================ freeze 6 · the DECOMPOSITION
 
 _W = {"anchor": {"value": 0.85}, "role": {"value": 0.7}, "gliner": {"value": 0.7},
       "spacy": {"value": 0.7}, "master_data": {"value": 0.9}}
@@ -364,7 +364,7 @@ def _decomp_ctx(master=None, determiners=(), titles=("CEO",), vocab_titles=True)
                                     "subject_types": ["COMPANY"],
                                     "object_types": ["COMMERCIAL_OFFERING"], "symmetric": False}}
         # vocab_titles=False is the COMPILED shape: the office_titles ref is inlined into the adjacent anchor
-        # entry and the vocabulary block itself is absent (BUG-850)
+        # entry and the vocabulary block itself is absent
         VOCABULARY = {"honorifics": ["Dr."], **({"office_titles": list(titles)} if vocab_titles else {}),
                       **({"definite_determiners": list(determiners)} if determiners else {})}
 
@@ -387,7 +387,7 @@ def _detect6(monkeypatch, *, doc, spacy_hits=(), gliner_hits=(), master=None, de
 
 
 def test_MUSTFAIL_decomposition_name_core_honorific_and_role(monkeypatch):
-    """CEO (2026-10-02): "Dr. Smith" / "Smith, CEO" / "Dr. Smith, CEO" in one
+    """Decision of 2026-10-02: "Dr. Smith" / "Smith, CEO" / "Dr. Smith, CEO" in one
     sentence → ONE object, canonical "Smith", honorific Dr., a role vote CEO,
     three families pooled, the three strings its aliases."""
     doc = "Lorem ipsum dolor. Yesterday Dr. Smith, CEO, spoke to the board.\n"
@@ -419,7 +419,7 @@ def test_MUSTFAIL_a_maker_with_its_own_company_vote_splits_off(monkeypatch):
     assert "lenovo thinkstation pgx" not in by
     assert ("gliner", "COMPANY") in _families(by["lenovo"])
     assert ("gliner", "COMPANY") not in _families(by["thinkstation pgx"])
-    # ADR-107: the offering
+    # the offering
     # vote was cast on the full compound "Lenovo ThinkStation PGX"; under the
     # DEFAULT surface policy (`compound_to_lead`, pending blueprint) it counts
     # for the lead and is recorded as excluded on the remainder.
@@ -460,12 +460,12 @@ def test_MUSTFAIL_a_mastered_maker_splits_with_no_standalone_mention(monkeypatch
     [("Velorix Systems", "COMMERCIAL_OFFERING", 0.8)],
 ], ids=["full_name_vote", "full_and_parent_votes", "full_name_model_says_offering"])
 def test_bug842_a_company_full_name_that_is_a_master_record_is_never_maker_split(monkeypatch, hits):
-    """BUG-842 without offering masters (ruling 2026-11-05): master data is companies only, and a company's full name can still be a record
+    """Without offering masters: master data is companies only, and a company's full name can still be a record
     whose head is another company's record (a parent and its named subsidiary). The exact record wins:
     the whole name stays one object, never the parent plus a remainder. Reachability: with the rule
     disabled, ``full_name_model_says_offering`` splits into ``velorix`` + ``systems`` (2026-11-05); the
     other two cases never reach the split. Replaces the offering-master pin ("Apple M1"), whose input
-    the ruling retires."""
+    the decision retires."""
     doc = "Lorem ipsum. Velorix Systems reported results for the year.\n"
     st, by = _detect6(monkeypatch, doc=doc, gliner_hits=hits,
                       master={"velorix": {"type": "COMPANY", "id": "md:velorix", "surface": "Velorix"},
@@ -477,7 +477,7 @@ def test_bug842_a_company_full_name_that_is_a_master_record_is_never_maker_split
 
 
 def test_MUSTFAIL_the_nvidia_h100_is_two_objects(monkeypatch):
-    """CTO (CEO question): "the NVIDIA H100 is the best product" → NVIDIA
+    """The question: "the NVIDIA H100 is the best product" → NVIDIA
     (COMPANY vote) + H100 (offering vote), never one entity "nvidia h100".
     (That the base engine's `offers` edge still forms is a bed/fixture leg.)"""
     doc = "Lorem ipsum. We think the NVIDIA H100 is the best product.\n"
@@ -487,7 +487,7 @@ def test_MUSTFAIL_the_nvidia_h100_is_two_objects(monkeypatch):
     _need_gliner(by, st)
     assert "nvidia h100" not in by and {"nvidia", "h100"} <= set(by), sorted(by)
     assert ("gliner", "COMPANY") in _families(by["nvidia"])
-    # ADR-107: the compound's offering vote follows the default surface policy
+    # the compound's offering vote follows the default surface policy
     # (`compound_to_lead`) — H100 must earn its own quorum on its own interval
     assert ("gliner", "COMMERCIAL_OFFERING") not in _families(by["h100"])
 
@@ -562,7 +562,7 @@ def test_a_maker_never_absorbs_its_products(monkeypatch):
 
 
 def test_bug844_a_decorated_single_mention_whose_core_is_a_master_record_takes_the_core(monkeypatch):
-    """BUG-844 (lorem E588): "the Quorvex A100", written once, was a single-key cluster, so it kept its
+    """"the Quorvex A100", written once, was a single-key cluster, so it kept its
     leading article and matched no master record. Its decoration-stripped core IS a master record, so
     the core is the candidate (and identity_snap binds it)."""
     doc = "Lorem ipsum. The benchmark ran on the Apple M1 today.\n"
@@ -575,7 +575,7 @@ def test_bug844_a_decorated_single_mention_whose_core_is_a_master_record_takes_t
 
 
 def test_bug848_a_name_written_once_behind_an_article_takes_its_core_without_a_master_record(monkeypatch):
-    """BUG-848 (SF first run, E605/E606/E607/E609 on class D): "the Calder Solution", written once, kept its
+    """"the Calder Solution", written once, kept its
     article although no master record names it. The pack's determiner leads a two-token name core: the core is
     the candidate."""
     doc = "Lorem ipsum. The benchmark ran on the Orvane Studio today.\\n"
@@ -595,10 +595,10 @@ def test_bug848_a_lone_word_behind_an_article_keeps_it(monkeypatch):
     assert "the registrant" in by and "registrant" not in by, sorted(by)
 
 
-# --- BUG-850: role titles from the COMPILED shape; a leading title is a decoration -------------
+# --- role titles from the COMPILED shape; a leading title is a decoration -------------
 
 def test_bug850_a_leading_office_title_is_stripped_from_a_person_name_written_once(monkeypatch):
-    """BUG-850 (SF at bf7b9b097, E926-E940 on lorem_dh): "Chairman Idra Fenwick" kept its title. The compiled
+    """"Chairman Idra Fenwick" kept its title. The compiled
     artifact carries the office titles only inlined in the adjacent anchor entry (no vocabulary block), and the
     name core never stripped a LEADING title. The core is the candidate."""
     doc = "Lorem ipsum. Belcot Corporation is led by Chairman Idra Fenwick today.\n"
@@ -609,7 +609,7 @@ def test_bug850_a_leading_office_title_is_stripped_from_a_person_name_written_on
 
 
 def test_bug850_a_title_before_a_one_word_name_keeps_it(monkeypatch):
-    """The guard, as BUG-848's: a single word after the title is left whole (the single-mention rule needs a
+    """The guard, as the: a single word after the title is left whole (the single-mention rule needs a
     two-token name core)."""
     doc = "Lorem ipsum. Belcot Corporation is led by Chairman Fenwick today.\n"
     st, by = _detect6(monkeypatch, doc=doc, gliner_hits=[("Chairman Fenwick", "CORPORATE_LEADER", 0.8)],
@@ -619,7 +619,7 @@ def test_bug850_a_title_before_a_one_word_name_keeps_it(monkeypatch):
 
 
 def test_bug850_the_trailing_role_reads_the_compiled_shape_too(monkeypatch):
-    """The CEO's 2026-10-02 case on the COMPILED shape (no vocabulary office_titles): "Smith, CEO" still
+    """The 2026-10-02 case on the COMPILED shape (no vocabulary office_titles): "Smith, CEO" still
     decomposes to "Smith" with the role vote."""
     doc = "Lorem ipsum dolor. Yesterday Dr. Smith, CEO, spoke to the board.\n"
     st, by = _detect6(monkeypatch, doc=doc, spacy_hits=[("Dr. Smith", "PERSON")],

@@ -1,7 +1,6 @@
-"""ADR-100 element T (typing read at the seat). Element I is parked (rd/identity-seat-parked).
+"""Element T (typing read at the seat). Element I is parked (rd/identity-seat-parked).
 
-Invented names only (no filing text). The brand shape is REMICADE's on the ledger
-(`artifacts/miss-traces.txt`): a model COMPANY vote, a COMPANY prior cast by an `acquired`
+Invented names only (no filing text). The brand shape is REMICADE's on the ledger: a model COMPANY vote, a COMPANY prior cast by an `acquired`
 OBJECT seat, and the `offers` object seat's own OFFERING prior + sibling vote.
 """
 

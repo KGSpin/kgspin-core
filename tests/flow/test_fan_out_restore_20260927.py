@@ -3,7 +3,7 @@
 AC1  ``birth_slugs.policy.top_k_scope`` (document | window) and
      ``evidence_model_ner.birth_components``: absent = today's behaviour, and each
      declared value does what its registry text says.
-AC2  BUG-468: ``fan_out_deep`` runs to its last step on a document whose GLiREL
+AC2  ``fan_out_deep`` runs to its last step on a document whose GLiREL
      proposal reaches the shared proposer's ``rel_endpoint_binding`` branches.
 
 The real-filing byte-identity proof (fan_out of record and the three discovery
@@ -63,7 +63,7 @@ _ELIG = OntologyEligibility(children_by_parent={
 
 def _flow(tmp_path, name, base="fan_out_balanced", scan=None, birth_policy=None,
           ner=None, components=("spacy",)):
-    raw = yaml.safe_load((FIXTURES / f"{base}.FLOW-v6.3.yaml").read_text())
+    raw = yaml.safe_load((FIXTURES / f"{base}.FLOW.yaml").read_text())
     raw["identity"]["name"] = name
     for st in raw["flow"]:
         if st["step"] == "scan_relationship_signals" and scan:
@@ -74,7 +74,7 @@ def _flow(tmp_path, name, base="fan_out_balanced", scan=None, birth_policy=None,
             st["components"] = list(components)
             if ner:
                 st.update(ner)
-    path = tmp_path / f"{name}.FLOW-v6.3.yaml"
+    path = tmp_path / f"{name}.FLOW.yaml"
     path.write_text(yaml.safe_dump(raw, sort_keys=False))
     return compile_flow_file(path)
 
@@ -256,7 +256,7 @@ def test_a_typer_vote_reaches_a_model_born_candidate_whatever_the_order(tmp_path
     assert ev["typer_votes_attached"] == 1
 
 
-# --- AC2 · BUG-468: fan_out_deep and the shared proposer ------------------------------
+# --- AC2 · fan_out_deep and the shared proposer ------------------------------
 
 LIST_DOC = (
     "Acme Holdings Inc. is the registrant. "
@@ -292,7 +292,7 @@ def _marked_names(fn) -> set:
 
 
 def test_every_mechanism_the_shared_proposer_marks_is_declared_by_both_callers():
-    """The structural half: BUG-374 and BUG-468 are one class — the shared helper
+    """The structural half: the two defects are one class — the shared helper
     learned a name one caller did not declare. `nli_entailment` is marked by
     `_nli_gate`, reached only under `nli_verify` (the H-module's arm)."""
     shared = set()

@@ -1,4 +1,4 @@
-"""ADR-079 T1 — the ``s3://`` backend, exercised against the in-memory fake.
+"""The ``s3://`` backend, exercised against the in-memory fake.
 
 These tests prove the seam and the adapter: that an ``s3://`` URI routes to the
 S3 backend at all, that URIs map to (bucket, key) correctly, that boto3's error
@@ -283,12 +283,12 @@ def test_upload_from_and_download_to_cross_the_backends(
 def test_client_is_constructed_with_no_endpoint_or_credentials(
     fake_s3: FakeS3Client,
 ) -> None:
-    """ADR-079's hard constraint, asserted structurally: the client is built as
+    """the hard constraint, asserted structurally: the client is built as
     ``boto3.client("s3", …)`` — no endpoint_url=, no region, no keys in code. The
     endpoint and credentials come from the standard env chain, which is what
     makes swapping the provider an env change.
 
-    The only keyword the constructor may carry is ``config=`` — the BUG-286
+    The only keyword the constructor may carry is ``config=`` — the
     timeout/retry Config, which is a *network policy* and says nothing about
     where the requests go or who they are signed by. Its own contents are pinned
     in ``test_s3_client_timeouts_20260731.py``.

@@ -34,7 +34,7 @@ def test_every_bundled_file_hashes_to_its_manifest_entry():
 
 def test_the_quickstart_inputs_are_in_the_manifest():
     paths = {f["path"] for f in _manifest()["files"]}
-    for p in (qs.BUNDLE, qs.GENRE, qs.FLOW_DIR / f"{qs.FLOW}.FLOW-v6.3.yaml", qs.PASSAGES / "NOTICE"):
+    for p in (qs.BUNDLE, qs.GENRE, qs.FLOW_DIR / f"{qs.FLOW}.FLOW.yaml", qs.PASSAGES / "NOTICE"):
         assert str(p.relative_to(qs.DATA)) in paths
     assert sorted(p.stem for p in qs.PASSAGES.glob("*.txt")) == [
         "gary-sinyor", "philip-pendleton-barbour", "sextus-barbour", "stiff-upper-lips"]
@@ -73,7 +73,7 @@ def test_the_spacy_pin_matches_core_uv_lock_when_run_from_the_repository():
 
 def test_the_runner_command_names_the_bundled_inputs(tmp_path):
     cmd = qs.runner_command(tmp_path / "out", qs.PASSAGES, allow_model_download=False, python="PY")
-    assert cmd[0] == "PY" and cmd[1].endswith("kgspin_core/_scripts/run_v63_extract.py")
+    assert cmd[0] == "PY" and cmd[1].endswith("kgspin_core/_scripts/run_extract.py")
     assert cmd[cmd.index("--native") + 1] == str(qs.BUNDLE)
     assert cmd[cmd.index("--genre") + 1] == str(qs.GENRE)
     assert cmd[cmd.index("--flow") + 1] == "discovery_deep"

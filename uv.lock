@@ -915,7 +915,7 @@ wheels = [
 
 [[package]]
 name = "kgspin-core"
-version = "0.3.2"
+version = "0.3.3"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },
@@ -933,6 +933,7 @@ dependencies = [
     { name = "requests" },
     { name = "sentence-transformers" },
     { name = "spacy" },
+    { name = "torch" },
     { name = "transformers" },
 ]
 
@@ -1013,6 +1014,7 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.15" },
     { name = "sentence-transformers", specifier = ">=2.0" },
     { name = "spacy", specifier = ">=3.7" },
+    { name = "torch", specifier = ">=2.11,<2.16" },
     { name = "transformers", specifier = "<5.0" },
     { name = "vulture", marker = "extra == 'dev'", specifier = ">=2.16" },
 ]

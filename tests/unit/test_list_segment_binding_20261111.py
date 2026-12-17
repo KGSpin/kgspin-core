@@ -3,7 +3,7 @@ an EXISTING candidate's surface binds to that candidate though no detector menti
 
 Blueprint E1107 (lorem_d): the detector records each name's first occurrence per chunk ("Chairman Orrin Velt signed
 first."), so in the list sentence only "Idra Fenwick" carries a recorded span. The other three members' mentions there
-are ADR-108 projections made by `identity_snap` AFTER the collapse; the discover step runs before it, so the unit never
+are master-data projections made by `identity_snap` AFTER the collapse; the discover step runs before it, so the unit never
 formed. The binding reads the row's own segments against the candidates' surfaces (`register_doc_aliases`' key):
 no mention object is created, and the votes land on the candidate.
 """
@@ -40,9 +40,9 @@ class _Ontology(dict):
 
 def _bundle():
     return SimpleNamespace(
-        # RE-PINNED (ADR-110): the pack view carries the parsed legal-form list
+        # RE-PINNED: the pack view carries the parsed legal-form list
         # (none declared here)
-        # FLEET-ADR-114: the readers read `bundle.lists`; the fields this test does not supply are declared empty
+        # the readers read `bundle.lists`; the fields this test does not supply are declared empty
         lists=ListFieldsView.of({"list_delimiters": CONNECTORS, "corporate_legal_forms": LegalForms.none(),
                                  "abbreviations": [], "honorifics": [], "office_titles": []}),
         ontology=_Ontology(), list_vote_min_margin=(SD.LIST_VOTE_MIN_MARGIN, "schema bootstrap (test)"))

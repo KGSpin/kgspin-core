@@ -15,7 +15,6 @@ subcommand implementation does its heavy imports function-locally.
 Subcommands:
 
     kgspin backends             List registered LLM backends and install status
-    kgspin validate-disjoint    Enforce bundle examples ∩ eval-entity-set = ∅
     kgspin config show          Print where kgspin reads settings from and writes to
 
 Core retired ``compile``, ``lint``,
@@ -60,8 +59,8 @@ kgspin — command-line interface for the kgspin-core library.
 
 A thin wrapper over the library's functions,
 exposed as one-shot shell commands for dev-time tasks: probe which LLM
-backends are installed in the current environment, and enforce the
-example-vs-eval-set disjointness gate on a bundle.
+backends are installed in the current environment, and show where kgspin
+reads settings from and writes to.
 """
 
 _EPILOG = """\
@@ -69,9 +68,6 @@ common flows
 ------------
   # See what LLM backends are installed in this venv
   kgspin backends
-
-  # Fail the build if a bundle's examples name a held-out eval entity
-  kgspin validate-disjoint bundle.yaml eval-entity-set.json
 
   # Where does kgspin write, and why?
   kgspin config show
@@ -113,10 +109,9 @@ See ``kgspin <command> --help`` for per-command options and examples.
 # _add_list_bundles_parser / _add_list_relationships_parser DELETED by
 # the compile-path cutover, with the five `commands.cmd_*` they
 # registered. `compile` produced the v0.2.x compiled-bundle format; the other
-# four read it. The format, its type, `cli/bundle_io.py` and
-# `agents/pattern_compiler.py` are all deleted — see the notes in
-# `cli/commands.py`. `kgspin` keeps `backends` and `validate-disjoint`, the two
-# subcommands that never named a compiled bundle.
+# four read it. The format, its type, its I/O module and its compiler
+# are all deleted — see the notes in
+# `cli/commands.py`. `kgspin` keeps `backends`, which never named a compiled bundle.
 
 
 def _add_config_parser(sub: "argparse._SubParsersAction") -> None:
@@ -153,60 +148,6 @@ def _add_backends_parser(sub: "argparse._SubParsersAction") -> None:
             "Output columns: NAME, STATUS, INSTALL HINT (for missing only)."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-
-
-def _add_validate_disjoint_parser(sub: "argparse._SubParsersAction") -> None:
-    p = sub.add_parser(
-        "validate-disjoint",
-        help="Enforce that bundle examples/rules are disjoint from an eval set.",
-        description=(
-            "The example∩eval=∅ gate (clean-seed program part 4). Loads a "
-            "bundle (source YAML or compiled JSON) and an eval-entity-set.json, "
-            "then fails the build if any EXAMPLE field (pos/neg examples, "
-            "semantic prose, prompts) or RULE/CONFIG token (keywords, "
-            "stoplists, blocklists) names an entity in the eval set — including "
-            "alias / subsidiary / surface-variant forms. The gate is "
-            "domain-agnostic and hardcodes no company; the eval set is the "
-            "input. Entity-matching is shared with the extraction seed-lock "
-            "path, so the gate sees entities the way extraction does."
-        ),
-        epilog=(
-            "examples:\n"
-            "  kgspin validate-disjoint financial.yaml eval-entity-set.json --compiled-artifact bundle.json\n"
-            "  kgspin validate-disjoint bundle.yaml eval.json --compiled-artifact bundle.json --format json\n"
-            "\n"
-            "Exit codes: 0 disjoint (clean), 4 intersection found (leak), "
-            "2 missing file, 3 parse failure or a refused compiled artifact."
-        ),
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    p.add_argument(
-        "bundle",
-        type=_path_arg,
-        metavar="BUNDLE",
-        help="Path to the bundle (.yaml/.yml source or compiled .json).",
-    )
-    p.add_argument(
-        "eval_entity_set",
-        type=_path_arg,
-        metavar="EVAL_SET",
-        help="Path to eval-entity-set.json (held-out evaluation entities).",
-    )
-    p.add_argument(
-        "--compiled-artifact",
-        type=_path_arg,
-        required=True,
-        metavar="BUNDLE_JSON",
-        help="The COMPILED artifact (list_fields, schema >= 6.3.47) whose corporate_legal_forms field the "
-             "normaliser strips trailing legal designations with. Required: the authored bundle "
-             "carries no compiled lists, and the gate never falls back to a literal or an empty list.",
-    )
-    p.add_argument(
-        "--format",
-        choices=("text", "json"),
-        default="text",
-        help="Output format (default: text). 'json' emits the full offender list.",
     )
 
 
@@ -247,20 +188,6 @@ class _QueryKeyValueAction(argparse.Action):
 # If sibling-repo scripts relied on the subcommand, migrate to
 # ``ResourceRegistryClient.list(ResourceKind.CORPUS_DOCUMENT)`` +
 # ``read_pointer(resource.pointer)``.
-
-
-# ---------------------------------------------------------------------------
-# Type converters used by argparse
-# ---------------------------------------------------------------------------
-
-
-def _path_arg(s: str):
-    """argparse type converter that returns a ``pathlib.Path`` without
-    requiring the module to be imported at module load time.
-    """
-    from pathlib import Path
-
-    return Path(s)
 
 
 # ---------------------------------------------------------------------------
@@ -312,7 +239,6 @@ def _build_parser() -> argparse.ArgumentParser:
         required=True,
     )
     _add_backends_parser(sub)
-    _add_validate_disjoint_parser(sub)
     _add_config_parser(sub)
     # _add_corpus_parser retired — see module note above.
 
@@ -426,7 +352,6 @@ def main(argv: Optional[List[str]] = None) -> int:
         # "list-relationships" retired by the compile-path cutover
         # with the v0.2.x compiled-bundle format they compiled and read.
         "backends": commands.cmd_backends,
-        "validate-disjoint": commands.cmd_validate_disjoint,
         # "corpus" retired — admin owns the Resource Registry.
     }
 

@@ -38,14 +38,14 @@ _FAMILIES = {"ORG": ["COMPANY"], "PERSON": ["CORPORATE_LEADER", "PERSON"]}
 
 def _bundle(ontology=None, families=_FAMILIES, honorifics=_HONORIFICS):
     """A real artifact: the types, the two relationships and the pack blocks the
-    screen reads, in the YAML's own shape (ADR-075)."""
+    screen reads, in the YAML's own shape."""
     return native_bundle(
         ontology=ontology if ontology is not None else _ONTOLOGY,
         tiers=families,
         relationships={
             "leads": {"subject_types": ["CORPORATE_LEADER", "PERSON"],
                       "object_types": ["COMPANY"], "anchors": ["serves as"],
-                      # BUG-317: an anchored predicate declares its signal_strength
+                      # an anchored predicate declares its signal_strength
                       "signal_strength": 0.3},
             "supplies": {"subject_types": ["COMPANY"], "object_types": ["COMPANY"],
                          "anchors": []}},

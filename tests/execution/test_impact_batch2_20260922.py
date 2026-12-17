@@ -1,11 +1,11 @@
 """Sprint impact batch 2 (2026-09-22) — items 1-4, model-free.
 
 Item 1  schema v6.3.15 ``formation.list_member_birth`` (+ ``colon_header_table_rows``).
-Item 2  schema v6.3.15 ``sibling.applies_when`` — any list, leave-one-out (BUG-432). The
-        settled-majority type source was REPLACED by the list expected-type vote (ruling
-        ADR-074 Amendment 2, schema 6.3.42); the item-2
+Item 2  schema v6.3.15 ``sibling.applies_when`` — any list, leave-one-out. The
+        settled-majority type source was REPLACED by the list expected-type vote (decision
+        schema 6.3.42); the item-2
         cases below are its EV equivalents .
-Item 3  BUG-444 — a detection glued across a separator of a delimited list whose
+Item 3  a detection glued across a separator of a delimited list whose
         last delimiter is a connector word is born as its members.
 Item 4  (schema v6.3.16 ``clause_subject_precedence`` /
         ``claim_precedence``) — the scenario table, one test per row, on
@@ -42,7 +42,7 @@ def _chunk(text):
     return {"text": text, "offsets": [(0, 0, len(text))]}
 
 
-# ── item 3 · BUG-444 ────────────────────────────────────────────────────────
+# ── item 3 ────────────────────────────────────────────────────────────────
 
 def test_final_connector_list_splits_a_glued_detection_at_every_separator():
     t = "Hospital: Sulperazon, Zavicefta, Octagam, Zithromax, Medrol and Panzyga"
@@ -106,7 +106,7 @@ def test_chain_births_unborn_pieces_and_walks_past_a_short_refused_piece():
 
 
 def test_chain_without_birth_is_the_adr074_rule():
-    """AMENDED by ADR-074 Amendment 2 (CEO): without
+    """AMENDED: without
     a birth, a short unrecorded piece between two separators is STEPPED OVER (not a member, nothing born)
     — it no longer stops the chain; the last piece, unrecorded, still ends it; a long piece still breaks."""
     text = "Vaccines: the Prevra family, Cormix, Abrova"
@@ -136,11 +136,11 @@ def test_colon_header_table_rows_need_a_colon_header():
     assert colon_header_table_rows(sents, 0, 5, 10) == []
 
 
-# ── item 2 · any list, leave-one-out — EV equivalents (CEO) ──
+# ── item 2 · any list, leave-one-out — EV equivalents ──
 
 def test_a_tie_casts_nothing():
     """Was: three settled members of three types tie. Now: three members whose own evidence is one type
-    each tie on the expected share (margin 0), and a positive margin casts nothing (ADR-074 am. 2)."""
+    each tie on the expected share (margin 0), and a positive margin casts nothing."""
     v = list_expected_type([{"PERSON": 1.0}, {"OFFERING": 1.0}, {"COMPANY": 1.0}],
                            minimum_members=3, min_margin=0.4)
     assert v.margin == 0.0 and v.why == SIBLING_BELOW_MIN_MARGIN and not v.casts

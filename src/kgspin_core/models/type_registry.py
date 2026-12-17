@@ -114,8 +114,8 @@ class TypeRegistry:
 
     # Lexical primitives:
     # the former COMMON_NOUNS / _TITLE_WORDS hardcoded frozensets held
-    # language-universal lexical primitives. They are relocated to
-    # en-linguistic-v1.yaml (`generic_nouns` / `function_words`) and
+    # language-universal lexical primitives. They are relocated to the
+    # language pack (`generic_nouns` / `function_words`) and
     # supplied to __init__ as the `generic_nouns` / `function_words`
     # arguments, resolved by the caller from `bundle.generic_nouns` /
     # `bundle.function_words`.
@@ -948,8 +948,6 @@ class TypeCollisionError(ValueError):
 
 def resolve_flat_type_to_path(yaml_data: dict, flat_name: str) -> str | None:
     """Resolve a flat type name to its hierarchical 'BASE -> SUBTYPE' path.
-
-     Moved from mutations.py to type_registry.
 
     HITL feedback stores flat type names (e.g., 'COMPANY', 'BRANDED_PRODUCT')
     but the bundle YAML uses a hierarchy (ORGANIZATION.subtypes.COMPANY).

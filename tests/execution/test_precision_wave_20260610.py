@@ -98,7 +98,7 @@ def _Bundle(anchors):
     """A real bundle whose `relationships.<REL>` declare the scanner-shaped
     `anchors` above, in the YAML's own shape.
 
-    The v6.3 loader always scans phrases (BUG-333), and a predicate is
+    The v6.3 loader always scans phrases, and a predicate is
     `enabled` exactly when it declares anchors — so a disabled entry is written
     as a predicate declaring none.
     """

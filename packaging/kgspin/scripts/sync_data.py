@@ -8,8 +8,9 @@ per file, the source repository, tag, commit, path and sha256. ``--check`` write
 file differs from its tagged source or from the manifest.
 
 The sources (``SOURCES`` below) are the inputs of kgspin-core's README quickstart: the 2WikiMultiHopQA example bundle,
-the news-article genre and the ``discovery_deep`` flow from kgspin-blueprint, and four of the eight Wikipedia passages
-(with their CC BY-SA 4.0 notice) from kgspin-examples' extract-demo (``QUICKSTART_PASSAGES``).
+the news-article genre and the ``discovery_deep`` flow from kgspin-blueprint at ``BLUEPRINT_TAG``, and four of the
+eight Wikipedia passages (with their CC BY-SA 4.0 notice) from kgspin-examples' extract-demo at ``EXAMPLES_TAG``
+(``QUICKSTART_PASSAGES``). To copy from a newer release, change the tag; the blueprint paths follow its file names.
 """
 from __future__ import annotations
 
@@ -29,16 +30,38 @@ DATA = HERE.parent / "src" / "kgspin" / "data"
 #: or no entity at all. They are two linked pairs: a director and his film, a justice and his son.
 QUICKSTART_PASSAGES = ("gary-sinyor", "philip-pendleton-barbour", "sextus-barbour", "stiff-upper-lips")
 
+#: The release tags the bundled files are copied from; ``data/MANIFEST.json`` records each file's tag and commit.
+BLUEPRINT_TAG = "v0.1.0"
+EXAMPLES_TAG = "v0.1.0"
+
+#: The kgspin-blueprint files, as (path in the repository, path under data/), by the tag's file-name layout. Up to
+#: v0.2.1 a genre, flow or example bundle name carries the schema number (``news_article.GENRE-v6.3.yaml``); from
+#: v0.2.2 on it does not (``news_article.GENRE.yaml``). ``blueprint_paths`` picks the table by the tag's version.
+BLUEPRINT_PATHS_UP_TO_V0_2_1: tuple[tuple[str, str], ...] = (
+    ("examples/twowiki.v6.3.48.compiled.json", "bundle/twowiki.compiled.json"),
+    ("references/genres/news_article.GENRE-v6.3.yaml", "genres/news_article.GENRE.yaml"),
+    ("references/flows/discovery_deep.FLOW-v6.3.yaml", "flows/discovery_deep.FLOW.yaml"),
+)
+BLUEPRINT_PATHS_FROM_V0_2_2: tuple[tuple[str, str], ...] = (
+    ("examples/twowiki.compiled.json", "bundle/twowiki.compiled.json"),
+    ("references/genres/news_article.GENRE.yaml", "genres/news_article.GENRE.yaml"),
+    ("references/flows/discovery_deep.FLOW.yaml", "flows/discovery_deep.FLOW.yaml"),
+)
+
+
+def blueprint_paths(tag: str) -> tuple[tuple[str, str], ...]:
+    """The kgspin-blueprint paths of the quickstart's bundle, genre and flow at release tag ``tag`` (``vX.Y.Z``)."""
+    version = tuple(int(part) for part in tag.removeprefix("v").split("."))
+    return BLUEPRINT_PATHS_FROM_V0_2_2 if version >= (0, 2, 2) else BLUEPRINT_PATHS_UP_TO_V0_2_1
+
+
 #: (repository folder, tag, path in the repository, path under data/)
 SOURCES: list[tuple[str, str, str, str]] = [
-    ("kgspin-blueprint", "v0.1.0", "examples/twowiki.v6.3.48.compiled.json", "bundle/twowiki.v6.3.48.compiled.json"),
-    ("kgspin-blueprint", "v0.1.0", "references/genres/news_article.GENRE-v6.3.yaml",
-     "genres/news_article.GENRE-v6.3.yaml"),
-    ("kgspin-blueprint", "v0.1.0", "references/flows/discovery_deep.FLOW-v6.3.yaml",
-     "flows/discovery_deep.FLOW-v6.3.yaml"),
-    ("kgspin-examples", "v0.1.0", "extract-demo/NOTICE", "passages/NOTICE"),
+    ("kgspin-blueprint", BLUEPRINT_TAG, src, dest) for src, dest in blueprint_paths(BLUEPRINT_TAG)
 ] + [
-    ("kgspin-examples", "v0.1.0", f"extract-demo/passages/{name}.txt", f"passages/{name}.txt")
+    ("kgspin-examples", EXAMPLES_TAG, "extract-demo/NOTICE", "passages/NOTICE"),
+] + [
+    ("kgspin-examples", EXAMPLES_TAG, f"extract-demo/passages/{name}.txt", f"passages/{name}.txt")
     for name in QUICKSTART_PASSAGES
 ]
 

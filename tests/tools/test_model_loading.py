@@ -1,4 +1,4 @@
-"""BUG-318 — offline-first model loading; a rate-limited hub cannot fake an empty document.
+"""Offline-first model loading; a rate-limited hub cannot fake an empty document.
 
 The C4 RCA found a GLiNER load throttled by the model hub (HTTP 429), swallowed
 into ``[]``, read by the gate as five empty bed fixtures. 8db25b5 made that
@@ -67,7 +67,7 @@ def test_a_rate_limited_load_raises_a_named_error_after_bounded_retries(monkeypa
     monkeypatch.setenv(ml.BASE_DELAY_ENV, "0.001")
     slept, calls = [], []
     monkeypatch.setattr(ml.time, "sleep", slept.append)
-    # BUG-479/484/565: two jittered draws overlap ([0.5, 1.5) x 1 vs x 2), so an order
+    # two jittered draws overlap ([0.5, 1.5) x 1 vs x 2), so an order
     # assertion over real draws failed 1 run in 8. Pin the jitter to its midpoint.
     monkeypatch.setattr(ml.random, "random", lambda: 0.5)
 

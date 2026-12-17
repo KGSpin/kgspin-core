@@ -19,7 +19,7 @@ GONE — ``LoadedBundle`` / ``get_builtin_bundle`` / ``load_bundle`` /
 ``patterns_to_definitions`` / ``save_bundle``. All five were the read and write
 sides of the v0.2.x compiled-bundle directory format, and
 ``patterns_to_definitions`` returned ``PatternDefinition`` objects from
-``agents/pattern_compiler.py``. The format, its type and its compiler are
+the legacy pattern compiler. The format, its type and its compiler are
 deleted; a façade cannot re-export a subject that no longer exists. The pattern
 loaders, the type validator and the context loader are untouched — none of them
 names a bundle.

@@ -1,4 +1,4 @@
-"""BUG-420 — admission REFUSES a model-proposal edge whose endpoint settled OUTSIDE its seat's type FAMILY.
+"""Admission REFUSES a model-proposal edge whose endpoint settled OUTSIDE its seat's type FAMILY.
 
 Ruled 2026-09-16: symmetric with the possessive fixed point. Measured on lorem-v9
 (``advises`` subject seat [PERSON, CORPORATE_LEADER]): "Chief Scientist Vera Holm
@@ -6,7 +6,7 @@ advises SpinCo …" emitted five wrong ``advises`` edges, SpinCo (settled COMPAN
 among them in the subject seat, while admission only traced
 ``endpoint_bound_on_mass no_op … did not settle there``.
 
-ruling (same night, on the measured stop): the FAMILY reading. A verdict in the
+decision (same night, on the measured stop): the FAMILY reading. A verdict in the
 same ``ontology.children_by_parent`` family as a declared seat type is NOT outside
 the seat (the literal reading refused 9 gold ``holds_position_at`` facts: persons
 settled PERSON in a CORPORATE_LEADER-only seat).
@@ -88,7 +88,7 @@ def test_the_five_measured_edges_keep_only_the_ones_inside_their_seats():
 
 
 def test_a_refused_edge_is_stamped_final():
-    """BUG-409's stamp: no later pass (the hub restore) may resurrect it."""
+    """the stamp: no later pass (the hub restore) may resurrect it."""
     from kgspin_core.flow.spine_bindings import REL_ADMISSION_REFUSED
 
     rel = _edge("d:spinco", "d:vera holm")
@@ -112,7 +112,7 @@ def test_control_a_multi_type_seat_accepts_either_declared_type():
 
 
 def test_a_sibling_in_the_seat_family_is_kept_and_says_so():
-    """The ruling's kept side: a person settled PERSON in a CORPORATE_LEADER-only
+    """The decision's kept side: a person settled PERSON in a CORPORATE_LEADER-only
     subject seat (the nine measured gold facts)."""
     from kgspin_core.flow.spine_bindings import SEAT_FAMILY_SIBLING
 
@@ -125,7 +125,7 @@ def test_a_sibling_in_the_seat_family_is_kept_and_says_so():
 
 
 def test_cross_family_is_refused_even_where_a_sibling_seat_exists():
-    """The ruling's refused side: a COMPANY in the same CORPORATE_LEADER seat."""
+    """The decision's refused side: a COMPANY in the same CORPORATE_LEADER seat."""
     rel = dict(_edge("d:spinco", "d:spinco"), predicate="holds_position_at")
     state, kept = _run([rel], *_PEOPLE)
     assert kept == set()

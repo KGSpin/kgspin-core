@@ -2,7 +2,7 @@
 
 relex became the relation model of record (59cd86f6), so ``enrich_glirel`` / ``glirel_enrichment`` named one of
 two backends. The rename is total: no alias and no fallback. An old step id in a flow is refused at compile,
-naming the new one. What IS the GLiREL backend (``tools/glirel_tool.py``, ``relation_model.backend: glirel``, its
+naming the new one. What IS the GLiREL backend (``relation_model.backend: glirel``, its
 ``glirel_score_threshold`` record, the ``glirel`` extra) keeps its name.
 """
 from __future__ import annotations
@@ -20,14 +20,14 @@ from kgspin_core.flow.compiler import RENAMED_STEPS, FlowCompileError, compile_f
 ROOT = Path(__file__).resolve().parents[2]
 
 
-FAN_OUT_DEEP = ROOT / "tests/fixtures/flows/v63/fan_out_deep.FLOW-v6.3.yaml"
+FAN_OUT_DEEP = ROOT / "tests/fixtures/flows/fan_out_deep.FLOW.yaml"
 
 
 def test_the_old_step_id_is_refused_naming_the_new_one(tmp_path):
     """A ratified flow written with the old id (fan_out_deep composes the step) is refused at compile."""
     text = FAN_OUT_DEEP.read_text().replace("step: enrich_relation_model", "step: enrich_glirel")
     assert "step: enrich_glirel" in text
-    old = tmp_path / "fan_out_deep.FLOW-v6.3.yaml"
+    old = tmp_path / "fan_out_deep.FLOW.yaml"
     old.write_text(text)
     with pytest.raises(FlowCompileError) as exc:
         compile_flow_file(old)

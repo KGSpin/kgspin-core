@@ -1,4 +1,4 @@
-"""The dominance test carries a declared epsilon (ruling 2026-09-02).
+"""The dominance test carries a declared epsilon.
 
 A 6e-8 drift in fingerprint payloads compiled in two environments flipped an
 AMBIGUOUS seat on the fan-out spine. Within DOMINANCE_EPSILON of the threshold

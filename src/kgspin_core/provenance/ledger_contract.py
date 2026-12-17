@@ -28,8 +28,8 @@ exists to prevent. The refusal is symmetric and both directions are tested
 (AC-3): a 1.2 reader refuses a 1.3 header, and a 1.3 reader refuses a header
 missing any identity field.
 
-**This module is core's.** A consumer's own
-``entry_attribution/ledger_contract.py`` is a DIFFERENT contract with its own
+**This module is core's.** A consumer's own ledger
+contract is a DIFFERENT contract with its own
 version line (``ea-ledger-contract/*``) describing the RECORD KINDS that package
 indexes; it is not edited here and its 1.2/1.3 readers keep working on
 the ledgers they were built for; adopting 1.3 there is that

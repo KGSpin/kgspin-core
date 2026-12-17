@@ -36,12 +36,12 @@
    "subject": "Tessaly Corporation",
    "predicate": "is_subsidiary_of",
    "object": "Quintar Corporation",
-   "confidence": 0.3,
+   "confidence": 0.9983,
    "sources": [
     "anchor",
     "model_proposal"
    ],
-   "support": 1
+   "support": 2
   }
  ]
 }

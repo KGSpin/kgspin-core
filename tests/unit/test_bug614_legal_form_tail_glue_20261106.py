@@ -1,11 +1,11 @@
-"""BUG-614: a line break that leaves a piece holding only declared legal forms does not cut
+"""A line break that leaves a piece holding only declared legal forms does not cut
 the name.
 
 Aethlon Medical's 10-K (edgar:0001683168-26-004710) wraps "WearOptimo\\nPty Ltd". The sentence-join cut (layout
 line break) split the detection into "WearOptimo" and "Pty Ltd", and the trailing `Ltd` anchor typed the tail
 COMPANY. On main it was still admitted and seated: `Aethlon Medical, Inc. -is_subsidiary_of-> Pty Ltd`. A piece made
 only of declared legal forms is no name on its own; it stays with the piece before it. (Polar Power's
-"Polar\\nPower, Inc." is BUG-614's other case and is already rejoined on main, because the document writes the name
+"Polar\\nPower, Inc." is the other case and is already rejoined on main, because the document writes the name
 on one line elsewhere.)
 """
 
@@ -35,7 +35,7 @@ def test_bug614_a_legal_form_only_piece_stays_with_its_name(pieces, want):
 
 
 @pytest.mark.parametrize("pieces", [
-    ["Polar", "Power, Inc."],              # a name token in the tail: not this rule (BUG-614's one-line rejoin)
+    ["Polar", "Power, Inc."],              # a name token in the tail: not this rule (the one-line rejoin)
     ["Alpha Corp", "Beta Ltd"],            # two names
     ["Pty Ltd"],                           # nothing before it to join
 ])

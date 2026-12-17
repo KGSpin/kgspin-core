@@ -26,8 +26,8 @@ from pathlib import Path
 from typing import Optional
 
 DATA = Path(__file__).resolve().parent / "data"
-BUNDLE = DATA / "bundle" / "twowiki.v6.3.48.compiled.json"
-GENRE = DATA / "genres" / "news_article.GENRE-v6.3.yaml"
+BUNDLE = DATA / "bundle" / "twowiki.compiled.json"
+GENRE = DATA / "genres" / "news_article.GENRE.yaml"
 FLOW_DIR = DATA / "flows"
 FLOW = "discovery_deep"
 PASSAGES = DATA / "passages"
@@ -49,10 +49,10 @@ EXIT_SETUP = 2
 
 
 def runner_path() -> Path:
-    """The extraction runner inside the installed kgspin-core (``kgspin_core/_scripts/run_v63_extract.py``)."""
+    """The extraction runner inside the installed kgspin-core (``kgspin_core/_scripts/run_extract.py``)."""
     import kgspin_core
 
-    return Path(kgspin_core.__file__).resolve().parent / "_scripts" / "run_v63_extract.py"
+    return Path(kgspin_core.__file__).resolve().parent / "_scripts" / "run_extract.py"
 
 
 def spacy_model_installed() -> Optional[str]:

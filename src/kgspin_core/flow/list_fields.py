@@ -1,14 +1,13 @@
-"""The list fields core reads, and the one accessor every reader reads them through (FLEET-ADR-114).
+"""The list fields core reads, and the one accessor every reader reads them through.
 
 **PINNED TO THE SCHEMA**: blueprint's bundle schema 6.3.48, kgspin-blueprint
 ``e9a673ba4467ff82d3181c52e2b58e25ae6a8799`` (6.3.47 was eaaa008d). Every field the schema
 declares under ``vocabulary`` (and ``ner_models.dependency_roles``) is a row here with the schema's path and entry type, and nothing
-else is; ``tests/unit/test_list_fields_schema_20261124.py`` checks it against the fixture extracted from that commit
-(``tests/fixtures/list_fields/schema-v6.3.48-list-fields.json``). A row's KEY is the field's name inside
+else is; the fixture extracted from that commit (``tests/fixtures/list_fields/schema-list-fields.json``) records
+the schema's rows. A row's KEY is the field's name inside
 ``vocabulary`` (``function_words``); its ``path`` is the schema path (``vocabulary.function_words``). A map field's fixed
 keys are the schema's and are enforced at compile (``compile.includes.FieldType.map_of``); core holds no copy of them.
-The readers and steps are core's own inventory of its read sites
-(``docs/sprints//artifacts/pack-read-sites.md``, written at 1320c20c7; row ids such as
+The readers and steps are core's own inventory of its read sites (row ids such as
 ``G1`` cite it). A reader the inventory placed by a name-based caller walk is marked ``inferred``.
 
 **Settings are single fields.** The schema declares a list-level setting as its own single-value field
@@ -18,12 +17,12 @@ The readers and steps are core's own inventory of its read sites
 **One shape** (sprint bundle-includes P3). Core reads the declared list fields only (``list_fields``, the
 list layer's output). An old-shape bundle (``linguistic_packs`` / ``linguistic_pack``, or a schema below 6.3.47) is
 refused by the bundle's own schema check at load (``NativeBundle``), naming the key; a historical replay runs on its
-own engine sha. Nothing is required at load (ADR-114 §7): the SHAPE of what is present is checked
+own engine sha. Nothing is required at load: the SHAPE of what is present is checked
 (:func:`read_declared_lists`), and the cross-list checks run when both lists are present ((n) legal form vs function
 word, (j)/(k) anchor sources).
 
 **Rows.** One :class:`ListField` per field: its schema path, its ONE entry type (``words``, ``pattern``,
-``legal_form``, ``map``, ``single``; ADR-114 §4) and the readers that read it, each with the flow steps it runs
+``legal_form``, ``map``, ``single``) and the readers that read it, each with the flow steps it runs
 under. :data:`RUN` marks a reader that reads at every run's entry; :data:`SURFACE_V2` one that reads when the flow
 runs surface v2. A reader is ``optional`` when it reads the field only if present (``get``), and ``conditional`` when
 it reads only on a branch the flow's steps do not decide (an enabled bundle block, a declared sieve); a conditional
@@ -65,7 +64,7 @@ __all__ = ["LIST_FIELDS", "RETIRED_LISTS", "ListField", "FieldReader", "ListFiel
            "SURFACE_V2", "read_declared_lists", "fields_read", "required_at_run_entry", "surface_pack_source",
            "old_shape_key", "schema_below_minimum"]
 
-# -- entry types (ADR-114 §4) ----------------------------------------------------------------------------------------
+# -- entry types ----------------------------------------------------------------------------------------
 WORDS = "words"
 PATTERN = "pattern"
 LEGAL_FORM = "legal_form"
@@ -122,7 +121,7 @@ class FieldReader:
     optional: bool = False
     conditional: bool = False
     inferred: bool = False
-    #: the inventory rows (``pack-read-sites.md``)
+    #: the inventory rows
     sites: str = ""
 
 
@@ -280,7 +279,7 @@ LIST_FIELDS: Mapping[str, ListField] = {f.field: f for f in (
     # absent: the reader falls back to every type's `position: adjacent` anchor tokens (spine_bindings _declared_role_titles)
     _field("office_titles", WORDS,
            _r("_declared_role_titles", _DECORATIONS, "G14 G15", optional=True),
-           # BUG-968: the adjacency requirement tells an anchor entry's list by its value (compile.anchor_lists)
+           # the adjacency requirement tells an anchor entry's list by its value (compile.anchor_lists)
            _r("_adjacency_requirements", _ANCHOR_EVIDENCE, "T1", optional=True)),
     _field("agent_markers", WORDS,
            _r("extract_relationships_trigger", ("extract_relationships_trigger",), "G20")),
@@ -393,7 +392,7 @@ def fields_read(steps: Iterable[str], *, surface: str = "v2") -> Dict[str, List[
 
 
 def required_at_run_entry(steps: Iterable[str], *, surface: str = "v2") -> Dict[str, Tuple[str, str]]:
-    """field -> the first (reader, step) that requires it: readers neither optional nor conditional (ADR-114 §7)."""
+    """field -> the first (reader, step) that requires it: readers neither optional nor conditional."""
     steps = tuple(steps)
     out: Dict[str, Tuple[str, str]] = {}
     for f in LIST_FIELDS.values():
@@ -458,7 +457,7 @@ def check_format(compiled: Mapping[str, Any]) -> None:
 def check_anchors(types: Mapping[str, Any], legal: Any = None) -> None:
     """Refusals (j) and (k), over ``ontology.effective_lists`` (``{TYPE: {anchors: [...]}}``).
 
-    Which list an anchor came from is told BY CONTENT (``compile.anchor_lists``, BUG-968): its ``source`` name, else
+    Which list an anchor came from is told BY CONTENT (``compile.anchor_lists``): its ``source`` name, else
     the legal-form list (``legal``, the parsed field) when the entry's tokens are its spellings. So an inline bundle
     (``source: literal``) is refused as a referencing one is. The cue words have no field: told by name."""
     from kgspin_core.compile.anchor_lists import anchor_lists, legal_form_spellings
@@ -555,7 +554,7 @@ class ListFieldsView:
         return NEW_SHAPE
 
     def _absent(self, f: ListField, r: FieldReader) -> Any:
-        """An absent field a reader requires: refused by name (FLEET-ADR-114 §7)."""
+        """An absent field a reader requires: refused by name."""
         raise ListFieldMissing(f.field, r.reader)
 
     # -- reads -------------------------------------------------------------------------------------------------------
@@ -657,7 +656,7 @@ class ListFieldsView:
             self._cache[key] = facts_from_blocks(blocks)
         return self._cache[key]
 
-    # -- run entry (ADR-114 §7, §8) ---------------------------------------------------------------------------------
+    # -- run entry ---------------------------------------------------------------------------------
 
     def check_run_entry(self, steps: Iterable[str], *, surface: str = "v2", flow: str = "") -> None:
         """Refuse, before the first document, a field a non-optional, unconditional reader of the flow's steps reads
@@ -697,8 +696,8 @@ def read_declared_lists(compiled: Mapping[str, Any]) -> ListRead:
     """Read a compiled bundle's declared list fields under :data:`NEW_SHAPE_KEY` (or no list at all). The bundle's
     schema check (old shape, schema version) ran before this (``NativeBundle``); a direct caller gets it here too.
 
-    Nothing is required at load (ADR-114 §7). The SHAPE of what is present is checked: each field is one the table
-    declares (a retired or unknown field is refused, ADR-114 §4), and its value has the field's entry type (words:
+    Nothing is required at load. The SHAPE of what is present is checked: each field is one the table
+    declares (a retired or unknown field is refused), and its value has the field's entry type (words:
     strings only; pattern: the pattern record; legal_form: the legal-form record; map: a mapping; single: a string
     or a one-entry list). The cross-list checks run when both lists are present: (n) a legal form against
     a function word, and (j)/(k) over the ontology anchors."""
@@ -711,7 +710,7 @@ def read_declared_lists(compiled: Mapping[str, Any]) -> ListRead:
         raise _refuse("i", f"bundle_schema_version {compiled.get('bundle_schema_version')!r} is below "
                            f"{'.'.join(map(str, MIN_SCHEMA))}, the first schema with declared list fields")
     check_format(compiled)
-    # a bundle that declares no list field at all reads none (ADR-114 §7: nothing is demanded up front)
+    # a bundle that declares no list field at all reads none (nothing is demanded up front)
     lists = compiled.get(NEW_SHAPE_KEY, {})
     if not isinstance(lists, Mapping):
         raise PackShapeRefusal(f"[i] {NEW_SHAPE_KEY}: must be a mapping {{field: value}}, got {type(lists).__name__}")

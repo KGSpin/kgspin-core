@@ -1,4 +1,4 @@
-"""ADR-079 T4 — freshness reconciler: contract, coverage, gaps, async fill, loop.
+"""Freshness reconciler: contract, coverage, gaps, async fill, loop.
 
 Every test here pins the clock. Gap math against ``datetime.now()`` would make
 the suite's meaning depend on the day it runs — a class of test that passes for

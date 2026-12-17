@@ -7,7 +7,7 @@ compiled artifact has carried the field since the v6.3.1 schema
 a domain could declare that two relations cannot both hold and the engine would
 emit both anyway.
 
-The schema (kgspin-blueprint ``references/schemas/v6.3.1.yaml`` §relationships)
+The schema (kgspin-blueprint ``references/schemas/v6.3.48.yaml`` §relationships)
 says exactly this much and no more:
 
     ``excludes`` — "Rels that cannot BOTH hold between the same two entities.
@@ -309,9 +309,7 @@ def resolve_exclusions(
 
     IDENTITY SHORT-CIRCUIT (rule 4). When no predicate declares a non-empty
     ``excludes``, the input list is returned unchanged and :func:`conflict_winner`
-    is never called — no pair is grouped, no comparator is entered. This is the
-    property ``tests/execution/test_predicate_exclusion_20260906.py`` pins by
-    replacing the comparator with one that raises.
+    is never called — no pair is grouped, no comparator is entered.
 
     Otherwise, per unordered endpoint pair: walk the predicates present in
     ``relationships`` block order and keep the first of any conflicting set;

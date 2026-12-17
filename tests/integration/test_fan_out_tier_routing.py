@@ -87,8 +87,8 @@ def _kge(bundle=None):
 # contract and the retirement of the old one.
 #
 # NON-VACUITY NOTE: the fn11 sealed corpus cannot discriminate the three
-# fan-out tiers (all 11 docs are byte-identical across rapid/balanced/deep —
-# see dev-report). So the end-to-end byte gate CANNOT catch a botched
+# fan-out tiers (all 11 docs are byte-identical across rapid/balanced/deep).
+# So the end-to-end byte gate CANNOT catch a botched
 # relocation of the overrides / filter / enricher. These mechanism-level
 # pins are what actually guard S1. Mutate any one of them (drop an override
 # from the rapid plan, empty the drop-list, remove the glirel enricher) and
@@ -220,9 +220,7 @@ def _entity_with_type(eid: str, etype: str, text: str):
 # ``kge.bundle`` for a shallow copy with toggles disabled (the
 # ``_isolate_bundle_for_rapid`` / ``_restore_bundle`` pair). VP-Eng's
 # MAJOR was that the bundle should never be mutated to begin with —
-# per-call overrides belong in an explicit ``ExecutionContext``. The
-# new contract is exercised by
-# ``tests/integration/test_fan_out_bundle_isolation.py`` (rewritten).
+# per-call overrides belong in an explicit ``ExecutionContext``.
 
 
 # ---------------------------------------------------------------------------

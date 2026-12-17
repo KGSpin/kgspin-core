@@ -82,7 +82,7 @@ class TestFanOutAnchorMechanics:
 
 
 class TestRoleProjectionDropPoint:
-    """RCA-2 drop point (slug_fan_out.py:1075-1097): a PRODUCT-dominant slug
+    """RCA-2 drop point (slug fan-out role projection): a PRODUCT-dominant slug
     cannot bind either role of competes_with (COMPANY/COMPANY)."""
 
     @staticmethod

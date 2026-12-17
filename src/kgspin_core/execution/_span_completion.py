@@ -101,8 +101,7 @@ CONFIG — ``entity_constraints.precision_pass.span_completeness``
                                    sibling-start boundary acts
 
 The gazetteer keys (``safety.gazetteer_*``) are REMOVED with the gazetteer
-(products are never mastered externally; record
-``docs/refactor/unserved-keys/gazetteer.md``).
+(products are never mastered externally).
 
 ``verbatim_substring_required`` is honoured only in the ``true`` direction:
 the anti-fabrication invariant is unconditional, and a bundle setting it
@@ -212,10 +211,9 @@ class SpanCompletionPolicy:
 
 
 # The ``entity_constraints`` → ``precision_pass`` chain is written out inline in
-# every flag-reading function on purpose: the bundle-flag registry generator's
+# every flag-reading function on purpose: a read-site scanner's
 # taint tracker is INTRA-function, so a factored ``_precision_pass(bundle)``
-# accessor would make these reads invisible to
-# ``docs/architecture/contracts/bundle-flag-read-sites.json``.
+# accessor would make these reads invisible to the read-site registry.
 # ``_symmetric_self_loop`` sets the same precedent.
 #
 # NOTE on nesting: the adopted schema is a BLOCK

@@ -1,6 +1,6 @@
 """EVERY EXPORTED ENDPOINT CARRIES A POSITION OR A DECLARED BASIS.
 
-Contract: ``docs/architecture/contracts/endpoint-provenance.md`` (format 1).
+Contract format 1.
 
 ``edge_spans`` (:mod:`kgspin_core.execution._rule_provenance`) places a seat only from a
 recorded mention or a written form found INSIDE THE QUOTE. 493 of 2,262 set-2 endpoints
@@ -29,8 +29,8 @@ It is ADDITIVE: it reads what ``admit`` already decided and writes one new key. 
 quote, seat, type or score changes, so the graph with this key stripped is byte-equal to the
 graph without it (D3).
 
-THE ENUM LIVES HERE AND NOWHERE ELSE. The backfill tool (``scripts/replay/provenance_backfill.py``)
-imports these names; a basis written anywhere else is a defect.
+THE ENUM LIVES HERE AND NOWHERE ELSE. Any tool that writes a basis imports these names; a basis
+written anywhere else is a defect.
 
 Domain-agnostic: the self-reference tokens are the bundle's ``protagonist.self_reference``
 (through the caller's one ``_self_reference_regex``), and the brand symbols are the pack's
@@ -233,7 +233,7 @@ def self_reference_spans(record: str, window: Span, self_re: Optional["re.Patter
     from kgspin_core.execution import _self_reference_case as _src_case
     if len(low) == len(seg):
         hits = [(ws + m.start(), ws + m.end()) for m in _src_case.finditer(self_re, low, seg)]
-    elif isinstance(self_re, _src_case.SelfReferenceRe):     # BUG-979: a sensitive token reads the written text
+    elif isinstance(self_re, _src_case.SelfReferenceRe):     # a sensitive token reads the written text
         hits = [(ws + m.start(), ws + m.end()) for m in self_re.finditer_written(seg)]
     else:
         pat = re.compile(self_re.pattern, re.IGNORECASE)

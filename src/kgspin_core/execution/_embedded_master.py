@@ -15,8 +15,8 @@ claim, and its vote is multiplied by the penalty. Absent key: factor 1.0, no lex
 event byte-identical to the two-factor rule.
 
 This module holds the RULE, pure and stdlib-only, so the engine's span stage
-and the no-model reachability census (``scripts/replay/prd139_reachability_census.py``,
-read one rule and cannot disagree about which runs fire. It holds
+and any no-model tool that counts which runs fire read one rule and cannot
+disagree. It holds
 no weight, no factor value, no type name and no alias: the factors arrive from
 the bundle, the aliases and ``common`` from the master pack, the identity rule
 from the caller.

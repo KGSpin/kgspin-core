@@ -26,7 +26,7 @@ EXEMPT = {"src/kgspin_core/data_root.py"}
 ALLOWED: dict[tuple[str, str], str] = {
     ("src/kgspin_core/tools/extract_slots.py", "old-cache-folder"):
         "the extract-slot pool: one pool per machine, so it does not follow the data folder",
-    ("scripts/spec/run_v63_extract.py", "working-folder-output"):
+    ("scripts/spec/run_extract.py", "working-folder-output"):
         "documented user-facing default: the runner writes to ./kgspin-out unless a data folder is set",
     ("packaging/kgspin/src/kgspin/quickstart.py", "working-folder-output"):
         "documented user-facing default: the quickstart writes to ./kgspin-quickstart-out",

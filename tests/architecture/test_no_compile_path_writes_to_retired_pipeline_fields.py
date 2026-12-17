@@ -7,26 +7,25 @@ home now on ``_ZeroLLMExtractorBase`` / ``kgspin_core.constants``:
 
 - ``linguistic_schema`` — seam-canonical via
   ``_ZeroLLMExtractorBase.linguistic_schema = "v7.1"``. Phase C (this
-  sprint) retired the bundle writer at ``compile/post_process.py``.
+  sprint) retired the legacy bundle post-processor's writer.
 - ``rrf_k`` — Phase A retired the bundle writer; canonical home is
   ``kgspin_core.constants.RRF_K``.
 
-The dataclass mirror at ``_bundle_types.py`` keeps both fields through
+The legacy dataclass mirror kept both fields through
 Phase D / Wave 1C for round-trip fidelity with on-disk SCHEMA_V3
 fixtures. In the interim, this gate ratchets: any new ``X.<field> = ...``
 or ``X.<field> += ...`` statement in ``src/kgspin_core/compile/`` (or
 defensively ``src/kgspin_core/cli/``) is forbidden.
 
 This is the writer-side sibling of Phase B's reader-side gates
-(``test_no_orchestrator_bundle_bucket_d_reads.py`` and
-``test_no_orchestrator_bundle_linguistic_schema_read.py``).
+(``test_no_orchestrator_bundle_bucket_d_reads.py``).
 
 Allowlist
 ---------
 Empty. The compile path must not write either field. If a future sprint
 re-introduces a writer (e.g. for INSTALLATION-Phase-2 work that needs a
 distinct seam authoring surface), update the allowlist together with a
-sprint-plan note explaining the migration timeline.
+note explaining the migration timeline.
 
 Known gap (out of scope for AST detection)
 ------------------------------------------

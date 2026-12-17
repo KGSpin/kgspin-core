@@ -15,10 +15,12 @@ three model families cannot drift apart:
    the model, says whether the cache was consulted and what the last transport
    failure was. Nothing downstream may read it as "this document has no
    entities" — that is the whole C4 defect class.
-3. **ONE load per process, including a FAILED one.** The tools are singletons,
-   but a failed load left ``_model is None`` and every later sentence retried
-   the network — the run hammered the hub it had just been throttled by. A
-   terminal failure is remembered and re-raised without touching the network.
+3. **ONE load per process, including a FAILED one.** A tool is shared by
+   every caller that asks for the same model, but a failed load left
+   ``_model is None`` and every later sentence retried the network — the run
+   hammered the hub it had just been throttled by. A terminal failure is
+   remembered per model name and revision and re-raised without touching the
+   network; a request for another revision of the same model is its own load.
 4. **Bounded retry at the LOAD site only.** Inference is local; only the load
    can be throttled. Exponential backoff with jitter, a small bounded number of
    attempts, and EVERY attempt recorded so a run can say what it waited for.
@@ -32,7 +34,7 @@ import random
 import sys
 import threading
 import time
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 __all__ = [
     "ALLOW_REMOTE_CODE_ENV",
@@ -64,8 +66,9 @@ DEFAULT_ATTEMPTS = 3
 DEFAULT_BASE_DELAY_S = 1.0
 
 _LOCK = threading.Lock()
-#: model name -> the terminal failure that already exhausted its attempts.
-_FAILED: Dict[str, "ModelUnavailable"] = {}
+#: (model name, revision) -> the terminal failure that already exhausted its attempts. A failure is remembered for
+#: the revision that failed only: a later load of another revision of the same model is tried.
+_FAILED: Dict[Tuple[str, Optional[str]], "ModelUnavailable"] = {}
 #: every load attempt this process made, in order, for the ledger.
 _ATTEMPTS: List[Dict[str, Any]] = []
 
@@ -213,7 +216,7 @@ def load_offline_first(model_name: str, loader: Callable[[], Any], *, kind: str,
     that can read the cache only passes ``local_files_only=offline_now()``.
     """
     with _LOCK:
-        remembered = _FAILED.get(model_name)
+        remembered = _FAILED.get((model_name, revision))
     if remembered is not None:
         # property 3: one load per process, including a failed one — no second
         # trip to a hub that already refused us
@@ -253,7 +256,7 @@ def load_offline_first(model_name: str, loader: Callable[[], Any], *, kind: str,
             failure = ModelUnavailable(model_name, kind=kind, cached=cached,
                                        attempts=attempts, last_error=exc, revision=revision)
             with _LOCK:
-                _FAILED[model_name] = failure
+                _FAILED[(model_name, revision)] = failure
             raise failure from exc
         with _LOCK:
             _ATTEMPTS.append({"model": model_name, "kind": kind, "attempt": attempt,
@@ -286,6 +289,9 @@ def preflight_models(models: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 #: GLiNER's engine default (``tools/gliner_tool.py``), loaded when a detect step lists the ``gliner`` component.
 GLINER_DEFAULT_MODEL = "urchade/gliner_medium-v2.1"
+#: The hub commit GLiNER's default model is loaded at. A default in code: no bundle field names GLiNER's model or
+#: revision. Another model id passed to the tool is loaded at the revision the caller gives (none = the hub's latest).
+GLINER_DEFAULT_REVISION = "40ec419335d09393f298636f471328b722c6da9e"
 #: The relation-model backends that load through GLiNER and so may read a backbone repository.
 _GLINER_FAMILY = ("gliner", "relex")
 
@@ -341,7 +347,7 @@ def models_for_run(flow: Any, bundle: Any = None) -> List[Dict[str, Any]]:
             components |= {str(c) for c in (step.knobs.get("components") or ())}
     needed: List[Dict[str, Any]] = []
     if "gliner" in components:
-        needed.append({"name": GLINER_DEFAULT_MODEL, "kind": "gliner", "revision": None})
+        needed.append({"name": GLINER_DEFAULT_MODEL, "kind": "gliner", "revision": GLINER_DEFAULT_REVISION})
     if steps & {"extract_relationships_hmodule", "enrich_relation_model"}:
         from kgspin_core.tools.relation_model import resolve
         cfg = bundle.relation_model if bundle is not None and hasattr(bundle, "relation_model") else resolve(None)

@@ -7,8 +7,8 @@ top_k)``) and returns the same records (``head_text``, ``tail_text``, ``head_typ
 How the checkpoint treats the spans it is given (read from gliner 0.2.30, ``UniEncoderSpanRelexGLiNER.inference``):
 
 * the candidates' spans are passed as ``input_spans``, character offsets, one list per window. Each candidate is
-  placed by its OWN recorded offsets into the window (``entities[i]["spans"]``, window-relative, end exclusive;
-  BUG-988); only a candidate that carries no offsets is placed by searching the window for its surface;
+  placed by its OWN recorded offsets into the window (``entities[i]["spans"]``, window-relative, end exclusive);
+  only a candidate that carries no offsets is placed by searching the window for its surface;
 * a supplied span is a DECODE-TIME MASK, not a forced entity: the model still selects entity spans by its own
   score (``entity_threshold``), and the mask removes everything outside the supplied set. A supplied span the model
   does not itself detect is therefore dropped, with every relation that would have used it;
@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 _WORD = re.compile(r"\w+(?:[-_]\w+)*|\S")
 
 REASON_SPAN_OFF_WORD_BOUNDARY = "span_off_word_boundary"
-#: BUG-988: the candidate could not be placed in the window at all (no recorded offset inside it, and its surface
+#: the candidate could not be placed in the window at all (no recorded offset inside it, and its surface
 #: is not written there) - distinct from a placed span whose ends are off the model's word boundaries
 REASON_SPAN_NOT_LOCATED = "span_not_located"
 REASON_SPAN_NOT_DETECTED = "span_not_detected_by_model"
@@ -45,7 +45,7 @@ def _word_bounds(text: str) -> Tuple[set, set]:
 
 
 def _offset_spans(text: str, entity: Dict[str, Any]) -> Optional[List[Tuple[int, int]]]:
-    """BUG-988: the candidate's own recorded spans inside the window (window-relative, end exclusive), or ``None``
+    """The candidate's own recorded spans inside the window (window-relative, end exclusive), or ``None``
     when the caller passed no offsets. A span outside the window or empty is not the candidate's in this window and
     is skipped. The offsets are the candidate's record, not a search, so a re-cased or normalized surface ("Sundane
     Ab" for "SUNDANE AB") is placed where it is written."""
@@ -176,7 +176,7 @@ class RelexTool:
             dropped: List[Dict[str, Any]] = []
             for e in entities:
                 surface = str(e.get("text") or "")
-                # BUG-988: the candidate's own offsets place it; the surface search is the fallback for a caller
+                # the candidate's own offsets place it; the surface search is the fallback for a caller
                 # that passes none (or none inside this window)
                 occ = _offset_spans(text, e) or _surface_spans(text, surface)
                 if not occ:

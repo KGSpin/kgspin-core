@@ -50,8 +50,8 @@ EN_NER_BC5CDR_MD_OVERRIDES = {
 #: again; the entry above stays, as declaration data for the loader's refusals.
 BC5CDR_LOCKED = 'name = "en-ner-bc5cdr-md"' in (
     Path(__file__).resolve().parents[1] / "uv.lock").read_text(encoding="utf-8")
-BC5CDR_UNLOCKED_REASON = ("en_ner_bc5cdr_md is not in core's uv.lock (CTO-20261028-k24: "
-                          "en_core_web_sm only; scispaCy returns with clinical)")
+BC5CDR_UNLOCKED_REASON = ("en_ner_bc5cdr_md is not pinned in core's uv.lock (the only spaCy pipeline it pins "
+                          "is en_core_web_sm), so a test that loads it is skipped")
 
 MIT_NOTICE = ("Copyright (C) 2016-2024 ExplosionAI GmbH, Matthew Honnibal, Ines Montani. "
               "Permission is hereby granted, free of charge, to any person obtaining a copy "
@@ -103,7 +103,7 @@ def block(*models: Dict[str, Any], merge: str = "vote", **extra: Any) -> Dict[st
 
 def declared_copy(artifact: "Path | str", out_dir: "Path | str") -> "Path":
     """A copy of a compiled artifact that predates schema 6.3.29, carrying the tests'
-    declared en_core_web_sm block — for a SUBPROCESS run (``run_v63_extract``), where the
+    declared en_core_web_sm block — for a SUBPROCESS run (``run_extract``), where the
     ambient binding cannot reach. The checked-in artifact is never touched."""
     import json
 

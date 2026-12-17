@@ -1,6 +1,5 @@
 """Google Gemini API backend.
 
-extracted from the legacy ``backends.py`` god-file.
 Imports from ``._base`` only; does not reference any other vendor.
 
 Carries the context-cache logic (Gemini-
@@ -139,7 +138,6 @@ class GeminiBackend(BaseModelBackend):
     def _execute_with_retry(self, func, *args, **kwargs):
         """Execute Gemini API call with exponential backoff.
 
-        Adapted from kgen GeminiProvider._execute_with_retry().
         Retries on 429/500/503/timeout errors.
         """
         # the call is always made once: max_retries 0 means no retry, never no call (a None reply would read as an

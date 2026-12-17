@@ -1,4 +1,4 @@
-"""BUG-752 C3, v2 path (H10) — ``complete_span_v2`` hands out why it stopped and where, without changing what it returns.
+"""C3, v2 path (H10) — ``complete_span_v2`` hands out why it stopped and where, without changing what it returns.
 
 The optional ``detail`` dict receives
 ``stop_reason`` (a SpanBounds cut reason, ``boundary:<cls>``, the birth refusal's, or ``not_in_source``),
@@ -20,7 +20,7 @@ from kgspin_core.surface import bounds, dispatch
 from kgspin_core.surface.folds import FoldSet
 from tests._adr110 import legal_block
 
-# RE-PINNED (ADR-110 R3-R6): the retired suffix blocks become one corporate_legal_forms block
+# RE-PINNED: the retired suffix blocks become one corporate_legal_forms block
 PACK = {"corporate_legal_forms": legal_block("Company", "Corporation", "N.A."),
         "list_delimiters": ["and"]}
 TEXT = "Brassvane bought Alder Corporation today."

@@ -5,8 +5,14 @@ import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
-from kgspin import quickstart as qs
+import pytest
+
 from kgspin_core import data_root
+
+# The quickstart is the kgspin package (packaging/kgspin), installed beside the engine by
+# `uv pip install -e packaging/kgspin --no-deps` (README, "Develop"). CI installs it and checks that it imports.
+qs = pytest.importorskip("kgspin.quickstart", reason="the kgspin package is not installed: run "
+                         "`uv pip install -e packaging/kgspin --no-deps` (README, \"Develop\")")
 
 _REAL_RUN = subprocess.run
 

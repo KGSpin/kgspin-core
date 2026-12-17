@@ -1,4 +1,4 @@
-"""BUG-889: the licensing clause window reads the predicate's ``cue_fold``, as the anchor scan does.
+"""The licensing clause window reads the predicate's ``cue_fold``, as the anchor scan does.
 
 Blueprint's E1582 probe (lorem_cue, ``relationships.competes_with.cue_fold``): under ``[lemma]`` the anchor scan
 matched "competed with" to the anchor "competes with" and a candidate formed, then the licensing window refused it
@@ -17,7 +17,7 @@ from kgspin_core.execution import _licensing_clause_window as W
 from kgspin_core.surface import dispatch
 from kgspin_core.surface.folds import FoldSet
 
-#: E1582's passage, verbatim (blueprint, authored/E1582/passage.txt)
+#: E1582's passage, verbatim
 E1582 = "Talbrin Corporation competed with Orvel Corporation in the scanner market."
 SUBJ, OBJ, PRED, CUES = "Talbrin Corporation", "Orvel Corporation", "competes_with", ("competes with",)
 PACK = {"corporate_suffixes": ["Corporation"], "list_delimiters": ["and"]}

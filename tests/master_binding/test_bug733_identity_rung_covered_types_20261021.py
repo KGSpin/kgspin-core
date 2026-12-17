@@ -1,9 +1,9 @@
-"""BUG-733 (core half): rung (i) ``identity_key`` binds only a COVERED type, only to a master of
+"""Rung (i) ``identity_key`` binds only a COVERED type, only to a master of
 an authority that type declares.
 
 On the bound copy (B0, 2026-10-21) the filer's identity sat on rows of types the coverage
 declaration does not cover, and rung (i), evaluated before coverage, bound them to the filer's
-company master: 104 COMMERCIAL_OFFERING and 2 AMBIGUOUS entities. The ruling lets rung (i)
+company master: 104 COMMERCIAL_OFFERING and 2 AMBIGUOUS entities. The decision lets rung (i)
 override a covered type's out-of-coverage CONDITIONS (a filer's legal form); it never lets an
 uncovered type bind to a master of another type. Invented ids and names throughout.
 
@@ -46,7 +46,7 @@ def _service():
             "types": {
                 "COMPANY": {
                     "authorities": ["cik"],
-                    # the ruling's case: a covered type's condition rung (i) overrides
+                    # the decision's case: a covered type's condition rung (i) overrides
                     "out_of_coverage": [{"id": "foreign_form", "kind": "trailing_token",
                                          "tokens": ["xg"]}],
                 },
@@ -100,7 +100,7 @@ def test_a_company_with_the_same_identity_still_binds(result):
 
 
 def test_the_identity_key_still_overrides_a_covered_types_condition(result):
-    """The ruling is untouched: a COMPANY whose legal form is an out-of-coverage
+    """The decision is untouched: a COMPANY whose legal form is an out-of-coverage
     condition still binds through the filer's identity."""
     b = _binding(result, "c2")
     assert result.id_map["c2"] == FILER

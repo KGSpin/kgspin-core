@@ -1,6 +1,5 @@
 """Anthropic Claude API backend.
 
-extracted from the legacy ``backends.py`` god-file.
 Imports from ``._base`` only; does not reference any other vendor.
 """
 

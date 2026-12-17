@@ -53,7 +53,7 @@ from kgspin_core.algebra.observation import STATE_AMBIGUOUS, STATE_UNKNOWN, agre
 # the bundle-flag registry's static call-graph walk resolves a bare-name call
 # through the import map but cannot resolve `alias.fn(...)` where `alias` is a
 # module — so the module-alias form would leave `relationships.<REL>.formation`
-# OFF-PATH in `bundle-flag-read-sites.json`, indistinguishable from dead
+# OFF-PATH in the read-site registry, indistinguishable from dead
 # config. That is the shape the reachability contract exists to catch,
 # and `_precision_levers` sets the precedent for importing in the shape the
 # contract can see.
@@ -114,7 +114,7 @@ from kgspin_core.execution._gliner_labels import (
     GLINER_LABELS_MECHANISM as _GLINER_LABELS,
 )
 from kgspin_core.execution._list_member_birth import LIST_MEMBER_BIRTH
-from kgspin_core.execution import _self_reference_case as _src_case  # BUG-979
+from kgspin_core.execution import _self_reference_case as _src_case
 from kgspin_core.execution._relation_kind import (
     relation_kind_index,
     stamp_relation_kind,
@@ -377,7 +377,7 @@ def _type_vocabulary(bundle: Any) -> Dict[str, Dict[str, Any]]:
                    "stoplist": spec.stoplist,
                    # the keyword tokens declared `case: positional`
                    "keywords_positional": spec.keywords_positional,
-                   # BUG-975: each keyword token's declared `match` (absent: the schema's word_boundary)
+                   # each keyword token's declared `match` (absent: the schema's word_boundary)
                    "keywords_match": spec.keywords_match}
             for name, spec in bundle.ontology.items()}
 
@@ -853,7 +853,7 @@ def preprocess_layout(state: FlowState, step: CompiledStep, ctx: RunContext):
             record_source_block, record_source_span, referent_from_bundle,
             signatories,
         )
-        # MAP (2026-09-18, layout_normalization.md): the title vocabulary is
+        # MAP (2026-09-18): the title vocabulary is
         # the artifact's `position: adjacent` anchors, the suffixes
         # the pack's — the legacy `layout_normalization` block is gone.
         _title_tokens = title_tokens_from_types(_type_vocabulary(bundle))
@@ -999,9 +999,9 @@ def preprocess_layout(state: FlowState, step: CompiledStep, ctx: RunContext):
     # Emitted on EVERY run, pack or no pack: a signal that only appears on
     # failure cannot be used to confirm success. The failure case is not here at
     # all — a pre-format-2 artifact is REFUSED at load, before this step runs.
-    # FLEET-ADR-114, ("replaced"): ONE header event at this position, the list-field header (the pack
+    # ("replaced"): ONE header event at this position, the list-field header (the pack
     # record went with the old pack shape)
-    # FLEET-ADR-114 §7: the run header lists the list fields the flow's mechanisms read (path, entry type, entry
+    # the run header lists the list fields the flow's mechanisms read (path, entry type, entry
     # count, sha256, source), in place of the pack record
     _flow = getattr(ctx, "flow", None)
     _lf = bundle.lists.header([s.capability.name for s in (getattr(_flow, "steps", None) or ())],
@@ -1414,8 +1414,7 @@ def _stamp_sections(state: FlowState, step: CompiledStep, ctx: RunContext,
     # bootstrap-only): a `key_value_block`-shaped section carries its own
     # `key_value_templates` — the key/value matter is a property of the
     # DOCUMENT FORM (a filing's cover page), not of the domain. The legacy
-    # bundle key `key_value_metadata_templates` is removed (intent record
-    # docs/refactor/unserved-keys/key_value_metadata_templates.md). A genre
+    # bundle key `key_value_metadata_templates` is removed. A genre
     # that declares none = today's behaviour (the cover page reads as prose).
     kv_templates = _genre_kv_templates(ctx)
     if kv_templates:
@@ -1686,9 +1685,9 @@ def scan_relationship_signals(state: FlowState, step: CompiledStep, ctx: RunCont
                       f"(match_source={getattr(_h, 'match_source', '')!r}); this hit "
                       f"is what a later binder will try to seat")
     emitted = {"rel_signal": state.put("rel_signal", hits)}
-    # BUG-964: relationship negation binds HERE, where the hits are born, on every flow. It used to be injected into
+    # relationship negation binds HERE, where the hits are born, on every flow. It used to be injected into
     # `evidence_anchors`, which the discovery-family flows run BEFORE this step: the bind saw no hit and the declared
-    # negation never acted there (BUG-958/959's fix could not reach those flows).
+    # negation never acted there (the fix could not reach those flows).
     _negation_bind(state, step, bundle, by_pred=_relationship_negation_cues(bundle))
 
     # E1 — WINDOW SCOPING (re-test 2026-09-02). Declared or nothing: with
@@ -2105,7 +2104,7 @@ def birth_slugs(state: FlowState, step: CompiledStep, ctx: RunContext):
     ref_re = (re.compile(r"\b(?:" + "|".join(re.escape(s) for s in self_ref) + r")\b",
                          re.IGNORECASE)
               if self_ref else None)
-    # BUG-979: with a `case: sensitive` token declared, that token births only where it is written as declared
+    # with a `case: sensitive` token declared, that token births only where it is written as declared
     ref_re = _src_case.written_finder(self_ref, getattr(_bundle(ctx).protagonist, "self_reference_sensitive", ())
                                       or ()) or ref_re
     # E1: inside anchor windows only, when the flow declared them. The
@@ -2624,7 +2623,7 @@ def _strip_anchor_tokens(bundle: Any, normalise: Callable[[str], str]) -> Tuple[
     (a format-4 artifact declaring ``surface: strip`` on it is refused by the format-4 loader, refusal (k), which
     the flow runs from T11).
 
-    BUG-961 / BUG-967: which list an entry came from is told BY CONTENT (``compile.anchor_lists``), not by its
+    which list an entry came from is told BY CONTENT (``compile.anchor_lists``), not by its
     ``source`` alone. An inline bundle (lorem v31) writes its legal-form anchor ``source: literal``, so the source test
     alone let all of its legal-form spellings in as "decorations". The WHOLE entry that is the legal-form list leaves;
     a single token is never tested (a per-token test also dropped the honorifics a legal form happens to spell, "Ms.",
@@ -3026,7 +3025,7 @@ def evidence_keywords(state: FlowState, step: CompiledStep, ctx: RunContext):
 
 
 def _keyword_hit(surface: str, token: str, match: Optional[str]) -> bool:
-    """Does keyword ``token`` meet candidate ``surface`` under its entry's ``match`` (BUG-975)? The anchors' matcher
+    """Does keyword ``token`` meet candidate ``surface`` under its entry's ``match``? The anchors' matcher
     (``anchor_match.match_anchor``): ``word_boundary`` (the schema's default) a whole token or token run, ``exact``
     the whole surface, ``compositional`` a substring. Case folds on both sides (the positional rule is the caller's)."""
     from kgspin_core.execution.anchor_match import match_anchor
@@ -3072,7 +3071,7 @@ def _keyword_markers(state: FlowState, ctx: RunContext,
             _pos_kw = (spec or {}).get("keywords_positional") or frozenset() if isinstance(spec, dict) else frozenset()
             _kw_match = (spec or {}).get("keywords_match") or {} if isinstance(spec, dict) else {}
             for kw in keywords or ():
-                # BUG-975: the entry's declared `match` (default word_boundary), through the anchors' matcher; it was
+                # the entry's declared `match` (default word_boundary), through the anchors' matcher; it was
                 # a substring test on every bundle
                 if not isinstance(kw, str) or not _keyword_hit(obj.attributes["surface"], kw, _kw_match.get(kw)):
                     continue
@@ -4712,7 +4711,7 @@ def _pack_block_of(source: Any) -> str:
 
 
 def _adjacency_list_values(bundle: Any, adj_requires: Mapping[str, str]) -> Dict[str, List[str]]:
-    """BUG-968: the values of every list that declares ``adjacency_requires``, the candidates an anchor entry is
+    """The values of every list that declares ``adjacency_requires``, the candidates an anchor entry is
     told against by value. An inline bundle writes ``source: literal``, so the name alone never found the list."""
     out: Dict[str, List[str]] = {}
     for block in adj_requires:
@@ -4869,7 +4868,7 @@ def _attest_by_self_reference(state: FlowState, step: CompiledStep, bundle: Any,
     for occ, sent in located:
         at = P.mention_start(text, occ, int(sent.get("start", 0)), determiners)
         surface = text[at:occ.end]
-        # BUG-979: a `case: sensitive` token is compared as WRITTEN; the probe folds the rest itself
+        # a `case: sensitive` token is compared as WRITTEN; the probe folds the rest itself
         hit = anchor_ref.probe(surface if anchor_ref.sensitive else surface.lower())
         if hit is None or not hit.qualified:
             unqualified.append({"span": [at, occ.end], "surface": surface,
@@ -4892,7 +4891,7 @@ def _attest_by_self_reference(state: FlowState, step: CompiledStep, bundle: Any,
     rivals = sorted((o for o in cands
                      for _s in (str(o.attributes.get("surface", "")),)
                      if o.attributes.get("span")
-                     and anchor_ref.match(_s if anchor_ref.sensitive else _s.lower()) is None  # BUG-979
+                     and anchor_ref.match(_s if anchor_ref.sensitive else _s.lower()) is None
                      and any(str(getattr(m, "type_name", "")).upper() in declared_types
                              for m in o.markers)),
                     key=lambda o: int(o.attributes["span"][0]))
@@ -5000,7 +4999,7 @@ def _birth_declared_protagonist(state: FlowState, step: CompiledStep, bundle: An
     (:func:`_in_scanned_sentences`). The born candidate goes on the wire NOW.
     """
     # `P.` (a local alias), as the rest of this file calls the protagonist module:
-    # the read-site registry's call graph resolves it (see the dev report, Mechanism gaps)
+    # the read-site registry's call graph resolves it
     P = _protagonist
     born = P.birth_declared(state, step, bundle, decl, cands, _scanned_locator(state, step, bundle))
     if born is not None:
@@ -5021,12 +5020,12 @@ def _birth_declared_at_birth(state: FlowState, step: CompiledStep, bundle: Any,
 
 def evidence_anchors(state: FlowState, step: CompiledStep, ctx: RunContext):
     """Anchor assertions, suppressions and type negation over every candidate on the wire (:func:`_anchor_evidence`).
-    Relationship negation binds at hit birth, in `scan_relationship_signals` (BUG-964)."""
+    Relationship negation binds at hit birth, in `scan_relationship_signals`."""
     return _anchor_evidence(state, step, ctx)
 
 
 def _relationship_negation_cues(bundle: Any) -> Dict[str, Any]:
-    """``{predicate: [effective cue, ...]}`` for every relationship that declares negation entries (BUG-958/959):
+    """``{predicate: [effective cue, ...]}`` for every relationship that declares negation entries:
     each predicate's OWN entries, read whole and rendered EFFECTIVE (schema defaults: preceding, window 3)."""
     from kgspin_core.execution._type_negation import cue_tokens
     by_pred: Dict[str, Any] = {}
@@ -5041,10 +5040,10 @@ def _negation_bind(state: FlowState, step: CompiledStep, bundle: Any,
                    by_pred: Optional[Mapping[str, Any]] = None) -> int:
     """The relationship negation bind: a declared relationship negation cue kills the rel anchor hit it modifies
     (``hit.confidence = 0.0``), over the `rel_signal` wire, run by `scan_relationship_signals` right after it puts the
-    hits there (BUG-964: at hit birth, so it binds on every flow whatever the step order). Returns the number of hits
+    hits there (at hit birth, so it binds on every flow whatever the step order). Returns the number of hits
     negated.
 
-    BUG-958 / BUG-959: each predicate's OWN entries are read whole and rendered EFFECTIVE (schema defaults: preceding,
+    each predicate's OWN entries are read whole and rendered EFFECTIVE (schema defaults: preceding,
     window 3), and a cue binds the hit's anchor by the type-scope rule (``_type_negation.anchor_negation``): within its
     declared ``window`` of tokens, on its declared ``position`` side, inside the sentence, span-disjoint from the
     anchor. A cue negates only the predicate that declares it. The event records the declared side and window; a
@@ -5121,8 +5120,7 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
     #: determiner the filing uses that the block lacks is a
     #: finding, not a literal to add here).
     _unqualified_residue: Dict[str, int] = {}
-    #: The run's REGISTRANT. The bundle is domain-level and cannot name one
-    #: (docs/refactor/naming-parity/protagonist.name.md).
+    #: The run's REGISTRANT. The bundle is domain-level and cannot name one.
     main_entity = str(ctx.services.get(MAIN_ENTITY, "") or "")
     _lead, _trail = _strip_sets(bundle)
     #: The RAW (un-normalized) strip tokens, and the document text the
@@ -5214,7 +5212,7 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
     _decl = _protagonist.declaration(ctx.services)
 
     def _is_self_ref_surface(s: str) -> bool:
-        _h = _anchor_ref.probe(s if _anchor_ref.sensitive else s.lower(),  # BUG-979: as written
+        _h = _anchor_ref.probe(s if _anchor_ref.sensitive else s.lower(),  # as written
                                folded=(_stripped_form(s, _lead, _trail),))
         return _h is not None and _h.qualified
 
@@ -5304,7 +5302,7 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
                   "its registrant reports the per-mention refusal instead",
                   reason_code="no_protagonist_declared", declared=False)
     markers: List[EvidenceMarker] = list(_birth_markers)
-    # BUG-964: relationship negation is no longer this step's (it binds at hit birth, scan_relationship_signals,
+    # relationship negation is no longer this step's (it binds at hit birth, scan_relationship_signals,
     # and reports there), so no relationship negation count is kept or read here
     asserted = suppressed = resolved = 0
     # THE NAME-TOKEN GATE's read of the artifact, taken ONCE per run. It is a
@@ -5357,7 +5355,7 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
         # all. The ordering is the rule (probe P07), which is why both
         # branches emit an event: asserting only the outcome would pass on a
         # document whose stoplist happened not to contain the token.
-        # BUG-979: a `case: sensitive` token is compared as WRITTEN; the probe folds the rest itself
+        # a `case: sensitive` token is compared as WRITTEN; the probe folds the rest itself
         _hit = _anchor_ref.probe(surface if _anchor_ref.sensitive else lowered, folded=(key,))
         is_self_ref = _hit is not None and _hit.qualified
         if _hit is not None and _hit.qualified:
@@ -5500,7 +5498,7 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
         # are not in the v6 pack and are language-universal, so SPEC §D
         # judgement 2 routes them to PACK GOVERNANCE rather than to instance
         # literals here (the G-F gate). F2 ships acting on whatever the pack
-        # has, and `follow-ons.md` carries the request.
+        # has.
         for entry in (bundle.ontology.suppress or ()):
             eff = _effective("stoplist", entry)
             tokens = eff.get("tokens")
@@ -6458,7 +6456,7 @@ def _resolve_by_self_reference_key(state: FlowState, step: CompiledStep, ctx: Ru
         if k:
             keys.setdefault(k, (form, src))
             every.setdefault(k, []).append((form, src))
-    # BUG-979: a `case: sensitive` token is satisfied only as WRITTEN; the key above is folded, so for such a
+    # a `case: sensitive` token is satisfied only as WRITTEN; the key above is folded, so for such a
     # token the candidate's written surface must carry it too (`_src_case.written_agrees`). Empty -> today's check.
     _sens = {str(t).strip() for t in (getattr(bundle.protagonist, "self_reference_sensitive", ()) or ())}
     main_entity = str(ctx.services.get(MAIN_ENTITY, "") or "")
@@ -8113,17 +8111,19 @@ def _nli_gate(state: FlowState, step: CompiledStep, items: Sequence[Dict[str, An
     """
     if not items:
         return [], True
+    from kgspin_core.tools.nli_tool import get_nli_tool
+    tool = get_nli_tool()
+    # the model that scores, named on every nli_entailment event
+    model = {"model": getattr(tool, "model_name", None), "revision": getattr(tool, "revision", None)}
     try:
-        from kgspin_core.tools.nli_tool import get_nli_tool
-        tool = get_nli_tool()
         scores = tool.batch_check_entailment(
             [(it["premise"], it["hypothesis"]) for it in items])
     except Exception as exc:
         _mark(state, step, "nli_entailment", "refused",
-              f"NLI {role}: the cross-encoder is unavailable "
+              f"NLI {role}: the cross-encoder {model['model']}@{model['revision'] or 'latest'} is unavailable "
               f"({type(exc).__name__}: {exc}); {len(items)} candidate(s) not "
               f"scored. A missing verifier, not an absence of relationships",
-              role=role, candidates=len(items))
+              role=role, candidates=len(items), **model)
         return [], False
     kept: List[Dict[str, Any]] = []
     for item, score in zip(items, scores):
@@ -8138,7 +8138,7 @@ def _nli_gate(state: FlowState, step: CompiledStep, items: Sequence[Dict[str, An
                   f"(floor {entailment_min}) — hypothesis {item['hypothesis']!r}",
                   role=role, predicate=rel["predicate"],
                   sentence_index=item.get("sentence_index"),
-                  entailment=round(entailment, 4), floor=entailment_min)
+                  entailment=round(entailment, 4), floor=entailment_min, **model)
         else:
             _mark(state, step, "nli_entailment", "refused",
                   f"NLI {role}: {rel['predicate']!r} {rel['subject']!r} -> "
@@ -8148,7 +8148,7 @@ def _nli_gate(state: FlowState, step: CompiledStep, items: Sequence[Dict[str, An
                   sentence_index=item.get("sentence_index"),
                   entailment=round(entailment, 4), floor=entailment_min,
                   # The numbers compared, by name
-                  score=round(entailment, 4), threshold=entailment_min)
+                  score=round(entailment, 4), threshold=entailment_min, **model)
     return kept, True
 
 
@@ -8264,7 +8264,7 @@ def _self_reference_positions(low: str, self_re: Any,
     occurrence: a token STRICTLY INSIDE another candidate's occurrence (``covered``, sentence-relative spans
     — "Smaller Reporting Company" is a name, not the registrant) and a token after a declared INDEFINITE
     determiner ("a company" is some company, AMENDMENT-2). Returns ``(start, length, written)``.
-    ``written`` is the same sentence before folding, where a ``case: sensitive`` token is matched (BUG-979).
+    ``written`` is the same sentence before folding, where a ``case: sensitive`` token is matched.
     """
     if self_re is None:
         return []
@@ -8324,7 +8324,7 @@ def _all_word_bounded(haystack: str, needle: str) -> List[int]:
 def _detection_inventory(chunk: Mapping[str, Any], surface: str, doc_span: Optional[Tuple[int, int]],
                          own: Optional[Tuple[int, int]], hit_spans: Sequence[Tuple[int, int]],
                          inventory: str) -> Dict[str, Any]:
-    """BUG-974: one detection's spans under the span inventory, in DOCUMENT offsets.
+    """One detection's spans under the span inventory, in DOCUMENT offsets.
 
     The detection's OWN position is its span (``doc_span``, where the detector hit it): under ``first_per_chunk``
     "first" is the first HIT, not the first raw match ("Lantern" hit at 27 in "Lantern Vexal Systems said Lantern
@@ -8367,7 +8367,7 @@ def _detection_inventory(chunk: Mapping[str, Any], surface: str, doc_span: Optio
 
 def _chunk_occurrences(text: str, surface: str, own: Optional[Tuple[int, int]],
                        hit_spans: Sequence[Tuple[int, int]]) -> List[int]:
-    """BUG-974: the chunk-relative starts of ``surface``'s occurrences a detection's span inventory may record:
+    """The chunk-relative starts of ``surface``'s occurrences a detection's span inventory may record:
     every WORD-BOUNDED occurrence (:func:`_all_word_bounded`) except one that sits inside ANOTHER detection's span in
     the chunk (``hit_spans``; ``own``, the detection's own span, is never "another"). "Lantern" inside "Lantern Vexal
     Systems" is the registrant's text, not a mention of the bare name. Case as written (the detector's surface)."""
@@ -8414,7 +8414,7 @@ def _identity_occurrences(low: str, surface: str, forms: Sequence[str] = (),
     Two finders with two rules is how that survived; there is one now. Every
     match, surface and form alike, is at a word boundary.
 
-    BUG-974: EVERY occurrence, not the first. ``spans`` are the object's RECORDED mention spans in this sentence
+    EVERY occurrence, not the first. ``spans`` are the object's RECORDED mention spans in this sentence
     (sentence-relative, :func:`_mention_spans`): where any is at a word boundary, those are the identity's
     occurrences, each where it was born (a form where the span's text is one of ``forms``). Only where the object has
     no recorded span here is it found by its written surface and forms, at every word-bounded occurrence
@@ -8446,7 +8446,7 @@ def _identity_occurrences(low: str, surface: str, forms: Sequence[str] = (),
     return found
 
 
-#: BUG-974: the reason code of an identity found by its written surface because it has no recorded span there
+#: the reason code of an identity found by its written surface because it has no recorded span there
 OCCURRENCE_BY_SURFACE = "occurrence_by_surface"
 
 
@@ -8456,7 +8456,7 @@ def _occurrences_for(sent: Mapping[str, Any], obj: TypedObject, low: str, surfac
     """``(occurrences, by_surface)``: :func:`_identity_occurrences` over the object's recorded spans in ``sent`` at
     or after ``lo``; ``by_surface`` is True where none was usable and the surface was searched instead."""
     try:
-        spans = [(a, b) for a, b in _seat_spans(sent, obj) if a >= lo]      # BUG-977: detector hits too
+        spans = [(a, b) for a, b in _seat_spans(sent, obj) if a >= lo]      # detector hits too
     except (KeyError, TypeError, ValueError):     # a sentence without start/end bounds: no recorded span to read
         spans = []
     found = _identity_occurrences(low, surface, forms, spans)
@@ -8466,7 +8466,7 @@ def _occurrences_for(sent: Mapping[str, Any], obj: TypedObject, low: str, surfac
 
 def _note_occurrence_by_surface(state: FlowState, step: CompiledStep, sent: Mapping[str, Any],
                                 obj: TypedObject, found: Sequence[Tuple[int, int, Optional[str]]]) -> None:
-    """BUG-974: once per run, sentence and object, that the identity was placed by its written surface (it has no
+    """Once per run, sentence and object, that the identity was placed by its written surface (it has no
     recorded span in this sentence), naming the occurrences used. A ``seat_choice`` no_op: every step that seats
     declares the mechanism."""
     _once(state, f"{OCCURRENCE_BY_SURFACE}:{sent.get('index')}:{obj.object_id}", lambda: _mark(
@@ -8479,7 +8479,7 @@ def _note_occurrence_by_surface(state: FlowState, step: CompiledStep, sent: Mapp
 
 
 def _hit_is_standalone(own: Optional[Tuple[int, int]], hit_spans: Sequence[Tuple[int, int]]) -> bool:
-    """BUG-977: is a detector hit (``own``, chunk-relative) a mention of its own name, i.e. not inside ANOTHER
+    """Is a detector hit (``own``, chunk-relative) a mention of its own name, i.e. not inside ANOTHER
     detection's span in the chunk ("Lantern" inside "Lantern Vexal Systems" is the registrant's text)?"""
     if own is None:
         return False
@@ -8487,7 +8487,7 @@ def _hit_is_standalone(own: Optional[Tuple[int, int]], hit_spans: Sequence[Tuple
 
 
 def _hit_spans_in(sent: Mapping[str, Any], obj: TypedObject) -> List[Tuple[int, int]]:
-    """BUG-977: the detector's own hits of the candidate inside this sentence, sentence-relative (``hit_spans``, every
+    """The detector's own hits of the candidate inside this sentence, sentence-relative (``hit_spans``, every
     hit ``detect_entities`` saw, the ones the identity inventory suppresses under ``first_per_chunk`` included)."""
     s0, s1 = int(sent["start"]), int(sent["end"])
     out: List[Tuple[int, int]] = []
@@ -8502,7 +8502,7 @@ def _hit_spans_in(sent: Mapping[str, Any], obj: TypedObject) -> List[Tuple[int, 
 
 
 def _seat_spans(sent: Mapping[str, Any], obj: TypedObject) -> List[Tuple[int, int]]:
-    """BUG-977: where a seat site reads the candidate in this sentence: its recorded spans (the identity inventory,
+    """Where a seat site reads the candidate in this sentence: its recorded spans (the identity inventory,
     one per surface per chunk) AND every detector hit (``_hit_spans_in``). Under ``first_per_chunk`` the inventory
     keeps a surface's EARLIEST hit only; a later standalone hit ("Brassvane competes with …" after "Brassvane is the
     registrant …") is still the name where it is written, so the seat sites read it there."""
@@ -8510,7 +8510,7 @@ def _seat_spans(sent: Mapping[str, Any], obj: TypedObject) -> List[Tuple[int, in
 
 
 def _placement_spans(obj: TypedObject) -> List[Tuple[int, int]]:
-    """BUG-977: the document spans that PLACE a candidate in a sentence: its recorded spans (``all_spans``, the
+    """The document spans that PLACE a candidate in a sentence: its recorded spans (``all_spans``, the
     identity inventory, one per surface per chunk) plus every standalone detector hit (``hit_spans``). Every
     sentence map (the GLiREL proposer, discover, the trigger, claim_spans, the binder) places a candidate through
     this, so a name the inventory records once ("Brassvane is the registrant ...") is still offered in the
@@ -8525,7 +8525,7 @@ def _placement_spans(obj: TypedObject) -> List[Tuple[int, int]]:
 
 
 def _window_spans(obj: TypedObject, sent: Mapping[str, Any]) -> List[List[int]]:
-    """BUG-988: the candidate's own spans inside one proposer window (the sentence), SENTENCE-relative and end
+    """The candidate's own spans inside one proposer window (the sentence), SENTENCE-relative and end
     exclusive - the spans that placed it there (:func:`_placement_spans`) and its projected mentions. A relation model
     that places spans by offset (relex) reads these instead of searching the window for the surface; GLiREL reads
     entities by surface and ignores them."""
@@ -8540,7 +8540,7 @@ def _window_spans(obj: TypedObject, sent: Mapping[str, Any]) -> List[List[int]]:
 
 def _relation_model_in_sentence(candidates: Sequence[TypedObject],
                         sentences: Sequence[Mapping[str, Any]]) -> Dict[int, List[TypedObject]]:
-    """BUG-977: the candidates the GLiREL proposer offers per sentence, each placed by :func:`_placement_spans` and
+    """The candidates the relation-model proposer offers per sentence, each placed by :func:`_placement_spans` and
     offered ONCE per sentence (GLiREL reads entities by surface, so a second span of one name in a sentence would
     only repeat it)."""
     out: Dict[int, List[TypedObject]] = {}
@@ -9080,7 +9080,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
     # Generalised to every `resolves_to` identity the union also cost 16 of 17
     # new edges on one filing as noise. No code is kept for a benefit that does
     # not exist.
-    in_sentence: Dict[int, List[TypedObject]] = _relation_model_in_sentence(candidates, layout["sentences"])  # BUG-977
+    in_sentence: Dict[int, List[TypedObject]] = _relation_model_in_sentence(candidates, layout["sentences"])
     # A PROJECTED mention places the object in a sentence its
     # detectors never fired in — once per sentence, so a sentence that writes
     # one object twice is still one candidate, never a pair
@@ -9126,27 +9126,64 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
               f"{source}: entity_window on the wire — proposer windows confined to "
               f"{len(ewin)} of {len(layout['sentences'])} sentence(s)",
               source=source, sentences_windowed=len(ewin), sentences_total=len(layout["sentences"]))
+    # the declared model window (`relationship_defaults.seat_choice.sentence_window.model_proposal`): every sentence
+    # holding a candidate is the centre of one window of text, its stretch (up to W sentences on each side, never
+    # across a paragraph or section break), with that stretch's candidates; a proposal is kept only where one endpoint
+    # stands in the centre. The window's text is the document's own text over the stretch and every candidate span is
+    # measured from the stretch's first character. Width 0: today's windows, text and spans (defaults-only, so one
+    # width for every predicate; its event is below)
+    _rels = sorted(bundle.relationships)
+    _wm, _wm_in = (_window_decision(state, step, bundle, _rels[0], "model_proposal", record=False)
+                   if _rels else (0, {}))
+    _sent_by = {int(s_["index"]): s_ for s_ in layout["sentences"]}
+    _stretch_of: Dict[int, List[Mapping[str, Any]]] = {}
+    _doc_text = str(layout.get("text") or "") if _wm > 0 else ""
+    if _wm > 0:
+        _mark(state, step, "window_scoping", "applied",
+              f"{source}: the relation model reads windows of up to {2 * _wm + 1} sentence(s) (the declared model "
+              f"width {_wm} on each side of a centre sentence, stopping at a paragraph or section break)",
+              source=source, producer=_RP.PRODUCER_MODEL_PROPOSAL, width=_wm,
+              reason_code="sentence_window_model", **_wm_in)
     for sent in layout["sentences"]:
         if ewin is not None and sent["index"] not in ewin:
             continue
         here = in_sentence.get(sent["index"], [])
-        if len(here) < 2:
+        _span_scope: Mapping[str, Any] = sent
+        if _wm > 0:
+            if not here:
+                continue
+            _st = _stretch(_doc_text, _sent_by, int(sent["index"]), _wm)
+            _ws_objs: List[TypedObject] = []
+            for s_ in _st:
+                for o_ in in_sentence.get(int(s_["index"]), []):
+                    if all(o_ is not x for x in _ws_objs):
+                        _ws_objs.append(o_)
+            if len(_ws_objs) < 2:
+                continue
+            if len(_st) > 1:
+                _stretch_of[int(sent["index"])] = _st
+                _span_scope = {"start": int(_st[0]["start"]), "end": int(_st[-1]["end"])}
+            here = _ws_objs
+        elif len(here) < 2:
             continue
         if per_anchor and sent["index"] not in anchor_labels:
             continue
         if typed_only:
             entities = [{"text": o.attributes["surface"],
                          "entity_type": _presented_type(o, canonical) or "ENTITY",
-                         "spans": _window_spans(o, sent)}
+                         "spans": _window_spans(o, _span_scope)}
                         for o in here]
         else:
             entities = [{"text": o.attributes["surface"],
                          "entity_type": (o.verdict.type_name
                                          if o.verdict is not None and o.verdict.typed
                                          else "ENTITY"),
-                         "spans": _window_spans(o, sent)}
+                         "spans": _window_spans(o, _span_scope)}
                         for o in here]
-        windows.append({"text": sent["text"], "entities": entities,
+        _wtext = sent["text"]
+        if int(sent["index"]) in _stretch_of:
+            _wtext = _doc_text[int(_span_scope["start"]):int(_span_scope["end"])]
+        windows.append({"text": _wtext, "entities": entities,
                         "sent_idx": sent["index"]})
         window_sents.append(sent)
 
@@ -9233,6 +9270,19 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                         score=hit.get("score"), module=source)
                 continue
             subj_id, obj_id = identity_of(head), identity_of(tail)
+            _far = None
+            if int(sent["index"]) in _stretch_of:
+                _far = _model_window_formation(_stretch_of[int(sent["index"])], int(sent["index"]), head, tail,
+                                               in_sentence)
+                if _far is False:
+                    skipped += 1
+                    _mark(state, step, "window_scoping", "refused",
+                          f"{source}: {str(hit.get('label'))!r} proposed between {subj_id!r} and {obj_id!r} in the "
+                          f"window centred on sentence {sent['index']}, but neither stands in the centre sentence; "
+                          f"the window centred on a sentence that holds one proposes it", source=source,
+                          predicate=str(hit.get("label") or ""), sentence_index=sent["index"],
+                          reason_code="sentence_window_off_centre")
+                    continue
             if subj_id == obj_id and _self_loop_policy(bundle, str(hit.get("label") or "")) == "allow":
                 _mark(state, step, "rel_endpoint_binding", "no_op",
                       f"{source}: {str(hit.get('label'))!r} pairs {subj_id!r} with itself and "
@@ -9296,7 +9346,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
             # coordination): see `execution/_coordinated_pair.py`. Refused
             # BEFORE the seat prior, so a refused pair casts no vote either.
             if _seat_spans(sent, head) and _seat_spans(sent, tail) and \
-                    _only_nested(_seat_spans(sent, head), _seat_spans(sent, tail)):       # BUG-977
+                    _only_nested(_seat_spans(sent, head), _seat_spans(sent, tail)):
                 skipped += 1
                 _mark(state, step, "rel_endpoint_binding", "refused",
                       f"{source}: {predicate!r} proposed {subj_id!r} -> {obj_id!r} "
@@ -9510,6 +9560,17 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                         object=_attr.seat("object", head, object_id=subj_id),
                         score=score, module=source)
             triple = (subj_id, predicate, obj_id)
+            if triple in seen and _stretch_of and triple in scored_by_triple:
+                # a declared model window: the pair proposed again (from a second window that holds it) is the same
+                # producer's one vote, at its STRONGEST score, and the closest formation
+                _held = next((r for r in rels if (r["subject"], r["predicate"], r["object"]) == triple), None)
+                if _held is not None:
+                    if score > float(_held.get("confidence", 0.0)):
+                        _held["confidence"] = score
+                        scored_by_triple[triple] = score
+                    _RP.nearest(_held, _far[0] if _far else 0, _far[1] if _far else None)
+                skipped += 1
+                continue
             if triple in seen:
                 existing = on_wire.get(triple)
                 if seat_check and existing is not None and \
@@ -9519,7 +9580,8 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                     # counted as support on the one edge rather than a second
                     # edge `admit` would read as double.
                     existing["support"] = int(existing.get("support", 1)) + 1
-                    _RP.corroborate(existing, _RP.PRODUCER_MODEL_PROPOSAL, score)   # c20: the producer that met this edge
+                    _RP.corroborate(existing, _RP.PRODUCER_MODEL_PROPOSAL, score,   # c20: the producer that met this edge
+                                    *((_far[0], _far[1]) if _far else (0, None)))
                     existing["confidence"] = max(float(existing.get("confidence", 0.0)),
                                                  score)
                     existing.setdefault("corroborated_by", []).append(source)
@@ -9573,6 +9635,11 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                 # a producer string downstream.
                 "evidence_source": SOURCE_MODEL_PROPOSAL,
             }
+            if _far:
+                rel[_RP.SENTENCES_APART_KEY] = int(_far[0])
+                rel[_RP.SENTENCE_INDEXES_KEY] = dict(_far[1])
+                rel["evidence"], rel["evidence_span"] = _window_evidence(
+                    _doc_text, _stretch_of[int(sent["index"])], _far[1])
             if seat_check:
                 rel["bound_on"] = [
                     _seat_trace(head, canonical, "subject", seats["subject_types"]),
@@ -9681,7 +9748,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
 def enrich_relation_model(state: FlowState, step: CompiledStep, ctx: RunContext):
     """GLiREL relationship proposals over the existing candidates.
 
-    ADAPTS ``tools.glirel_tool``. Bound so
+    ADAPTS the legacy GLiREL tool. Bound so
     ``fan_out_deep`` — the flow that declares fingerprints by ratified design —
     becomes runnable and the FP smoke has a home.
 
@@ -12292,7 +12359,7 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
     #: span, so none is recorded — and the count says so rather than the span
     #: table quietly being short.
     straddled = 0
-    #: BUG-974: where each recorded first span came from: the detector's own hit
+    #: where each recorded first span came from: the detector's own hit
     #: (`_doc_span`), or a word-bounded search (a hit without offsets)
     spans_from_detector = spans_by_search = 0
     #: Spans resolved in document coordinates where the chunk-local
@@ -12747,11 +12814,11 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
         if _legal_forms:
             detections, _subsumed = _subsume_legal_form_tails(detections, _legal_forms)
             legal_tail_subsumed.extend(_subsumed)
-        #: BUG-974: every detection's own chunk span, so a search for a hit without offsets never lands inside
+        #: every detection's own chunk span, so a search for a hit without offsets never lands inside
         #: ANOTHER detection ("Lantern" inside "Lantern Vexal Systems")
         _hit_spans = [(int(d[6][_AT][0]), int(d[6][_AT][1])) for d in detections
                       if isinstance(d[6], dict) and d[6].get(_AT)]
-        #: BUG-974 (suite finding): under `first_per_chunk` a surface is recorded ONCE per chunk, at its EARLIEST
+        #: under `first_per_chunk` a surface is recorded ONCE per chunk, at its EARLIEST
         #: detector hit; a later hit of the same surface in the chunk is a suppressed occurrence, as before
         _chunk_first: Dict[Tuple[str, Any], Tuple[int, int]] = {}
         for family, surface, type_name, score, merged, detected_text, extra in detections:
@@ -12884,7 +12951,7 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
             # records every one, as fan-out birth does.
             # Spans are absolute offsets, deduped: chunk overlap re-detects the
             # same occurrence from two chunks and it is one span.
-            # BUG-974: the detection's OWN position is its span (`_doc_span`, where the detector hit it), so under
+            # the detection's OWN position is its span (`_doc_span`, where the detector hit it), so under
             # `first_per_chunk` "first" is the first HIT, not the first raw match: "Lantern" hit at 27 in
             # "Lantern Vexal Systems said Lantern acquired …" was recorded at 0, inside the registrant, and lost
             # its role. The text is searched only for the other occurrences (`all`, and the counts), word-bounded
@@ -12921,12 +12988,12 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
                 spans = _inv["spans"]
                 suppressed += _inv["suppressed"]
                 if inventory != "all" and spans:
-                    # one span per surface per chunk: the earliest HIT (BUG-974 suite finding: three hits of one
+                    # one span per surface per chunk: the earliest HIT (a suite finding: three hits of one
                     # surface each recorded their own position, and the inventory grew from one span to three)
                     _prev = _chunk_first.get(key)
                     if _prev is None or spans[0][0] == _prev[0]:
                         # the first hit, or the SAME occurrence again (a period twin, "<Name> Corp" / "<Name>
-                        # Corp.": BUG-561 merges it below into the period-bearing span)
+                        # Corp.": a later pass merges it below into the period-bearing span)
                         _chunk_first[key] = max(spans[0], _prev or spans[0])
                     elif spans[0] != _prev:
                         if spans[0] < _prev:
@@ -12965,7 +13032,7 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
                 recorded += 1
             rec["mentions"] += 1
             if _doc_span is not None and _hit_is_standalone(_own, _hit_spans):
-                # BUG-977: every detector hit where it was made (the seat sites read them), never one inside ANOTHER
+                # every detector hit where it was made (the seat sites read them), never one inside ANOTHER
                 # detection's span; the identity inventory above still records one span per surface per chunk
                 rec.setdefault("hits", set()).add((int(_doc_span[0]), int(_doc_span[1])))
             if len(surface) > len(rec["surface"]) or (
@@ -13372,7 +13439,7 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
                          if str(x).strip()}, key=len, reverse=True)
         ref_re = (re.compile(r"(?<!\w)(?:" + "|".join(re.escape(t) for t in tokens) + r")(?!\w)",
                              re.IGNORECASE) if tokens else None)
-        # BUG-979: a `case: sensitive` token births only where it is written as declared
+        # a `case: sensitive` token births only where it is written as declared
         _sens_e3b = getattr(bundle.protagonist, "self_reference_sensitive", ()) or ()
         ref_re = _src_case.written_finder(tokens, _sens_e3b) or ref_re
         for chunk in chunks:
@@ -13418,7 +13485,7 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
         # `evidence_anchors` runs. No placeholder is made at birth: a mention
         # with no born protagonist stays unresolved here and resolves onto the
         # placeholder in `evidence_anchors`.
-        _is_token = _src_case.declared_test(tokens, _sens_e3b, _normalize)  # BUG-979; == the set test when none
+        _is_token = _src_case.declared_test(tokens, _sens_e3b, _normalize)  # == the set test when none
         _found_keys = list(found)
         _chosen = _protagonist.match(_protagonist_pool([found[k]["surface"] for k in _found_keys],
                                                        _protagonist_stoplist_veto(bundle))[0],
@@ -13463,7 +13530,7 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
             "all_spans": rec["spans"],
         }
         if rec.get("hits"):
-            attrs["hit_spans"] = sorted(rec["hits"])                             # BUG-977
+            attrs["hit_spans"] = sorted(rec["hits"])
         if aliases:
             attrs["aliases"] = aliases
             all_caps_named += 1
@@ -13919,7 +13986,7 @@ def discover_relationship_candidates(state: FlowState, step: CompiledStep, ctx: 
     from kgspin_core.execution.anchor_scanner import _scan_for_anchors
 
     bundle = _bundle(ctx)
-    _record_seat_choice_not_armed(state, step, bundle)          # BUG-972
+    _record_seat_choice_not_armed(state, step, bundle)
     layout = state.one("layout_document")
     sentences = layout["sentences"]
     sent_of = {s_["index"]: s_ for s_ in sentences}
@@ -13937,7 +14004,7 @@ def discover_relationship_candidates(state: FlowState, step: CompiledStep, ctx: 
         protagonist = _pool[_chosen.index] if _chosen is not None else None
     in_sentence: Dict[int, List[Tuple[int, TypedObject]]] = {}
     for obj in candidates:
-        for span in _placement_spans(obj):                                          # BUG-977
+        for span in _placement_spans(obj):
             for sent in sentences:
                 if sent["start"] <= span[0] < sent["end"]:
                     in_sentence.setdefault(sent["index"], []).append((span[0], obj))
@@ -14155,6 +14222,8 @@ def discover_relationship_candidates(state: FlowState, step: CompiledStep, ctx: 
         subj_ok, obj_ok = allowed(seats["subject_types"]), allowed(seats["object_types"])
         _floors = (_seat_prior_seeding_floor(bundle, predicate) or {}) if fan_out else None
         picked: Dict[str, Tuple[Optional[Tuple[int, int, TypedObject]], str]] = {}
+        #: seat -> the window sentence its candidate was picked from (a declared anchor window only)
+        _window_pick: Dict[str, int] = {}
         # the trigger rule seated the nearest TYPED candidate (and cast the prior on it, AMENDMENT-2 §4); an
         # UNSETTLED one only where the predicate arms typing that seat by its role (subject_typing_by_role,
         # E3b object_typing_by_role). Before the collapse "typed" is read on the independent evidence.
@@ -14176,6 +14245,14 @@ def discover_relationship_candidates(state: FlowState, step: CompiledStep, ctx: 
                 picked[seat] = (pool[-1] if side == "before" else pool[0], BASIS_DECLARED_ANCHOR)
             else:
                 picked[seat] = (None, "no_candidate")
+                # the declared anchor window: the area's sentence part covers the neighbouring sentences on the
+                # seat's side, nearest first, by the same rule (the nearest admitted candidate); its occurrence
+                # stands in another sentence, so no list walk starts from it
+                for _j, _wt in _window_side_pick(_layout_text(state), sent_of, int(sent["index"]),
+                                                 _window_decision(state, step, bundle, predicate, "anchor")[0], side,
+                                                 bctx.occurrences_all, lambda o, _a=_admit, _ok=ok: not _ok or _a(o)):
+                    picked[seat] = ((-1, -1, _wt[2]), BASIS_DECLARED_ANCHOR)
+                    _window_pick[seat] = _j
         # A positioned birth anchor is a producer like a NER model (own weight row, one vote per name):
         # a seat with no candidate on independent evidence — the anchor's typing vote goes
         # to the nearest UNTYPED name on that side (no type settles alone on its independent evidence), before the collapse
@@ -14255,7 +14332,8 @@ def discover_relationship_candidates(state: FlowState, step: CompiledStep, ctx: 
                           _formation_value(bundle, predicate, "subject_typing_by_role"),
                           **_reads(*((f"{_type_key(bundle, w)}.evidence_weights.{SEAT_PRIOR_FAMILY}.value",
                                       seat_prior_weight(bundle, w)) for w in seat_types(seats, "subject")))))
-            positional += _plan(seat, member, "trigger_sentence", basis, role_on)
+            positional += _plan(seat, member, "trigger_sentence", basis, role_on,
+                                ({"window_sentence_index": _window_pick[seat]} if seat in _window_pick else None))
         # (b) THE TRIGGER'S OBJECT LIST (`formation.enumeration` armed): every further member of the
         # coordinated list the object head opens — the walk the seat will form edges over
         _head = picked["object"][0]
@@ -14349,7 +14427,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
     from kgspin_core.execution.anchor_scanner import _scan_for_anchors
 
     bundle = _bundle(ctx)
-    _record_seat_choice_not_armed(state, step, bundle)          # BUG-972
+    _record_seat_choice_not_armed(state, step, bundle)
     layout = state.one("layout_document")
     sentences = layout["sentences"]
     sent_of = {s_["index"]: s_ for s_ in sentences}
@@ -14432,7 +14510,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
         return not types or protagonist.verdict.type_name in types
     in_sentence: Dict[int, List[Tuple[int, TypedObject]]] = {}
     for obj in candidates:
-        for span in _placement_spans(obj):                                          # BUG-977
+        for span in _placement_spans(obj):
             for sent in sentences:
                 if sent["start"] <= span[0] < sent["end"]:
                     in_sentence.setdefault(sent["index"], []).append((span[0], obj))
@@ -14447,8 +14525,8 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
         v = judged.verdict
         return v.type_name if v is not None and v.typed else None
 
-    # LEGACY SEATING IS BY SURFACE OCCURRENCE (legacy
-    # relationship_rule.py ~1006-1052 / ~1183-1194): the pools are DOCUMENT-WIDE
+    # LEGACY SEATING IS BY SURFACE OCCURRENCE (the legacy
+    # L-module relationship rule): the pools are DOCUMENT-WIDE
     # typed entities, and a pool entity seats when its lowercase surface OCCURS in
     # the trigger sentence — rightmost first-occurrence before the trigger for the
     # subject, nearest after it for the object. No recorded span is consulted. The
@@ -14497,7 +14575,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
         """(before, after) as (pos, obj) lists by surface occurrence in this sentence.
 
         C1: an identity is found by its recorded surface AND by each of its other written forms (word-bounded).
-        BUG-974: at EVERY occurrence, its recorded spans first (:func:`_identity_occurrences`).
+        at EVERY occurrence, its recorded spans first (:func:`_identity_occurrences`).
         C2: candidates at ONE offset order by span length, the longer nearer the
         seat — never by the pool's registration order. ``before`` is read from
         its END (the rightmost), so there the longer sorts last; ``after`` is
@@ -14509,7 +14587,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
         for o, t, surf in pool_typed:
             if types and t not in types:
                 continue
-            # Word-bounded, the one rule the bind index uses too; every occurrence, recorded spans first (BUG-974)
+            # Word-bounded, the one rule the bind index uses too; every occurrence, recorded spans first
             found, _by_surface = _occurrences_for(sent, o, low, surf, identity_forms.get(o.object_id, ()))
             if _by_surface:
                 _note_occurrence_by_surface(state, step, sent, o, found)
@@ -14610,7 +14688,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
     # === THE SYNTACTIC CONSTRAINT ON AN ANCHOR ENTRY ===========
     #
     # `relationships.<REL>.anchors[].bind` is the slot the v6.3 schema KILLED
-    # (`v6.3.5.yaml` line 1081, `subject_patterns` / `object_patterns`) while
+    # (schema 6.3.5, `subject_patterns` / `object_patterns`) while
     # keeping the trigger tokens. The RCA of 2026-09-10 measured what that
     # costs: a bare token sprays 76% noise, the tuning workflow cannot fix it because
     # there is no slot for the constraint, and forty correct legacy edges on one
@@ -14706,7 +14784,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                 continue
             # C1: the identity's other written forms, word-bounded as well
             # (the same helper the trigger rule's finder uses); every occurrence at or after ``lo``, recorded spans
-            # first (BUG-974: with every occurrence returned, ``lo`` only narrows the read to the anchor's clause)
+            # first (with every occurrence returned, ``lo`` only narrows the read to the anchor's clause)
             _found, _by_surface = _occurrences_for(s_, o, low, surf, identity_forms.get(o.object_id, ()), lo=lo)
             if _by_surface:
                 _note_occurrence_by_surface(state, step, s_, o, _found)
@@ -15121,9 +15199,29 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                                       and canonical.get(identity_of(o_), o_).verdict.typed)
             _untyped = [(int(sent["start"]) + s_, o_) for s_, _e, o_ in occurrences_all(sent)
                         if not _held_typed(o_) and is_proper_noun_shaped(str(o_.attributes.get("surface", "")))]
+            # the declared anchor window: the candidates of the sentences on each side compete for both seats on the
+            # same signals (an earlier sentence's stand before the cue, a later one's after it); the parse signals
+            # stay the cue sentence's, so a window candidate carries no grammar
+            _wa = _window_decision(state, step, bundle, hit.predicate, "anchor")[0]
+            _win = _stretch(_layout_text(state), sent_of, int(sent["index"]), _wa) if _wa > 0 else None
+            _win = _win if _win and len(_win) > 1 else None   # a stretch of one sentence is today's path
+            _wocc: List[Tuple[int, TypedObject]] = []
+            for _ws in (_win or ()):
+                if int(_ws["index"]) == int(sent["index"]):
+                    continue
+                _edge = len(str(_ws.get("text", ""))) + 1 if int(_ws["index"]) < int(sent["index"]) else 0
+                _wsb, _wsa = occurrences(_ws, subj_types, _edge, _edge)
+                _wob, _woa = occurrences(_ws, obj_types, _edge, _edge)
+                for _p, _o in _wsb + _wob:
+                    if spec_gate and (suppressed(_o) or (segment_of_protagonist(_o) and protagonist_fits(subj_types))):
+                        _neg[(int(_p), identity_of(_o))] = ["subject_gate"]
+                _wocc += _wsb + _wsa + _wob + _woa
+                _wocc += [(int(_ws["start"]) + s_, o_) for s_, _e, o_ in occurrences_all(_ws)
+                          if not _held_typed(o_) and is_proper_noun_shaped(str(o_.attributes.get("surface", "")))]
             _made = _trigger_pairs(
                 state, step, _tspec, predicate=hit.predicate, sent=sent,
-                occurrences=_sb + _sa + _ob + _oa + _untyped, self_ref_hits=self_ref_hits, negatives=_neg,
+                occurrences=_sb + _sa + _ob + _oa + _untyped + _wocc, self_ref_hits=self_ref_hits, negatives=_neg,
+                window=_win,
                 bundle=bundle, decl=_seat_decl(bundle, hit.predicate), pos_cache=_trig_pos_cache,
                 licence_arming=(_clause_licence_on(bundle, hit.predicate)[1] if _k_on else None),
                 filer=(protagonist if protagonist is not None and protagonist_fits(subj_types) else None),
@@ -15479,7 +15577,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                 _surf = _scope_obj.attributes.get("surface", "").lower()
                 if not _surf:
                     continue
-                # BUG-974: every occurrence, recorded spans first (was its first word-bounded one only)
+                # every occurrence, recorded spans first (was its first word-bounded one only)
                 _found, _by_surface = _occurrences_for(sent, _scope_obj, low, _surf)
                 if _by_surface:
                     _note_occurrence_by_surface(state, step, sent, _scope_obj, _found)
@@ -15509,7 +15607,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                 carried = {n for n, _m in (v.distribution or ())}
                 if not obj_types or not v.typed or carried & obj_types:
                     scope.append((pos, judged))
-            # BUG-974: an identity written twice is in the scope at its FIRST in-scope occurrence only, so it is cast
+            # an identity written twice is in the scope at its FIRST in-scope occurrence only, so it is cast
             # one prior (every occurrence is now found; before, the first occurrence alone was, wherever it stood)
             _seen_scope: set = set()
             scope = [(p_, o_) for p_, o_ in scope
@@ -15758,7 +15856,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                             else _p < trig_rel:
                         _carriers.append((sent["start"] + _p, _cand))
             _carriers.sort(key=lambda t: t[0])
-            # BUG-974: one carrier per identity (its first in-scope occurrence), so each is cast one prior
+            # one carrier per identity (its first in-scope occurrence), so each is cast one prior
             _seen_carrier: set = set()
             _carriers = [(p_, o_) for p_, o_ in _carriers
                          if not (identity_of(o_) in _seen_carrier or _seen_carrier.add(identity_of(o_)))]
@@ -16982,7 +17080,7 @@ def _null_prior_for(ctx: RunContext) -> Optional[Any]:
 
 
 class _NullPriorContext:
-    """Row D's per-document reads (T7 pre-registration, ``d-null-prior-design.md``): the layout text for
+    """Row D's per-document reads: the layout text for
     S2, the corroborated master ids for S3 and the embedded-master claims for S4, all computed once."""
 
     def __init__(self, state: FlowState, by_key: Mapping[str, Any]) -> None:
@@ -17777,8 +17875,7 @@ def _promotable(ontology: Any, settled: str, declared_types: Sequence[str]) -> b
 #: The same discipline `_MIGRATED_POLICY` kept for the F3/F8 policy keys until
 #: blueprint landed 499f1f0 and it was removed (M2-1), applied now to KNOBS,
 #: and for the same one reason: a cross-repo key change cannot be atomic. kgspin-blueprint
-#: removes these three from the six flows of record only AFTER this read lands
-#: (its plan serializes that behind core's `artifacts-for-blueprint.md`), so
+#: removes these three from the six flows of record only AFTER this read lands, so
 #: core must keep a pre-change flow COMPILING in the meantime — and must not let
 #: it believe the knob still decides anything.
 #:
@@ -17974,7 +18071,7 @@ def _rel_seats(bundle: Any, predicate: str) -> Dict[str, Any]:
     """The declared type requirement for each seat of one relationship.
 
     This reinstates what the v5 bundle carried per relationship
-    (`financial-v0.2.5.yaml:1223`) and the migration dropped: the legacy binder
+    (the v0.2.5 financial bundle) and the migration dropped: the legacy binder
     chose the highest-probability entity OF THE REQUIRED TYPES, and without that
     requirement every seat accepts every candidate.
     """
@@ -18328,7 +18425,7 @@ CLAUSE_LICENCE = "clause_licence"
 CLAUSE_LICENCE_READ = "clause_licence_read"
 SUBJECT_OUTSIDE_CLAUSE = "subject_outside_clause"
 MODEL_PROPOSAL_AGENT_UNLICENSED = "model_proposal_agent_unlicensed"
-#: BUG-976: a model proposal whose OBJECT stands only inside a relative clause about ANOTHER candidate ("<A> acquired
+#: a model proposal whose OBJECT stands only inside a relative clause about ANOTHER candidate ("<A> acquired
 #: <B>, which owned <C>": C is B's, not A's) is not the trigger clause's own argument
 MODEL_PROPOSAL_OBJECT_IN_RELATIVE_CLAUSE = "model_proposal_object_in_relative_clause"
 _CLAUSE_GAP_TOKENS = 4
@@ -18575,7 +18672,7 @@ def _clause_licence_gate(state: FlowState, step: CompiledStep, ctx: RunContext,
     related to the acquisition of <Target>" does not make the drug the acquirer. A
     sentence the trigger never read keeps today's behaviour.
 
-    BUG-976: the agent check alone let a proposal with the licensed agent through whatever its OBJECT was. A proposal
+    the agent check alone let a proposal with the licensed agent through whatever its OBJECT was. A proposal
     whose object stands only inside a relative clause about ANOTHER candidate ("<A> acquired <B>, which owned <C>":
     the model proposes A -> C) is refused too (`model_proposal_object_in_relative_clause`), read from the sentence's
     shared parse (`_relative_clauses`). A clause about the proposal's own subject, or one holding the subject too, is
@@ -18651,7 +18748,7 @@ def _clause_licence_gate(state: FlowState, step: CompiledStep, ctx: RunContext,
 def _object_in_foreign_relative_clause(rel: Mapping[str, Any], sentences: Sequence[Mapping[str, Any]],
                                       by_ident: Mapping[str, Sequence[TypedObject]]
                                       ) -> Optional[Tuple[int, Tuple[int, int, int, int], str]]:
-    """BUG-976: ``(sentence index, (antecedent_start, antecedent_end, clause_start, clause_end), text)`` when the
+    """``(sentence index, (antecedent_start, antecedent_end, clause_start, clause_end), text)`` when the
     proposal's OBJECT stands only inside one relative clause of the sentence whose antecedent is not the proposal's
     subject and which does not hold the subject either; else None. Spans are the candidates' recorded mentions
     (`_mention_spans`), sentence-relative; the clauses are the shared parse's (`_seat_parse`, `_relative_clauses`).
@@ -18922,16 +19019,23 @@ def _rel_collapse_table(bundle: Any) -> Mapping[str, Tuple[Dict[str, float], flo
 
 
 def _admit_by_collapse(state: FlowState, step: CompiledStep, rel: Dict[str, Any],
-                       cfg: Tuple[Dict[str, float], float, bool]) -> bool:
+                       cfg: Tuple[Dict[str, float], float, bool], bundle: Any = None) -> bool:
     """One edge through the collapse: its producers' summed mass against the predicate's mass floor. The record
     (every contributor, its confidence, weight and mass) is written on the edge (``producers``,
-    ``evidence_mass``) and in the ledger, admitted or not."""
+    ``evidence_mass``) and in the ledger, admitted or not. An edge formed across sentences (``sentences_apart``
+    d > 0) adds one negative contributor, the declared ``sentence_distance`` weight x -d."""
     weights, floor, strength_declared = cfg
-    mass, contributors = _RP.collapse(rel, weights, strength_declared=strength_declared)
-    ok = _RP.admitted(mass, floor)
     predicate = str(rel.get("predicate") or "")
+    _d = int(rel.get(_RP.SENTENCES_APART_KEY) or 0)
+    _w = _distance_weight(bundle, predicate) if (_d > 0 and bundle is not None) else None
+    mass, contributors = _RP.collapse(rel, weights, strength_declared=strength_declared, distance_weight=_w)
+    ok = _RP.admitted(mass, floor)
+    if _w is not None:
+        _mark_distance(state, step, rel, _d, _w, f"the `sentence_distance` weight {_w} x {_d} enters the summed mass "
+                                                 f"as {round(-_w * _d, 6)}", None)
     rel[_RP.COLLAPSE_KEY] = {"mass": mass, "floor": floor, "admitted": ok, "contributors": contributors}
-    _terms = " + ".join(f"{c['producer']} {c['weight']} x {c['confidence']}" for c in contributors)
+    _terms = " + ".join(f"{c['producer']} {c['weight']} x {c['confidence']}" if "producer" in c
+                        else f"{c['signal']} {c['weight']} x {c['raw']}" for c in contributors)
     _mark(state, step, _RP.MECHANISM, "applied" if ok else "refused",
           f"{predicate!r} {rel.get('subject')!r} -> {rel.get('object')!r}: summed producer mass {mass} "
           f"({_terms or 'none'}) "
@@ -18951,8 +19055,7 @@ def _rel_confidence_floors(bundle: Any) -> Mapping[str, float]:
     A BARE-NAME read of the view (D4). The registry's taint tracker
     resolves a bare-name call through the import map and cannot resolve
     `alias.fn(...)`, so the indirection is what keeps the key ON-PATH in
-    `docs/architecture/contracts/bundle-flag-read-sites.json` rather than
-    indistinguishable from dead config.
+    the read-site registry rather than indistinguishable from dead config.
     """
     return {name: rel.confidence_floor for name, rel in bundle.relationships.items()
             if rel.confidence_floor is not None}
@@ -19117,7 +19220,7 @@ def _cast_birth_anchor_vote(state: FlowState, step: CompiledStep, bundle: Any, *
                             canonical: Mapping[str, TypedObject], sentence_index: Any,
                             markers_out: List[EvidenceMarker]) -> None:
     """The anchor's typing vote on an untyped name in the hit's stretch, cast before the
-    collapse — the seat's ONE declared type. BUG-1028 (before: family ``anchor``, counted as independent evidence):
+    collapse — the seat's ONE declared type. Since a later fix (before it: family ``anchor``, counted as independent evidence):
     family ``seat_prior``, the relationship typing group (R1), relationship-derived (it counts, never settles a name
     alone), raw score the predicate's ``seat_choice.weights.birth_anchor`` (the swept row); never cast on a name with
     stoplist suppression evidence or a vote against.
@@ -19139,7 +19242,7 @@ def _cast_birth_anchor_vote(state: FlowState, step: CompiledStep, bundle: Any, *
     want = types[0]
     if any(str(m.source_id).startswith("birth_anchor:") for m in judged.markers.live()):
         return
-    # BUG-1028 (b): the vote goes, by construction, to a name the detectors could not type (R1); it never goes to a
+    # the vote goes, by construction, to a name the detectors could not type (R1); it never goes to a
     # name the evidence REJECTED: one carrying stoplist suppression evidence (any grade: `attributes.suppressions`,
     # written by `_anchor_evidence`) or any vote AGAINST (a `sign: against` family marker)
     _against = sorted({m.family for m in judged.markers.live() if m.family in _AGAINST})
@@ -19154,7 +19257,7 @@ def _cast_birth_anchor_vote(state: FlowState, step: CompiledStep, bundle: Any, *
               candidate=identity_of(judged), surface=judged.attributes.get("surface"), type_name=want,
               tokens=_stops, against=_against, reason_code="birth_anchor_on_rejected_name")
         return
-    # BUG-1028 (a): filed in the RELATIONSHIP typing group (family `seat_prior`: one vote with the seat prior and the
+    # filed in the RELATIONSHIP typing group (family `seat_prior`: one vote with the seat prior and the
     # role vote, R1), relationship-derived: it counts, and never settles a name alone (observation.agreeing_votes).
     # Its mass is the seat prior's weight for the type times the swept birth weight; a type declaring no seat-prior
     # cell takes no vote (the calibrator refuses an undeclared family)
@@ -19253,9 +19356,9 @@ def _cast_seat_priors(state: FlowState, step: CompiledStep, bundle: Any, *,
     claim, a model proposal, a declared anchor) and what follows from it does
     not, which is why this is one family and why it lives in rel formation
     rather than in a fan_out-only capability — a shape this repo has
-    now paid for four times (`docs/architecture/contracts/bundle-flag-read-sites.json`
-    labels every read site with the flows that reach it, and a family reachable
-    from one of them is a family that is dead on the others).
+    now paid for four times (the read-site registry labels every read site with
+    the flows that reach it, and a family reachable from one of them is a family
+    that is dead on the others).
 
     IT REFUSES LOUDLY AND IT REFUSES ONCE PER (predicate, seat, run). A missing
     weight is one fact about the ARTIFACT; emitting it per sentence is how 261
@@ -19777,7 +19880,7 @@ def _enumerate_trigger_objects(state: FlowState, step: CompiledStep, bundle: Any
               reason_code=ENUMERATION_REASON, **coord, **_bundle_input(key, value))
         return judged
 
-    # A list stops at a new trigger (BUG-987). The recogniser may read a clause cut (";") as a list separator;
+    # A list stops at a new trigger. The recogniser may read a clause cut (";") as a list separator;
     # a member past a clause cut whose clause holds another trigger belongs to that trigger's clause, not this list.
     # The cut characters are the language pack's ``clause_punctuation.clause_cut``.
     members, cut = _cut_list_at_new_trigger(hit, sent, head, members, trigger_starts)
@@ -19829,7 +19932,7 @@ def _enumerate_trigger_objects(state: FlowState, step: CompiledStep, bundle: Any
 
 def _cut_list_at_new_trigger(hit: Any, sent: Mapping[str, Any], head: Tuple[int, int], members: Sequence[Any],
                              trigger_starts: Sequence[int]) -> Tuple[List[Any], List[Any]]:
-    """``(kept, cut)`` — a list stops at a new trigger (BUG-987). The recogniser may read a clause cut (";") as a
+    """``(kept, cut)`` — a list stops at a new trigger. The recogniser may read a clause cut (";") as a
     list separator; a member past a clause cut whose clause holds another trigger belongs to that trigger's clause.
     The clause cut is the language pack's ``clause_punctuation.clause_cut`` (no punctuation is written here)."""
     text = str(sent.get("text", ""))
@@ -19872,7 +19975,7 @@ def _list_continuations(hit: Any, sent: Mapping[str, Any], head: Tuple[int, int]
     end = max([head[1]] + [m.span[1] for m in members])
     ordered = sorted(occurrences, key=lambda t_: (t_[0], -(t_[1] - t_[0])))
     out = []
-    # the clause cuts are the pack's ``clause_punctuation.clause_cut`` (BUG-987: no punctuation written here)
+    # the clause cuts are the pack's ``clause_punctuation.clause_cut`` (no punctuation written here)
     cuts = _parser_facts("spine_bindings._list_continuations").punct["clause_cut"]
     while True:
         semi = _next_clause_cut(text, end, cuts)
@@ -20438,7 +20541,7 @@ def _self_reference_regex(bundle: Any):
     Longest token first, so "the company" is tried before "company" and the
     match reports the fuller form the artifact declared.
     """
-    # BUG-979: a token declared `case: sensitive` matches only as written, over the WRITTEN text each caller
+    # a token declared `case: sensitive` matches only as written, over the WRITTEN text each caller
     # passes beside the folded one (`_src_case.search` / `finditer` / `fullmatch`); with none declared this is the
     # plain pattern every caller always read.
     return _src_case.build(bundle.protagonist.self_reference or (),
@@ -20769,7 +20872,7 @@ class _FanOutBindContext:
             surf = _ws_fold(str(o.attributes.get("surface", "")).lower())
             if not surf:
                 continue
-            # BUG-974: every occurrence at or after ``lo``, recorded spans first (the trigger rule's own finder)
+            # every occurrence at or after ``lo``, recorded spans first (the trigger rule's own finder)
             _found, _by_surface = _occurrences_for(s_, o, low, surf, self.identity_forms.get(o.object_id, ()), lo=lo)
             if _by_surface:
                 _note_occurrence_by_surface(self.state, self.step, s_, o, _found)
@@ -21713,7 +21816,7 @@ def _seat_scoped_gliner(sentence_text: str, plan: Any) -> Dict[str, Dict[str, fl
         surface = _normalize(str(ent.get("text", "")))
         type_name = plan.resolve(str(ent.get("gliner_type", "")))
         if surface and type_name:
-            # BUG-1029 (R5): the model's OWN score is kept (its strongest hit per type), never replaced by 1.0
+            # the model's OWN score is kept (its strongest hit per type), never replaced by 1.0
             try:
                 score = float(ent.get("gliner_confidence", ent.get("confidence", ent.get("score"))))
             except (TypeError, ValueError):
@@ -22041,7 +22144,7 @@ def _seat_scoped_votes(obj: TypedObject, surface: str, run_end: int, *,
     The seat-scoped model's labels. Returns the families it added. Gathers; decides nothing — the observation
     adjudicates exactly as it does for every other candidate.
 
-    BUG-1029 (the traced RCA): the model is asked ONLY the seat's labels because a
+    the model is asked ONLY the seat's labels because a
     relationship cue claimed the span, so its answer is relationship-derived (R4: a forced choice). Before, it was
     filed as family ``gliner`` at raw 1.0: the model's own score was dropped (R5) and the vote collapsed with, and
     overwrote, the document GLiNER's honest score, passing every independence check (R6). Now it keeps the model's
@@ -23486,7 +23589,7 @@ def claim_spans(state: FlowState, step: CompiledStep, ctx: RunContext):
                  if not o.attributes.get(RESOLVES_TO)}
     in_sentence: Dict[int, List[Tuple[int, TypedObject]]] = {}
     for obj in candidates:
-        for span in _placement_spans(obj):                                          # BUG-977
+        for span in _placement_spans(obj):
             for sent in sentences:
                 if sent["start"] <= span[0] < sent["end"]:
                     in_sentence.setdefault(sent["index"], []).append((span[0], obj))
@@ -23757,10 +23860,16 @@ def _cue_claim_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predica
                      pool: Sequence[Tuple[int, TypedObject, Any]], here: Sequence[Tuple[int, TypedObject]], first: Any,
                      canonical: Mapping[str, TypedObject], subj_types: set, obj_types: set, seats: Mapping[str, Any],
                      by_triple: Dict[Tuple[str, str, str], Dict[str, Any]], rels: List[Dict[str, Any]], module: str,
-                     parse_cache: Dict[str, Any], prior: Optional[Mapping[str, Any]] = None) -> int:
+                     parse_cache: Dict[str, Any], prior: Optional[Mapping[str, Any]] = None,
+                     window: Optional[Sequence[Mapping[str, Any]]] = None,
+                     beyond: Sequence[Tuple[int, TypedObject]] = ()) -> int:
     """Seat choice at the cue-claim seat. ``pool``: the written self-references (and the subject-typed
     candidates) before the first cue as (offset, candidate, self-reference hit or None); ``here``: every candidate
-    of the sentence. All ordered pairs go to the relationship collapse (producer `cue_claim`)."""
+    of the sentence. All ordered pairs go to the relationship collapse (producer `cue_claim`).
+
+    ``window`` / ``beyond``: a declared cue-claim window - the stretch and the candidates of its other sentences,
+    which join the seat pools on the same signals (position over the stretch's length; the parse and list signals
+    read the claimed sentence's candidates only). The cue sum that claimed the sentence is unchanged."""
     from kgspin_core.execution import _seat_choice as SC
     from kgspin_core.execution._cue_claim import OBJECT_SEAT_TYPED_OFFERINGS
     bundle = (prior or {}).get("bundle")
@@ -23770,7 +23879,7 @@ def _cue_claim_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predica
     self_at = {(int(pos), identity_of(o)) for pos, o, sa in pool if sa is not None}
     _self_text = {(int(pos), identity_of(o)): _as_written(text, s0, int(pos), sa[2]) for pos, o, sa in pool
                   if sa is not None}
-    occ = [(int(pos), o) for pos, o, _sa in pool] + [(int(p), o) for p, o in here]
+    occ = [(int(pos), o) for pos, o, _sa in pool] + [(int(p), o) for p, o in here] + [(int(p), o) for p, o in beyond]
     cands, sp, op = _seat_candidates(occ, canonical=canonical, subj_types=subj_types, obj_types=obj_types,
                                      self_ref=lambda p, o: (p, identity_of(o)) in self_at,
                                      bundle=bundle,
@@ -23778,10 +23887,14 @@ def _cue_claim_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predica
     if not cands:
         return 0
     cue = s0 + int(first) if first is not None else s0 + len(text)
+    _span_len = len(text) if not window else (int(window[-1].get("end", 0)) - int(window[0].get("start", 0)))
     for c in cands:
-        SC.position(c, cue, cue + 1, max(1, len(text)))
-    _parsed = _seat_syntax(cands, text=text, sent_start=s0, cue_start=cue, cue_end=cue + 1, decl=decl, spec=spec,
-                           bundle=bundle, parse_cache=parse_cache, state=state, step=step, predicate=predicate)
+        SC.position(c, cue, cue + 1, max(1, _span_len))
+    _s1 = int(sent.get("end", s0 + len(text)))
+    _cue_cands = cands if not window else [c for c in cands if c.start < 0 or s0 <= c.start < _s1]
+    _parsed = _seat_syntax(_cue_cands, text=text, sent_start=s0, cue_start=cue, cue_end=cue + 1, decl=decl,
+                           spec=spec, bundle=bundle, parse_cache=parse_cache, state=state, step=step,
+                           predicate=predicate)
     SC.orient_by_type(cands)
     pairs, record = SC.all_pairs(
         cands, spec, subject_pool=sp, object_pool=op, same=_same_entity, dominance=decl.get("dominance"),
@@ -23793,7 +23906,7 @@ def _cue_claim_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predica
     return _emit_seat_pairs(state, step, predicate=predicate, sent=sent, pairs=pairs, record=record,
                             site="cue_claim", canonical=canonical, seats=seats, by_triple=by_triple, rels=rels,
                             module=module, formation=OBJECT_SEAT_TYPED_OFFERINGS, evidence_source=SOURCE_CUE_CLAIM,
-                            producer=_RP.PRODUCER_CUE_CLAIM, prior=prior)
+                            producer=_RP.PRODUCER_CUE_CLAIM, prior=prior, window=window or None)
 
 
 def _seat_claimed_spans(state: FlowState, step: CompiledStep, bundle: Any, *,
@@ -23878,10 +23991,17 @@ def _seat_claimed_spans(state: FlowState, step: CompiledStep, bundle: Any, *,
             # self-reference's
             # All ordered pairs of the claimed sentence's typed candidates (the names after the cue,
             # the written self-references and the offerings included) go to the relationship collapse
+            # the declared cue-claim window: the candidates of the sentences on each side join the seat pools
+            _wc = _window_decision(state, step, bundle, predicate, "cue_claim")[0]
+            _win = _stretch(_layout_text(state), sent_of, int(sent["index"]), _wc) if _wc > 0 else None
+            _win = _win if _win and len(_win) > 1 else None   # a stretch of one sentence is today's path
+            _beyond = [(int(p_), o_) for s_ in (_win or ()) if int(s_["index"]) != int(sent["index"])
+                       for p_, o_ in in_sentence.get(int(s_["index"]), ())]
             made += _cue_claim_pairs(
                 state, step, _spec, predicate=predicate, sent=sent, pool=before, here=here, first=first,
                 canonical=canonical, subj_types=subj_types, obj_types=obj_types, seats=seats,
                 by_triple=by_triple, rels=rels, module=module, parse_cache=_cue_parse_cache,
+                window=_win, beyond=_beyond,
                 prior={"bundle": bundle, "basis": BASIS_CUE_CLAIM, "seats": ("subject",), "seeding_floor": False,
                        "markers_out": prior_markers,
                        "detail": {"cue_sum": float(claim.get("cue_sum") or 0.0), "seat_basis": "seat_choice"}})
@@ -24111,7 +24231,7 @@ def _strip_trailing_decorations(text: str, tokens: Sequence[str]) -> Tuple[str, 
     the map from an offset of ``text`` to the offset of the stripped text (offsets inside a removed token map to
     where it stood). No declared token, or none present: the text itself and the identity map.
 
-    BUG-961: a decoration is matched AS WRITTEN (case-sensitive) and stripped only where it ENDS a word (the next
+    a decoration is matched AS WRITTEN (case-sensitive) and stripped only where it ENDS a word (the next
     character is the end of the text or not a letter or digit); a token that begins with a letter or digit is never
     taken from directly after a letter or digit (it would be the tail of that word), so no fragment is cut from a
     word."""
@@ -24335,7 +24455,7 @@ def _type_signature_pairs(state: FlowState, step: CompiledStep, spec: Any, *, pr
     for c in cands:
         if c.obj is None:
             continue
-        # BUG-962: the type is selected PER SEAT, within that seat's declared types (fix 1(4)'s independent view, one
+        # the type is selected PER SEAT, within that seat's declared types (fix 1(4)'s independent view, one
         # seat at a time). Selecting once over the union of both seats' types let a candidate that entered a seat's
         # pool through a small share of that seat's type carry the weight of its OTHER seat's type there.
         for seat, pool, seat_types in ((SC.SUBJECT, sp, subj_types), (SC.OBJECT, op, obj_types)):
@@ -25186,15 +25306,24 @@ def _trigger_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predicate
                    seats: Mapping[str, Any], subj_types: set, obj_types: set,
                    by_triple: Dict[Tuple[str, str, str], Dict[str, Any]], rels: List[Dict[str, Any]],
                    bundle: Any = None, decl: Optional[Mapping[str, Any]] = None,
-                   pos_cache: Optional[Dict[Any, Any]] = None) -> int:
+                   pos_cache: Optional[Dict[Any, Any]] = None,
+                   window: Optional[Sequence[Mapping[str, Any]]] = None) -> int:
     """Seat choice at the trigger: all ordered pairs of the sentence's candidates, with the parse's,
     position's, type's and self-reference's signals, to the relationship collapse (producer `anchor`).
     Unsettled proper-noun candidates join the pools at type share 0; the self-reference and the
     unwritten filer vote for the declared protagonist seat; `co_member` and `contradictor` pair signals;
-    the per-seat dominance test over coordination groups where the predicate declares a ratio."""
+    the per-seat dominance test over coordination groups where the predicate declares a ratio.
+
+    ``window``: the hit's stretch (a declared anchor window above 0): its sentences' occurrences are among
+    ``occurrences``; position reads over the stretch's length, the parse and list signals over the cue sentence's
+    candidates only, and the unwritten-filer test over the cue sentence (its route is unchanged)."""
     from kgspin_core.execution import _seat_choice as SC
     text = str(sent.get("text", ""))
     decl = decl or {}
+    _s0, _s1 = int(sent.get("start", 0)), int(sent.get("end", 0))
+
+    def _here(c: Any) -> bool:
+        return window is None or _s0 <= c.start < _s1
     # the UNWRITTEN filer (no token) keeps its behaviour: `filer_unwritten` toward the declared protagonist seat (c43 (5))
     self_seat = decl.get("protagonist")
     cands, sp, op = _seat_candidates(
@@ -25205,24 +25334,26 @@ def _trigger_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predicate
         written=lambda p, o: _as_written(text, int(sent["start"]), p, self_ref_hits.get((p, o.object_id))))
     if filer is not None and self_seat in (SC.SUBJECT, SC.OBJECT):
         pool = sp if self_seat == SC.SUBJECT else op
-        written = any(c.key in pool and c.start >= 0 and (c.start < cue_start if self_seat == SC.SUBJECT
-                                                          else c.start >= cue_end) for c in cands)
+        written = any(c.key in pool and c.start >= 0 and _here(c) and (c.start < cue_start if self_seat == SC.SUBJECT
+                                                                    else c.start >= cue_end) for c in cands)
         if not written:
             # the protagonist's seat is not WRITTEN on its side of the cue: the filer competes through
             # `filer_unwritten` alone (weight 0 = the G behaviour: formed, at no confidence)
             f = SC.SeatCandidate(identity_of(canonical.get(identity_of(filer), filer)),
                                  canonical.get(identity_of(filer), filer))
-            if not any(_same_entity(f, c) for c in cands):
+            if not any(_same_entity(f, c) for c in cands if _here(c)):
                 f.put(self_seat, "filer_unwritten", 1.0)
                 cands.append(f)
                 pool.add(f.key)
     if not cands:
         return 0
+    _span_len = len(text) if window is None else (int(window[-1].get("end", 0)) - int(window[0].get("start", 0)))
     for c in cands:
-        SC.position(c, cue_start, cue_end, max(1, len(text)))
+        SC.position(c, cue_start, cue_end, max(1, _span_len))
     _parsed = False
+    _cue_cands = cands if window is None else [c for c in cands if c.start < 0 or _here(c)]
     if parse is not None:
-        _parsed = _seat_syntax(cands, text=text, sent_start=int(sent["start"]), cue_start=cue_start,
+        _parsed = _seat_syntax(_cue_cands, text=text, sent_start=int(sent["start"]), cue_start=cue_start,
                                cue_end=cue_end, decl=decl, spec=spec, bundle=bundle, parse=parse,
                                state=state, step=step, predicate=predicate)
         if not _parsed:
@@ -25231,8 +25362,8 @@ def _trigger_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predicate
                   f"coordination, aside, possessive, the noun frame) are absent from this hit",
                   predicate=predicate, sentence_index=sent.get("index"), reason_code="seat_parse_unavailable")
     else:
-        SC.apply_list_groups(cands, _detected_lists(cands, text=text, sent_start=int(sent["start"]),
-                                                    cue_start=cue_start, cue_end=cue_end, bundle=bundle))
+        SC.apply_list_groups(_cue_cands, _detected_lists(_cue_cands, text=text, sent_start=int(sent["start"]),
+                                                         cue_start=cue_start, cue_end=cue_end, bundle=bundle))
     # The list unit's own rule at the trigger site — a member of a detected list votes object
     SC.mark_detected_list_members(cands, spec.list_member_seat)       # the declared seat
     SC.orient_by_type(cands)
@@ -25260,7 +25391,7 @@ def _trigger_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predicate
     return _emit_seat_pairs(state, step, predicate=predicate, sent=sent, pairs=pairs, record=record, site="trigger",
                             canonical=canonical, seats=seats, by_triple=by_triple, rels=rels, module="trigger",
                             formation="seat_pair", evidence_source=SOURCE_ANCHOR, producer=_RP.PRODUCER_ANCHOR,
-                            prior=prior)
+                            prior=prior, window=window)
 
 
 def _emit_seat_pairs(state: FlowState, step: CompiledStep, *, predicate: str, sent: Mapping[str, Any],
@@ -25268,15 +25399,22 @@ def _emit_seat_pairs(state: FlowState, step: CompiledStep, *, predicate: str, se
                      seats: Mapping[str, Any], by_triple: Dict[Tuple[str, str, str], Dict[str, Any]],
                      rels: List[Dict[str, Any]], module: str, formation: str, evidence_source: str,
                      producer: str, extra: Optional[Mapping[str, Any]] = None,
-                     prior: Optional[Mapping[str, Any]] = None) -> int:
+                     prior: Optional[Mapping[str, Any]] = None,
+                     window: Optional[Sequence[Mapping[str, Any]]] = None) -> int:
     """Every ordered pair of the hit goes to the relationship collapse with the
     pair's confidence (the weaker saturated seat mass) in place of the producer's fixed confidence; the collapse
     decides. An edge already on the wire is corroborated by this producer, never duplicated. One `seat_choice`
-    event per hit records every candidate's seat masses and contributors and every pair."""
+    event per hit records every candidate's seat masses and contributors and every pair.
+
+    ``window``: the hit's stretch (a declared sentence window). A pair whose seats and anchor or cue lie in
+    different sentences is stamped with ``sentences_apart`` and ``sentence_indexes``, and its evidence is the covered
+    stretch (:func:`_window_evidence`); a pair inside one sentence is today's edge."""
     from kgspin_core.execution._seat_choice import SEAT_CHOICE, SEAT_CHOICE_MECHANISM
     made = 0
     text = str(sent.get("text", ""))
+    _doc = _layout_text(state) if window else ""
     for pr in pairs:
+        _far = _window_formation(window, sent, pr.subject.start, pr.object.start) if window else None
         subj = canonical.get(identity_of(pr.subject.obj), pr.subject.obj)
         obj = canonical.get(identity_of(pr.object.obj), pr.object.obj)
         sid, oid = identity_of(subj), identity_of(obj)
@@ -25292,7 +25430,7 @@ def _emit_seat_pairs(state: FlowState, step: CompiledStep, *, predicate: str, se
                 existing["self_reference"] = True
                 existing["self_reference_mention"] = dict(_sref)
             existing["support"] = int(existing.get("support", 1)) + 1
-            _RP.corroborate(existing, producer, pr.confidence)
+            _RP.corroborate(existing, producer, pr.confidence, *((_far[0], _far[1]) if _far else (0, None)))
             if (existing.get("seat_pair") is not None and _RP.initial_producer(existing) == producer
                     and float(pr.confidence) > float(existing.get("confidence") or 0.0)):
                 # the same producer met its own pair again: one producer, one vote, its STRONGEST — the carried
@@ -25301,8 +25439,11 @@ def _emit_seat_pairs(state: FlowState, step: CompiledStep, *, predicate: str, se
                 existing["confidence"] = pr.confidence
                 existing["seat_pair"] = {"site": site, "subject_mass": pr.record["subject_mass"],
                                          "object_mass": pr.record["object_mass"]}
-                existing["evidence"] = _evidence_prefix(text, "_emit_seat_pairs")
-                existing["evidence_span"] = [int(sent.get("start", 0)), int(sent.get("end", 0))]
+                if _far and existing.get(_RP.SENTENCES_APART_KEY):
+                    existing["evidence"], existing["evidence_span"] = _window_evidence(_doc, window, _far[1])
+                else:
+                    existing["evidence"] = _evidence_prefix(text, "_emit_seat_pairs")
+                    existing["evidence_span"] = [int(sent.get("start", 0)), int(sent.get("end", 0))]
             continue
         rel = {
             "subject": sid, "predicate": predicate, "object": oid, "confidence": pr.confidence,
@@ -25316,6 +25457,9 @@ def _emit_seat_pairs(state: FlowState, step: CompiledStep, *, predicate: str, se
             **({"self_reference": True, "self_reference_mention": dict(_sref)} if _sref else {}),
             **dict(extra or {}),
         }
+        if _far:
+            _stamp_window(rel, _far, _doc, window, {"subject": _written_span(pr.subject.start, subj),
+                                                    "object": _written_span(pr.object.start, obj)})
         by_triple[triple] = rel
         rels.append(rel)
         made += 1
@@ -25500,6 +25644,244 @@ def _contradicted_confidence(state: FlowState, step: CompiledStep, bundle: Any, 
     return lowered
 
 
+def _sentence_window_of(bundle: Any, predicate: str) -> Mapping[str, int]:
+    """The predicate's declared sentence window per producer (``seat_choice.sentence_window``, merged, with the key
+    each width came from; ``{}`` where none is declared). Read apart from the seat-choice block, so a width edit
+    reaches the steps that read a width."""
+    try:
+        return bundle.relationships[predicate].sentence_window or {}
+    except (KeyError, AttributeError, TypeError):
+        return {}
+
+
+def _window_decision(state: FlowState, step: CompiledStep, bundle: Any, predicate: str,
+                     producer: str, *, record: bool = True) -> Tuple[int, Dict[str, Any]]:
+    """The width ``producer`` reads for ``predicate`` (``seat_choice.sentence_window``: the predicate's override, else
+    the defaults; 0 where neither declares it) and the structured input naming the key that set it. The first
+    decision above 0 of each (step, predicate, producer) in a run is recorded (``window_scoping``, reason
+    ``sentence_window_width``); a width no block declares (today's path) and a declared 0 record nothing.
+    ``record=False``: the caller's own event carries the fields."""
+    from kgspin_core.execution._seat_choice import width_of
+    width, key = width_of(_sentence_window_of(bundle, predicate), producer)
+    fields = _bundle_input(key, width) if key else {}
+    if record and key and width > 0:
+        said = getattr(state, "_window_width_said", None)
+        if said is None:
+            said = set()
+            setattr(state, "_window_width_said", said)
+        once = (step.name, predicate, producer)
+        if once not in said:
+            said.add(once)
+            _mark(state, step, "window_scoping", "applied",
+                  f"{predicate!r} {producer}: sentence window {width} ({key}); the stretch stops at a paragraph or "
+                  f"section break", predicate=predicate, producer=producer, width=width,
+                  reason_code="sentence_window_width", **fields)
+    return width, fields
+
+
+def _window_break(text: str, a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
+    """Whether a sentence window stops between the consecutive sentences ``a`` and ``b``: at a paragraph break (a
+    blank line in the document text between them, the surface index's ``paragraph`` boundary,
+    ``surface/index.PARAGRAPH_BREAK``) or a section break (the layout stamps them with a different
+    ``section_name``, ``section_shape``, ``layout_row`` or ``synthetic`` mark, or either one is a heading line - its
+    text is its ``section_title``). One rule for every producer; a single line break is not a stop."""
+    from kgspin_core.surface.index import PARAGRAPH_BREAK
+    if PARAGRAPH_BREAK.search(text, int(a.get("end", 0)), max(int(a.get("end", 0)), int(b.get("start", 0)))):
+        return True
+    for key in ("section_name", "section_shape", "layout_row", "synthetic"):
+        if (a.get(key) or "") != (b.get(key) or ""):
+            return True
+    return any(str(s_.get("section_title") or "").strip()
+               and str(s_.get("section_title") or "").strip() == str(s_.get("text") or "").strip() for s_ in (a, b))
+
+
+def _stretch(text: str, sent_of: Mapping[int, Mapping[str, Any]], i: int, width: int) -> List[Mapping[str, Any]]:
+    """The hit's stretch, in document order: sentence ``i`` and up to ``width`` sentences on each side, stopping at
+    the first paragraph or section break on each side (:func:`_window_break`) and at the document's ends."""
+    if i not in sent_of:
+        return []
+    lo = hi = i
+    while i - lo < width and (lo - 1) in sent_of and not _window_break(text, sent_of[lo - 1], sent_of[lo]):
+        lo -= 1
+    while hi - i < width and (hi + 1) in sent_of and not _window_break(text, sent_of[hi], sent_of[hi + 1]):
+        hi += 1
+    return [sent_of[j] for j in range(lo, hi + 1)]
+
+
+def _window_side_pick(text: str, sent_of: Mapping[int, Mapping[str, Any]], i: int, width: int, side: str,
+                      occ_of: Callable[[Mapping[str, Any]], Sequence[Tuple[int, int, TypedObject]]],
+                      keep: Callable[[TypedObject], bool]) -> List[Tuple[int, Tuple[int, int, TypedObject]]]:
+    """The nearest admitted occurrence on ``side`` of sentence ``i`` inside its stretch (:func:`_stretch`): before =
+    the last of the nearest earlier sentence that has one, after = the first of the nearest later one; ``[]`` for
+    none or width 0. One element ``(sentence index, occurrence)``."""
+    if width <= 0:
+        return []
+    near = [s_ for s_ in _stretch(text, sent_of, i, width) if (int(s_["index"]) < i if side == "before"
+                                                               else int(s_["index"]) > i)]
+    for s_ in (reversed(near) if side == "before" else near):
+        pool = [t for t in occ_of(s_) if keep(t[2])]
+        if pool:
+            return [(int(s_["index"]), pool[-1] if side == "before" else pool[0])]
+    return []
+
+
+def _layout_text(state: FlowState) -> str:
+    """The document text the sentences' offsets index (``layout_document.text``; ``""`` where absent)."""
+    return (str((state.one("layout_document") or {}).get("text") or "")
+            if state.has("layout_document") else "")
+
+
+def _sentence_at(window: Sequence[Mapping[str, Any]], pos: int) -> Optional[int]:
+    """The index of the stretch sentence holding document offset ``pos`` (None: unwritten, or outside)."""
+    if pos is None or int(pos) < 0:
+        return None
+    for s_ in window:
+        if int(s_.get("start", 0)) <= int(pos) < int(s_.get("end", 0)):
+            return int(s_["index"])
+    return None
+
+
+def _window_formation(window: Optional[Sequence[Mapping[str, Any]]], sent: Mapping[str, Any], subj_pos: Any,
+                      obj_pos: Any, anchor: bool = True) -> Optional[Tuple[int, Dict[str, Any]]]:
+    """``(sentences_apart, {subject, object, anchor})`` of one formation in a stretch - max - min of the sentence
+    indexes of its seats and (``anchor``) the hit's own sentence; None where they share one sentence (today's edge).
+    An unwritten seat has no sentence and is left out."""
+    if not window:
+        return None
+    here = int(sent["index"])
+    si, oi = _sentence_at(window, subj_pos), _sentence_at(window, obj_pos)
+    idx = [i for i in (si, oi, here if anchor else None) if i is not None]
+    if not idx:
+        return None
+    d = max(idx) - min(idx)
+    if d <= 0:
+        return None
+    return d, {"subject": si, "object": oi, "anchor": here if anchor else None}
+
+
+def _covered_span(sentences: Sequence[Mapping[str, Any]], indexes: Mapping[str, Any]) -> Optional[Tuple[int, int]]:
+    """The document span a cross-sentence formation covers: from the start of the first of its sentences (seats and
+    anchor or cue, ``sentence_indexes``) to the end of the last; None where none of them is among ``sentences``."""
+    idx = [int(v) for v in indexes.values() if v is not None]
+    by = {int(s_["index"]): s_ for s_ in sentences}
+    if not idx or min(idx) not in by or max(idx) not in by:
+        return None
+    return int(by[min(idx)].get("start", 0)), int(by[max(idx)].get("end", 0))
+
+
+def _window_evidence(doc: str, window: Sequence[Mapping[str, Any]], indexes: Mapping[str, Any]
+                     ) -> Tuple[str, List[int]]:
+    """A cross-sentence edge's evidence: the covered stretch (:func:`_covered_span`, the document's own text there),
+    and that span."""
+    a, b = _covered_span(window, indexes) or (0, 0)
+    return _evidence_prefix(doc[a:b], "sentence_window"), [a, b]
+
+
+def _stamp_window(rel: Dict[str, Any], far: Tuple[int, Mapping[str, Any]], doc: str,
+                  window: Sequence[Mapping[str, Any]],
+                  seat_spans: Optional[Mapping[str, Optional[List[int]]]] = None) -> None:
+    """Stamp a new edge formed across sentences: ``sentences_apart``, ``sentence_indexes``, the covered stretch as its
+    ``evidence`` / ``evidence_span``, and (where the producer holds them) each seat's written span in document
+    coordinates, which the licensing clause lever reads over the covered stretch."""
+    rel[_RP.SENTENCES_APART_KEY] = int(far[0])
+    rel[_RP.SENTENCE_INDEXES_KEY] = dict(far[1])
+    rel["evidence"], rel["evidence_span"] = _window_evidence(doc, window, far[1])
+    if seat_spans is not None and SEAT_SPANS_KEY not in rel:
+        rel[SEAT_SPANS_KEY] = {k: (list(v) if v else None) for k, v in seat_spans.items()}
+
+
+def _written_span(at: Any, obj: Any) -> Optional[List[int]]:
+    """A seat's written span in document coordinates: its occurrence offset and its surface's length; None for an
+    unwritten seat (offset < 0 or absent)."""
+    if at is None or int(at) < 0 or obj is None:
+        return None
+    return [int(at), int(at) + len(str(obj.attributes.get("surface", "")))]
+
+
+def _cross_sentence_judgement(doc: str, window: Sequence[Mapping[str, Any]], far: Tuple[int, Mapping[str, Any]],
+                              seat_spans: Mapping[str, Optional[List[int]]]) -> Tuple[str, Dict[str, Any]]:
+    """What the licensing clause lever judges for an edge formed across sentences, in every flow: the covered
+    stretch's text and the seats' spans relative to its start. A sentence end inside the stretch is not a clause
+    cut; the lever's own cuts (its hard punctuation and the bundle's separators) apply across the whole stretch."""
+    a, b = _covered_span(window, far[1]) or (0, 0)
+    rel_spans = {k: ((int(v[0]) - a, int(v[1]) - a) if v else None) for k, v in seat_spans.items()}
+    return doc[a:b], rel_spans
+
+
+def _model_window_formation(stretch: Sequence[Mapping[str, Any]], centre: int, head: TypedObject, tail: TypedObject,
+                            in_sentence: Mapping[int, Sequence[TypedObject]]) -> Any:
+    """A relation-model proposal in the window centred on ``centre``: ``False`` where neither endpoint stands in the
+    centre sentence (the proposal is dropped: the window centred on its own sentence holds it), None where the two
+    share a sentence of the stretch (today's edge), else ``(sentences_apart, {subject, object, anchor: None})`` - the
+    closest pair of their sentences in the stretch."""
+    def _where(o: TypedObject) -> List[int]:
+        return [int(s_["index"]) for s_ in stretch
+                if any(x is o for x in in_sentence.get(int(s_["index"]), ()))]
+    hs, ts = _where(head), _where(tail)
+    if centre not in hs and centre not in ts:
+        return False
+    if not hs or not ts:
+        return None
+    a, b = min(((h, t) for h in hs for t in ts), key=lambda p: (abs(p[0] - p[1]), p[0] != centre, p))
+    if a == b:
+        return None
+    return abs(a - b), {"subject": a, "object": b, "anchor": None}
+
+
+def _nearest_occurrence(scope: Sequence[Tuple[int, TypedObject]], obj: Any, anchor_at: int) -> Optional[int]:
+    """The document offset of ``obj``'s occurrence (by identity) nearest the anchor in ``scope``; None where it has
+    none there (a seat filled by a referent the scope does not write)."""
+    if obj is None:
+        return None
+    ident = identity_of(obj)
+    at = [int(p) for p, o in scope if identity_of(o) == ident]
+    return min(at, key=lambda p: (abs(p - int(anchor_at)), p)) if at else None
+
+
+def _distance_weight(bundle: Any, predicate: str) -> Optional[float]:
+    """The predicate's declared ``seat_choice.weights.sentence_distance`` (None where it declares no seat choice or
+    no such weight)."""
+    spec = _seat_spec_of(bundle, predicate)
+    if spec is None or "sentence_distance" not in spec.weights:
+        return None
+    return float(spec.weights["sentence_distance"])
+
+
+def _distanced_confidence(state: FlowState, step: CompiledStep, bundle: Any, rel: Mapping[str, Any],
+                          value: float) -> float:
+    """A relationship formed across sentences (``sentences_apart`` d > 0, a declared sentence window) has its
+    confidence lowered by the weighted ``sentence_distance`` pair signal (raw -d x the seat-choice weight), whichever
+    producer formed it; recorded as a `seat_choice` contribution on the pair. Unchanged, and nothing recorded, at
+    d = 0 (every edge of a bundle that declares no window)."""
+    d = int(rel.get(_RP.SENTENCES_APART_KEY) or 0)
+    if d <= 0:
+        return value
+    predicate = str(rel.get("predicate") or "")
+    w = _distance_weight(bundle, predicate)
+    if w is None:
+        return value
+    lowered = round(value - w * d, 6)
+    _mark_distance(state, step, rel, d, w, f"confidence {value} lowered by the `sentence_distance` weight {w} x {d} "
+                                           f"to {lowered}", lowered)
+    return lowered
+
+
+def _mark_distance(state: FlowState, step: CompiledStep, rel: Mapping[str, Any], d: int, w: float, what: str,
+                   lowered: Optional[float]) -> None:
+    """The `seat_choice` record of the distance term on one edge (both admission paths)."""
+    predicate = str(rel.get("predicate") or "")
+    _mark(state, step, "seat_choice", "applied",
+          f"{predicate!r} {rel.get('subject')!r} -> {rel.get('object')!r}: formed {d} sentence(s) apart; {what}",
+          predicate=predicate, subject=rel.get("subject"), object=rel.get("object"), site="admission",
+          sentences_apart=d, sentence_indexes=rel.get(_RP.SENTENCE_INDEXES_KEY),
+          seat_choice={"pairs": [{"subject": rel.get("subject"), "object": rel.get("object"),
+                                  **({"confidence": lowered} if lowered is not None else {}),
+                                  "pair_contributors": [{"signal": "sentence_distance", "weight": w,
+                                                         "raw": -float(d), "part": round(-w * d, 6)}]}]},
+          reason_code="sentence_distance_applied",
+          **_bundle_input(f"relationships.{predicate}.seat_choice.weights.sentence_distance", w))
+
+
 def _hit_pair_signals(state: FlowState, step: CompiledStep, bundle: Any, *, predicate: str,
                       sent: Mapping[str, Any], decl: Mapping[str, Any], module: str, cue_sum: float = 0.0,
                       pos_cache: Optional[Dict[Any, Any]] = None) -> Any:
@@ -25544,12 +25926,12 @@ def _seat_spec_of(bundle: Any, predicate: str) -> Any:
     return seat_spec(raw, predicate)
 
 
-#: BUG-972: the reason code of the record that a predicate's weighted seat choice is not armed
+#: the reason code of the record that a predicate's weighted seat choice is not armed
 SEAT_CHOICE_NOT_ARMED = "seat_choice_not_armed"
 
 
 def _record_seat_choice_not_armed(state: FlowState, step: CompiledStep, bundle: Any) -> None:
-    """BUG-972: say, once per run and predicate, that the weighted seat choice is NOT ARMED.
+    """Say, once per run and predicate, that the weighted seat choice is NOT ARMED.
 
     A bundle may legitimately declare no `seat_choice` (the schema of record: "Neither … declared = the choice is not
     armed and every site keeps its rule"), and it is honoured: nothing changes. But it was SILENT, so a bundle that
@@ -25584,8 +25966,8 @@ def _list_unit_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predica
     collapse (producer `cue_claim`, formation `list_unit`). Members carry the `list_member` signal.
     ``first_cue_end`` (sentence offset) closes the first cue.
 
-    BUG-969: the site reads the SHARED PARSE (``_seat_syntax``), as the type-signature and cue-claim sites do
-    (ADR-120 §1: one function at every choice site; the neutral arm's no-parse switch of §7 is retired). Before, it
+    the site reads the SHARED PARSE (``_seat_syntax``), as the type-signature and cue-claim sites do
+    (one function at every choice site; the neutral arm's no-parse switch of §7 is retired). Before, it
     read only the cue noun's possessor, so the subject never carried its frame `role` here: every pair scored on the
     type term alone, below every cue-claim floor, and `list_member` could never decide a member. The possessor of the
     cue noun is read by the same pass (`anchor_possessor`, the declared seat)."""
@@ -25596,14 +25978,14 @@ def _list_unit_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predica
     text = str(sent.get("text", ""))
     occ: List[Tuple[int, TypedObject]] = [(s0 + int(a), o) for a, o in named]
     for m in members:
-        # BUG-974: a member stands where it was BORN in its row (its recorded span), not at its surface's first
+        # a member stands where it was BORN in its row (its recorded span), not at its surface's first
         # occurrence there; with no recorded span in the row, its first word-bounded occurrence, said
         row = written_in.get(identity_of(m)) or {}
         rs = int(row.get("start", s0))
         rtext = str(row.get("text", ""))
         born = sorted(a for a, b in (list(_formation_spans(m)) + [tuple(x) for x in (m.attributes.get("hit_spans")
                                                                                    or ())])
-                      if rs <= int(a) and int(b) <= rs + len(rtext))                # BUG-977: detector hits too
+                      if rs <= int(a) and int(b) <= rs + len(rtext))                # detector hits too
         if born:
             occ.append((int(born[0]), m))
             continue
@@ -25653,7 +26035,7 @@ def _list_unit_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predica
             if not any(_same_entity(filer, c) for c in cands):
                 cands.append(filer)
                 (sp if fseat == SC.SUBJECT else op).add(filer.key)
-    # BUG-969: the shared parse's seat signals (role, coordination, aside, possessive, the noun frame and the cue
+    # the shared parse's seat signals (role, coordination, aside, possessive, the noun frame and the cue
     # noun's possessor), on the cue's own span, after every candidate (the filer included) is in
     _parsed = True
     if bundle is not None:
@@ -27963,7 +28345,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
     sent_of: Dict[int, Dict[str, Any]] = {s["index"]: s for s in layout["sentences"]}
     in_sentence: Dict[int, List[Tuple[int, TypedObject]]] = {}
     for obj in candidates:
-        for span in _placement_spans(obj):                                          # BUG-977
+        for span in _placement_spans(obj):
             for sent in layout["sentences"]:
                 if sent["start"] <= span[0] < sent["end"]:
                     in_sentence.setdefault(sent["index"], []).append((span[0], obj))
@@ -27993,7 +28375,9 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                 if state.has("children_by_parent") else None)
 
     # E1: with windows on the wire, an anchor's scope is ITS WINDOW (the
-    # anchor sentence +/- fan_window); without them, the anchor sentence.
+    # anchor sentence +/- fan_window); without them, the anchor sentence. Where the bundle declares an anchor width
+    # above 0 (`seat_choice.sentence_window.anchor`) the scope is the hit's stretch instead (never across a paragraph
+    # or section break) and an edge formed across sentences is stamped and priced (`sentence_distance`).
     window_of: Dict[Tuple[str, int], List[int]] = {}
     types_as_of: Dict[Tuple[str, int], str] = {}
     if state.has("anchor_window"):
@@ -28001,7 +28385,8 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
             key = (w["predicate"], int(w["sentence_index"]))
             window_of[key] = list(w["sentences"])
             types_as_of[key] = str(w.get("endpoint_types_as") or "filter")
-    _record_seat_choice_not_armed(state, step, _bundle(ctx))     # BUG-972
+    _doc_text = ""
+    _record_seat_choice_not_armed(state, step, _bundle(ctx))
     # F11: the declared kinds, indexed ONCE for the hit loop (O(1) per edge).
     _kinds = relation_kind_index(_bundle(ctx))
     # === THE ANCHOR ENTRY'S `bind`, ON FAN-OUT TOO =====
@@ -28068,7 +28453,14 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                 sentences=layout["sentences"], seats=_rel_seats(_bundle(ctx), hit.predicate),
                 spec=bind_spec, by_triple=by_triple, rels=rels, markers=markers)
             continue
-        members = window_of.get((hit.predicate, int(hit.sentence_index)))
+        _wb, _wb_in = (_window_decision(state, step, _bundle(ctx), hit.predicate, "anchor")
+                       if sent is not None else (0, {}))
+        if _wb > 0 and not _doc_text:
+            _doc_text = _layout_text(state)
+        _win_b = _stretch(_doc_text, sent_of, int(hit.sentence_index), _wb) if _wb > 0 else None
+        _win_b = _win_b if _win_b and len(_win_b) > 1 else None   # a stretch of one sentence is today's path
+        members = ([int(s_["index"]) for s_ in _win_b] if _win_b
+                   else None if _wb > 0 else window_of.get((hit.predicate, int(hit.sentence_index))))
         if members is None:
             here = in_sentence.get(hit.sentence_index, [])
         else:
@@ -28078,7 +28470,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                   f"{hit.predicate!r} binds inside its window of {len(members)} "
                   f"sentence(s) with {len(here)} candidate occurrence(s) in scope",
                   predicate=hit.predicate, sentence_index=hit.sentence_index,
-                  window_sentences=len(members), in_scope=len(here))
+                  window_sentences=len(members), in_scope=len(here), **_wb_in)
         sent_start = sent["start"] if sent else 0
         anchor_at = sent_start + hit.anchor_start
         anchor_end = sent_start + (getattr(hit, "anchor_end", 0) or hit.anchor_start)
@@ -28379,6 +28771,14 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
             _obj_type = (canonical.get(obj_end.object_id, obj_end).verdict.type_name
                          if canonical.get(obj_end.object_id, obj_end).verdict
                          and canonical.get(obj_end.object_id, obj_end).verdict.typed else None)
+            # an edge formed across sentences (a declared anchor window) is judged over its covered stretch, with
+            # the seats where they are written - the same text and positions `sieve_relationships` reads for it
+            _far = (_window_formation(_win_b, sent, _nearest_occurrence(scope, subject, anchor_at),
+                                      _nearest_occurrence(scope, obj_end, anchor_at)) if _win_b else None)
+            _far_spans = ({"subject": _written_span(_nearest_occurrence(scope, subject, anchor_at), subject),
+                           "object": _written_span(_nearest_occurrence(scope, obj_end, anchor_at), obj_end)}
+                          if _far else None)
+            _judged = _cross_sentence_judgement(_doc_text, _win_b, _far, _far_spans) if _far else None
             _outcome = _sieve_edge(
                 state, step, _bundle(ctx),
                 predicate=hit.predicate,
@@ -28386,10 +28786,11 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                 object_text=str(obj_end.attributes.get("surface", "")),
                 subject_type=_subj_type, object_type=_obj_type,
                 confidence=float(getattr(hit, "confidence", 0.0)),
-                sentence=hit.sentence_text,
+                sentence=_judged[0] if _judged else hit.sentence_text,
                 sentence_index=hit.sentence_index,
                 announced_empty=_announced_empty,
                 cues=_licensing_cues(_bundle(ctx), hit.predicate),
+                seat_spans=_judged[1] if _judged else None,
             )
             if _outcome is not None:
                 if seat_trace is not None:
@@ -28409,6 +28810,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                     state, step, by_triple[triple], predicate=hit.predicate, triple=triple,
                     sentence_index=hit.sentence_index, module="bind_relationships"):
                 existing = by_triple[triple]
+                _RP.nearest(existing, _far[0] if _far else 0, _far[1] if _far else None)
                 existing["support"] += 1
                 existing["confidence"] = max(existing["confidence"],
                                              float(getattr(hit, "confidence", 0.0)))
@@ -28468,6 +28870,14 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                     int(sent["start"]) + _enum.span[1],
                 ] if sent else None
                 rel["formation"] = ENUMERATION_REASON
+            if _far:
+                # formed across sentences: the distance and the sentence indexes; an enumerated constituent keeps
+                # its own evidence span, every other edge points at the covered stretch
+                if _enum is None:
+                    _stamp_window(rel, _far, _doc_text, _win_b, _far_spans)
+                else:
+                    rel[_RP.SENTENCES_APART_KEY] = int(_far[0])
+                    rel[_RP.SENTENCE_INDEXES_KEY] = dict(_far[1])
             # === F3 (PIPELINE HALF) · THE FLOOR, AT THE TRIPLE-SCORING SEAM ===
             #
             # This is where legacy's
@@ -29221,7 +29631,7 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
         _cfg = _collapse.get(str(r.get("predicate") or ""))
         if _cfg is not None:
             _collapse_seen[0] += 1
-            if _admit_by_collapse(state, step, r, _cfg):
+            if _admit_by_collapse(state, step, r, _cfg, _bundle(ctx)):
                 _merit_rels.append(r)
             else:
                 _collapse_seen[1] += 1
@@ -29273,6 +29683,7 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
                 _value = None
             if _value is not None:
                 _value = _contradicted_confidence(state, step, _bundle(ctx), r, _value)
+                _value = _distanced_confidence(state, step, _bundle(ctx), r, _value)
             if _value is not None and _value < _floor:
                 below_floor += 1
                 _seen[1] += 1
@@ -30574,7 +30985,7 @@ def _stamp_rule_provenance(state: FlowState, step: CompiledStep, bundle: Any, *,
 
     placed = {k: 0 for k in RP.SPAN_KEYS}
     # Every endpoint gets a position or a declared basis
-    # (kgspin_core.execution._endpoint_provenance; contract endpoint-provenance.md).
+    # (kgspin_core.execution._endpoint_provenance).
     # Reads what admit decided; writes one new key per edge and one new event kind.
     from kgspin_core.execution import _endpoint_provenance as EP
     windows = EP.SentenceWindows(layout.get("sentences") or (), offset_map.to_input)
@@ -30817,7 +31228,9 @@ def sieve_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
     # of the right one.
     by_prefix: Dict[str, Optional[Tuple[int, str]]] = {}
     starts: Dict[int, int] = {}
-    for sent in state.one("layout_document")["sentences"]:
+    _layout_sents = state.one("layout_document")["sentences"]
+    _layout_doc = str(state.one("layout_document").get("text") or "")
+    for sent in _layout_sents:
         key = sent["text"][:_EVIDENCE_CHARS]
         by_prefix[key] = None if key in by_prefix else (int(sent["index"]), sent["text"])
         starts[int(sent["index"])] = int(sent["start"])
@@ -30840,6 +31253,12 @@ def sieve_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
         # The edge's own positions, sentence-relative — the producer's recorded seat spans,
         # its evidence span, and (an edge formed from a cue's list) the governing cue
         _s0 = starts.get(sentence_index) if sentence_index is not None else None
+        _idx = rel.get(_RP.SENTENCE_INDEXES_KEY) if int(rel.get(_RP.SENTENCES_APART_KEY) or 0) > 0 else None
+        _cov = _covered_span(_layout_sents, _idx) if isinstance(_idx, Mapping) else None
+        if _cov is not None:
+            # formed across sentences: judged over the covered stretch, as the binder judges it
+            sentence, _s0 = _layout_doc[_cov[0]:_cov[1]], _cov[0]
+            sentence_index = _idx.get("anchor") if _idx.get("anchor") is not None else None
 
         def _rel_at(doc_at):
             return None if _s0 is None or doc_at is None else int(doc_at) - _s0
@@ -31098,7 +31517,7 @@ def clean_candidates(state: FlowState, step: CompiledStep, ctx: RunContext):
     # admitted or not. What it stops being is refused for a property the domain
     # has already declared it has.
     _declared_surfaces = _declared_surface_set(bundle)
-    # BUG-979: a `case: sensitive` self-reference token exempts only a surface that writes it as declared
+    # a `case: sensitive` self-reference token exempts only a surface that writes it as declared
     _declared_sensitive = tuple((t, _normalize(t)) for t in _declared_sensitive_tokens(bundle))
     exempted = 0
 
@@ -31184,7 +31603,7 @@ def clean_candidates(state: FlowState, step: CompiledStep, ctx: RunContext):
 
 
 def _declared_sensitive_tokens(bundle: Any) -> Tuple[str, ...]:
-    """BUG-979: the ``protagonist.self_reference`` tokens declared ``case: sensitive``, as written (the view)."""
+    """The ``protagonist.self_reference`` tokens declared ``case: sensitive``, as written (the view)."""
     return tuple(str(t).strip() for t in (getattr(bundle.protagonist, "self_reference_sensitive", ()) or ())
                  if str(t).strip())
 
@@ -31207,7 +31626,7 @@ def _declared_surface_set(bundle: Any) -> "frozenset":
     _sens = {t.lower() for t in _declared_sensitive_tokens(bundle)}
     for token in (bundle.protagonist.self_reference or ()):
         if str(token).strip().lower() in _sens:
-            continue                    # BUG-979: read as written by the caller, never by its folded form
+            continue                    # read as written by the caller, never by its folded form
         norm = _normalize(str(token))
         if norm:
             out.add(norm)

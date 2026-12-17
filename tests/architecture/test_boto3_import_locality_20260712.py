@@ -1,6 +1,6 @@
-"""FLEET-ADR-079 build-fail gate — boto3 is an OPTIONAL extra, and stays one.
+"""Build-fail gate — boto3 is an OPTIONAL extra, and stays one.
 
-ADR-079's hard constraint: ``s3://`` support ships behind the ``[s3]`` extra,
+the hard constraint: ``s3://`` support ships behind the ``[s3]`` extra,
 and **a file-only install must never import boto3**. Two things have to hold
 for that to be true, and this gate holds both:
 
@@ -81,7 +81,7 @@ def test_only_the_s3_backend_imports_boto3() -> None:
                     )
 
     assert not offenders, (
-        "boto3/botocore is the OPTIONAL [s3] extra (FLEET-ADR-079): only "
+        "boto3/botocore is the OPTIONAL [s3] extra: only "
         "kgspin_core/storage/_s3.py may import it, and only lazily. Any other "
         "importer breaks every file-only install at import time. Offenders:\n  "
         + "\n  ".join(offenders)
@@ -117,7 +117,7 @@ def test_the_s3_backend_is_never_imported_eagerly() -> None:
 
     assert not offenders, (
         "storage._s3 must only be imported lazily, inside a function, behind a "
-        "scheme check (FLEET-ADR-079). A module-scope import pulls boto3 into "
+        "scheme check. A module-scope import pulls boto3 into "
         "every file-only install. Offenders:\n  " + "\n  ".join(offenders)
     )
 

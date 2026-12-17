@@ -79,8 +79,7 @@ class ContractBreach(ExecutionError):
 #:
 #: The bridge exists because the two halves of the fix could not land together:
 #: core's half refuses the pairing, and kgspin-blueprint's half CANNOT inline
-#: ``determiners`` until a pack proposal is ratified through the governance
-#: channel (``PACK-PROPOSAL-determiners.md``), while ``financial-v6.3.3`` is
+#: ``determiners`` until a pack proposal is ratified, while ``financial-v6.3.3`` is
 #: frozen for a running tuning grid and all six flows of record declare
 #: ``zero_determiner``. Landing the refusal alone measured at 132 of core's own
 #: tests and every ``discovery_*`` / ``fan_out_*`` run in the fleet.
@@ -268,7 +267,7 @@ def ner_model_binding(services: Mapping[str, Any]):
 
 
 def require_list_fields(flow: Any, steps: Sequence[Any], services: Optional[Mapping[str, Any]]) -> None:
-    """FLEET-ADR-114 §7/§8 at RUN ENTRY: compute, from ``flow/list_fields.LIST_FIELDS``, the list fields the given
+    """At RUN ENTRY: compute, from ``flow/list_fields.LIST_FIELDS``, the list fields the given
     steps' mechanisms read, and refuse a missing one by name (``ListFieldMissing``: field, reader, step) before the
     first document. A run with no bundle, or a bundle with no list fields (a partial double), checks nothing; an
     old-shape bundle is not checked (its readers keep their own behaviour until the old shape is deleted)."""
@@ -397,7 +396,7 @@ class Executor:
 
         ctx = RunContext(flow=flow, services=dict(services or {}),
                          log_level=level)
-        # FLEET-ADR-114 §7: the list fields the flow's mechanisms read, refused by name before the first document
+        # the list fields the flow's mechanisms read, refused by name before the first document
         require_list_fields(flow, flow.steps, services)
         # Caps and swallows inside the run are recorded in its ledger.
         from kgspin_core.surface.refusal import bind as _bind_refusals

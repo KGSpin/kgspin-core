@@ -1,5 +1,5 @@
 """5.2 — per-call ``llm_alias`` / ``llm_provider`` / ``llm_model``
-overrides on agent classes (ADR-002 §7).
+overrides on agent classes.
 
 Covers:
 - ``HModuleAgent.extract`` + ``extract_async`` — override wins over ctor.

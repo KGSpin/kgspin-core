@@ -5,7 +5,7 @@ THE GAP THIS CLOSES
 Legacy bound its relationship triggers with dependency patterns —
 ``subject_patterns: {dep: nsubj_via_head_verb} / {dep: appos, position: left}``,
 ``object_patterns: {dep: prep, prep_token: of} / {dep: appos, position:
-right}`` — and the v6.3 schema KILLED both fields (``v6.3.5.yaml`` line 1081)
+right}`` — and the v6.3 schema KILLED both fields (schema 6.3.5)
 while keeping the trigger tokens. The measured consequence: a bare token
 sprayed **76% noise** in the first tuning round, and tuning could not fix it
 because *there was no slot for the constraint*. The word was never the problem.

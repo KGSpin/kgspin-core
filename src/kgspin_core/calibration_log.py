@@ -1,6 +1,6 @@
 """The typing-calibration log — marker-level emissions, sampled, for measurement.
 
-Source of truth for the record shape: ``typing-calibration-log.SCHEMA-DRAFT.yaml``.
+Source of truth for the record shape: the typing-calibration log schema draft (``SCHEMA_DRAFT``).
 
 WHAT THIS IS NOT.  It is not the signal ledger, and the difference is the whole
 design.  The schema draft states the boundary:

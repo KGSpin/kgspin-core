@@ -1,4 +1,4 @@
-"""BUG-445 (tuner BUG-391) — GLiNER's windowed merge wrote the KEY NAME 'char_end'
+"""GLiNER's windowed merge wrote the KEY NAME 'char_end'
 into `gliner_window` for every hit after a window's first, and detect_entities'
 int() of it discarded the whole chunk (53 of AAPL's 81 chunks at 37b71c81).
 Model-free: the merge is pure."""

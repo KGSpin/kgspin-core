@@ -1,4 +1,4 @@
-"""BUG-765: under surface v2 the completion record always holds its own name.
+"""Under surface v2 the completion record always holds its own name.
 
 Birth snaps a span inward to whole SurfaceIndex tokens, and a pack abbreviation keeps its period on the token
 ("Corp." is one token). A name that ends before that period ("Quorvex Corp" in "Quorvex Corp. in 2021") was born as
@@ -20,7 +20,7 @@ from kgspin_core.surface import dispatch
 from kgspin_core.surface.folds import FoldSet
 from tests._adr110 import legal_block
 
-# RE-PINNED (ADR-110 R3-R6): the retired suffix blocks become one corporate_legal_forms block
+# RE-PINNED: the retired suffix blocks become one corporate_legal_forms block
 PACK = {"corporate_legal_forms": legal_block("Co", "Corp", "Inc", "LLC", "Ltd"), "list_delimiters": ["and"]}
 #: the matrix cell's shape: no designator declared, so nothing extends
 BARE = {"list_delimiters": ["and"], "corporate_legal_forms": []}     # no designator declared: declared empty

@@ -1,6 +1,5 @@
 """Nexa SDK backend via OpenAI-compatible API.
 
-extracted from the legacy ``backends.py`` god-file.
 Imports from ``._base`` only; does not reference any other vendor.
 """
 
@@ -22,7 +21,7 @@ from ._base import (
 class NexaBackend(BaseModelBackend):
     """Nexa SDK backend via OpenAI-compatible API. Tested and supported.
 
-    Adapted from kgen NexaProvider. Nexa lacks native JSON mode,
+    Nexa lacks native JSON mode,
     so _clean_json_markdown() is applied to all responses.
     """
 

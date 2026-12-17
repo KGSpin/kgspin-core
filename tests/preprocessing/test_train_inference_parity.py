@@ -1,6 +1,6 @@
 """Task 5 parity invariant + static guards.
 
-The four contract tests ADR-038 §4 names + the BLOCKER-closure
+The four contract tests + the BLOCKER-closure
 ``test_plugincontext_constructor_only_in_factory`` repo-grep test:
 
 - ``test_pipeline_is_deterministic`` — same bytes + same context ->
@@ -92,8 +92,7 @@ _LEGACY_PATTERNS = [
     re.compile(r"\bresolve_preprocessors\b"),
     re.compile(r"\bBasePreprocessor\b"),
 ]
-# Files that legitimately mention these tokens (this test file, the ADR
-# that names them, the cross-repo memo, the dev-report). Ignore those.
+# Files that legitimately mention these tokens. Ignore those.
 _ALLOWED_TOKENS_IN = {
     "tests/preprocessing/test_train_inference_parity.py",
 }
@@ -102,8 +101,7 @@ _ALLOWED_TOKENS_IN = {
 def test_no_legacy_resolver_callsites():
     """``resolve_preprocessors`` and ``BasePreprocessor`` must not be
     imported or referenced anywhere in ``src/`` or ``tests/``. The
-    static guard against re-introduction of the divergent surface
-    (ADR-038 §4)."""
+    static guard against re-introduction of the divergent surface."""
     offenders: list[str] = []
     for path in _iter_python_files("src", "tests"):
         rel = path.relative_to(_REPO_ROOT).as_posix()
@@ -118,7 +116,7 @@ def test_no_legacy_resolver_callsites():
                 offenders.append(f"{rel}: matches {pat.pattern}")
     assert not offenders, (
         "Legacy preprocessor resolver/base-class re-introduced "
-        f"(ADR-038 §4 violation):\n  " + "\n  ".join(offenders)
+        f"(parity contract violation):\n  " + "\n  ".join(offenders)
     )
 
 
@@ -165,7 +163,7 @@ def test_plugincontext_constructor_only_in_factory():
             offenders.append(rel)
     assert not offenders, (
         "PluginContext constructor used outside the preprocessing context "
-        f"factory (ADR-038 §4 BLOCKER closure):\n  " + "\n  ".join(offenders)
+        f"factory:\n  " + "\n  ".join(offenders)
     )
 
     # And in tests — only the sanctioned hub-fixture file may build one.

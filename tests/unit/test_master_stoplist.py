@@ -1,4 +1,4 @@
-"""FLEET-ADR-108 §4.3–4.4 (T2) — the stoplist loader and the one filtered master view.
+"""The stoplist loader and the one filtered master view.
 
 Synthetic, domain-free: placeholder masters (``Zq Corp``, alias ``zq``)."""
 

@@ -12,7 +12,7 @@ filings said so within one measurement: a ® mark is ONE family and spaCy
 disagrees with it, so eleven real Apple products abstained while ``services``,
 which two generic model votes AGREE on, typed.  Agreement between observers is
 anti-correlated with correctness on this bed.  Mass is the quantity that
-separates them, and the CEO's "counts, never wins alone" turns out to be a
+separates them, and the rule "counts, never wins alone" turns out to be a
 statement about the prior's WEIGHT against the floor, not about cardinality.
 
 The three consequences AMENDMENT-3 §2 names, at the layer the decision is made:
@@ -48,7 +48,7 @@ FLOORS = {"COMMERCIAL_OFFERING": 0.5, "COMPANY": 0.5}
 
 #: The weights the artifact of record declares for the two families in play,
 #: as the ledger recorded them: spaCy normalised to 0.35, the seat prior the
-#: CEO's 0.5 ("priors and scoreless families at 0.5").
+#: the stated 0.5 ("priors and scoreless families at 0.5").
 WEIGHTS = {
     "COMMERCIAL_OFFERING": {"seat_prior": 0.5, "spacy": 0.35, "gliner": 0.7,
                             "anchor": 0.85},

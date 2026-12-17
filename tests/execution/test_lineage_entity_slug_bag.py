@@ -1,6 +1,6 @@
-"""Tests for `lineage.Entity.slug_bag` offset preservation (sprint-v2 Task B).
+"""Tests for `lineage.Entity.slug_bag` offset preservation (Task B).
 
-ADR-036 Revision B: `lineage.Entity` carries `slug_bag` natively so the
+Revision B: `lineage.Entity` carries `slug_bag` natively so the
 fan-out path no longer drops `entity_dicts` at the kg_orchestrator
 boundary. The fan_out_orchestrator emits a `slug_bag` key per
 entity_dict; the kg_orchestrator's _fan_out_pass attaches it onto each

@@ -341,9 +341,7 @@ def build_pipeline_from_genre(
     Normalization is a genre feature — a
     fact about the DOCUMENT FORM, not about the domain — so the chain is read
     from the genre artifact, never from a bundle. The legacy bundle
-    ``preprocessors`` key and ``build_pipeline_from_bundle`` are REMOVED (intent
-    record ``docs/refactor/unserved-keys/preprocessors.md``; consumer migration
-    in ``docs/refactor/unserved-keys/CONSUMER-MEMO.md``).
+    ``preprocessors`` key and ``build_pipeline_from_bundle`` are REMOVED.
 
     Entries are ``name@version`` strings (or ``{name, version}`` mappings). A
     genre that declares no chain yields the empty pipeline — its legitimate

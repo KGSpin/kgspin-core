@@ -4,7 +4,7 @@ The family's rel path
 was MIS-WIRED on three counts, not architecturally rel-less.
 
   1. H-module bound as an identical copy of the L-module scorer — the heavy
-     path (ADR-001 System 2) must be a SECOND producer.        ARCHITECTURAL
+     path (System 2) must be a SECOND producer.        ARCHITECTURAL
   2. Endpoint scope: v6.3 needed both endpoints inside the sentence; legacy
      drew from the chunk-context entity index.                 RULING
   3. Scoring formula — a compiled-artifact knob, NOT an engine switch; and
@@ -83,14 +83,14 @@ ENTITIES: List[Tuple[str, str]] = [
 # reads of served keys are direct now and an absent attribute RAISES, which is
 # the point. See tests/_native_bundle_double.py.
 #
-# ADR-075 (schema naming parity): the sections the engine reads — `ontology`,
+# the sections the engine reads — `ontology`,
 # `relationships`, `protagonist`, `identity` — are VIEWS keyed by the YAML
 # schema's own names, so the content a double declares is written in the
 # YAML's shape and SERVED by a real `NativeBundle` built from it. A subclass
 # overrides the content constants; top-level YAML attributes (`sections`,
 # `agentic`, `gliner_label_aliases`) are still overridden directly.
 class _ArtifactDouble(NativeBundleDouble):
-    #: The run's registrant. Not a bundle key (ADR-075: the engine takes the
+    #: The run's registrant. Not a bundle key (the engine takes the
     #: registrant from the `main_entity` SERVICE); kept here only so each test
     #: hands the service the name its content was written around.
     MAIN_ENTITY = ""
@@ -210,7 +210,7 @@ _REL_STEP = "extract_relationships_trigger"
 def _flow_file(tmp_path: Path, name: str, hmodule: Dict[str, Any] | None,
                thresholds: List[str] | None = None) -> Path:
     """discovery_balanced's header and spine, with the rel steps as requested."""
-    raw = yaml.safe_load((FIXTURES / "discovery_balanced.FLOW-v6.3.yaml").read_text())
+    raw = yaml.safe_load((FIXTURES / "discovery_balanced.FLOW.yaml").read_text())
     raw["identity"]["name"] = name
     flow = []
     for step in raw["flow"]:
@@ -225,7 +225,7 @@ def _flow_file(tmp_path: Path, name: str, hmodule: Dict[str, Any] | None,
     raw["flow"] = flow
     if thresholds:
         raw["thresholds"] = {"threshold_hierarchy": thresholds}
-    path = tmp_path / f"{name}.FLOW-v6.3.yaml"
+    path = tmp_path / f"{name}.FLOW.yaml"
     path.write_text(yaml.safe_dump(raw, sort_keys=False))
     return path
 
@@ -273,7 +273,7 @@ ACME, GAMMA, BETA, DELTA, JANE = (
 #
 # Both were knobs on ``extract_relationships_lmodule``. ``endpoint_scope``
 # decided which sentence a FINGERPRINT HIT drew its two seats from —
-# sentence / chunk / chunk_anchored, the 2026-09-01 ruling and the
+# sentence / chunk / chunk_anchored, the 2026-09-01 decision and the
 # board's both-context finding. ``nli_rescore`` offered a BORDERLINE hit
 # (below the fingerprint threshold, above the rescue floor) to the
 # cross-encoder.
@@ -339,7 +339,7 @@ def test_the_hmodule_proposes_over_typed_candidates_with_seat_types_applied(monk
 # ``_relation_model_propose``'s dedupe-on-identity arm, shared by every producer), but
 # the only other discovery producer left is the trigger rule, and pointing the
 # test at that would be asserting a different pairing under the old name.
-# Recorded as a coverage gap in the sprint dev-report rather than silently
+# Recorded here as a coverage gap rather than silently
 # dropped: the corroboration arm now has no test on the discovery family.
 
 
@@ -497,7 +497,7 @@ def test_span_inventory_default_is_byte_identical_to_the_control_and_to_the_expl
 
 
 def test_span_inventory_all_records_every_occurrence():
-    """ruling 2026-09-01: the inventory every sentence-window mechanism reads is complete."""
+    """Decision of 2026-09-01: the inventory every sentence-window mechanism reads is complete."""
     state, ms = _detect("all")
     spans = ms.attributes["all_spans"]
     assert len(spans) == 3 and spans == sorted(spans) and len(set(map(tuple, spans))) == 3
@@ -510,12 +510,12 @@ def test_span_inventory_all_records_every_occurrence():
 
 
 def test_span_inventory_typo_fails_compile(tmp_path):
-    raw = yaml.safe_load((FIXTURES / "discovery_balanced.FLOW-v6.3.yaml").read_text())
+    raw = yaml.safe_load((FIXTURES / "discovery_balanced.FLOW.yaml").read_text())
     for st in raw["flow"]:
         if st["step"] == "detect_entities":
             st["span_inventory"] = "all_occurrences"
     raw["identity"]["name"] = "spantypo"
-    path = tmp_path / "spantypo.FLOW-v6.3.yaml"; path.write_text(yaml.safe_dump(raw, sort_keys=False))
+    path = tmp_path / "spantypo.FLOW.yaml"; path.write_text(yaml.safe_dump(raw, sort_keys=False))
     with pytest.raises(FlowCompileError, match="span_inventory"):
         compile_flow_file(path)
 
@@ -523,7 +523,7 @@ def test_span_inventory_typo_fails_compile(tmp_path):
 # --- embed once, the one formula: REMOVED WITH THE FORMULA
 #
 # ``test_score_all_is_the_same_formula_as_score_with_one_embedding`` proved
-# that ``FingerprintSet.score_all`` — the ADR-004 embed-once-compare-many path
+# that ``FingerprintSet.score_all`` — the embed-once-compare-many path
 # the L-module used — produced exactly what per-call ``score`` produced, so the
 # optimisation could not change what matched. Both methods, the class, and the
 # step that called them are gone, and

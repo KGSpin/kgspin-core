@@ -2,8 +2,7 @@
 
 Sprint ``superposition-restoration-20260520``.
 
-These tests lock in the fix for the verified root cause documented in
-``docs/backlog/.md``: the
+These tests lock in the fix for the verified root cause: the
 entity-type scorer combined its technique signals by last-writer-wins overwrite,
 so a GLiNER type label structurally erased any keyword vote. The fix replaces
 that cascade with a credibility-weighted linear opinion pool.
@@ -32,7 +31,7 @@ from kgspin_core.execution.credibility import (
 # ---------------------------------------------------------------------------
 # `resolve_credibility` (the bundle reader) and its five tests are REMOVED:
 # callerless since the legacy orchestrators went, and no v6.3 artifact carries
-# the matrix (see the credibility-matrix note under docs/refactor/naming-parity/).
+# the matrix.
 # The pool below is unchanged and still tested.
 # ---------------------------------------------------------------------------
 

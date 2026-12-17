@@ -3,9 +3,9 @@ EFFECTIVE-adornment rendering.
 
 Authorities, in precedence order:
 
-  1. ``anchor-object.SPEC-v6.3.md`` -- the construct, the union, and (since the
+  1. the v6.3 anchor-object spec -- the construct, the union, and (since the
      F7 closure of 2026-08-29) the DECLARED ADORNMENT DEFAULTS table.
-  2. ``domain-bundle.SCHEMA-v6.3.1.yaml``'s spaCy-tier reference -- "LEGAL
+  2. the v6.3.1 domain-bundle schema's spaCy-tier reference -- "LEGAL
      ADORNMENTS BY SUGAR (authority: anchor-object spec)", which is where the
      per-``use`` legal VALUE SETS are enumerated.
 

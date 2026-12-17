@@ -151,7 +151,7 @@ def test_the_seat_parse_cache_is_keyed_by_the_model_pin(monkeypatch):
     assert second != first and len(calls) == 2                                      # another model: parsed again
 
 
-# ── c55 change 2: the cue noun's possessor (BUG-969: the list unit reads it through the shared ``syntax`` pass) ──
+# ── c55 change 2: the cue noun's possessor (the list unit reads it through the shared ``syntax`` pass) ──
 
 def _our_offerings():
     """'Our offerings include Quill and Vane': include(ROOT) <- offerings(nsubj) <- Our(poss); Quill(dobj), Vane(conj)."""
@@ -182,5 +182,5 @@ def test_an_undeclared_possessor_seat_or_no_parse_casts_nothing():
 
 
 def test_the_standalone_possessor_reader_is_gone():
-    # BUG-969: the list unit reads the shared parse, so there is one possessor reading (``syntax``), not two
+    # the list unit reads the shared parse, so there is one possessor reading (``syntax``), not two
     assert not hasattr(SC, "anchor_possessor")

@@ -1,7 +1,6 @@
 """Slug registry post-processing — condense + coalesce + winner selection.
 
-Wave E carve (2026-04-22): relocated from ``fan_out.py`` per the
-Wave B blueprint. Handles three registry-level operations that run
+Handles three registry-level operations that run
 after the per-anchor fan-out:
 
 * ``_condense_slugs`` — merge single-token PERSON slugs onto full-name

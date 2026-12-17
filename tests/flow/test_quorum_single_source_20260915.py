@@ -22,7 +22,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 
 
-def test_the_v63_flow_path_never_imports_the_legacy_quorum_constant():
+def test_the_flow_path_never_imports_the_legacy_quorum_constant():
     probe = (
         "import sys\n"
         "import kgspin_core.flow.bindings, kgspin_core.flow.spine_bindings\n"

@@ -1,4 +1,4 @@
-"""BUG-875: a declared mark written in letters ("(r)", "(TM)") is dropped from a candidate's identity key, in any
+"""A declared mark written in letters ("(r)", "(TM)") is dropped from a candidate's identity key, in any
 case, exactly where the glyph mark ("®") already is; a real "r" token is untouched."""
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def bound():
 
 
 @pytest.mark.parametrize("surface,key", [
-    ("Intel(r) Software Guard Extensions: EPID", "intel software guard extensions epid"),   # the BUG-875 repro
+    ("Intel(r) Software Guard Extensions: EPID", "intel software guard extensions epid"),   # the repro
     ("Intel(R) Software Guard Extensions", "intel software guard extensions"),
     ("ACME(r) Widget(Tm)", "acme widget"),
     ("Acme (sM) Cloud", "acme cloud"),
@@ -33,7 +33,7 @@ def bound():
     ("Ryzen r Series", "ryzen r series"),          # a real "r" token is a word of the name
     ("Robert R. Roe", "robert r roe"),
     ("Harbor (Rt) Fund", "harbor rt fund"),        # parentheses that are not a declared mark
-    ("Fitness+SM", "fitness+sm"),                  # BUG-418's glued rendering is not this rule
+    ("Fitness+SM", "fitness+sm"),                  # the glued rendering is not this rule
 ])
 def test_declared_marks_drop_from_the_identity(bound, surface, key):
     bound()
@@ -46,7 +46,7 @@ def test_the_letter_mark_and_the_glyph_key_alike(bound):
 
 
 def test_unbound_run_is_unchanged():
-    """No bound pack (a v1 run, a direct call): the identity rule is the one before BUG-875."""
+    """No bound pack (a v1 run, a direct call): the identity rule is the one before that change."""
     assert d.active() is None
     assert _normalize("Intel(r) Software Guard Extensions: EPID") == "intelr software guard extensions epid"
 

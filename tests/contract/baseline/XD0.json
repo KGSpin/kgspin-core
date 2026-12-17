@@ -1,0 +1,46 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Quintar Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    38,
+    57
+   ]
+  },
+  {
+   "name": "Tessaly Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Quintar Corporation",
+   "predicate": "is_subsidiary_of",
+   "object": "Tessaly Corporation",
+   "confidence": 0.9069,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Tessaly Corporation",
+   "predicate": "divested",
+   "object": "Quintar Corporation",
+   "confidence": 0.929,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

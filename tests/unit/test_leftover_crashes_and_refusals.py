@@ -116,7 +116,7 @@ def test_a_json_that_is_not_a_bundle_gets_the_refusal(data, said):
 
 def test_the_bundle_source_yaml_passed_as_the_bundle_gets_the_refusal(tmp_path):
     from kgspin_core.flow.native_bundle import MalformedArtifact, load_native_bundle
-    src = tmp_path / "financial.v6.3.48.yaml"
+    src = tmp_path / "financial.yaml"
     src.write_text("ontology:\n  ORG: {}\n", encoding="utf-8")
     with pytest.raises(MalformedArtifact, match="cannot be read as JSON") as info:
         load_native_bundle(src)

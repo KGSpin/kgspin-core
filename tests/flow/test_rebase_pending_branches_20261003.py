@@ -2,11 +2,11 @@
 
 taught `evidence_model_ner` to BIRTH a candidate from a
 model hit no candidate carries (`birth_components`). Main meanwhile placed hits BY
-POSITION (ADR-106) and EXCLUDED a hit cast on a sub-span of the candidate mention
-it overlaps (ADR-107, `span_mismatch`). Both return "no candidate" from `_attach`.
+POSITION and EXCLUDED a hit cast on a sub-span of the candidate mention
+it overlaps (`span_mismatch`). Both return "no candidate" from `_attach`.
 The resolution keeps both sides: only a hit that overlaps NO candidate mention may
 birth; an excluded hit stays its candidate's mention. And a model-born candidate's
-counted vote is in the ADR-107 attribution like any other candidate's.
+counted vote is in the attribution like any other candidate's.
 
 MUST-FAIL: with the `_att["counted"]` gate removed, the sub-span hits below each
 birth a candidate of their own ("Holdings", "Holdings Inc.", "Acme Holdings").

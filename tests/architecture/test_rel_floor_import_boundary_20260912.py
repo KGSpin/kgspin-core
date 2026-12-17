@@ -80,7 +80,7 @@ def test_rel_formation_imports_no_bundle_file_reader(relative):
         + "\n".join(offenders))
 
 
-#: ADR-075: `relationships.<REL>.confidence_floor`, gathered per predicate.
+#: `relationships.<REL>.confidence_floor`, gathered per predicate.
 _THE_FLOOR_READ = ("{name: rel.confidence_floor for name, rel in "
                    "bundle.relationships.items()")
 
@@ -110,7 +110,7 @@ def test_the_floor_map_has_exactly_one_read_site_in_rel_formation():
     A second call site is not merely redundant: the registry's taint tracker
     resolves a BARE-NAME call through the import map and cannot resolve
     `alias.fn(...)`, so a second, differently-spelled read is how the key stops
-    being visible in `bundle-flag-read-sites.json` — the BUG-050 shape.
+    being visible in the read-site registry.
     """
     source = (CORE / "flow" / "spine_bindings.py").read_text()
     assert source.count(_THE_FLOOR_READ) == 1, (

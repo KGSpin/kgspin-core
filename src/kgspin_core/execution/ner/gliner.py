@@ -1,6 +1,4 @@
 """GLiNER-based entity discovery for the fan-out pipeline.
-
-Wave D: extracted from execution/fan_out.py per Wave B blueprint.
 """
 
 from __future__ import annotations

@@ -142,7 +142,7 @@ BOUNDARY_KIND = "relationship_candidate"
 #: longer (the parity proof's event_index caught it). Carried and restored by
 #: name; tests/replay pins that no other FlowState attribute is set by a step.
 RUN_MEMORY_ATTRS = ("_family_normalization_said", "_evidence_weight_said",
-                    "_seat_prior_said", "_cue_seam_said")
+                    "_seat_prior_said", "_cue_seam_said", "_window_width_said")
 #: plain service values carried in the export (others are digested)
 _PLAIN_SERVICES = ("main_entity", "main_entity_aliases", "main_entity_identity", "doc_id",
                    "llm_provider", "llm_model", "llm_upstream", "llm_model_slots")
@@ -855,7 +855,7 @@ def resume_from_state(state: Any, bundle: Any, flow: Any, *,
 
 
 def graph_of(state: FlowState) -> Dict[str, Any]:
-    """The graph exactly as ``scripts/spec/run_v63_extract.py`` writes it into
+    """The graph exactly as ``scripts/spec/run_extract.py`` writes it into
     ``-output.json`` (``admitted_entities`` + ``relationships``)."""
     return {
         "admitted_entities": [

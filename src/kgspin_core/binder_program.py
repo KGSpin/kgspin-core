@@ -153,7 +153,7 @@ def kg_dict(document: Any) -> Dict[str, Any]:
     }
 
 
-#: blueprint's declaration file id (references/contracts/masterdata-binding-service.schema.json)
+#: the schema id kgspin-blueprint's binding-service declarations carry
 DECLARATION_SCHEMA = "kgspin.blueprint.masterdata-binding-service/1"
 MASTERSET_SUFFIX = ".masterset.json"
 

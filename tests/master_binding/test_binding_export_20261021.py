@@ -116,7 +116,7 @@ def test_attach_adds_fields_and_changes_nothing_else():
     kg = {"entities": [{"id": "o:lorem", "text": "Lorem Corp", "confidence": 0.5},
                        {"id": "o:other", "text": "Other"}],
           "relationships": [{"subject": {"id": "o:nova"}, "predicate": "uses"}],
-          "_v63": {"identity": {"doc": "d"}}}
+          "_extra": {"identity": {"doc": "d"}}}
     before = copy.deepcopy(kg)
     ex = binding_export(_state(), structured_fields={}, identifier_shapes=SHAPES)
     out = attach_binding_export(kg, ex)

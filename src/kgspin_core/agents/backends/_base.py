@@ -1,7 +1,7 @@
 """Shared base for all vendor backends — Protocol, registry, helpers.
 
-split from the legacy 1506-LOC ``backends.py``. Each vendor
-class now lives in its own sibling module under ``backends/``. This file
+Each vendor
+class lives in its own sibling module under ``backends/``. This file
 holds everything the vendor modules depend on: the registry decorator,
 the ``ModelBackend`` Protocol, the ``BaseModelBackend`` async mixin, and
 the two shared JSON-cleanup / prompt-reassembly helpers.
@@ -172,7 +172,7 @@ def _reassemble_prompt(prompt: str, cached_prefix: Optional[str]) -> str:
     """Prepend a cached prefix back onto a prompt for backends that
     don't implement context caching.
 
-    aligned_extractor.py splits its prompt into a
+    A caller may split its prompt into a
     cacheable system/instruction prefix and a per-chunk body. Backends
     with real caching (Gemini) use the two halves separately. Backends
     without caching support (everyone else) reassemble them into the
@@ -246,7 +246,6 @@ class BaseModelBackend:
 def _clean_json_markdown(text: str) -> str:
     """Strip markdown code block wrappers from JSON responses.
 
-    Adapted from kgen GeminiProvider._clean_markdown_wrapper().
     Models often wrap JSON in ```json ... ``` fences.
     """
     if not text:

@@ -1,4 +1,4 @@
-"""FLEET-ADR-108 R55/R67 (T6) — replay under a MASTER delta reproduces the full run.
+"""Replay under a MASTER delta reproduces the full run.
 
 A base run writes its cuts (each records the master it was computed under, and every cut
 after the first master reader is keyed by it). ``replay.apply(..., master=...)`` with a
@@ -145,8 +145,8 @@ def _runner():
     import importlib.util
     import sys
     from pathlib import Path
-    path = Path(__file__).resolve().parents[2] / "scripts" / "spec" / "run_v63_extract.py"
-    spec = importlib.util.spec_from_file_location("_t_run_v63_extract_r90", path)
+    path = Path(__file__).resolve().parents[2] / "scripts" / "spec" / "run_extract.py"
+    spec = importlib.util.spec_from_file_location("_t_run_extract_replay", path)
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)

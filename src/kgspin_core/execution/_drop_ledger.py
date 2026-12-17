@@ -12,8 +12,7 @@ INSTRUMENTATION ONLY
 Every helper here is a no-op when the gate ``KGSPIN_DIAG_DROP_LEDGER`` is
 unset, and **no helper mutates production data**. The ledger *observes* the
 decision the pipeline already made; it never changes control flow or output.
-Extraction output is byte-for-byte identical whether the ledger is on or off
-(proven by ``tests/execution/test_drop_ledger_no_mutation.py``).
+Extraction output is byte-for-byte identical whether the ledger is on or off.
 
 Gate
 ----
@@ -62,7 +61,7 @@ tag                 decision site
 ``4-self-ref``      ``triple_scorer._score_triples`` — self-loop pruning
                     (subject == object).
 ``6-seed-gate``     ``seed_resolver.apply_seed_lock`` — admission-gate
-                    rejection (no birth certificate).
+                    rejection (no birth record).
 ==================  ====================================================
 
 Record schema (all fields optional except ``mechanism``)::

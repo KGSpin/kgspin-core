@@ -19,7 +19,7 @@ orchestration:
 base_types: []
 entity_patterns:
   - name: TEST_ENTITY
-    # ADR-041: the
+    # the
     # spacy-rollup invariant requires every entity_type to declare a
     # spaCy parent. TEST_ENTITY rolls up to PERSON for the smoke
     # fixture (any spaCy-recognised parent satisfies the invariant).

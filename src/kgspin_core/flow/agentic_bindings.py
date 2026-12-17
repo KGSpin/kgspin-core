@@ -1,10 +1,9 @@
 """Agentic bindings on the v6.3 flow engine — ``agentic_extract`` and ``enforce_schema``.
 
-The legacy extractors (``execution/extractors/
-agentic_flash.py`` / ``agentic_analyst.py``) are PORTED, not imported: their
+The legacy agentic flash and analyst extractors are PORTED, not imported: their
 prompt text lived in a config object, and the v6.3 contract is that prompt text
-comes ONLY from the flow's ``prompts:`` block through the placeholder contract
-(MODEL.md §5). What this module keeps from the legacy path: one LLM call per
+comes ONLY from the flow's ``prompts:`` block through the placeholder contract.
+What this module keeps from the legacy path: one LLM call per
 chunk, the analyst's carried entity map (the scratchpad the prior extraction
 port carries — the model's own ``updated_entity_map`` when it returns one),
 the lenient JSON parser, and ``enforce_schema`` as the vocabulary filter — the
@@ -45,11 +44,11 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from kgspin_core.execution import _self_reference_case as _src_case  # BUG-979
+from kgspin_core.execution import _self_reference_case as _src_case
 from kgspin_core.algebra import MarkerArray, TypedObject
 from kgspin_core.capabilities.relationship_sources import SOURCE_MODEL_PROPOSAL
 from kgspin_core.execution._agentic_helpers import (
-    EVIDENCE_VALIDATED_MECHANISM, EVIDENCE_VALIDATION_KEY, WINDOW_CHUNK_OFFSETS, WINDOW_NUMBERED, cue_strings,
+    EVIDENCE_VALIDATED_MECHANISM, EVIDENCE_VALIDATION_KEY, WINDOW_CHUNK_OFFSETS, WINDOW_NUMBERED, cue_surfaces,
     evidence_window, relation_evidence_assertion, validate_agentic_relation, window_assertion,
 )
 from kgspin_core.flow.compiler import CompiledStep
@@ -108,8 +107,7 @@ EXPERIMENT_SLOTS = "experiment_slots"
 #: here or the step refuses by name.
 LLM_MODEL_SLOTS = "llm_model_slots"
 PRIMARY_SLOT = "primary"
-#: Deployment default for the openrouter model; OPENROUTER_MODEL is honoured
-#: for parity with scripts/agentic/openrouter-chat.sh.
+#: Deployment default for the openrouter model; OPENROUTER_MODEL is honoured too.
 ENV_DEFAULT_MODEL = "OPENROUTER_DEFAULT_MODEL"
 
 #: The environment resolution order for ``provider: env``.
@@ -127,7 +125,7 @@ PROVIDER_SDK: Dict[str, Tuple[str, str]] = {
     "anthropic": ("anthropic", "anthropic"),
 }
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-#: The fleet's openrouter default (scripts/agentic/openrouter-chat.sh) when the
+#: The openrouter default when the
 #: run request and the deployment environment name none.
 OPENROUTER_DEFAULT_MODEL = "moonshotai/kimi-k2.6"
 #: Per-call latency bound for the OpenAI-compatible provider, env-scoped so a
@@ -406,7 +404,7 @@ class _Prompt:
         self.toggles = effective_toggles(self.library, self.task, knobs.get("toggles") or {},
                                          profile=self.profile)
         self.fields = read_fields(bundle)
-        # BUG-1069: an artifact that declares no examples at all gets no examples section (the toggle is
+        # an artifact that declares no examples at all gets no examples section (the toggle is
         # off for this render) and the ledger says so; before, the pass REFUSED and the graph was empty
         # on every bundle without examples, the shipped twowiki examples among them.
         self.examples_withheld = bool(self.toggles.get("include_examples")) and not any(
@@ -1356,7 +1354,7 @@ def _enforcer(bundle: Any, eligibility: Any, self_reference_type: Optional[str])
                     config=EnforcerConfig(self_reference_type=self_reference_type),
                     self_reference=tuple(bundle.protagonist.self_reference),
                     self_reference_sensitive=tuple(getattr(bundle.protagonist, "self_reference_sensitive", ())
-                                                   or ()))   # BUG-979
+                                                   or ()))
 
 
 #: What a consensus merge attaches to a relationship it hands on;
@@ -1430,7 +1428,7 @@ class _EvidenceValidation:
         from kgspin_core.prompting import read_fields
 
         self._state, self._step, self._bundle = state, step, bundle
-        # BUG-1070: the run's declared subject, and the bundle's self-reference tokens (THE prompt field reader:
+        # the run's declared subject, and the bundle's self-reference tokens (THE prompt field reader:
         # the list the prompt showed the model). An edge whose endpoint IS the subject is located in a sentence
         # that writes the subject as a self-reference ("we", "the Company") too.
         self._is_subject = _subject_surface_test(services, bundle) if services is not None else None
@@ -1457,8 +1455,8 @@ class _EvidenceValidation:
         return self._last_text[a:b]
 
     def _via_self_reference(self, verdict: Any, placed: Any, prepared: Any, window: Any, subject: str,
-                            obj: str, cues: Tuple[str, ...]) -> Any:
-        """BUG-1070: a ``surface_missing`` verdict on an edge with the declared subject at an end is checked
+                            obj: str, cues: Tuple[Tuple[str, bool], ...]) -> Any:
+        """A ``surface_missing`` verdict on an edge with the declared subject at an end is checked
         again with each declared name of the subject (the main entity, then its aliases), then each declared
         self-reference token, standing for that end: the same validator, the same quote; the first located one
         is the verdict, its detail naming the form. Containment, not truth."""
@@ -1479,7 +1477,7 @@ class _EvidenceValidation:
         return verdict
 
     def __call__(self, record: Dict[str, Any], assertion: Mapping[str, Any], payload: Mapping[str, Any],
-                 subject_surface: Any, object_surface: Any, cues: Tuple[str, ...]) -> Any:
+                 subject_surface: Any, object_surface: Any, cues: Tuple[Tuple[str, bool], ...]) -> Any:
         from kgspin_core.provenance.ledger_contract import read_keys
 
         predicate = str(record.get("predicate") or "")
@@ -1522,7 +1520,7 @@ class _EvidenceValidation:
             **({"detail": verdict.detail} if verdict.detail == OUTSIDE_SHOWN_SENTENCES else {}),
             # how the window was placed, when it is not the plain exact slice (A2/A3)
             **({"window_basis": basis} if basis in (WINDOW_NUMBERED, WINDOW_CHUNK_OFFSETS) else {}),
-            **read_keys((f"relationships.{predicate}.cues", list(cues))))
+            **read_keys((f"relationships.{predicate}.cues", [spelling for spelling, _ in cues])))
         return verdict
 
     def summarise(self) -> None:
@@ -1543,13 +1541,14 @@ class _EvidenceValidation:
             dotless_abbreviations=len(self._dotless), dotted_abbreviations=len(self._dotted))
 
 
-def _relation_cues(bundle: Any, predicate: str, memo: Dict[str, Tuple[str, ...]]) -> Tuple[str, ...]:
-    """``relationships.<predicate>.cues`` as plain spellings — the bundle's
-    declared relation cues, the ONLY cue source (core ships none). A predicate
-    that declares none (or is not a bundle relationship) reads ``()``."""
+def _relation_cues(bundle: Any, predicate: str,
+                   memo: Dict[str, Tuple[Tuple[str, bool], ...]]) -> Tuple[Tuple[str, bool], ...]:
+    """``relationships.<predicate>.cues`` as ``(spelling, stem)`` pairs — the
+    bundle's declared relation cues, the ONLY cue source (core ships none). A
+    predicate that declares none (or is not a bundle relationship) reads ``()``."""
     if predicate not in memo:
         rel = bundle.relationships.get(predicate)
-        memo[predicate] = cue_strings(rel.cues if rel is not None else None)
+        memo[predicate] = cue_surfaces(rel.cues if rel is not None else None)
     return memo[predicate]
 
 
@@ -1644,7 +1643,7 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
 
     triples: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
     validate = _EvidenceValidation(state, step, bundle, flow_chunks, services=ctx.services)
-    cue_memo: Dict[str, Tuple[str, ...]] = {}
+    cue_memo: Dict[str, Tuple[Tuple[str, bool], ...]] = {}
     for payload in state.get("agentic_extraction"):
         srt = payload.get("self_reference_type") or None
         if srt not in enforcers:
@@ -1747,7 +1746,7 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
                 "score_source": "model confidence" if given else "absent - uncalibrated 1.0",
                 "calibrated": False, "template": obj.attributes.get("agentic_template", "")})))
         markers.append(marker)
-        # BUG-1068: the claim is also the verdict's ONE counted typing vote, its mass the same score, so every
+        # the claim is also the verdict's ONE counted typing vote, its mass the same score, so every
         # site that reads a type's evidence (the admit per-type floor) reads the model's claim, not an empty count.
         vote = CalibratedMarker(marker=marker, calibrated=score, basis=CalibrationBasis.SCALAR_ONE_BIN,
                                 basis_ref="agentic_claim: model confidence, uncalibrated", lineage=BOOTSTRAP)
@@ -1776,16 +1775,16 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
 # resolve_self_reference — the identity rule on the agentic spine
 # ---------------------------------------------------------------------------
 
-#: ``resolved_by`` on a candidate whose surface is a FULLER FORM of the declared name (BUG-1070)
+#: ``resolved_by`` on a candidate whose surface is a FULLER FORM of the declared name
 FULLER_FORM = "declared_name_fuller_form"
-#: the evidence-validation detail of a subject edge verified through a declared self-reference token (BUG-1070)
+#: the evidence-validation detail of a subject edge verified through a declared self-reference token
 SUBJECT_VIA_SELF_REFERENCE = "subject_via_self_reference"
-#: ... and through a declared name of the subject, when the edge's endpoint is a fuller form of it (BUG-1070)
+#: ... and through a declared name of the subject, when the edge's endpoint is a fuller form of it
 SUBJECT_VIA_DECLARED_NAME = "subject_via_declared_name"
 
 
 def _fuller_form_extra(surface: str, name: str, lead: frozenset, trail: frozenset) -> Optional[int]:
-    """BUG-1070, agentic only. How many words ``surface`` adds around ONE whole-word occurrence of the declared
+    """Agentic only. How many words ``surface`` adds around ONE whole-word occurrence of the declared
     ``name`` ("LucasArts Entertainment Company, LLC" around "LucasArts", "Dr. Sextus Barbour" around "Sextus
     Barbour"), or None when it is not a fuller form of it: the name is not in it, the surface IS the name, or an
     added word is written in lower case and is not declared decoration ("LucasArts games" names something else).
@@ -1803,7 +1802,7 @@ def _fuller_form_extra(surface: str, name: str, lead: frozenset, trail: frozense
 
 
 def _subject_surface_test(services: Mapping[str, Any], bundle: Any) -> Optional[Callable[[str], bool]]:
-    """BUG-1070, agentic only: is an edge endpoint's surface the run's declared subject (a declared name or alias,
+    """Agentic only: is an edge endpoint's surface the run's declared subject (a declared name or alias,
     exactly or with declared decoration stripped, or a fuller form of the declared name)? None when the run
     declares no subject."""
     decl = _protagonist.declaration(services)
@@ -1938,18 +1937,17 @@ def resolve_self_reference(state: FlowState, step: CompiledStep, ctx: RunContext
                      if str(x).strip()}, key=len, reverse=True)
 
     lead, trail = sb._strip_sets(bundle)
-    # The run's REGISTRANT. The bundle is domain-level, so it cannot name one
-    # (docs/refactor/naming-parity/protagonist.name.md).
+    # The run's REGISTRANT. The bundle is domain-level, so it cannot name one.
     decl = P.declaration(ctx.services)
     candidates = [o for o in state.get("entity_candidate") if not o.attributes.get(sb.RESOLVES_TO)]
-    # BUG-979: a `case: sensitive` token is a self-reference only as written; with none, the folded set test
+    # a `case: sensitive` token is a self-reference only as written; with none, the folded set test
     is_self_reference = _src_case.declared_test(
         tokens, getattr(bundle.protagonist, "self_reference_sensitive", ()) or (), sb._normalize)
     # THE shared resolution (`flow/protagonist.py`), the same one the
     # deterministic spine runs in evidence_anchors. A declared protagonist no
     # candidate is becomes a PLACEHOLDER, and "the Company" resolves onto it.
     chosen = P.match([o.attributes.get("surface", "") for o in candidates], decl, lead, trail, is_self_reference)
-    # BUG-1070: did the MODEL write a declared name as a candidate of its own?
+    # did the MODEL write a declared name as a candidate of its own?
     model_named_it = chosen is not None
     born: Optional[TypedObject] = None
     if chosen is None and decl.declared:
@@ -1960,7 +1958,7 @@ def resolve_self_reference(state: FlowState, step: CompiledStep, ctx: RunContext
             candidates.append(born)
             chosen = P.match([o.attributes.get("surface", "") for o in candidates], decl, lead, trail,
                              is_self_reference)
-    # BUG-1070 (agentic only): when the model never wrote the declared name as a candidate of its own, its FULLER
+    # when the model never wrote the declared name as a candidate of its own, its FULLER
     # FORMS of it ("LucasArts Entertainment Company, LLC", "Dr. Sextus Barbour") are its names for the subject. The
     # fewest-words one IS the subject when nothing else is (the birth search refuses an occurrence inside a
     # candidate); every other one binds to the subject. A fuller form whose claimed type is not the declared
@@ -2047,7 +2045,7 @@ def resolve_self_reference(state: FlowState, step: CompiledStep, ctx: RunContext
             source_id="protagonist:declaration_type", family="master_data", type_name=ptype,
             raw_score=1.0, derivation=Derivation("protagonist_declaration",
                                                  detail={"declared": ptype, "typed_by": typed_by})))
-        # BUG-1070: the declaration is also the verdict's ONE counted typing vote (mass 1.0), as BUG-1068 made
+        # the declaration is also the verdict's ONE counted typing vote (mass 1.0), as the agentic type floor made
         # the model's claim one, so the admit per-type floor reads it instead of an empty count
         vote = CalibratedMarker(marker=marker, calibrated=1.0, basis=CalibrationBasis.SCALAR_ONE_BIN,
                                 basis_ref="protagonist_declaration: declared, uncalibrated", lineage=BOOTSTRAP)
@@ -2085,7 +2083,7 @@ def resolve_self_reference(state: FlowState, step: CompiledStep, ctx: RunContext
     for obj in candidates:
         if obj is protagonist:
             continue
-        if is_self_reference(obj.attributes.get("surface", "")):     # BUG-1070: was an undefined name (7bad1ff71)
+        if is_self_reference(obj.attributes.get("surface", "")):     # was an undefined name (7bad1ff71)
             obj.attributes = dict(obj.attributes, resolves_to=protagonist.object_id,
                                   resolved_by="self_reference", referent=protagonist.attributes.get("surface"),
                                   mention_id=obj.object_id)
@@ -2244,7 +2242,7 @@ def agentic_correct(state: FlowState, step: CompiledStep, ctx: RunContext):
                       f"and {sha_now[:12]} after (sidecar {sidecar.name})", source=prior.path,
                       source_sha256=prior.sha256, source_sha256_after=sha_now)
     validate = _EvidenceValidation(state, step, bundle)
-    memo: Dict[str, Tuple[str, ...]] = {}
+    memo: Dict[str, Tuple[Tuple[str, bool], ...]] = {}
     drops, drops_refused, adds, adds_refused = [], [], [], []
     for i, payload in enumerate(payloads):
         checked = cr.check_reply(payload.get("correction") or {}, per_window[i])

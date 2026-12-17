@@ -1,0 +1,37 @@
+{
+  "_about": "These eight files are copies of an earlier version of kgspin-blueprint's public flows (references/flows/ there), from before the self_reference_key setting was added to register_doc_aliases. The test suite compiles against them. sha256 is the digest of each copy here, so a change to a copy is visible; their keys and values are not edited.",
+  "flows": {
+    "agentic_analyst.FLOW.yaml": {
+      "derived_from": "an earlier version of kgspin-blueprint's agentic_analyst flow",
+      "sha256": "1ba82c33c7699f762ba6017651b5a305a744203a4e5b5c033a86919a91271767"
+    },
+    "agentic_flash.FLOW.yaml": {
+      "derived_from": "an earlier version of kgspin-blueprint's agentic_flash flow",
+      "sha256": "c6c6aab4a31d5f900c21845e12f3215df9570d294dc66402a45f6b4f717b8f30"
+    },
+    "discovery_balanced.FLOW.yaml": {
+      "derived_from": "an earlier version of kgspin-blueprint's discovery_balanced flow",
+      "sha256": "35e2449833cf40cec99a184aa3d4c2525767743e91f2ed174af18c18bf502224"
+    },
+    "discovery_deep.FLOW.yaml": {
+      "derived_from": "an earlier version of kgspin-blueprint's discovery_deep flow",
+      "sha256": "874fbf27713f9a3792cb66394f239e6e4cfe7f6a2b870592fc7a67a8b6a9c7d6"
+    },
+    "discovery_rapid.FLOW.yaml": {
+      "derived_from": "an earlier version of kgspin-blueprint's discovery_rapid flow",
+      "sha256": "eea9d3abec73c1c46dd823c77acad19a15688fe2d9d98b050125061922b9ccd2"
+    },
+    "fan_out_balanced.FLOW.yaml": {
+      "derived_from": "an earlier version of kgspin-blueprint's fan_out_balanced flow",
+      "sha256": "175046c65b549293aaffc12f22b2d0f1bb4ea3ee86f8d161d4e4ac4be9e3de5a"
+    },
+    "fan_out_deep.FLOW.yaml": {
+      "derived_from": "an earlier version of kgspin-blueprint's fan_out_deep flow",
+      "sha256": "8544d2a6f1d3fbd868fa39d8575f29d1a032cc66b6115c85ffd9496cc807d376"
+    },
+    "fan_out_rapid.FLOW.yaml": {
+      "derived_from": "an earlier version of kgspin-blueprint's fan_out_rapid flow",
+      "sha256": "467407c53462549f2528d147742b140fbbbf0a3b35f8fab3642bff64c969fae2"
+    }
+  }
+}

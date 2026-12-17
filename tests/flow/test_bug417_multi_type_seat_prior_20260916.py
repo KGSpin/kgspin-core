@@ -1,4 +1,4 @@
-"""BUG-417 — the subject-seat prior arms for EVERY type the seat declares.
+"""The subject-seat prior arms for EVERY type the seat declares.
 
 
 
@@ -15,8 +15,8 @@ CORPORATE_LEADER]`` (v9) and the subject-seat prior — "a prior ASSERTS a type
 and cannot choose between two" — cast nothing, so
 ``ontology.PERSON.PERSON.evidence_weights.seat_prior.value`` read NOT-EXERCISED.
 
-The rule under the parent-is-a-set ruling: one vote per declared type, each at
-its own ``ontology.<T>.evidence_weights.seat_prior``; BUG-412's strongest-vote settling
+The rule under the parent-is-a-set decision: one vote per declared type, each at
+its own ``ontology.<T>.evidence_weights.seat_prior``; the strongest-vote settling
 still applies. Model-free; lorem-shaped names; generic type classes.
 """
 
@@ -42,7 +42,7 @@ _CELLS = {
 
 
 def _artifact(cells=_CELLS):
-    # Every type under its spaCy parent, as compile_v63 emits it: the ledger key
+    # Every type under its spaCy parent, as the blueprint compiler emits it: the ledger key
     # is the fully-qualified path.
     return native_bundle(ontology={t: {"evidence_weights": c} for t, c in cells.items()},
                          tiers={"PERSON": [t for t in ("PERSON", "CORPORATE_LEADER") if t in cells],

@@ -140,7 +140,7 @@ def _tokens(surface: str) -> List[str]:
 
 #: The lists whose anchor entries never enter ``strip``: the legal forms arrive as the block itself
 #: (``legal_forms=``), and cue words (``company_cue_words``) never strip. Which list an entry came from is told by
-#: CONTENT (``compile.anchor_lists``, BUG-967), so an inline bundle (``source: literal``) answers as a referencing one.
+#: CONTENT (``compile.anchor_lists``), so an inline bundle (``source: literal``) answers as a referencing one.
 
 _NOT_STRIPPED_FROM_ANCHOR = (_LEGAL_BLOCK, _CUE_BLOCK)
 
@@ -178,7 +178,7 @@ def lexicon_from_types(types: Mapping[str, Any],
             tokens = entry.get("tokens")
             tokens = [tokens] if isinstance(tokens, str) else list(tokens or ())
             position = str(entry.get("position", "")).strip().lower()
-            # BUG-967: an inline bundle writes its legal-form anchor `source: literal`; the source test alone let
+            # an inline bundle writes its legal-form anchor `source: literal`; the source test alone let
             # every word of every spelling in ("finance" from "Housing Finance Company")
             stripping = (str(entry.get("surface", "")).strip().lower() == "strip"
                          and not anchor_lists(entry, candidates) & set(_NOT_STRIPPED_FROM_ANCHOR))

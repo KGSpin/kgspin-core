@@ -32,7 +32,7 @@ FIXTURES = served_fixture_dir()
 from _native_bundle_double import native_bundle
 from .test_phaseb_discovery_wiring import _ArtifactDouble
 
-# Written around two tokenizer facts, so the test exercises the ruling rather
+# Written around two tokenizer facts, so the test exercises the decision rather
 # than the birth regex: "Mr." splits a sentence (the boundary rule fires on a
 # period before a capital), and "of" is a proper-run continuation, so
 # "Chief Executive Officer of Acme" would be born as ONE candidate. "at" is
@@ -49,7 +49,7 @@ DOC = (
 # declaring nothing answers, instead of raising. Before the cutover the engine
 # read config as `getattr(bundle, key, default)`, so a partial stub was enough;
 # reads of served keys are direct now and an absent attribute RAISES, which is
-# the point. See tests/_native_bundle_double.py. ADR-075: the content is written
+# the point. See tests/_native_bundle_double.py: the content is written
 # in the YAML schema's shape and served by a real NativeBundle (_ArtifactDouble).
 class _Bundle(_ArtifactDouble):
     """Endpoint types declared per relationship, as the v6.3 schema now carries."""
@@ -98,7 +98,7 @@ class _Bundle(_ArtifactDouble):
 
 def _run(bundle=None):
     bundle = bundle or _Bundle()
-    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW-v6.3.yaml")
+    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
                                     "master_data", "fingerprint")}
                for t in ("COMPANY", "PERSON", "CORPORATE_LEADER")}
@@ -147,7 +147,7 @@ def test_the_anchor_is_barred_from_its_own_binding():
 
 
 def test_the_ceos_case_the_person_takes_the_seat_not_the_title():
-    """The CEO's case, named in the ruling: "CEO" fires the relation and
+    """The officer case named in the decision: "CEO" fires the relation and
     Mr. Smith — not the title — occupies the CORPORATE_LEADER seat.
 
     Under the MASS reading this resolves directly: Jane Smith is AMBIGUOUS
@@ -176,7 +176,7 @@ def test_the_ceos_case_the_person_takes_the_seat_not_the_title():
     # 0.775 are siblings in one `children_by_parent` family, siblings do not
     # contest dominance, and the more specific type is the verdict. She was
     # AMBIGUOUS here; she now settles CORPORATE_LEADER — the seat she took. The
-    # ruling this test pins (the PERSON takes the seat, not the title) holds.
+    # decision this test pins (the PERSON takes the seat, not the title) holds.
     assert person.verdict is not None and person.verdict.typed \
         and person.verdict.type_name == "CORPORATE_LEADER", person.verdict
 
@@ -192,7 +192,7 @@ def test_the_mass_a_seat_was_filled_on_is_traced_with_whether_it_settled():
         assert e["outcome"] == ("applied" if e["inputs"]["settled"] else "no_op")
     # RETRACTED BY THE WITHIN-FAMILY RULING (2026-09-17): Jane Smith was
     # the row seated on CORPORATE_LEADER mass WITHOUT settling there; under the
-    # ruling she settles CORPORATE_LEADER, so the trace now reads settled. The
+    # decision she settles CORPORATE_LEADER, so the trace now reads settled. The
     # signal itself (mass + whether it settled, applied/no_op) is asserted above.
     assert any(e["inputs"]["settled"] for e in ev), (
         "the seat Jane Smith was filled on is traced as settled")
@@ -269,7 +269,7 @@ def test_residual_ambiguity_is_recorded_not_hidden():
 def test_declared_trailing_suffixes_yield_the_alias_form():
     """`surface: strip` gives the ALIAS a full form establishes — not an identity.
 
-    ruling: the adornment is EMIT-scoped, so the stripped form is the
+    decision: the adornment is EMIT-scoped, so the stripped form is the
     doc-scoped short form registered against the full one, and the merge happens
     through resolution.
 
@@ -364,7 +364,7 @@ def test_a_legal_suffix_merges_through_doc_alias_resolution():
             },
         }
 
-    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW-v6.3.yaml")
+    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
                                     "master_data", "fingerprint")}
                for t in ("COMPANY", "PERSON", "CORPORATE_LEADER")}
@@ -412,7 +412,7 @@ def test_an_unattested_stripped_form_registers_nothing():
                                      "position": "trailing", "surface": "strip"}],
                         "stoplist": [], "negation": []}}
 
-    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW-v6.3.yaml")
+    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
                                     "master_data", "fingerprint")}
                for t in ("COMPANY", "PERSON", "CORPORATE_LEADER")}
@@ -456,7 +456,7 @@ def test_suffix_variants_of_one_name_converge_on_one_referent():
                                      "position": "trailing", "surface": "strip"}],
                         "stoplist": [], "negation": []}}
 
-    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW-v6.3.yaml")
+    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
                                     "master_data", "fingerprint")}
                for t in ("COMPANY", "PERSON", "CORPORATE_LEADER")}
@@ -506,7 +506,7 @@ def test_resolved_mentions_pool_their_evidence_onto_the_referent():
                                      "position": "trailing", "surface": "strip"}],
                         "stoplist": [], "negation": []}}
 
-    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW-v6.3.yaml")
+    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
                                     "master_data", "fingerprint")}
                for t in ("COMPANY", "PERSON", "CORPORATE_LEADER")}
@@ -577,7 +577,7 @@ def test_sharing_a_head_is_not_being_the_same_entity():
                                  "stoplist": [], "negation": []},
         }
 
-    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW-v6.3.yaml")
+    flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
                                     "master_data", "fingerprint")}
                for t in ("COMPANY", "PERSON", "CORPORATE_LEADER")}

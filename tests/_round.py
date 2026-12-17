@@ -1,4 +1,4 @@
-"""The round's fixtures (rulings F7a.5): one compiled arm bundle per domain, vendored under
+"""The round's fixtures: one compiled arm bundle per domain, vendored under
 ``tests/fixtures/round/<domain>/bundle.json`` (sha256 pinned in ``SOURCE.json``). A test that read a historical
 compiled artifact reads its domain's arm instead; no test reads a path outside the repo.
 
@@ -9,8 +9,9 @@ for a test that needs a path. :func:`historical_round_path` / :func:`historical_
 record (a test of the old-shape refusal reads it).
 
 ``twowiki`` is different: blueprint's public 2Wiki example, compiled by blueprint and already in the declared shape
-(``scripts/dev/vendor_example_bundle.py``). It is served as vendored, after its pin is checked, with no migration. It is
-the session-wide bundle (``tests/conftest.py``) and the default of :func:`bound_patterns`."""
+(a byte copy; ``SOURCE.json`` names the blueprint commit and path). It is served as vendored, after its pin is
+checked, with no migration. It is the session-wide bundle (``tests/conftest.py``) and the default of
+:func:`bound_patterns`."""
 from __future__ import annotations
 
 import atexit
@@ -54,7 +55,7 @@ def _parsed(domain: str) -> str:
     I52/I57). They are provenance only: the loader drops the kind-list ones before any reader and reads no list
     field's, so the loaded bundle is the same; without them a test edits a list (or a type's anchors) freely, as it
     did on the pack shape. No list value is touched. The records themselves are tested on the migration's own output
-    (``tests/_round_migration.migrate``; ``tests/unit/test_list_layer_20261125.py``)."""
+    (``tests/_round_migration.migrate``)."""
     import json as _json
 
     if domain in DECLARED:
@@ -72,8 +73,8 @@ def _declared_text(domain: str) -> str:
     data = path.read_bytes()
     got = hashlib.sha256(data).hexdigest()
     if got != record["sha256"]:
-        raise RuntimeError(f"{path}: sha256 {got[:12]} is not the pinned {record['sha256'][:12]}; re-vendor it with "
-                           f"scripts/dev/vendor_example_bundle.py --write")
+        raise RuntimeError(f"{path}: sha256 {got[:12]} is not the pinned {record['sha256'][:12]}; copy it again from "
+                           f"kgspin-blueprint's {record['path']} at {record['blueprint_sha']}")
     return json.dumps(_without_origins(json.loads(data)), ensure_ascii=False)
 
 

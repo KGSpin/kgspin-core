@@ -28,7 +28,7 @@ def window_key(window: Mapping[str, Any], labels: Sequence[str], threshold: floa
                model: Optional[str] = None) -> str:
     """The input of one model window, digested. ``model`` names the relation model for every backend but the
     original one (``None``: the key is byte-identical to every memo recorded before the model became a choice).
-    A named model's key also carries each entity's window offsets (``spans``, BUG-988): relex places a candidate by
+    A named model's key also carries each entity's window offsets (``spans``): relex places a candidate by
     them, so two windows that differ only in where a candidate is written are two inputs. GLiREL (``None``) reads
     entities by surface, and its key is unchanged."""
     head = [] if model is None else [str(model)]

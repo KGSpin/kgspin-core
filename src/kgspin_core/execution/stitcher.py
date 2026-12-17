@@ -5,8 +5,7 @@ resolver, nominalized anchor extraction) and ``cap_window_for_glirel`` are
 REMOVED.
 Nothing on a v6.3 flow constructed a ``Stitcher`` after e7a4f060 (flow-AST
 reachability: family ``none``); cross-chunk stitching is removed as a
-capability and kept as a named miss (intent records
-``docs/refactor/unserved-keys/pairwise_threshold.md`` / ``pairwise_top_k.md``).
+capability and kept as a named miss.
 
 What stays is the pair of dependency walks the v6.3 ``bind`` step reads
 (``_anchor_bind.bind_endpoint``).

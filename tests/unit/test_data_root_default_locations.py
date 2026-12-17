@@ -14,7 +14,7 @@ import pytest
 from kgspin_core import data_root as dr
 
 REPO = Path(__file__).resolve().parents[2]
-RUNNER = REPO / "scripts" / "spec" / "run_v63_extract.py"
+RUNNER = REPO / "scripts" / "spec" / "run_extract.py"
 PLUGIN = '__version__ = "1.0.0"\nVALUE = "{}"\n'
 
 
@@ -23,7 +23,7 @@ def _mode(p: Path) -> int:
 
 
 @pytest.fixture()
-def world(tmp_path, monkeypatch):
+def world(tmp_path, monkeypatch, no_library_cache_env):
     home = tmp_path / "home"
     home.mkdir()
     work = tmp_path / "work"
@@ -393,3 +393,14 @@ def test_the_quickstart_writes_to_the_working_folder_and_hands_the_root_to_the_r
     assert seen["env"][dr.ENV_ROOT] == str(rooted["root"]) and seen["env"][dr.ENV_SOURCE] == "explicit"
     assert seen["env"]["HF_HOME"] == str(rooted["root"] / "shared/models/hf")
     assert "HF_HOME" not in os.environ or os.environ["HF_HOME"] != seen["env"]["HF_HOME"]
+
+
+@pytest.fixture()
+def developer_cache_env(tmp_path, monkeypatch):
+    """A developer's shell that exports the model-library cache variables (set before ``world`` runs)."""
+    for k in ("HF_HOME", "SENTENCE_TRANSFORMERS_HOME", "TORCH_HOME", "FASTEMBED_CACHE_PATH"):
+        monkeypatch.setenv(k, str(tmp_path / "developer-cache" / k.lower()))
+
+
+def test_the_quickstart_test_holds_with_the_model_cache_variables_exported(developer_cache_env, rooted, monkeypatch):
+    test_the_quickstart_writes_to_the_working_folder_and_hands_the_root_to_the_runner(rooted, monkeypatch)

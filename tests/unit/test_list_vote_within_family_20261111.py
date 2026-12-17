@@ -1,4 +1,4 @@
-"""(ruling a2): the list vote follows the collapse's within-family rule.
+""": the list vote follows the collapse's within-family rule.
 
 `algebra.observation.observe` weighs a candidate against the types OUTSIDE its `children_by_parent` family only
 (`dominance_test/within_family_siblings_excluded`), unless a master-data identity vote sits in that family. The list

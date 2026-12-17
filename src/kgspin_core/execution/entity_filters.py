@@ -1,6 +1,6 @@
 """Entity filters for the extraction pipeline.
 
-Only ``is_garbage_entity`` has a caller (an application's ``/api/scores`` display filter, through ``native/core_contract.py``);
+Only ``is_garbage_entity`` has a caller (an application's ``/api/scores`` display filter);
 ``looks_like_proper_noun``, ``is_proper_noun_by_ratio``, ``has_intrinsic_casing_evidence``, ``is_conceptual_noun``,
 ``the_phrase_self_ref_exempts_from_bundle``, ``is_ixbrl_camelcase_residue``, ``person_shape_verdict``,
 ``corp_morphology_keep``, ``structural_sieve_verdict`` and ``is_valid_entity_span`` had none in core, scripts or the

@@ -168,12 +168,12 @@ def _coverage_inputs(tmp: Path, *, tag_floor: bool = True, bundle: bool = True):
     (bp / "references/schemas/v9.9.9.yaml").write_text(TOY_SCHEMA_YAML)
     bed = bp / "references/beds/lorem"
     (bed / "flow").mkdir(parents=True)
-    (bed / "flow/lorem_deep.FLOW-v6.3.yaml").write_text("flow:\n  - step: admit\n  - step: scan\n")
+    (bed / "flow/lorem_deep.FLOW.yaml").write_text("flow:\n  - step: admit\n  - step: scan\n")
     if bundle:
         (bed / "bundle").mkdir()
-        (bed / "bundle/lorem.v9.9.9.yaml").write_text("rel:\n  floor: 0.5\n  orphan: 1\n  cue: [x]\n  only: one\n"
+        (bed / "bundle/lorem.yaml").write_text("rel:\n  floor: 0.5\n  orphan: 1\n  cue: [x]\n  only: one\n"
                                                       "grp:\n  blocky: 0.2\n")
-        (bed / "bundle/lorem.v9.9.9.compiled.json").write_text("{}")
+        (bed / "bundle/lorem.compiled.json").write_text("{}")
     fields = {"rel.R.cue": {"slot": "rel/cue", "status": "TAGGED", "passages": ["P2"]},
               "grp.blocky": {"slot": "grp/blocky", "status": "TAGGED", "passages": ["P3"]}}
     if tag_floor:
@@ -185,6 +185,15 @@ def _coverage_inputs(tmp: Path, *, tag_floor: bool = True, bundle: bool = True):
 #: the toy's accepted list for the fields with no passage, read site or path
 TOY_GAPS = {"rel/orphan": "accepted", "rel/unread": {"class": "bundle_unset", "reason": "accepted"},
             "rel/only": {"class": "not_a_lever", "basis": "single_legal_value", "reason": "one legal value"}}
+
+
+def test_coverage_refuses_a_bed_with_no_flow_file_under_the_current_name(tmp_path):
+    from kgspin_core.contract.bed import BedError
+    bp, core = _coverage_inputs(tmp_path)
+    flow = bp / "references/beds/lorem/flow"
+    (flow / "lorem_deep.FLOW.yaml").rename(flow / "lorem_deep.FLOW-v1.yaml")
+    with pytest.raises(BedError, match=r"no \*\.FLOW\.yaml"):
+        check_coverage(blueprint_root=bp, core_root=core)
 
 
 def test_coverage_classifies_each_failure(tmp_path):
@@ -366,10 +375,10 @@ def _bed(tmp: Path, passages: dict):
     root = bp / "references/beds/lorem"
     for sub in ("bundle", "flow", "genre"):
         (root / sub).mkdir(parents=True)
-    (root / "bundle/lorem.v1.yaml").write_text("identity: {}\n")
-    (root / "bundle/lorem.v1.compiled.json").write_text("{}")
-    (root / "flow/lorem_deep.FLOW-v6.3.yaml").write_text("flow: []\n")
-    (root / "genre/lorem.GENRE-v6.3.yaml").write_text("identity: {}\n")
+    (root / "bundle/lorem.yaml").write_text("identity: {}\n")
+    (root / "bundle/lorem.compiled.json").write_text("{}")
+    (root / "flow/lorem_deep.FLOW.yaml").write_text("flow: []\n")
+    (root / "genre/lorem.GENRE.yaml").write_text("identity: {}\n")
     (root / "master-data.json").write_text("{}")
     (root / "manifest.json").write_text("{}")
     for pid, (text, main) in passages.items():
@@ -383,11 +392,32 @@ def _bed(tmp: Path, passages: dict):
     return load_bed(bp)
 
 
+def test_the_bed_reads_unversioned_file_names_and_names_the_flow(tmp_path):
+    bed = _bed(tmp_path, {"P1": ("Talbrin acquired SpinCo.", "SpinCo")})
+    assert (bed.instance.name, bed.compiled.name) == ("lorem.yaml", "lorem.compiled.json")
+    assert (bed.flow.name, bed.genre.name, bed.flow_name) == ("lorem_deep.FLOW.yaml", "lorem.GENRE.yaml", "lorem_deep")
+
+
+@pytest.mark.parametrize("sub, new, old", [
+    ("bundle", "lorem.yaml", "lorem.v1.yaml"),
+    ("bundle", "lorem.compiled.json", "lorem.v1.compiled.json"),
+    ("flow", "lorem_deep.FLOW.yaml", "lorem_deep.FLOW-v1.yaml"),
+    ("genre", "lorem.GENRE.yaml", "lorem.GENRE-v1.yaml"),
+])
+def test_a_bed_file_with_a_version_in_its_name_is_not_read(tmp_path, sub, new, old):
+    from kgspin_core.contract.bed import BedError, load_bed
+    bed = _bed(tmp_path, {"P1": ("Talbrin acquired SpinCo.", "SpinCo")})
+    folder = bed.root / sub
+    (folder / new).rename(folder / old)
+    with pytest.raises(BedError, match="expected exactly one"):
+        load_bed(bed.blueprint_root)
+
+
 def test_run_lorem_end_to_end_with_a_stand_in_extractor(tmp_path):
     from kgspin_core.contract import run_lorem
     core = tmp_path / "core"
     (core / "scripts/spec").mkdir(parents=True)
-    (core / "scripts/spec/run_v63_extract.py").write_text(FAKE_EXTRACTOR)
+    (core / "scripts/spec/run_extract.py").write_text(FAKE_EXTRACTOR)
     base = tmp_path / "baseline"
     bed = _bed(tmp_path, {"P1": ("Talbrin acquired SpinCo.", "SpinCo"), "P2": ("Orvik appears once.", None)})
     rec = run_lorem(bed, core_root=core, baseline_dir=base, work_dir=tmp_path / "w1", record=True)
@@ -421,7 +451,7 @@ def test_a_record_run_with_a_refused_passage_writes_nothing_and_exits_non_zero(t
     from kgspin_core.contract.__main__ import main
     core = tmp_path / "core"
     (core / "scripts/spec").mkdir(parents=True)
-    (core / "scripts/spec/run_v63_extract.py").write_text(FAKE_EXTRACTOR)
+    (core / "scripts/spec/run_extract.py").write_text(FAKE_EXTRACTOR)
     base = tmp_path / "baseline"
     bed = _bed(tmp_path, {"P1": ("Talbrin acquired SpinCo.", "SpinCo"), "P2": ("Orvik appears once.", None)})
     assert run_lorem(bed, core_root=core, baseline_dir=base, work_dir=tmp_path / "w1", record=True).recorded

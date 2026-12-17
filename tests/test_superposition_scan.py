@@ -1,4 +1,4 @@
-"""Task 2 tests for INIT-006: 500-token scan horizon.
+"""Task 2 tests for the superposition scan: 500-token scan horizon.
 
 Locks the hard cap, distance weighting, seed boost, graceful degradation,
 and pool truncation behaviors of ``superposition_scan``.
@@ -131,7 +131,7 @@ def test_pool_deduplicates_repeated_names_keeping_nearest():
 
 
 def test_spacy_graceful_degradation_probe():
-    """BUG-010 pattern: probe reports False when spaCy raises OSError."""
+    """Missing-model pattern: probe reports False when spaCy raises OSError."""
     with patch(
         "kgspin_core.utils.nlp.get_nlp_full",
         side_effect=OSError("spaCy not installed"),

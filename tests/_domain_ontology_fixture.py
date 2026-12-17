@@ -1,14 +1,14 @@
 """The ontology kgspin-core used to hardcode, as a bundle would now declare it.
 
-FLEET-ADR-088 Rule 1 · the wave-2
+The domain-data
 evacuation's *no-behaviour-change proof*.
 
 What this is
 ------------
 Every value in :data:`LEGACY_ONTOLOGY` is the **exact literal** kgspin-core
-carried in ``src/`` before this sprint, moved to the place FLEET-ADR-088 says
+carried in ``src/`` before this sprint, moved to the place the no-domain-data rule says
 it belongs: a consumer's bundle. Nothing here is new, tuned, or invented — the
-docstring on each section names the file and constant it came out of, so the
+docstring on each section names the constant it came out of, so the
 claim "a bundle that supplies the evacuated config gets the pre-sprint
 behaviour" is checkable line by line rather than taken on trust.
 
@@ -26,7 +26,7 @@ That makes this file two things at once:
 
 Why a test-lane file may hold domain literals
 ----------------------------------------------
-FLEET-ADR-088 Rule 1 binds ``src/`` — code and behaviour. The wave-1 gate says
+The no-domain-data rule binds ``src/`` — code and behaviour. The wave-1 gate says
 the same thing about its own scope: "``tests/`` — behavioural tests
 legitimately use real-world instance data". A fixture that stands in for a
 consumer's bundle is playing the consumer's part; it would be useless if it
@@ -41,12 +41,11 @@ from typing import Any, Dict
 # The sections, each traced to the src/ constant it replaces.
 # ---------------------------------------------------------------------------
 
-#: ``slug_fan_out.py:1490,1522`` (object-coreference and deictic-fallback
-#: main-entity injection) and ``_self_ref_emission.py:45-48``
-#: (``_DEFAULT_MAIN_ENTITY_TYPE_PRIORS``). Both carried this exact dict.
+#: The slug fan-out's object-coreference and deictic-fallback main-entity
+#: injection and ``_DEFAULT_MAIN_ENTITY_TYPE_PRIORS``. Both carried this exact dict.
 MAIN_ENTITY_TYPE_PRIORS: Dict[str, float] = {"COMPANY": 0.8, "ORGANIZATION": 0.2}
 
-#: ``type_scorer.py:517,529-533,545+`` — the targets the four wave-1 lexical
+#: The type scorer's targets for the four wave-1 lexical
 #: cue vocabularies voted for. The person ladder is verbatim, most-specific
 #: first, as the ``for candidate in (...)`` tuple had it.
 LEXICAL_CUE_TARGET_TYPES: Dict[str, Any] = {
@@ -58,10 +57,10 @@ LEXICAL_CUE_TARGET_TYPES: Dict[str, Any] = {
 #: The type-membership gates, one key per site:
 #:   person_like        — ``slugs/merger.py:34,49`` surname condensation
 #:   organization_like  — ``entity_filters.py:684`` ``ORG_LIKE_TYPES``
-#:   actor              — ``h_module_agent.py:236-238`` ``_ACTOR_TYPES``
-#:   honorific_anchor   — ``sieve_registry.py:570`` (was ``PERSON``)
-#:   title_anchor       — ``sieve_registry.py:578,583`` (was EXECUTIVE|EMPLOYEE)
-#:   fuzzy_snap         — ``resolution_engine.py:1323`` master-data snap gate
+#:   actor              — ``_ACTOR_TYPES``
+#:   honorific_anchor   — the honorific sieve (was ``PERSON``)
+#:   title_anchor       — the title sieve (was EXECUTIVE|EMPLOYEE)
+#:   fuzzy_snap         — the master-data snap gate
 TYPE_FAMILIES: Dict[str, Any] = {
     "person_like": ["PERSON", "EXECUTIVE", "EMPLOYEE"],
     "organization_like": ["COMPANY", "ORG", "ORGANIZATION", "PUBLIC_COMPANY"],
@@ -87,7 +86,7 @@ SELECTIVITY_TYPES: Dict[str, Any] = {
     "parent": ["PERSON", "ORGANIZATION", "LOCATION", "PRODUCT", "COMPANY"],
 }
 
-#: ``resolution_engine.py:1199-1242`` — ``_EXECUTIVE_DOMAIN_TYPES``,
+#: ``_EXECUTIVE_DOMAIN_TYPES``,
 #: ``_COMPANY_DOMAIN_TYPES``, their two hardcoded targets, and the
 #: ``known_organizations`` arm the 2026-08-15 fleet review called "a generic
 #: field wired into a domain-hardcoded consumer".
@@ -109,13 +108,13 @@ TYPE_PROMOTION: Dict[str, Any] = {
     "known_organizations": {"from": "ORGANIZATION", "to": "COMPANY"},
 }
 
-#: ``kg_orchestrator.py:3738`` — ``family_map.setdefault("ORG", "COMPANY")``.
+#: ``family_map.setdefault("ORG", "COMPANY")``.
 MAIN_ENTITY_DECLARATION_SUBTYPE: Dict[str, str] = {
     "family": "ORG",
     "subtype": "COMPANY",
 }
 
-#: ``_subtype_refinement.py:73-127`` — the Path-3 promotion target, the
+#: The Path-3 promotion target, the
 #: corporate-form suffix regex, the government-style anti-promotion regex and
 #: the eleven Rule-C context phrases, all verbatim.
 SUBTYPE_REFINEMENT: Dict[str, Any] = {
@@ -161,7 +160,7 @@ SUBTYPE_REFINEMENT: Dict[str, Any] = {
     ],
 }
 
-#: ``offers_rule.py:37-39`` — the three module constants. The four-verb
+#: The offers rule's three module constants. The four-verb
 #: ``_FALLBACK_TRIGGERS`` is deliberately NOT reproduced: it fired only for
 #: bundles that did not declare the predicate, and a bundle declaring the rule
 #: declares its triggers through ``relationships.<REL>.anchors`` like every other
@@ -172,7 +171,7 @@ OFFERS_RULE: Dict[str, str] = {
     "object_type": "COMMERCIAL_OFFERING",
 }
 
-#: ``discovery_rapid_patterns.py:433-434,462,651-652,666,676`` — the two
+#: The two
 #: structural sieves' role type sets, the type each stamps on its emitted end,
 #: and the peer sieve's section headings.
 SIEVE_ROLE_TYPES: Dict[str, Any] = {
@@ -189,7 +188,7 @@ SIEVE_ROLE_TYPES: Dict[str, Any] = {
     },
 }
 
-#: ``type_scorer.py:758,784,940-941`` — the three signature tiers whose target
+#: The three signature tiers whose target
 #: type was hardcoded while every other tier read its target as a bundle key.
 TYPE_SIGNATURE_TARGETS: Dict[str, str] = {
     "trademark_markers": "BRANDED_PRODUCT",
@@ -197,7 +196,7 @@ TYPE_SIGNATURE_TARGETS: Dict[str, str] = {
     "proper_noun_shape": "BRANDED_PRODUCT",
 }
 
-#: ``h_module/resolver.py:54-57`` — ``_COMPANY_NAME_PATTERNS``, verbatim.
+#: ``_COMPANY_NAME_PATTERNS``, verbatim.
 MAIN_ENTITY_HEADER_PATTERNS = [
     r"^([A-Z][A-Z\s&,\.]+(?:INC|CORP|LLC|LTD|CO)\.?)\s*\n",
 ]
@@ -222,8 +221,8 @@ COMMON_NOUN_ROLES: Dict[str, Any] = {
     "scope_types": ["ORGANIZATION", "COMPANY"],
 }
 
-#: ``agents/pattern_compiler.py:755-780`` — the twenty default negative
-#: TRAINING sentences, ten per pattern type. FLEET-ADR-088 Rule 1 names this
+#: The twenty default negative
+#: TRAINING sentences, ten per pattern type. The no-domain-data rule names this
 #: site by category: "Behavior-bearing 'examples' (default negative-training
 #: sentences, fallback rubrics, priors) are NOT documentation and are
 #: violations." They compile into the negative pole of every under-supplied
@@ -255,7 +254,7 @@ PATTERN_NEGATIVES: Dict[str, Any] = {
     ],
 }
 
-#: ``spacy_aligner.py:90-97`` — ``_SPACY_TYPE_RUBRIC_DEFAULT``. Carried on the
+#: ``_SPACY_TYPE_RUBRIC_DEFAULT``. Carried on the
 #: bundle's own ``spacy_type_rubric`` field (which already existed; only the
 #: in-code fallback was removed), so it is exported separately rather than as a
 #: ``domain_ontology`` section.
@@ -269,7 +268,7 @@ SPACY_TYPE_RUBRIC: Dict[str, Dict[str, float]] = {
     "NORP":    {"MARKET": 0.5, "COMPANY": 0.2},
 }
 
-#: ``kg_orchestrator.py:354-360`` — ``_PARENT_TYPES``, the three-ontology
+#: ``_PARENT_TYPES``, the three-ontology
 #: fallback hierarchy. Carried on ``entity_parent_types`` (an existing bundle
 #: field whose in-code fallback was removed), so also exported separately.
 ENTITY_PARENT_TYPES: Dict[str, str] = {
@@ -319,7 +318,7 @@ def with_legacy_ontology(patterns: Dict[str, Any]) -> Dict[str, Any]:
     """Give a test's bundle-YAML dict the ontology core used to supply.
 
     Merges rather than replaces, so a fixture that declares its own section
-    keeps it — the point is to stop a pre-ADR-088 YAML failing for a reason
+    keeps it — the point is to stop an older YAML failing for a reason
     that has nothing to do with what its test is about, not to overwrite
     deliberate configuration.
     """
@@ -335,7 +334,7 @@ def compiler_for(patterns: Dict[str, Any], **kwargs: Any) -> Any:
     """A ``PatternCompilerAgent`` wired the way ``cli.commands.cmd_compile`` wires it.
 
     The negative TRAINING sentences a fingerprint is compiled against come from
-    the bundle now (FLEET-ADR-088 Rule 1 names default negatives as behaviour,
+    the bundle now (the no-domain-data rule names default negatives as behaviour,
     not documentation). Every test that compiles a bundle must construct the
     agent the same way the serving entrypoint does, or it is testing a
     different compiler.
@@ -355,7 +354,7 @@ def legacy_ontology() -> Dict[str, Any]:
     """A fresh deep-ish copy, so a mutating test cannot poison its neighbours.
 
     The shared-mutable-default hazard is not hypothetical here: the 2026-08-15
-    fleet review filed exactly that shape against ``post_process.py:317`` in
+    fleet review filed exactly that shape against the legacy bundle post-processor in
     the same pass that filed this sprint's scope.
     """
     import copy

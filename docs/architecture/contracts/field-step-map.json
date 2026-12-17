@@ -2,7 +2,7 @@
   "artifact": "kgspin-core-field-step-map",
   "schema_version": "1.0.0",
   "source_repo": "kgspin-core",
-  "generator": "scripts/contracts/generate_bundle_flag_registry.py (scripts/contracts/_field_steps.py)",
+  "generator": "maintained by hand; no script in this repository regenerates it. kgspin_core.contract's coverage check holds its capability handlers and seams to the code.",
   "source_registry": "docs/architecture/contracts/bundle-flag-read-sites.json",
   "purpose": "FLEET-ADR-106 phase 1: which flow STEP reads each bundle field, so a bundle change is applied by replay from the latest state-export cut no changed field is read before (kgspin_core.replay.apply), else rerun from the earliest reading step.",
   "contract": "A site's steps are the capabilities whose handler closure (static call-graph walk) contains the reading function; over-approximate through name-fallback edges (safe), under-approximate through passed values (closed by SERVICE_MEDIATED_READS). mode=value: any change under the key touches the site; mode=iteration: a container iterated at a function that reads one of its descendant keys \u2014 touched only by an added or removed child; mode=cells: the declared CELL_NARROWINGS cells only. placement_sources: sources a view reads only for a type's placement (structural deltas only; a structural delta is a full rerun). An on-flow read site with no step is a violation (tests/architecture/test_field_step_map_adr106_20261012.py).",
@@ -213,6 +213,22 @@
         "spacy.subtype_prior"
       ],
       "why": "NativeBundle._subtype_prior reads evidence_weights.spacy.subtype_prior and no other cell"
+    },
+    {
+      "key_path": "relationships.<REL>.sentence_window",
+      "source": "relationship_defaults.seat_choice",
+      "cells": [
+        "sentence_window"
+      ],
+      "why": "RelationshipView.sentence_window reads seat_choice.sentence_window of the defaults and no other cell"
+    },
+    {
+      "key_path": "relationships.<REL>.sentence_window",
+      "source": "relationships.<REL>.seat_choice",
+      "cells": [
+        "sentence_window"
+      ],
+      "why": "RelationshipView.sentence_window reads seat_choice.sentence_window of the override and no other cell"
     }
   ],
   "placement_sources": [
@@ -242,10 +258,10 @@
     ]
   ],
   "stats": {
-    "keys": 73,
-    "on_flow_sites": 269,
+    "keys": 74,
+    "on_flow_sites": 270,
     "sites_by_mode": {
-      "value": 192,
+      "value": 193,
       "iteration": 70,
       "cells": 4,
       "keys": 3
@@ -3855,6 +3871,33 @@
         }
       ]
     },
+    "relationships.<REL>.sentence_window": {
+      "schema_paths": [
+        "relationship_defaults.seat_choice",
+        "relationships.<REL>.seat_choice"
+      ],
+      "placement_sources": [],
+      "steps": [
+        "bind_relationships",
+        "discover_relationship_candidates",
+        "enrich_relation_model",
+        "extract_relationships_hmodule",
+        "extract_relationships_trigger"
+      ],
+      "sites": [
+        {
+          "seam": "kgspin_core.flow.spine_bindings:_sentence_window_of",
+          "steps": [
+            "bind_relationships",
+            "discover_relationship_candidates",
+            "enrich_relation_model",
+            "extract_relationships_hmodule",
+            "extract_relationships_trigger"
+          ],
+          "mode": "value"
+        }
+      ]
+    },
     "relationships.<REL>.status": {
       "schema_paths": [
         "relationships.<REL_NAME>.status"
@@ -4302,6 +4345,15 @@
           "earliest_reading_step": "admit",
           "class": "rerun:admit"
         },
+        "relationships.<REL>.sentence_window": {
+          "earliest_reading_step": null,
+          "class": "rerun:admit",
+          "by_cell": {
+            "relationship_defaults.seat_choice.sentence_window": "rerun:admit",
+            "relationships.<REL>.seat_choice.sentence_window": "rerun:admit",
+            "<other>": "not_read"
+          }
+        },
         "relationships.<REL>.status": {
           "earliest_reading_step": "agentic_extract",
           "class": "rerun:agentic_extract"
@@ -4626,6 +4678,15 @@
         "relationships.<REL>.self_loop": {
           "earliest_reading_step": "admit",
           "class": "rerun:admit"
+        },
+        "relationships.<REL>.sentence_window": {
+          "earliest_reading_step": null,
+          "class": "rerun:admit",
+          "by_cell": {
+            "relationship_defaults.seat_choice.sentence_window": "rerun:admit",
+            "relationships.<REL>.seat_choice.sentence_window": "rerun:admit",
+            "<other>": "not_read"
+          }
         },
         "relationships.<REL>.status": {
           "earliest_reading_step": "agentic_extract",
@@ -4961,6 +5022,15 @@
         "relationships.<REL>.self_loop": {
           "earliest_reading_step": "discover_relationship_candidates",
           "class": "replay@pretyping"
+        },
+        "relationships.<REL>.sentence_window": {
+          "earliest_reading_step": "discover_relationship_candidates",
+          "class": "replay@pretyping",
+          "by_cell": {
+            "relationship_defaults.seat_choice.sentence_window": "replay@pretyping",
+            "relationships.<REL>.seat_choice.sentence_window": "replay@pretyping",
+            "<other>": "not_read"
+          }
         },
         "relationships.<REL>.status": {
           "earliest_reading_step": null,
@@ -5298,6 +5368,15 @@
           "earliest_reading_step": "discover_relationship_candidates",
           "class": "replay@pretyping"
         },
+        "relationships.<REL>.sentence_window": {
+          "earliest_reading_step": "discover_relationship_candidates",
+          "class": "replay@pretyping",
+          "by_cell": {
+            "relationship_defaults.seat_choice.sentence_window": "replay@pretyping",
+            "relationships.<REL>.seat_choice.sentence_window": "replay@pretyping",
+            "<other>": "not_read"
+          }
+        },
         "relationships.<REL>.status": {
           "earliest_reading_step": null,
           "class": "not_read"
@@ -5632,6 +5711,15 @@
         "relationships.<REL>.self_loop": {
           "earliest_reading_step": "discover_relationship_candidates",
           "class": "replay@pretyping"
+        },
+        "relationships.<REL>.sentence_window": {
+          "earliest_reading_step": "discover_relationship_candidates",
+          "class": "replay@pretyping",
+          "by_cell": {
+            "relationship_defaults.seat_choice.sentence_window": "replay@pretyping",
+            "relationships.<REL>.seat_choice.sentence_window": "replay@pretyping",
+            "<other>": "not_read"
+          }
         },
         "relationships.<REL>.status": {
           "earliest_reading_step": null,
@@ -5969,6 +6057,15 @@
           "earliest_reading_step": "discover_relationship_candidates",
           "class": "replay@pretyping"
         },
+        "relationships.<REL>.sentence_window": {
+          "earliest_reading_step": "discover_relationship_candidates",
+          "class": "replay@post_entity_model",
+          "by_cell": {
+            "relationship_defaults.seat_choice.sentence_window": "replay@post_entity_model",
+            "relationships.<REL>.seat_choice.sentence_window": "replay@post_entity_model",
+            "<other>": "not_read"
+          }
+        },
         "relationships.<REL>.status": {
           "earliest_reading_step": null,
           "class": "not_read"
@@ -6292,7 +6389,7 @@
         },
         "relationships.<REL>.seat_choice": {
           "earliest_reading_step": "claim_spans",
-          "class": "replay@post_relation_model"
+          "class": "replay@post_entity_model"
         },
         "relationships.<REL>.seat_prior_seeding_floor": {
           "earliest_reading_step": "discover_relationship_candidates",
@@ -6305,6 +6402,15 @@
         "relationships.<REL>.self_loop": {
           "earliest_reading_step": "enrich_relation_model",
           "class": "replay@post_entity_model"
+        },
+        "relationships.<REL>.sentence_window": {
+          "earliest_reading_step": "enrich_relation_model",
+          "class": "replay@post_entity_model",
+          "by_cell": {
+            "relationship_defaults.seat_choice.sentence_window": "replay@post_entity_model",
+            "relationships.<REL>.seat_choice.sentence_window": "replay@post_entity_model",
+            "<other>": "not_read"
+          }
         },
         "relationships.<REL>.status": {
           "earliest_reading_step": null,
@@ -6641,6 +6747,15 @@
         "relationships.<REL>.self_loop": {
           "earliest_reading_step": "discover_relationship_candidates",
           "class": "replay@pretyping"
+        },
+        "relationships.<REL>.sentence_window": {
+          "earliest_reading_step": "discover_relationship_candidates",
+          "class": "replay@post_entity_model",
+          "by_cell": {
+            "relationship_defaults.seat_choice.sentence_window": "replay@post_entity_model",
+            "relationships.<REL>.seat_choice.sentence_window": "replay@post_entity_model",
+            "<other>": "not_read"
+          }
         },
         "relationships.<REL>.status": {
           "earliest_reading_step": null,

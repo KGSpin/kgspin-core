@@ -1,6 +1,6 @@
-"""BUG-832: section dispatch reads the genre's index-scoped label forms (p2-b8) and refuses
+"""Section dispatch reads the genre's index-scoped label forms (p2-b8) and refuses
 every sub_regions key it does not read. Patterns are the lorem / sec_filing 6.3.4 genre's (blueprint 9aa4f4a5),
-inlined; text is lorem passage E598's shape. ADR-119 addendum 1."""
+inlined; text is lorem passage E598's shape."""
 from __future__ import annotations
 
 import copy

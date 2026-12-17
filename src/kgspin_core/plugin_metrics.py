@@ -5,7 +5,7 @@ by operators; this module's in-memory counter surfaces systemic
 breakage regardless of log-level config.
 
 WARNING was upgraded to
-ERROR at the log site (see ``kgspin_core.registry``) AND this counter
+ERROR at the log site AND this counter
 now emits through OpenTelemetry when ``opentelemetry-api`` is
 installed (opt-in via the ``[observability]`` extra in
 ``pyproject.toml``).
@@ -15,7 +15,7 @@ Trust model / isolation:
     integration is lazy — if the package isn't installed, the
     in-memory counter behaves exactly as in, and no
     ``opentelemetry`` name ever lands in ``sys.modules``. Tests in
-    ``test_plugin_metrics_otel_isolation.py`` verify this.
+    ``tests/test_plugin_metrics_otel.py`` verify this.
 """
 
 from __future__ import annotations

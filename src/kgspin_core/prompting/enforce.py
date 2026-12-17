@@ -65,7 +65,7 @@ class Enforcer:
         self.config = config
         self._stop = {t: {_norm(x) for x in toks} for t, toks in (stoplists or {}).items()}
         self._self_ref = {_norm(t) for t in self_reference if str(t).strip()}
-        # BUG-979: a `case: sensitive` token is a self-reference only as WRITTEN; with none, today's set test
+        # a `case: sensitive` token is a self-reference only as WRITTEN; with none, today's set test
         from kgspin_core.execution._self_reference_case import declared_test
         self._is_self_ref = (declared_test(self_reference, self_reference_sensitive, _norm)
                              if any(str(t).strip() for t in self_reference_sensitive)

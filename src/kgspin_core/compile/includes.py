@@ -1,4 +1,4 @@
-"""Include and reference resolution for bundle list fields (FLEET-ADR-114).
+"""Include and reference resolution for bundle list fields.
 
 WHAT IT IS. A pure library function, :func:`resolve`, that turns a bundle SOURCE (the mapping a bundle YAML parses
 to) into the plain compiled lists the engine reads. It applies the source's ``include:`` files, explodes every
@@ -60,8 +60,7 @@ THE GRAMMAR.
 
 Order of work inside one array: explode in order -> dedupe -> apply each ``{not}`` in order.
 
-THE SHAPE NOTE (the full note is the sprint artifact
-``docs/sprints//artifacts/compiled-list-shape.md``). :meth:`Resolved.compiled` returns
+THE SHAPE NOTE. :meth:`Resolved.compiled` returns
 ``{lists, files, includes, resolver}``. Under ``lists``, beside each field ``F``:
 
 * ``F`` — the plain value (array; ``{key: array}`` for a map; the scalar for a single);
@@ -783,7 +782,7 @@ def check_anchor_sources(types: Mapping[str, Any], *, legal_form_field: Optional
     """Refusals (j) and (k) over ``{TYPE: {anchors: [...]}}``, with the field names passed in (the loader's
     ``check_anchors`` rule, parameterised).
 
-    Which list an anchor came from is told BY CONTENT (``compile.anchor_lists``, BUG-968): the list its ``source``
+    Which list an anchor came from is told BY CONTENT (``compile.anchor_lists``): the list its ``source``
     names, else a passed field (``fields``, the resolved values) whose spellings its tokens are. So an anchor the
     bundle source writes inline (``source: literal``) is refused as a referencing one is."""
     from kgspin_core.compile.anchor_lists import anchor_lists, legal_form_spellings

@@ -184,7 +184,7 @@ def resolve_coref_subject(
     """Resolve a relationship-subject surface to the main entity.
 
     The L-Module relationship
-    rule (``discovery_l_module/relationship_rule.py``) picks a subject entity
+    rule picks a subject entity
     from the sentence and emits it verbatim. When that surface is a
     *self-reference* token (e.g. ``the company`` / a bundle self-referent),
     the emitted subject reads as the token rather than the document's main

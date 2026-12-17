@@ -1,4 +1,4 @@
-"""PRD-139 T8 (gate G2) — a flag-on run's output through the mention contract.
+"""A flag-on run's output through the mention contract.
 
 The plan's three consumers, on the fan-out and discovery probe outputs (invented
 names, the T5 harness):
@@ -7,8 +7,7 @@ names, the T5 harness):
 * kgspin-interface's record models (``ExtractedEntity`` with ``TypingVerdict
   .active_families``, ``ExtractedRelationship``; ``extra="ignore"``) and
   ``graph_store.MentionOccurrence`` (``extra="forbid"``);
-* kgspin-loom's incidence gate — checked OUTSIDE core (core may not import loom;
-  ``docs/architecture/lane-rules.txt``); its result is in ``contract-check.md``.
+* kgspin-loom's incidence gate — checked OUTSIDE core (core may not import loom).
 
 Checks: the nested mentions survive (host and master head, the head's span inside
 the host's); the open family string ``embedded_master`` passes; the host -> master
@@ -78,7 +77,7 @@ def test_g2_the_host_master_link_is_the_claims_edge(flag_on):
     _name, st, admitted = flag_on
     (edge,) = [r for r in rels(st, "offers") if r["object"] == admitted[HOST].object_id]
     assert edge["subject"] == admitted[HEAD].object_id
-    # RE-PINNED 2026-11-11 (ADR-106 Amendment 4): the head is settled by its master-data
+    # RE-PINNED 2026-11-11: the head is settled by its master-data
     # vote before the collapse, so on discovery the type-signature producer forms this edge first and the claim
     # raises its support — the link is the same edge, with the claim among its producers; on fan-out the claim
     # still forms it and carries its detail

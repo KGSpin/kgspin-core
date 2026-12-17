@@ -1,7 +1,7 @@
-"""B2 (ADR-117 §2, §10): one compiled Matcher over the SurfaceIndex.
+"""B2: one compiled Matcher over the SurfaceIndex.
 
 Model-free: a tiny stub parser supplies whitespace tokens and the lemmas the tests use, so the ``lemma`` fold can
-be shown (BUG-606) without a spaCy model. Every pattern comes from the test's own bundle mapping.
+be shown without a spaCy model. Every pattern comes from the test's own bundle mapping.
 """
 from __future__ import annotations
 

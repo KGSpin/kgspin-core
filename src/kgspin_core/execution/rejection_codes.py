@@ -82,11 +82,9 @@ class RejectionCode(str, Enum):
     anchor's predicate."""
 
     # --- Sieve-level rejections (CleaningSieve channel) -------------------
-    # These mirror the existing string literals in cleaning_sieve.py so
-    # call sites can migrate without changing the wire format. Adding
-    # the strings here makes them discoverable from one place; the
-    # migration of cleaning_sieve.py call sites is OUT of this sprint's
-    # scope (it's a broader refactor that would touch ~15 call sites).
+    # These mirror the legacy cleaning sieve's string literals, so the
+    # wire format is unchanged. Adding the strings here makes them
+    # discoverable from one place.
 
     dead_zone_section = "dead_zone_section"
     none_type_unconfirmed = "none_type_unconfirmed"

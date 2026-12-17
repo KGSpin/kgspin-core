@@ -1,7 +1,6 @@
 """Configuration dataclasses + lightweight types for the Emergent
 extraction pipeline (Strategy D).
 
-Wave D: extracted from execution/fan_out.py per Wave B blueprint.
 The legacy scorer's configs and results (``FanOutConfig``, ``ScoringConfig`` and its
 ``fan_out_*`` bundle reads, ``FanOutPassConfig/Result``, ``ScoredTriple``,
 ``AnchorDiagnostic``, ``ExtractionIntegrityError``, ``_bundle_extra_blocklist``)
@@ -15,8 +14,7 @@ beyond .types.SieveCandidate.
 NOTE: ``SlugCandidate`` (below) is the legacy registry-keyed
 slug record. The cross-phase coalescence invariant uses ``SlugSpan``
 (see ``_slug_span.py``) as the universal entity-attached slug record.
-``SlugCandidate`` retires in the follow-up sprint per
-``docs/backlog/tasks/CARRY-OVER-slug-candidate-deprecation.md`` — until
+``SlugCandidate`` is due to retire; until
 then it remains the model the legacy in-fan-out coalescer
 (``slugs/merger.py:_coalesce_overlapping_slugs``) operates on.
 """

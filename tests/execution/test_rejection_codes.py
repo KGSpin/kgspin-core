@@ -34,8 +34,8 @@ def test_rejection_code_string_equality():
 
 
 def test_rejection_code_covers_anchor_scan_buckets():
-    """``fan_out_unified.py:462-473`` defines the per-anchor bucket dict
-    that lands in ``glirel_anchor_aware_summary``. Every bucket name
+    """The unified fan-out's per-anchor bucket dict
+    lands in ``glirel_anchor_aware_summary``. Every bucket name
     (except ``anchor_seen`` and ``matched_and_emitted`` which are
     counters not rejections) must have a RejectionCode member.
     """
@@ -57,7 +57,7 @@ def test_rejection_code_covers_anchor_scan_buckets():
 
 
 def test_rejection_code_covers_cleaning_sieve_codes():
-    """Sieve-level rejection literals from cleaning_sieve.py."""
+    """Sieve-level rejection literals of the cleaning sieve."""
     sieve_codes = {
         "dead_zone_section",
         "none_type_unconfirmed",

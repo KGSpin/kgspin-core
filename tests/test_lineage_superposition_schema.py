@@ -1,4 +1,4 @@
-"""Task 1 schema tests for INIT-006.
+"""Task 1 schema tests for the superposition lineage.
 
 Covers the new AmbiguousActorCandidate dataclass and the
 Relationship.ambiguous_actor_pool optional field, including the VP Eng

@@ -1,4 +1,4 @@
-"""Unit tests for ``kgspin_core.state_dump`` (PRD-107)."""
+"""Unit tests for ``kgspin_core.state_dump``."""
 
 from __future__ import annotations
 
@@ -203,7 +203,7 @@ def test_maybe_dump_envelope_sanitizes_filename(
 def test_maybe_dump_envelope_raises_when_env_set_but_unwritable(
     monkeypatch: pytest.MonkeyPatch, synth_envelope_inputs: dict, tmp_path: Path
 ) -> None:
-    """ADR-042 fail-fast: when KGSPIN_LOIRPS_DUMP is set, IO failures must raise.
+    """Fail-fast: when KGSPIN_LOIRPS_DUMP is set, IO failures must raise.
 
     Silent no-op is only allowed when the env var is UNSET — see
     VP-Eng review of .

@@ -1,5 +1,5 @@
-"""FLEET-ADR-110 T3 — the one legal-form matcher (`surface/legal_forms.py`), under the CEO's one rule of 2026-11-13
-(E1, ledger ``): a trailing run of whole name tokens is a legal form when
+"""The one legal-form matcher (`surface/legal_forms.py`), under one rule:
+a trailing run of whole name tokens is a legal form when
 its letters and digits, case-folded, equal those of a listed, enabled spelling. No rule reads capitals, letter counts
 or a final period.
 

@@ -1,8 +1,7 @@
 """Anchor-entry key constants — what survives of the anchor-head gate.
 
 The anchor-head GATE (``evaluate``, ``AnchorHeadVerdict``, the layer
-enumeration and its ``entity_anchor_head_enabled`` bundle read) is REMOVED
-(intent record ``docs/refactor/unserved-keys/anchor_head_gate.md``). Nothing on
+enumeration and its ``entity_anchor_head_enabled`` bundle read) is REMOVED. Nothing on
 a v6.3 flow called it after e7a4f060; the v6.3 ``evidence_anchors`` step asserts
 anchors unconditionally. What stays is the anchor ENTRY's strength-key contract,
 which the scanner and the compile-time loaders share.

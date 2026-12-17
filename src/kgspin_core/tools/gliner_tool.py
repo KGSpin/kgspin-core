@@ -18,9 +18,11 @@ from the bundle's entity-type vocabulary (the canonical
 ``_gliner_extract_entities``).
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 import os
+import threading
 import warnings
+from urllib.parse import quote
 from pathlib import Path
 
 #: The inference-substrate switch (PERF CELL). An
@@ -43,13 +45,55 @@ def inference_backend() -> str:
     return value
 
 
-def onnx_export_dir(model_name: str) -> Path:
-    """The folder holding the ONNX export of ``model_name``.
+#: The longest hub revision a GLiNER tool accepts (a commit sha is 40 characters).
+MAX_REVISION_LENGTH = 128
 
-    ``KGSPIN_ONNX_CACHE`` when set; else ``<data root>/shared/models/onnx`` (``kgspin_core.data_root``). An export
-    made before the data root existed, at ``~/.cache/kgspin/onnx``, is still read until one exists at the new place;
-    a new export is always written to the new place."""
+
+def _checked_revision(revision: Optional[str]) -> Optional[str]:
+    """``revision`` as given, checked: ``""`` is read as None (no revision given), and a revision holding ``@`` or a
+    backslash, or longer than ``MAX_REVISION_LENGTH`` characters, is refused with ``ValueError`` before anything
+    loads. ``@`` separates the model from the revision in an ONNX export folder's name, and a backslash would be read
+    as a path separator there."""
+    if revision is None or revision == "":
+        return None
+    if not isinstance(revision, str):
+        raise ValueError(f"GLiNER revision {revision!r} is not a string.")
+    if "@" in revision or "\\" in revision or len(revision) > MAX_REVISION_LENGTH:
+        raise ValueError(
+            f"GLiNER revision {revision[:40]!r}{'...' if len(revision) > 40 else ''} is refused: a revision may not "
+            f"contain '@' or a backslash, or be longer than {MAX_REVISION_LENGTH} characters.")
+    return revision
+
+
+def _resolved_revision(model_name: str, revision: Optional[str]) -> Optional[str]:
+    """The revision a tool for ``model_name`` loads: the pinned one for the default model when none is given (None
+    or ``""``), else the checked revision given (see :func:`_checked_revision`)."""
+    from kgspin_core.tools.model_loading import GLINER_DEFAULT_MODEL, GLINER_DEFAULT_REVISION
+
+    revision = _checked_revision(revision)
+    if revision is None and model_name == GLINER_DEFAULT_MODEL:
+        return GLINER_DEFAULT_REVISION
+    return revision
+
+
+def onnx_export_dir(model_name: str, revision: Optional[str] = None) -> Path:
+    """The folder holding the ONNX export of ``model_name`` at ``revision``.
+
+    The folder is named by the model and, when one is given, the revision NAME (``org--model@<revision>``), so an
+    export made under one revision name is never read for another; ``revision=None`` (a model loaded at the hub's
+    latest) is the model name alone. The revision is percent-encoded (``urllib.parse.quote`` with no safe characters),
+    so two different names never share a folder: ``refs/pr/1`` is ``refs%2Fpr%2F1`` and ``refs--pr--1`` stays as it
+    is (names that differ only in letter case do share one on a file system that ignores case, as macOS does by
+    default); a commit sha, letters and digits only, is written unchanged. The folder is keyed by the name, not by the
+    commit it points at: a moving name such as a branch (``main``) keeps reusing the export made when it was first
+    exported. ``KGSPIN_ONNX_CACHE`` when set; else ``<data root>/shared/models/onnx``
+    (``kgspin_core.data_root``). An export made before the data root existed, at ``~/.cache/kgspin/onnx``, is still
+    read until one exists at the new place; a new export is always written to the new place. A revision is checked
+    as a tool checks it (:func:`_checked_revision`)."""
+    revision = _checked_revision(revision)
     leaf = model_name.replace("/", "--")
+    if revision:
+        leaf = f"{leaf}@{quote(revision, safe='')}"
     configured = os.environ.get(ONNX_CACHE_ENV)
     if configured:
         return Path(configured).expanduser() / leaf
@@ -69,8 +113,8 @@ class GLiNERTool:
     GLiNER is loaded lazily on first use to avoid slow startup times.
     The model is cached for subsequent calls.
 
-    Labels are NOT stored on the tool — the tool is a process-wide
-    singleton (``get_gliner_tool``) whereas labels are bundle-scoped.
+    Labels are NOT stored on the tool — the tool is shared process-wide
+    (``get_gliner_tool``, one per model) whereas labels are bundle-scoped.
     Every ``detect_entities`` call MUST receive non-empty ``labels``.
     Construction
     with neither a bundle nor explicit labels at higher layers raises
@@ -81,6 +125,7 @@ class GLiNERTool:
         self,
         model_name: str = "urchade/gliner_medium-v2.1",
         device: Optional[str] = None,
+        revision: Optional[str] = None,
     ):
         """
         Initialize GLiNER tool.
@@ -89,8 +134,14 @@ class GLiNERTool:
             model_name: HuggingFace model name for GLiNER
             device: Device to run model on ("cpu", "cuda", etc.)
                    If None, automatically selects best available device.
+            revision: Hub revision to load. None or "" = the pinned revision
+                   for the default model (``GLINER_DEFAULT_REVISION``), the
+                   hub's latest for any other model. A revision holding "@"
+                   or a backslash, or longer than 128 characters, raises
+                   ``ValueError`` here, before any load.
         """
         self.model_name = model_name
+        self.revision = _resolved_revision(model_name, revision)
         self.device = device
         self._model = None
         self._gliner_available = None
@@ -125,9 +176,11 @@ class GLiNERTool:
 
             from kgspin_core.tools.model_loading import check_before_build, load_offline_first, offline_now
 
-            def _from_pretrained(name, **kw):
+            def _from_pretrained(name, revision=None, **kw):
                 # cached: read the cache only; never build a model that brings its own code
-                check_before_build(name)
+                check_before_build(name, revision)
+                if revision is not None:
+                    kw["revision"] = revision
                 return GLiNER.from_pretrained(name, local_files_only=offline_now(), **kw)
 
             if self.backend == "onnx-int8":
@@ -136,16 +189,18 @@ class GLiNERTool:
                 # the exporter's quantized file is what loads. Measured
                 # 2026-09-02: the int8 graph collapses span scores (max 0.245
                 # vs the 0.4 threshold) — the cell records that, this code
-                # does not paper over it.
-                export_dir = onnx_export_dir(self.model_name)
+                # does not paper over it. The export folder is named by the
+                # model and its revision: an export of another revision is
+                # never read for this one.
+                export_dir = onnx_export_dir(self.model_name, self.revision)
                 quantized = export_dir / "model_quantized.onnx"
                 if not quantized.exists():
                     with warnings.catch_warnings():
                         warnings.filterwarnings("ignore", message=".*byte fallback.*")
                         torch_model = load_offline_first(
                             self.model_name,
-                            lambda: _from_pretrained(self.model_name),
-                            kind="gliner")
+                            lambda: _from_pretrained(self.model_name, self.revision),
+                            kind="gliner", revision=self.revision)
                     from kgspin_core.data_root import make_dir
                     make_dir(export_dir)
                     torch_model.export_to_onnx(str(export_dir), quantize=True)
@@ -167,8 +222,8 @@ class GLiNERTool:
                 # retry with jitter otherwise, and a failure that NAMES the model
                 self._model = load_offline_first(
                     self.model_name,
-                    lambda: _from_pretrained(self.model_name),
-                    kind="gliner")
+                    lambda: _from_pretrained(self.model_name, self.revision),
+                    kind="gliner", revision=self.revision)
 
             device = self.device
             self.effective_backend = "torch-cpu"
@@ -296,28 +351,60 @@ class GLiNERTool:
         return results
 
 
-# Singleton instance for convenient access
+def _resolved_device(device: Optional[str]) -> Optional[str]:
+    """The device a tool will run on, where that is known without loading a model (it reads the backend setting
+    only). On the ``torch-cpu`` backend a tool given no device leaves the model where GLiNER loads it, on the CPU, so
+    ``None`` is ``"cpu"`` there. On ``torch-mps``, ``None`` means "MPS when available", recorded as such, which a
+    given ``"cpu"`` or ``"mps"`` is not; on ``onnx-int8`` the device is not read. There ``None`` stays None."""
+    if device is None and inference_backend() == "torch-cpu":
+        return "cpu"
+    return device
+
+
+#: One tool per (model name, revision, device), shared by every caller in the process that asks for it. A tool is
+#: kept for the life of the process: nothing is evicted.
+_GLINER_TOOLS: Dict[Tuple[str, Optional[str], Optional[str]], GLiNERTool] = {}
+#: Held while a tool is looked up or created, so two callers asking at once for one key get the same tool.
+_GLINER_TOOLS_LOCK = threading.Lock()
+#: The tool for the default model and device, the one extraction uses; the detector placement check reads it.
 _gliner_tool: Optional[GLiNERTool] = None
 
 
 def get_gliner_tool(
     model_name: str = "urchade/gliner_medium-v2.1",
     device: Optional[str] = None,
+    revision: Optional[str] = None,
 ) -> GLiNERTool:
     """
-    Get or create the singleton GLiNER tool instance.
+    Get or create the process-wide GLiNER tool for one model.
 
     Args:
-        model_name: Model to use (only used on first call)
-        device: Device to use (only used on first call)
+        model_name: Model to use
+        device: Device to use (None = chosen when the model loads; on the
+                ``torch-cpu`` backend that is the CPU, so None and "cpu" are
+                one tool there)
+        revision: Hub revision (None or "" = the pinned revision for the
+                 default model, the hub's latest for any other model)
 
     Returns:
-        GLiNERTool instance
+        The GLiNERTool for this model name, revision and device. A request
+        that differs in any of the three gets its own tool; callers asking
+        at once for the same three get the same tool. One tool is kept per
+        distinct (model name, revision, device) for the life of the
+        process: tools are never evicted, so a process that asks for many
+        models keeps each one it loaded in memory.
     """
+    from kgspin_core.tools.model_loading import GLINER_DEFAULT_MODEL, GLINER_DEFAULT_REVISION
+
     global _gliner_tool
-    if _gliner_tool is None:
-        _gliner_tool = GLiNERTool(model_name=model_name, device=device)
-    return _gliner_tool
+    key = (model_name, _resolved_revision(model_name, revision), _resolved_device(device))
+    with _GLINER_TOOLS_LOCK:
+        tool = _GLINER_TOOLS.get(key)
+        if tool is None:
+            tool = _GLINER_TOOLS[key] = GLiNERTool(model_name=model_name, device=key[2], revision=key[1])
+        if key == (GLINER_DEFAULT_MODEL, GLINER_DEFAULT_REVISION, _resolved_device(None)):
+            _gliner_tool = tool
+    return tool
 
 
 def detect_entities(

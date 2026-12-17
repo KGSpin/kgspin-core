@@ -3,7 +3,7 @@
 Covers:
 - Empty plugin list → passthrough.
 - Valid fuse/drop operations preserve the dispatch.
-- **No-whole-cloth enforcement (ADR-030 §8)** — a plugin that
+- **No-whole-cloth enforcement** — a plugin that
   returns a candidate not present in any prior stage raises
   ``PluginContractViolation``.
 - ERROR-level log on exception; permissive (previous output forwarded).
@@ -70,7 +70,7 @@ def test_dedup_synthesizer_fuses_candidates() -> None:
 def test_synthesis_plugin_cannot_fabricate_entities_from_whole_cloth() -> None:
     """VP Eng §5 mandate — SynthesisPlugin may fuse, split,
     or drop, but MUST NOT create entities that weren't in any prior
-    stage's output. ADR-030 §8."""
+    stage's output."""
     candidates = [{"id": 1}, {"id": 2}]
     with pytest.raises(PluginContractViolation) as exc_info:
         apply_synthesis_hooks(

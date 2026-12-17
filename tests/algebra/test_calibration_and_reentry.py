@@ -261,9 +261,9 @@ def test_an_abstention_is_rescued_when_new_evidence_clears_the_leashes():
 
 
 def test_an_abstention_persists_when_no_new_evidence_arrives():
-    """The other half of the ruling: "absent new independent evidence it
+    """The other half of the decision: "absent new independent evidence it
     persists". Nothing special enforces this -- the rescore simply reproduces
-    the same abstention, which is why the ruling costs no mechanism."""
+    the same abstention, which is why the decision costs no mechanism."""
     obj = TypedObject("x", MarkerArray([
         EvidenceMarker("spacy", "spacy", "COMPANY", 0.9),
     ]))

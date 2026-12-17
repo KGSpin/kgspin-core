@@ -29,6 +29,17 @@ lexicon), it writes nothing and exits 1.
 - `field-coverage-known-gaps.json`: the behavioural fields accepted without a passage, read site and path of their own,
   each with its class and reason (and, for `not_a_lever`, its basis). Shrink the real gaps.
 
+Baselines re-recorded with the sentence-window passages. The window passages (XS01-XS07, XD0-XD3, XC0-XC3, XDP)
+use three existing predicates of the lorem bundle, each given its own `seat_choice` block with a `sentence_window`:
+`acquired`, `divested` and `is_subsidiary_of`. Declaring a `seat_choice` block switches the weighted seat choice on
+for that predicate, at any width, 0 included. That alone moved four existing baselines, each on that predicate's own
+anchor edge and in its confidence only (no edge added or removed, no score changed): E021 (`is_subsidiary_of`,
+0.3 to 0.9983), E043 (`divested`, 0.3 to 0.8297), E1568 (`acquired`, 0.3 to 0.9974) and E3117 (`acquired`, 0.3 to
+0.6293). They were re-recorded with the rest; every other existing baseline is unchanged. The window itself is
+experimental (see the schema's `sentence_window` description). A change to the set or wording of the model labels
+(`model_label`) moves every baseline whose edges the relation model scored, because the relation model is asked every
+label in one prompt; such a change re-records them all.
+
 The coverage check counts behavioural fields only: a schema slot outside the engine (the agentic and reference
 surfaces, the bundle's own record) and a container (a slot whose only content is the slots below it) are in neither
 count. For each behavioural field it checks three things: a lorem passage tagged at the field (the bed manifest), a
@@ -60,8 +71,8 @@ cannot tell whether a fact depends on a field. An empty list-reader table fails 
 | `not_on_flow` | a real gap: core does not read it on the lorem flow (the entry names the step that does) |
 | `no_passage` | a real gap: the lorem bundle sets it and no passage tests it |
 
-At schema 6.3.48 on the lorem flow: 156 behavioural fields (of 259 slots: 68 outside the engine, 35 containers);
-17 tagged by a passage and read on the flow; 21 tagged by a passage with a read site known only at block level;
+At schema 6.3.48 on the lorem flow: 158 behavioural fields (of 261 slots: 68 outside the engine, 35 containers);
+17 tagged by a passage and read on the flow; 23 tagged by a passage with a read site known only at block level;
 118 accepted: 19 `not_a_lever`, 37 `exercised_not_asserted`, 40 `bundle_unset`, 2 `not_on_flow`, 20 `no_passage`.
 
 - The code is the library `kgspin_core.contract` (bed, coverage, codegraph, graph, score, runner, report). Another

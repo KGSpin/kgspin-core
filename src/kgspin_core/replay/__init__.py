@@ -122,7 +122,7 @@ class ReplayResult:
 
 def load_cached_document(directory: Path, stem: str, *, base_bundle: Optional[Mapping[str, Any]] = None,
                          base_graph: Optional[Mapping[str, Any]] = None) -> CachedDocument:
-    """The cuts written by ``run_v63_extract`` for ``stem``: ``<stem>-state.<boundary>.json.gz``
+    """The cuts written by ``run_extract`` for ``stem``: ``<stem>-state.<boundary>.json.gz``
     (several cuts) or ``<stem>-state.json.gz`` (one; its boundary read from inside)."""
     directory = Path(directory)
     exports: Dict[str, Any] = {}
@@ -194,7 +194,7 @@ def surfaces_in_text(surfaces: Iterable[str], text: str) -> List[str]:
 # ------------------------------------------------------------------ runs
 
 def _calibrator(bundle: Any) -> Any:
-    """Exactly the entrypoint's (``scripts/spec/run_v63_extract.py``)."""
+    """Exactly the entrypoint's (``scripts/spec/run_extract.py``)."""
     from kgspin_core.algebra import Calibrator
     weights = {name: spec.evidence_weights for name, spec in bundle.ontology.items()
                if spec.evidence_weights is not None}

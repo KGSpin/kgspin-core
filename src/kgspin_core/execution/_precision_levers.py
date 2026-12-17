@@ -76,7 +76,7 @@ from typing import Any, Iterable, Optional, Sequence
 # The bundle-flag registry's static call-graph walk resolves a bare-name call
 # through the import map but cannot resolve `alias.fn(...)` where `alias` is a
 # module — so the module-alias form would leave every lever key OFF-PATH in
-# `bundle-flag-read-sites.json`, i.e. indistinguishable from dead config. That
+# the read-site registry, i.e. indistinguishable from dead config. That
 # is the dead-config shape the reachability contract exists to catch, and it is
 # cheaper to import in the shape the contract can see than to baseline it.
 from ._citation_shape_sieve import (

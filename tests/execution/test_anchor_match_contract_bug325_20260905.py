@@ -1,4 +1,4 @@
-"""BUG-325 — the anchor matcher must honour the contract its marker records.
+"""The anchor matcher must honour the contract its marker records.
 
 
 
@@ -50,7 +50,7 @@ from _native_bundle_double import native_bundle  # noqa: E402  (a real bundle ov
     ("Acme Co.", "Co", "trailing", True),
     ("Johnson & Johnson Co", "Co", "trailing", True),
     ("Microsoft Corporation", "Corporation", "trailing", True),
-    # the other short tokens BUG-325 measured, all substring false positives
+    # the other short tokens measured, all substring false positives
     ("cisco systems", "Ms", "leading", False),
     ("samsung electronics co ltd", "Ms", "leading", False),
     ("nvidia corporation", "NV", "trailing", False),
@@ -166,7 +166,7 @@ def _anchor_markers(state):
 
 
 #: A document that carries BOTH shapes: a real corporate suffix in the trailing
-#: position, and the FLEET-ADR-094 §9 worked example whose only "Co" is inside
+#: position, and the worked example whose only "Co" is inside
 #: "Consolidated".
 DOC = (
     "Acme Holdings Inc. is the registrant. Beta Co. reported record revenue. "
@@ -207,7 +207,7 @@ def _run():
 
     flow = compile_flow_file(
         served_fixture_dir()
-        / "fan_out_balanced.FLOW-v6.3.yaml")
+        / "fan_out_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
                                    "master_data")}
                for t in ("COMPANY", "PERSON")}
@@ -254,7 +254,7 @@ def test_every_emitted_anchor_marker_survives_recheck():
 
 def test_the_consolidated_financial_statements_carries_no_company_anchor():
     """The sprint's acceptance case (ii), as a pin. "Co" inside "Consolidated"
-    is the worked example in FLEET-ADR-094 §9."""
+    is the worked example."""
     state = _run()
     for surface, m in _anchor_markers(state):
         low = surface.lower()

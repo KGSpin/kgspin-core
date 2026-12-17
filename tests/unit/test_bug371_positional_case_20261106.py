@@ -1,4 +1,4 @@
-"""BUG-371 (ruling 2026-11-06): the occurrence classifier behind `case: positional`.
+"""The occurrence classifier behind `case: positional`.
 
 Capitalisation counts only MID-SENTENCE: a sentence's first word, a line's first word (a heading, a table cell, a
 list row) and a Title-Case line are UNINFORMATIVE. `zero_determiner` refines it: a capitalised occurrence right

@@ -17,7 +17,7 @@ no backward compatibility). A dual read would leave the old spelling alive in
 bundles indefinitely, which is how a rename becomes permanent debt.
 
 **Clean break is not silent break.** A bundle still carrying an old key is
-DETECTED and reported — loud log plus a BUG-294 ledger entry — because dropping
+DETECTED and reported — loud log plus a ledger entry — because dropping
 a key with no announcement would create exactly the silent-degrade site that
 WS-B-beta-1's B5 work spent a sprint removing: zero anchors, every downstream
 count moves, nothing says why.
@@ -60,8 +60,7 @@ def test_semantic_anchors_is_the_declared_key():
 # THREE TESTS REMOVED WITH
 # THEIR SUBJECT: `test_new_key_builds_the_registry`,
 # `test_old_key_contributes_nothing`, `test_old_key_is_loud_and_accounted`
-# exercised `_build_deterministic_anchor_registry`, deleted as callerless
-# (docs/refactor/naming-parity/entity_constraints.types.md). The key constants and
+# exercised `_build_deterministic_anchor_registry`, deleted as callerless. The key constants and
 # the no-live-read guard below still stand.
 
 
@@ -88,16 +87,6 @@ def test_no_source_read_site_still_names_the_old_anchor_key():
 # ---------------------------------------------------------------------------
 
 
-def test_cross_hub_linking_prompt_is_the_declared_key():
-    from kgspin_core.execution.disjointness_gate import (
-        CROSS_HUB_LINKING_PROMPT_KEY,
-        LEGACY_LINKING_PROMPT_KEY,
-    )
-
-    assert CROSS_HUB_LINKING_PROMPT_KEY == "cross_hub_linking_prompt"
-    assert LEGACY_LINKING_PROMPT_KEY == "intel_linking_prompt"
-
-
 def test_extraction_context_carries_the_renamed_field():
     import dataclasses
 
@@ -116,13 +105,13 @@ def test_extraction_context_carries_the_renamed_field():
 def test_no_source_read_site_still_names_the_old_prompt_key():
     from pathlib import Path
 
-    from kgspin_core.execution.disjointness_gate import LEGACY_LINKING_PROMPT_KEY
+    old_key = "intel_linking_prompt"
 
     src = Path(__file__).resolve().parents[1] / "src" / "kgspin_core"
     offenders = []
     for path in src.rglob("*.py"):
         text = path.read_text()
-        if (f'["{LEGACY_LINKING_PROMPT_KEY}"]' in text
-                or f'.{LEGACY_LINKING_PROMPT_KEY}' in text):
+        if (f'["{old_key}"]' in text
+                or f'.{old_key}' in text):
             offenders.append(str(path.relative_to(src)))
     assert not offenders, f"live uses of the old prompt key remain: {offenders}"

@@ -6,7 +6,7 @@ a standalone sentence splitter. Used by GLiNERBackend for token window
 alignment and by DocumentChunker for chunk subdivision.
 
 VP Anti-Pattern Guard (Circular Import): This module lives in utils/
-to break the extractor.py <-> backends.py import cycle.
+to break an import cycle between the extractor and the model backends.
 
 Abbreviation masking strategy replaces naive regex to prevent
 false sentence splits on middle initials (D.), honorifics (Dr.), corporate
@@ -25,8 +25,8 @@ SLIDING_WINDOW_OVERLAP = 30
 
 # Lexical-primitive migration:
 # the protected-abbreviation and multi-dot-abbreviation frozensets held
-# language-universal lexical primitives. They are relocated to
-# references/common/en-linguistic-v1.yaml and reach split_sentences() /
+# language-universal lexical primitives. They are relocated to the
+# language pack and reach split_sentences() /
 # _mask_abbreviation_periods() as the `dotless_abbreviations` /
 # `dotted_abbreviations` arguments, resolved by the caller from
 # `bundle.identity.linguistic_pack.vocabulary.dotless_abbreviations` / `bundle.identity.linguistic_pack.vocabulary.dotted_abbreviations`.

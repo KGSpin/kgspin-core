@@ -1,6 +1,6 @@
 """AdminResourceRegistryClient HTTP adapter tests.
 
-TDD against the admin `test_routes_resources.py` contract: every route
+Tested against the admin service's resource-route contract: every route
 shape, RFC-7807 error parsing, X-Actor header on mutations, trace-id
 correlation, AdminServiceUnreachableError structured recovery.
 """

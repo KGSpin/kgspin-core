@@ -6,7 +6,7 @@
     promotion is an event; silent absence is a defect).  The ledger = marker
     arrays + observation verdicts + mechanism events.  Minimal event shape:
     (step, mechanism, inputs, outcome, reason).
-        -- capability-registry.REQUIREMENTS-v1.md R10
+        -- the capability-registry requirements, R10
 
 WHY A CLOSED ROSTER.  R10's consumer is the T2 probe suite
 (an external contract), and a probe asserts on a
@@ -941,8 +941,9 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "AGAINST THE TEXT. One event per relation `enforce_schema` keeps. "
            "The model's quote and/or positions are located in the window of "
            "the prepared text it was shown (NFC + whitespace-collapsed, "
-           "case-preserved, plain substring search, never a pattern built "
-           "from model output) and both endpoint surfaces must occur in the "
+           "case-preserved; the quote by plain substring search, each endpoint "
+           "surface and cue as a whole word, a stemmed cue at its left word "
+           "edge only) and both endpoint surfaces must occur in the "
            "located sentence. `evidence_status` verified | unverified with "
            "`reason_code` (located, quote_not_found, surface_missing, "
            "position_out_of_bounds, no_evidence_returned, ambiguous, "
@@ -1173,7 +1174,8 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "(the legacy nli_rescore stage, default OFF as production had it). "
            "On the H-module it VERIFIES a heavy proposal. Refused per candidate below "
            "the declared entailment floor, and refused once when the model "
-           "cannot load — a missing verifier is not an absence of relations."),
+           "cannot load — a missing verifier is not an absence of relations. "
+           "Every event names the cross-encoder that scored (`model`, `revision`)."),
         _m("graduation_gate", "Admission's graduation rule evaluated."),
         _m("entityhood_veto",
            "An entityhood veto evaluated at admission. A veto from a TYPE's own "
@@ -1399,7 +1401,7 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
         _m("null_prior",
            "Row D (schema 6.3.33 `identity_resolution.null_prior`). At identity_snap, a "
            "master record flagged `common: true` competes with the null hypothesis "
-           "(\"just the word\") by the pre-registered context rule "
+           "(\"just the word\") by a context rule fixed in advance "
            "(d-null-prior-design.md): `applied` = the master wins and its marker carries "
            "the posterior confidence x (1 - weight); `withheld` = the null wins, no master "
            "marker; `no_op` reason_code `alias_common_unreported` / `weight_unavailable`. "

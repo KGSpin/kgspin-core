@@ -1,10 +1,10 @@
-"""An in-memory stand-in for boto3's S3 client (ADR-079 storage suite).
+"""An in-memory stand-in for boto3's S3 client (storage suite).
 
 Why a fake rather than moto:
 
 * **boto3 is not installed in this repo's venv, by design.** It is the ``[s3]``
   extra. Adding moto to the dev deps would drag boto3 into every developer's
-  environment and quietly destroy the strongest evidence we have for ADR-079's
+  environment and quietly destroy the strongest evidence we have for the
   hard constraint — that the whole suite runs green with no boto3 anywhere.
   The fake lets the s3 backend be tested *in that same boto3-free venv*.
 * It exercises the code we actually wrote: URI parsing, key mapping, the
@@ -46,7 +46,7 @@ class FakeS3UploadFailedError(Exception):
 
 
 class FakeConfig:
-    """Stands in for ``botocore.config.Config`` (BUG-286).
+    """Stands in for ``botocore.config.Config``.
 
     Mirrors the real class in the one respect the timeout tests read: every
     keyword becomes an attribute of the same name (``connect_timeout``,

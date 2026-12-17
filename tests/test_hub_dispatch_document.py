@@ -91,7 +91,7 @@ def test_document_plugin_receives_raw_bytes_before_any_core_preprocessing(tmp_pa
     assert HashRecordingDocumentPlugin.seen_hashes == [expected_hash], (
         "DocumentPlugin MUST receive original raw bytes; if core's "
         "generic preprocessors touched the bytes first, the hash "
-        "would differ. ADR-030 §2.2 requires pre-core-transformation "
+        "would differ. The dispatch contract requires pre-core-transformation "
         "dispatch."
     )
 

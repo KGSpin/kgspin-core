@@ -651,8 +651,8 @@ def _warn_on_default_models_in_prod(settings: CoreSettings) -> None:
 # --------------------------- Env-var bridge ---------------------------
 
 # Mirror the legacy env-var names the rest of the codebase still reads
-# (plugin_fetcher.py, agents/backends/*.py, agents/fleet_aliases.py,
-# execution/extractor.py). Centralising the list here means the CLI
+# (plugin_fetcher.py, agents/backends/*.py, agents/fleet_aliases.py).
+# Centralising the list here means the CLI
 # entry point is the only place that knows how to push settings into the
 # existing readers — scope for this sprint is to keep that refactor out
 # of the boundary (admin's deviation #1).

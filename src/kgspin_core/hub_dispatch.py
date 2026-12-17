@@ -1,9 +1,7 @@
 """4-Hub dispatch helpers for V8 Control Plane extraction.
 
-wired the 4 hook points in ``_post_dispatch.py`` + ``run_pipeline``
-against these helpers. moves them here from the (deleted)
-``registry.py`` module as part of the "Core is the Extraction Engine;
-Admin is the Registry Sovereign" separation.
+The four hook points call these helpers. They live here as part of the
+"Core is the Extraction Engine; Admin is the Registry Sovereign" separation.
 
 Contracts:
 
@@ -81,8 +79,8 @@ def build_plugin_context(
     ``NativeBundle`` speaks the schema's own names, so it
     no longer satisfies kgspin-interface's ``CompiledArtifact`` protocol, whose
     members are the legacy accessor names, and ``FlowIdentity.of`` (which reads
-    them) cannot be pointed at it. The protocol is renamed in kgspin-interface
-    (docs/refactor/naming-parity/CONSUMER-MEMO.md); until then core fills the
+    them) cannot be pointed at it. Until the protocol is renamed in
+    kgspin-interface, core fills the
     interface's model directly. That is not a shim: no name here answers for a
     legacy one.
 
@@ -90,8 +88,8 @@ def build_plugin_context(
     ``bundle_domain`` strings, which interface b05c8f8 (2026-09-07) retired
     in favour of ``artifact`` + ``flow``. The interface refused every
     context built here, and nothing in core noticed because no run path
-    with a plugin was exercised. ``tests/test_plugin_context_contract_bug414.py``
-    now pins the factory to the interface's field set.
+    with a plugin was exercised. The factory now passes exactly the interface's
+    field set.
 
     Accepts either a typed ``DocumentMetadata`` (pydantic BaseModel) or
     a loose ``dict``. Dicts are coerced by pulling known keys out; missing

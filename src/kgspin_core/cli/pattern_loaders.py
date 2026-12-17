@@ -638,12 +638,7 @@ def _normalize_yaml_subtypes(patterns: Dict[str, Any]) -> Dict[str, Any]:
     #
     # The per-entry ``enabled``
     # flag is read directly here so kgspin-core's loader is the single
-    # source of truth for entity-anchor propagation. The migration
-    # retires the shadow-loader pass in
-    # ``kgspin-blueprint/scripts/compile_bundle.py::propagate_per_entry_
-    # anchor_enabled`` for the entity-anchors half; the blueprint
-    # propagator may be deleted once the parallel
-    # cleanup-wave2-20260514 stream lands. Only entries that explicitly
+    # source of truth for entity-anchor propagation. Only entries that explicitly
     # declared ``enabled`` in the source YAML carry the field on the
     # compiled bundle (absence = strict-deny at runtime); writing
     # absent-as-True would invent author
@@ -752,7 +747,7 @@ def _normalize_yaml_subtypes(patterns: Dict[str, Any]) -> Dict[str, Any]:
 
     # ---- spacy_label_map (bundle-driven spaCy label→type SSOT) ----
     # The deterministic base map that replaces the two deleted hardcoded maps
-    # (ner/spacy.py::_SPACY_FANOUT_TYPE_MAP and spacy_aligner.py::SPACY_TYPE_MAP).
+    # (the former spaCy fan-out type map and the spaCy aligner's type map).
     # Derived from PARENT-level spacy_ner_map: a parent type's spacy_ner_map
     # declares which spaCy labels roll up to it, so {spacy_label: parent_type}.
     # Highest declared weight wins when two parents claim the same spaCy label.

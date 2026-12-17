@@ -1,8 +1,8 @@
-"""BUG-969 (72): the list-unit seat site reads the SHARED PARSE, as the type-signature site does.
+"""The list-unit seat site reads the SHARED PARSE, as the type-signature site does.
 
 Before: ``_list_unit_pairs`` read only the cue noun's possessor. The subject never carried its frame `role` there, so
 every list-unit pair scored on the type term alone (0.285714 on lorem v32 E2012), below every cue-claim floor (0.3).
-`list_member` could never decide a member: the weight was inert for its stated purpose. ADR-120 §1 names the list
+`list_member` could never decide a member: the weight was inert for its stated purpose. The design names the list
 unit among the choice sites of the one shared function; the neutral arm's no-parse switch (§7) is retired.
 """
 from __future__ import annotations

@@ -4,19 +4,33 @@ NLI Tool - Natural Language Inference verification using CrossEncoder.
 Wraps sentence-transformers CrossEncoder for entailment checking.
 Used as the optional "Oracle" (Filter C) in the Cleaning Sieve.
 
-The model is lazy-loaded on first use (~200MB download).
+The model is lazy-loaded on first use, offline first (``model_loading.load_offline_first``): a model cached at its
+revision loads with no network call, a miss is a named error. One tool per (model, revision): two callers asking for
+two models in one process each score with their own.
 No domain-specific logic — hypothesis templates are passed by the caller.
 """
 
 from typing import Dict, List, Optional, Tuple
 import logging
+import threading
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "cross-encoder/nli-deberta-v3-small"
+#: The hub commit the default model is loaded at. It applies to the default model only: another model is loaded at
+#: the revision its caller names (none = the hub's latest).
+DEFAULT_REVISION = "fa2804872c3b4bd748f38c0185cc85775361e735"
+#: ``revision`` not given: the default model's pinned commit for the default model, none for any other
+_UNSET = object()
 
 # Label indices for the CrossEncoder NLI model
 _LABEL_MAPPING = {0: "contradiction", 1: "entailment", 2: "neutral"}
+
+
+def _revision_for(model_name: str, revision: object) -> Optional[str]:
+    if revision is _UNSET:
+        return DEFAULT_REVISION if model_name == DEFAULT_MODEL else None
+    return None if revision is None else str(revision)
 
 
 class NLITool:
@@ -28,8 +42,9 @@ class NLITool:
     - Relationship verification with configurable hypothesis templates
     """
 
-    def __init__(self, model_name: str = DEFAULT_MODEL):
+    def __init__(self, model_name: str = DEFAULT_MODEL, revision: object = _UNSET):
         self.model_name = model_name
+        self.revision: Optional[str] = _revision_for(model_name, revision)
         self._model = None
 
     def _load_model(self):
@@ -41,8 +56,15 @@ class NLITool:
                     "sentence-transformers is required for NLI. "
                     "Install with: pip install sentence-transformers"
                 )
-            logger.info("Loading NLI model: %s", self.model_name)
-            self._model = CrossEncoder(self.model_name)
+            from kgspin_core.tools.model_loading import assert_no_remote_code, load_offline_first, offline_now
+
+            def _load():
+                # cached: read the cache only; never build a model that brings its own code
+                assert_no_remote_code(self.model_name, self.revision)
+                return CrossEncoder(self.model_name, revision=self.revision, local_files_only=offline_now())
+
+            logger.info("Loading NLI model: %s@%s", self.model_name, self.revision or "latest")
+            self._model = load_offline_first(self.model_name, _load, kind="nli", revision=self.revision)
         return self._model
 
     @property
@@ -155,16 +177,26 @@ class NLITool:
         return results
 
 
-# Singleton instance
-_nli_tool: Optional[NLITool] = None
+#: One tool per (model, revision), shared by every caller that asks for it
+_TOOLS: Dict[Tuple[str, Optional[str]], NLITool] = {}
+_TOOLS_LOCK = threading.Lock()
 
 
-def get_nli_tool(model_name: str = DEFAULT_MODEL) -> NLITool:
-    """Get or create the singleton NLITool."""
-    global _nli_tool
-    if _nli_tool is None:
-        _nli_tool = NLITool(model_name=model_name)
-    return _nli_tool
+def get_nli_tool(model_name: str = DEFAULT_MODEL, revision: object = _UNSET) -> NLITool:
+    """The shared NLITool for ``model_name`` at ``revision`` (not given: :data:`DEFAULT_REVISION` for the default
+    model, the hub's latest for any other; ``None``: the latest)."""
+    key = (model_name, _revision_for(model_name, revision))
+    with _TOOLS_LOCK:
+        tool = _TOOLS.get(key)
+        if tool is None:
+            tool = _TOOLS[key] = NLITool(model_name=key[0], revision=key[1])
+    return tool
+
+
+def reset_nli_tools() -> None:
+    """Forget every shared tool (tests)."""
+    with _TOOLS_LOCK:
+        _TOOLS.clear()
 
 
 def check_entailment(premise: str, hypothesis: str) -> Dict[str, float]:

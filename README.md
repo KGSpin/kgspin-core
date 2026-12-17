@@ -65,7 +65,8 @@ bundle: CPU only, no LLM, no API key. It writes one graph (`<passage>-output.jso
   about 3.4 GB, once. Later runs read them from the local cache and take well under a minute.
 - **Memory:** a run needs about 5 GB of RAM.
 - **Linux, CPU only:** install the CPU build of PyTorch first, or pip pulls CUDA wheels:
-  `pip install torch --index-url https://download.pytorch.org/whl/cpu`.
+  `pip install "torch>=2.11,<2.16" --index-url https://download.pytorch.org/whl/cpu` (the range kgspin-core supports;
+  see `KNOWN_LIMITATIONS.md`).
 - **Your own text:** `kgspin-quickstart --passages DIR` runs a folder of `.txt` files instead.
 - **LLM providers (agentic flows only):** install them as extras, for example `pip install "kgspin[anthropic]"`.
 
@@ -99,7 +100,7 @@ otherwise (see [docs/data-locations.md](docs/data-locations.md), "Models").
 
 ## Develop (from source)
 
-To work on the engine itself, install from the public repositories at a tagged commit. You need Python 3.11 or newer,
+To work on the engine itself, install from the public repositories. You need Python 3.11 or newer,
 [uv](https://docs.astral.sh/uv/) and git.
 
 kgspin-core depends on two sibling packages, kgspin-errors and kgspin-interface. `uv sync` installs them from their
@@ -108,12 +109,18 @@ is needed:
 
 ```bash
 mkdir kgspin && cd kgspin
-git clone https://github.com/kgspin/kgspin-core.git      && git -C kgspin-core      checkout v0.3.2
-git clone https://github.com/kgspin/kgspin-blueprint.git && git -C kgspin-blueprint checkout v0.2.1   # example bundles, genres
+git clone https://github.com/kgspin/kgspin-core.git
+git clone https://github.com/kgspin/kgspin-blueprint.git   # example bundles, genres
 cd kgspin-core
 uv sync --extra dev        # --extra dev adds pytest, ruff, mypy and vulture
+uv pip install -e packaging/kgspin --no-deps   # the kgspin package (kgspin-quickstart); its tests need it
 .venv/bin/kgspin --version
 ```
+
+`uv sync` removes what `uv.lock` does not list, so run the `uv pip install` line again after each `uv sync`.
+
+This clones the default branch of both repositories; once a tagged release is available, checking out that tag in
+both is recommended.
 
 To change a sibling package at the same time, clone it beside kgspin-core and install it editable into the venv
 (`uv pip install -e ../kgspin-interface`).
@@ -122,19 +129,19 @@ To change a sibling package at the same time, clone it beside kgspin-core and in
 (its GitHub release wheel, pinned by hash in `uv.lock`).
 
 On Linux, PyTorch pulls NVIDIA CUDA wheels by default. For a CPU-only machine, install torch from the CPU index first
-(`--index-url https://download.pytorch.org/whl/cpu`).
+(`pip install "torch>=2.11,<2.16" --index-url https://download.pytorch.org/whl/cpu`).
 
 ## Extract one document from a source checkout (CPU, no API key)
 
-This runs kgspin-blueprint's example bundle, the 2WikiMultiHopQA bundle (`examples/twowiki.v6.3.48.compiled.json`
-in kgspin-blueprint), on a Wikipedia-style passage saved as text:
+This runs kgspin-blueprint's example bundle, the 2WikiMultiHopQA bundle (`examples/twowiki.compiled.json`
+in kgspin-blueprint), on a Wikipedia-style passage saved as text in `passage.txt`:
 
 ```bash
-.venv/bin/python scripts/spec/run_v63_extract.py \
-  --path <a passage, as text> \
+.venv/bin/python scripts/spec/run_extract.py \
+  --path passage.txt \
   --no-protagonist \
-  --native ../kgspin-blueprint/examples/twowiki.v6.3.48.compiled.json \
-  --genre  ../kgspin-blueprint/references/genres/news_article.GENRE-v6.3.yaml \
+  --native ../kgspin-blueprint/examples/twowiki.compiled.json \
+  --genre  ../kgspin-blueprint/references/genres/news_article.GENRE.yaml \
   --flow   discovery_deep \
   --flow-dir ../kgspin-blueprint/references/flows \
   --out    ./kgspin-out \
@@ -144,7 +151,7 @@ in kgspin-blueprint), on a Wikipedia-style passage saved as text:
 On a 580-character 2WikiMultiHopQA passage (one CPU, models already downloaded) it printed:
 
 ```text
-<passage>: 580 chars, 14.6s, 16 candidates, 2 admitted, 2 rels, 289 events -> ./kgspin-out
+passage: 580 chars, 14.6s, 16 candidates, 2 admitted, 2 rels, 289 events -> ./kgspin-out
 ```
 
 The first run downloads the entity model and the relation model (see "Models" below). The output files are named
@@ -158,9 +165,9 @@ every flag. `--out` defaults to `./kgspin-out` (or, when you set a data folder, 
 
 The flows are kgspin-blueprint's, in `references/flows/` (`--flow-dir` above): `fan_out_{rapid,balanced,deep}`,
 `discovery_{rapid,balanced,deep}`, `agentic_{flash,analyst}`. These are the flows `pip install kgspin` installs and the
-quickstart runs. Without `--flow-dir` a source checkout falls back to the copies in `tests/fixtures/flows/v63/`, which
-are older test fixtures: two of their differences are that the deterministic ones do not resolve self-references
-("the Company", "we") onto `--main-entity` and the agentic ones have no `resolve_self_reference` step.
+quickstart runs. `--flow-dir` is required: a run without it stops before any model loads, and the runner reads flows
+from no other folder. The copies in `tests/fixtures/flows/` are older test fixtures the test suite compiles
+against; the runner does not read them.
 
 ## Models: downloaded at run time, from third parties
 
@@ -172,7 +179,7 @@ you pass `--allow-model-download`.
 
 | model | used for | licence |
 |---|---|---|
-| `urchade/gliner_medium-v2.1` (GLiNER) | entity candidates | Apache-2.0 |
+| `urchade/gliner_medium-v2.1` (GLiNER), revision `40ec4193` | entity candidates | Apache-2.0 |
 | `knowledgator/gliner-relex-large-v1.0` (relex), revision `4aedc922` | relationship candidates, in `discovery_deep` and `fan_out_deep` | Apache-2.0 |
 | `sentence-transformers/all-MiniLM-L6-v2` | embeddings | Apache-2.0 (its training data has its own terms) |
 | `cross-encoder/nli-deberta-v3-small` | optional entailment filter | Apache-2.0 |
@@ -245,7 +252,11 @@ where that setting came from, and every path derived from it. kgspin creates the
 by you alone (mode 0700). Run outputs: `kgspin-quickstart` writes to `./kgspin-quickstart-out`; the extraction runner
 writes to `./kgspin-out`, or, when you set a data folder, to `<data folder>/kgspin-core/<namespace>/outputs` (`--out`
 overrides both). The variables that name one path (`KGSPIN_PLUGIN_CACHE_DIR`, `KGSPIN_ONNX_CACHE`, ...) still win, and caches made
-before this folder existed (`~/.cache/kgspin`) are still read. The details, including how to keep the old places and
+before this folder existed (`~/.cache/kgspin`) are still read. Choosing a data folder also moves the model
+downloads: every `kgspin` command, the extraction runner and `kgspin-quickstart` then set `HF_HOME`,
+`SENTENCE_TRANSFORMERS_HOME`, `TORCH_HOME` and `FASTEMBED_CACHE_PATH` to `<data folder>/shared/models/...` (each
+only when you have not set it yourself), so models already in `~/.cache/huggingface` are downloaded again unless you
+set `HF_HOME` to keep them. The details, including how to keep the old places and
 how to move existing data yourself, are in [docs/data-locations.md](docs/data-locations.md).
 
 ## Configuration
@@ -261,17 +272,15 @@ read when the working folder has none). Model substrate: `KGSPIN_INFERENCE_BACKE
 kgspin --version
 kgspin backends                          # which LLM SDKs are importable here
 kgspin config show [--json]              # where kgspin reads settings from and writes to
-kgspin validate-disjoint BUNDLE EVAL_SET --compiled-artifact BUNDLE_JSON
-                                         # fail if a bundle names an entity from a held-out evaluation set
 ```
 
-Extraction runs through `scripts/spec/run_v63_extract.py` (in a wheel install, the same file ships as
-`kgspin_core/_scripts/run_v63_extract.py`, which `kgspin-quickstart` calls); there is no `kgspin extract` command and
+Extraction runs through `scripts/spec/run_extract.py` (in a wheel install, the same file ships as
+`kgspin_core/_scripts/run_extract.py`, which `kgspin-quickstart` calls); there is no `kgspin extract` command and
 no extraction function exported by the installed package.
 
 ## Tests
 
-After the "Develop" setup above (`uv sync --extra dev`):
+After the "Develop" setup above (`uv sync --extra dev`, then `uv pip install -e packaging/kgspin --no-deps`):
 
 ```bash
 .venv/bin/python -m pytest tests/unit -q

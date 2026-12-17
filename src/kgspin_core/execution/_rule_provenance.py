@@ -93,6 +93,7 @@ from kgspin_core.capabilities.relationship_sources import (
     SOURCE_ANCHOR, SOURCE_CUE_CLAIM, SOURCE_MODEL_PROPOSAL,
 )
 from kgspin_core.execution._cue_claim import OBJECT_SEAT_TYPED_OFFERINGS, TYPE_SIGNATURE_MECHANISM
+from kgspin_core.execution._word_edges import stem_pattern
 
 #: The key an admitted relationship (and an admitted entity's attributes) carries.
 RULE_PROVENANCE_KEY = "rule_provenance"
@@ -574,12 +575,17 @@ def entity_occurrences(entity: Any, members: Sequence[Any], *,
 # ------------------------------------------------------------------ spans
 
 def _surface_pattern(spelling: str, *, stem: bool) -> Optional["re.Pattern[str]"]:
+    """A spelling as a whole-token pattern, case-insensitive, any run of spaces between its words. A stemmed spelling
+    reads the engine's one stem rule (``_word_edges.stem_pattern``): the whole word it begins, also without a final
+    vowel ("include" in "including")."""
     s = str(spelling or "").strip()
     if not s:
         return None
-    body = r"[\s ]+".join(re.escape(p) for p in s.split())
-    tail = r"\w*" if stem else ""
-    return re.compile(r"(?<!\w)" + body + tail + r"(?!\w)", re.IGNORECASE)
+    gap = r"[\s ]+"
+    if stem:
+        return re.compile(stem_pattern(" ".join(s.split()), gap=gap), re.IGNORECASE)
+    body = gap.join(re.escape(p) for p in s.split())
+    return re.compile(r"(?<!\w)" + body + r"(?!\w)", re.IGNORECASE)
 
 
 def find_surfaces(text: str, surfaces: Iterable[Tuple[str, bool]]) -> List[Tuple[int, int]]:

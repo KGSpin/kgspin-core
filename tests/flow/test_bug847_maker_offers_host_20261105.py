@@ -1,6 +1,6 @@
-"""BUG-847 — a host that begins with a mastered maker name: maker, offering, edge .
+"""A host that begins with a mastered maker name: maker, offering, edge .
 
-ruling (ledger): "Brantel -offers-> Brantel Modules is
+The rule: "Brantel -offers-> Brantel Modules is
 the correct play here." When the embedded-master claim clears its floor on a host that begins with a
 mastered maker name, the output is the maker as its master COMPANY, the host as a COMMERCIAL_OFFERING and
 the offers edge maker -> host; below the floor no edge; at a zero factor no claim. The trigger's
@@ -24,10 +24,10 @@ def _rec(name, type_="COMPANY"):
             "confidence": 1.0, "common": False}
 
 
-#: master data is companies only (ruling 2026-11-05, ledger)
+#: master data is companies only
 MASTER = {"brantel": _rec("Brantel"), "quorvex": _rec("Quorvex")}
 
-#: the ruling's three constructs, each a run the maker alias heads; the host is no record
+#: the rule's three constructs, each a run the maker alias heads; the host is no record
 CONSTRUCTS = {
     "category_head": ("Brantel Modules are sold through distributors in Tarsk.",
                       "Brantel", "Brantel Modules"),

@@ -6,7 +6,8 @@ backend and its knobs::
     relation_model:
       backend: relex            # relex (the default and only backend)
       model: <hub id>           # absent = the backend's default checkpoint below
-      revision: <hub revision>  # absent = the backend's default revision (None = latest at download)
+      revision: <hub revision>  # absent = the default checkpoint's pinned revision, only with the default model;
+                                # a bundle naming another model writes it (null = latest at download)
       entity_threshold: 0.3     # relex only: the model's own entity score floor, in [0, 1]
       relation_threshold: null  # relex only: in [0, 1]; null = the proposer step's threshold knob
       labels_per_pair: null     # relex only: integer >= 1; null = the step's top_k (1, or 3 per anchor)
@@ -52,8 +53,9 @@ def resolve(block: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
     """The effective relation-model configuration of a bundle's ``relation_model`` block (``None`` = absent).
 
     Returns ``{backend, model, revision, entity_threshold, relation_threshold, labels_per_pair, basis}`` with every
-    key the backend reads; ``basis`` maps each key to ``"instance"`` or ``DEFAULT_BASIS``. Raises
-    :class:`RelationModelRefused` naming the offending key."""
+    key the backend reads; ``basis`` maps each key to ``"instance"`` or ``DEFAULT_BASIS``. The default revision goes
+    with the default model only: a block naming another model and no ``revision`` is refused (``revision: null`` =
+    the hub's latest). Raises :class:`RelationModelRefused` naming the offending key."""
     # a compiled TUNABLE is a cell ``{value, lineage}``; its value is what is read
     block = {k: (v["value"] if isinstance(v, Mapping) and "value" in v else v) for k, v in dict(block or {}).items()}
     backend = block.get("backend", DEFAULT_BACKEND)
@@ -75,6 +77,13 @@ def resolve(block: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
             out[key], basis[key] = default, DEFAULT_BASIS
     if not isinstance(out["model"], str) or not out["model"]:
         raise RelationModelRefused(f"relation_model.model is {out['model']!r}, not a model id")
+    default_model = RELATION_MODEL_DEFAULTS[backend]["model"]
+    if "revision" not in block and out["model"] != default_model:
+        # the default revision is a commit of the default model's repository; it says nothing about another model
+        raise RelationModelRefused(
+            f"relation_model.model is {out['model']!r} and relation_model.revision is absent: the default revision "
+            f"belongs to {default_model!r} only. Write the revision to load {out['model']!r} at (a commit id), or "
+            f"`revision: null` for the hub's current revision")
     if out["revision"] is not None and not isinstance(out["revision"], str):
         raise RelationModelRefused(f"relation_model.revision is {out['revision']!r}, not a revision string")
     for key in ("entity_threshold", "relation_threshold"):

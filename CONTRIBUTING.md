@@ -42,7 +42,12 @@ read uv's sources, install the two siblings first (from a clone of each, or
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
+pip install -e packaging/kgspin --no-deps
 ```
+
+The last line installs the `kgspin` package (`kgspin-quickstart`), which some unit tests import; with uv, run
+`uv pip install -e packaging/kgspin --no-deps` after `uv sync` (and again after each later `uv sync`, which removes
+it).
 
 The spaCy model `en_core_web_sm` 3.8.0 is not a package dependency (PyPI does not accept a URL dependency). `uv sync`
 installs it from the `spacy-model` dependency group; with pip, install it with the command in the README's "Install".
@@ -61,7 +66,8 @@ All kept tests must pass before a pull request is merged. If you change behaviou
 ## Pull requests
 
 - Keep each pull request to one change, with a short description of what and why.
-- Run the linters before pushing: `ruff check .` and `mypy src`.
+- Run the linter CI runs before pushing: `ruff check src`. CI does not run `ruff check .` (the whole checkout) or
+  `mypy src`, and neither passes on a clean checkout yet.
 - Do not commit credentials, personal data, model weights, or data you do not have the right to redistribute.
 
 ## Reporting security issues

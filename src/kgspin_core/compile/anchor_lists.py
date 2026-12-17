@@ -1,4 +1,4 @@
-"""Which list an anchor entry came from: told by CONTENT, never by the ``source`` string alone (BUG-967, BUG-968).
+"""Which list an anchor entry came from: told by CONTENT, never by the ``source`` string alone.
 
 WHY. A compiled bundle that REFERENCES a list inlines it at the anchor site with the provenance string
 ``source: linguistic/vocabulary/<list>`` (the list layer). A bundle that INLINES its lists in the bundle

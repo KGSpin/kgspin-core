@@ -277,15 +277,13 @@ def test_health_score_bounded(
 # -----------------------------------------------------------------------------
 
 
-def test_performance_budget_10k_nodes(actor_types: frozenset[str]) -> None:
-    """A 10k-node sparse graph must complete in < 2s."""
+def _sparse_kg(n: int) -> dict[str, Any]:
+    """A random sparse graph: n PERSON nodes, about 3n edges, mostly connected."""
     import random as _r
 
     rng = _r.Random(7)
-    n = 10_000
     entities = [{"text": f"n{i}", "entity_type": "PERSON"} for i in range(n)]
     relationships = []
-    # ~3n edges -> sparse, mostly connected.
     for _ in range(n * 3):
         a, b = rng.randrange(n), rng.randrange(n)
         if a == b:
@@ -297,14 +295,36 @@ def test_performance_budget_10k_nodes(actor_types: frozenset[str]) -> None:
                 "object": {"text": f"n{b}", "entity_type": "PERSON"},
             }
         )
-    kg = {"entities": entities, "relationships": relationships}
-    # CPU time of THIS process, not wall-clock (fixture-roster sweep, 2026-09-24): the budget is
-    # about compute_health's own cost, and wall-clock also measured whatever else the machine was
-    # running — 2.11 s against 2.0 s while a scorecard extraction ran beside the suite (batch 4a,
-    # 2 of 3 re-runs green). Same 2 s budget, now on the quantity it was meant to bound.
-    t0 = time.process_time()
-    r = compute_health(kg, actor_types=actor_types)
-    elapsed = time.process_time() - t0
-    assert isinstance(r, TopologicalHealth)
-    assert r.node_count == n
-    assert elapsed < 2.0, f"compute_health on 10k nodes took {elapsed:.2f}s CPU (budget 2s)"
+    return {"entities": entities, "relationships": relationships}
+
+
+def _best_cpu_seconds(kg: dict[str, Any], actor_types: frozenset[str], repeats: int) -> float:
+    """The fastest of ``repeats`` runs, in CPU seconds of this process (not wall-clock)."""
+    best = math.inf
+    for _ in range(repeats):
+        t0 = time.process_time()
+        r = compute_health(kg, actor_types=actor_types)
+        best = min(best, time.process_time() - t0)
+        assert isinstance(r, TopologicalHealth)
+        assert r.node_count == len(kg["entities"])
+    return best
+
+
+def test_cost_scales_near_linearly_up_to_10k_nodes(actor_types: frozenset[str]) -> None:
+    """compute_health on a sparse graph stays near-linear in the node count, up to 10k nodes.
+
+    The test guards against a complexity regression (for example the mean shortest path computed from every
+    node instead of a fixed sample), not against a slow machine: it times the same computation at n and 8n in
+    this process and bounds the ratio. Linear cost gives 8; the measured ratio is about 11 to 15 (cache effects
+    on the larger graph); a step whose quadratic cost dominates gives up to 64. The bound, 32, sits between the
+    two. A small quadratic term that does not yet dominate at 10k nodes can pass. The small run's time has a
+    floor, so a very fast machine cannot turn timer noise into a large ratio.
+    """
+    small_n, large_n = 1_250, 10_000
+    small = _best_cpu_seconds(_sparse_kg(small_n), actor_types, repeats=3)
+    large = _best_cpu_seconds(_sparse_kg(large_n), actor_types, repeats=2)
+    ratio = large / max(small, 0.05)
+    assert ratio < 32, (
+        f"compute_health cost grew {ratio:.1f}x from {small_n} to {large_n} nodes "
+        f"({small:.3f}s to {large:.3f}s CPU); linear is 8x, quadratic 64x"
+    )

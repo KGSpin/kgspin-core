@@ -1,7 +1,6 @@
 """The idempotency key, with the master axis (PUBLISHED SEAM).
 
-The key composer of record lives outside core (the application's
-``kg_provenance/model.py::build_idempotency_key``):
+The key composer of record lives outside core, in the application:
 ``sha256(doc | bundle | pipeline | code | content)[:32]`` over labelled segments
 joined by ``|``. Core publishes the same composer here so that a key built under a
 named master snapshot is a DIFFERENT key: a stoplist-candidate replay is never

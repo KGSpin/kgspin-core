@@ -1,15 +1,13 @@
 """THE MACHINE-WIDE EXTRACT-SLOT POOL — core's implementation of the file contract
-``docs/architecture/contracts/extract-slot-pool.md`` (contract 1.0.0).
+(contract 1.0.0).
 
-Each ``scripts/spec/run_v63_extract.py`` process loads the NER models (~3.3 GB), so the
+Each ``scripts/spec/run_extract.py`` process loads the NER models (~3.3 GB), so the
 machine-memory rule caps the machine at ``RULE_MAX`` = 2 real extracts at once.
 There is ONE pool, shared by every process on the machine that runs extracts, described by a
 file contract that core owns. This module implements it independently — it imports
-nothing from any other implementation — and
-``tests/tools/test_extract_slot_pool_contract_bug551.py`` proves it interoperates with
-another implementation on one fixture directory.
+nothing from any other implementation.
 
-The contract, in short (the document is authoritative):
+The contract, in short:
 
 * directory ``KGSPIN_EXTRACT_SLOT_DIR``, default ``~/.cache/kgspin-extract-slots``. This folder
   does NOT follow the data root (``kgspin_core.data_root``): the pool limits extracts across the whole
@@ -28,7 +26,7 @@ The contract, in short (the document is authoritative):
   ``KGSPIN_EXTRACT_SLOT_WARN_S`` (default 600 s, one JSON line on stderr per period).
 
 COVERED CHILDREN. With one pool, a parent extract runner holds a slot and then launches
-``run_v63_extract.py``, which asks again: two parents doing that would hold both slots in the
+``run_extract.py``, which asks again: two parents doing that would hold both slots in the
 parents and wait forever in the children. So a process whose ANCESTOR (pid + start time)
 is the recorded holder of a held slot is already covered and takes no second slot
 (``acquire_extract_slot`` returns ``None`` and says so).

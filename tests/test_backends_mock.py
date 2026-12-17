@@ -1,7 +1,7 @@
 """
 Mock tests for OpenAI and Mistral backends.
 
-INIT-003 BUG-002: Validates the request / response wiring of OpenAIBackend
+Validates the request / response wiring of OpenAIBackend
 and MistralBackend without a live API key. The SDK clients are replaced
 with a unittest.mock so we exercise:
 
@@ -9,7 +9,7 @@ with a unittest.mock so we exercise:
   - the chat-message construction (system_prompt + user prompt)
   - the response parsing (text extraction + token counting)
   - the BackendResult dataclass shape
-  - the BaseModelBackend.complete_async wrapper (BUG-003)
+  - the BaseModelBackend.complete_async wrapper
 
 Graduates these backends from "UNTESTED scaffolding" to "Mock-verified".
 

@@ -1,6 +1,6 @@
 [project]
 name = "kgspin-core"
-version = "0.3.2"
+version = "0.3.3"
 description = "KGSpin Core — a knowledge-graph extraction engine for Python, deterministic by default"
 requires-python = ">=3.11"
 authors = [{ name = "Pireno, LLC", email = "info@kgspin.pro" }]
@@ -28,12 +28,26 @@ dependencies = [
     # transformers < 5.0 and huggingface_hub < 1.0: the range the engine's lock is tested on
     "transformers<5.0",
     "huggingface_hub<1.0,>=0.36",
+    # torch < 2.16: transformers below 5.0 calls torch.jit.script, which torch 2.16 no longer provides;
+    # >= 2.11: the lowest version the lock is tested on
+    "torch>=2.11,<2.16",
     # The spaCy English pipeline en_core_web_sm 3.8.0 is NOT a [project] dependency: PyPI refuses a direct URL
     # reference in a published distribution's metadata. `uv sync` installs it from the `spacy-model` dependency group
     # below (pinned by hash in uv.lock); a pip install gets it with the one command in the README.
 ]
 readme = "README.md"
 license = {text = "Apache-2.0"}
+# Python versions: the ones CI runs (3.11 in every test job, 3.12 in the wheel install and quickstart job).
+# Operating systems: macOS and Linux; Windows is not supported yet (see the README).
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
 
 [project.optional-dependencies]
 # Cloud LLM backends (tested)
@@ -102,10 +116,10 @@ kgspin-errors = { git = "https://github.com/kgspin/kgspin-errors", tag = "v0.1.1
 packages = ["src/kgspin_core"]
 
 [tool.hatch.build.targets.wheel.force-include]
-# The extraction runner, byte-identical to scripts/spec/run_v63_extract.py, shipped as package data so an installed
+# The extraction runner, byte-identical to scripts/spec/run_extract.py, shipped as package data so an installed
 # wheel can run an extraction (`python -m` cannot reach it: it is a script, not a module). The `kgspin` meta package
 # calls it at this path.
-"scripts/spec/run_v63_extract.py" = "kgspin_core/_scripts/run_v63_extract.py"
+"scripts/spec/run_extract.py" = "kgspin_core/_scripts/run_extract.py"
 # config.yaml's first-run template; config.resolve_template_path() falls back to it when there is no repo root
 "config.template.yaml" = "kgspin_core/config.template.yaml"
 

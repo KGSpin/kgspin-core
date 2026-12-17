@@ -41,7 +41,7 @@ class FakeBundle(NativeBundleDouble):
     preprocessors: list[Any] = field(default_factory=list)
 
     def __post_init__(self) -> None:
-        # ADR-075: the run's identity is read off the artifact by its YAML
+        # the run's identity is read off the artifact by its YAML
         # names (`identity.domain`, `identity.domain_version`,
         # `compile_provenance.digest`). Serve them from a REAL bundle carrying
         # this identity, so the flow identity core builds is the loader's.

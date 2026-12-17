@@ -1,8 +1,7 @@
 """Type vocabulary for the engine capability registry (v6.3, R1-R3).
 
-Authority chain: ``capability-registry.REQUIREMENTS-v1.md`` (R1-R9, adopted
-verbatim from the v6.3 review's lens C) over ``pipeline-file.SCHEMA-v6.3.yaml``
-over ``MODEL.md``.  Nothing in this module carries a value that the ratified set
+Authority chain: the v6.3 capability-registry requirements (R1-R9) over the
+pipeline-file schema over the engine model.  Nothing in this module carries a value that the ratified set
 does not evidence; every table entry that is a reading rather than a quotation
 carries a ``provenance`` string saying so.
 

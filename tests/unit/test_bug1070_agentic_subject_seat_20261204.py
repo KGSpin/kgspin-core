@@ -1,4 +1,4 @@
-"""BUG-1070 (release unit 14): the agentic flows seat the run's declared subject. Scripted replies; no network, no
+"""The agentic flows seat the run's declared subject. Scripted replies; no network, no
 model; invented names only.
 
 The agentic flows of record declared no ``resolve_self_reference``, so the declared main entity was never seated: no
@@ -11,10 +11,10 @@ declared-name match and birth search, then self-reference resolution). This unit
   subject when nothing else is, and every other one binds to it. A lower-case added word ("... sensors") is
   something else.
 - **the declaration's counted vote:** a subject typed by the declaration carries one counted vote, so the per-type
-  floor reads it (the BUG-1068 shape).
+  floor reads it (the shape).
 - **the self-reference check in the agentic validator:** an edge with the subject at an end is located through the
   subject's declared names, then through the bundle's self-reference tokens ("we").
-- **a latent ``NameError``:** the step's resolution loop read an undefined name since ``7bad1ff71`` (BUG-979). No flow
+- **a latent ``NameError``:** the step's resolution loop read an undefined name since ``7bad1ff71``. No flow
   of record declared the step, so nothing ran it.
 """
 from __future__ import annotations
@@ -38,8 +38,8 @@ from kgspin_core.flow.spine_bindings import SPINE_BINDINGS
 from tests._native_bundle_double import native_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
-FLOWS = ROOT / "tests" / "fixtures" / "flows" / "v63"
-RUNNER = ROOT / "scripts" / "spec" / "run_v63_extract.py"
+FLOWS = ROOT / "tests" / "fixtures" / "flows"
+RUNNER = ROOT / "scripts" / "spec" / "run_extract.py"
 
 DECLARED = "Northwind Analytics"
 FULLER = "Northwind Analytics Partners LLC"
@@ -96,7 +96,7 @@ class _Backend:
 
 def _flow(tmp_path, seat=True):
     """The fixture agentic_flash, with ``resolve_self_reference`` after enforce_schema (blueprint's unit-14 step)."""
-    raw = yaml.safe_load((FLOWS / "agentic_flash.FLOW-v6.3.yaml").read_text())
+    raw = yaml.safe_load((FLOWS / "agentic_flash.FLOW.yaml").read_text())
     if seat and not any(s["step"] == "resolve_self_reference" for s in raw["flow"]):
         out = []
         for st in raw["flow"]:
@@ -104,7 +104,7 @@ def _flow(tmp_path, seat=True):
             if st["step"] == "enforce_schema":
                 out.append({"step": "resolve_self_reference"})
         raw["flow"] = out
-    path = tmp_path / f"agentic_flash{'_seat' if seat else ''}.FLOW-v6.3.yaml"
+    path = tmp_path / f"agentic_flash{'_seat' if seat else ''}.FLOW.yaml"
     path.write_text(yaml.safe_dump(raw, sort_keys=False))
     return compile_flow_file(path)
 
@@ -128,7 +128,7 @@ def _subject(state):
 
 
 def _runner():
-    spec = importlib.util.spec_from_file_location("_t_run_v63_extract_bug1070", RUNNER)
+    spec = importlib.util.spec_from_file_location("_t_run_extract_subject_seat", RUNNER)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

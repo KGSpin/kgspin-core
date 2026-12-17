@@ -1,7 +1,7 @@
-"""BUG-804 (sprint adr108-master-data-layer-s2) — every entity-model capability consults the
+"""Every entity-model capability consults the
 entity-model memo.
 
-The memo (BUG-456 cut 0) was wired at ``detect_entities`` only; ``evidence_model_ner`` — the
+The memo was wired at ``detect_entities`` only; ``evidence_model_ner`` — the
 fan-out flows' entity-model step, listed beside it in ``ENTITY_MODEL_CAPABILITIES`` — called
 spaCy/GLiNER directly, so a fan-out export recorded no ``entity_model_outputs`` and a fan-out
 replay served nothing. Nothing asserted that every listed capability reads the memo. This
@@ -75,7 +75,7 @@ def test_every_entity_model_capability_consults_the_memo(cap):
     assert sites, f"{cap}: no model call found — the structural check would prove nothing"
     direct = [s for s in sites if s[1] == "direct"]
     assert not direct, (f"{cap}: model call(s) outside the entity-model memo and outside its "
-                        f"`_ememo is None` branch (BUG-804): {direct}")
+                        f"`_ememo is None` branch: {direct}")
     memo = {n for n, k, _ in sites if k == "memo"}
     unbound = {n for n, k, _ in sites if k == "unbound"}
     assert memo, f"{cap}: no model call goes through the memo"

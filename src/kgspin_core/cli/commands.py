@@ -20,10 +20,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
-import json
 import logging
-import sys
-from pathlib import Path
 
 from .constants import ExitCode
 
@@ -39,7 +36,7 @@ logger = logging.getLogger(__name__)
 # compiled-bundle directory — the v0.2.x format. Every one of those
 # four pieces is deleted this sprint. The v6.3 artifact core actually reads
 # (`artifact_format: 2`) is produced by kgspin-blueprint's own
-# `scripts/v63/compile_v63.py`, which never called into core.
+# `scripts/compiler/compile.py`, which never called into core.
 #
 # `_load_bundle_tuple` went with it: a deferred-import shim over
 # `cli.utils.load_bundle`, which read the same deleted format.
@@ -55,8 +52,7 @@ logger = logging.getLogger(__name__)
 # `run_pipeline` — the legacy dispatch funnel. Both are gone, so the
 # subcommand went with them rather than being left as a shell that raises.
 # A v6.3 replacement is a compiled-flow entrypoint, not a rewrite of this
-# function, and it is NOT in this sprint's scope (see dev-report.md
-# "Named consequences").
+# function.
 # ---------------------------------------------------------------------------
 
 
@@ -67,8 +63,8 @@ logger = logging.getLogger(__name__)
 # such a thing to read:
 #
 #   * `cmd_lint` converted patterns through `patterns_to_definitions`, which
-#     returned `PatternDefinition` objects from the deleted
-#     `agents/pattern_compiler.py`. The type-hierarchy and ambiguity linters it
+#     returned `PatternDefinition` objects from the deleted legacy pattern
+#     compiler. The type-hierarchy and ambiguity linters it
 #     called (`cli/type_validator.py`) are NOT deleted — they take the raw
 #     patterns dict and are still importable — but the registry half of the
 #     command had no supplier left.
@@ -80,8 +76,7 @@ logger = logging.getLogger(__name__)
 #
 # They are deleted rather than re-pointed at `NativeBundle`: re-pointing is a
 # new v6.3 inspection surface with its own field selection, which is a product
-# decision and not this sprint's scope. Reported in dev-report.md under
-# "Named consequences".
+# decision.
 # ---------------------------------------------------------------------------
 
 
@@ -153,92 +148,3 @@ def cmd_backends(args: argparse.Namespace) -> int:  # noqa: ARG001  # uniform-cm
         print(f"{name:<{name_w}}  {status:<{status_w}}  {hint:<{hint_w}}")
 
     return ExitCode.OK
-
-
-# ---------------------------------------------------------------------------
-# validate-disjoint — the example∩eval=∅ enforcement gate (clean-seed part 4)
-# ---------------------------------------------------------------------------
-
-
-def cmd_validate_disjoint(args: argparse.Namespace) -> int:
-    """Fail the build if a bundle's examples / rule-config tokens name any
-    entity in the held-out eval set.
-
-    The gate is domain-agnostic and entity-set-parameterized: it takes the
-    eval set as input (``eval-entity-set.json``) and hardcodes no company.
-    Exit ``VALIDATION_ERROR`` (4) on intersection, ``OK`` (0) when disjoint.
-    """
-    bundle_path: Path = args.bundle
-    eval_set_path: Path = args.eval_entity_set
-
-    if not bundle_path.exists():
-        logger.error("bundle not found: %s", bundle_path)
-        return ExitCode.INPUT_NOT_FOUND
-    if not eval_set_path.exists():
-        logger.error("eval-entity-set not found: %s", eval_set_path)
-        return ExitCode.INPUT_NOT_FOUND
-
-    compiled_path: Path = args.compiled_artifact
-    if not compiled_path.exists():
-        logger.error("compiled artifact not found: %s", compiled_path)
-        return ExitCode.INPUT_NOT_FOUND
-
-    from kgspin_core.execution.disjointness_gate import validate_examples_disjoint
-    from kgspin_core.execution.eval_disjointness_normalize import legal_forms_from_compiled, pack_block_from_compiled
-
-    try:
-        # The legal forms come from the compiled artifact's corporate_legal_forms block; every load
-        # refusal applies (old shape, missing / empty block, malformed entry), never an empty list. R12: the leading
-        # determiners are its definite_determiners block, whole
-        legal_forms = legal_forms_from_compiled(compiled_path)
-        determiners = pack_block_from_compiled(compiled_path, "definite_determiners", reader="validate-disjoint")
-    except Exception as e:  # PackShapeRefusal, JSON errors
-        logger.error("compiled artifact refused: %s: %s", type(e).__name__, e)
-        return ExitCode.PARSE_ERROR
-
-    try:
-        result = validate_examples_disjoint(bundle_path, eval_set_path, legal_forms=legal_forms,
-                                            leading_determiners=determiners)
-    except Exception as e:  # parse / schema failures
-        logger.error(
-            "disjointness check failed to run: %s: %s", type(e).__name__, e
-        )
-        return ExitCode.PARSE_ERROR
-
-    if args.format == "json":
-        payload = {
-            "is_disjoint": result.is_disjoint,
-            "stats": result.stats,
-            "offenders": [
-                {
-                    "field_path": o.field_path,
-                    "field_class": o.field_class,
-                    "token": o.token,
-                    "matched_eval_entity": o.matched_eval_entity,
-                    "eval_entity_type": o.eval_entity_type,
-                    "match_tier": o.match_tier,
-                }
-                for o in result.offenders
-            ],
-        }
-        print(json.dumps(payload, indent=2, sort_keys=True))
-    else:
-        s = result.stats
-        if result.is_disjoint:
-            print(
-                f"PASS: bundle is disjoint from eval set "
-                f"({s.get('eval_entities', 0)} eval entities / "
-                f"{s.get('eval_aliases', 0)} aliases; "
-                f"{s.get('example_fields_scanned', 0)} example + "
-                f"{s.get('rule_fields_scanned', 0)} rule/config strings scanned)."
-            )
-        else:
-            print(
-                f"FAIL: {len(result.offenders)} eval-set intersection(s) found "
-                f"(bundle must not name held-out eval entities):",
-                file=sys.stderr,
-            )
-            for o in result.offenders:
-                print(f"  {o}", file=sys.stderr)
-
-    return ExitCode.OK if result.is_disjoint else ExitCode.VALIDATION_ERROR

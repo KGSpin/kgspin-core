@@ -1,4 +1,4 @@
-"""BUG-418 — a mark is a TOKEN of the name, never the end of one.
+"""A mark is a TOKEN of the name, never the end of one.
 
 
 
@@ -210,10 +210,10 @@ def test_birth_records_the_marked_occurrence_after_a_bare_heading(monkeypatch):
 
 
 def test_birth_takes_a_letter_mark_off_the_surface(monkeypatch):
-    """RETRACTED BY BUG-421, the
+    """RETRACTED BY a later fix, the
     identity key only: a ``+`` is part of the name it closes, so the candidate's
     key is ``tessel fitness+`` (it was ``tessel fitness`` while ``_normalize``
-    deleted the ``+``). The BUG-418 rule pinned here is unchanged: the letter
+    deleted the ``+``). The rule pinned here is unchanged: the letter
     mark comes off the surface and the vote stays."""
     st, by = _detect(monkeypatch, [("Tessel Fitness+SM", 0)])
     assert "tessel fitness+" in by and "tessel fitness+sm" not in by, sorted(by)

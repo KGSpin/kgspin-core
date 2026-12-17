@@ -27,8 +27,8 @@ family) and its validator refuses an artifact that OMITS a family core can
 produce.  That question is only answerable against an export derived from this
 module, so each entry now carries the four fields the contract names --
 ``scored``, ``read_site``, ``sign`` beside the prose -- and
-``scripts/spec/export_evidence_families.py`` projects them to
-``docs/contracts/core-evidence-families.json``.  The prose stays here: a second
+``docs/contracts/core-evidence-families.json`` carries them for
+kgspin-blueprint's receipt.  The prose stays here: a second
 copy of it in the JSON would be a second authority, which is the exact drift the
 receipt exists to prevent.
 
@@ -93,10 +93,9 @@ class FamilySpec:
     at 0.46-0.59), which is why the pack normalises the scoreless ones — and why
     the receipt has to say which those are rather than let each consumer guess.
 
-    ``read_site`` is ``<module path>::<symbol>`` and is checked to RESOLVE by
-    ``tests/architecture/test_core_evidence_families_export.py``; a family whose
-    producer is renamed fails that test rather than shipping a receipt that
-    points at nothing.
+    ``read_site`` is ``<module path>::<symbol>`` and must RESOLVE: a family whose
+    producer is renamed carries the new name, so the receipt never points at
+    nothing.
     """
 
     description: str
@@ -380,7 +379,7 @@ WEIGHT_ONLY_FAMILIES: Mapping[str, FamilySpec] = {
         # B7: WIRED as a
         # formation confidence on the discovery trigger step, and never a
         # typing vote — the grid's MECHANISM-ABSENT read it as a typing family.
-        # The `type_signatures` key (plural; type_scorer.py) is a different,
+        # The `type_signatures` key (plural; read by the legacy type scorer) is a different,
         # orphaned legacy key that only shares the name.
         surface="FORMATION_CONFIDENCE",
         emitted_by_steps=("extract_relationships_trigger",),

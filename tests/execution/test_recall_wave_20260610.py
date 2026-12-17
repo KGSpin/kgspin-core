@@ -2,7 +2,7 @@
 
 Pinned examples come from an internal RCA:
 
-* F3 (RCA-2): `slug_fan_out.py` role projection zeroes GLiNER-confirmed
+* F3 (RCA-2): the slug fan-out's role projection zeroes GLiNER-confirmed
   PRODUCT slugs (`slug_type_incompatible_both_roles`) — REMICADE's
   fan-out drop point. Two opt-in escapes:
   - role-binding: a GLiNER-confirmed product slug binds the product
@@ -99,7 +99,7 @@ class TestSignatureBlockLayouts:
             "Chief Accounting Officer\n\n(principal accounting officer)\n\n"
             "February 27, 2025\n\nThomas Roos\n"
         )
-        # (MAP, layout_normalization.md):
+        # (MAP):
         # the title-cell vocabulary is the artifact's `position: adjacent`
         # anchor tokens (`title_tokens_from_types`), handed to the lexicon by
         # the caller — no longer the legacy `layout_normalization` key.

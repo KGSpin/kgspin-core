@@ -32,7 +32,7 @@ def test_uv_sync_still_installs_the_pinned_spacy_model():
 
 def test_the_wheel_ships_the_extraction_runner():
     fi = PYPROJECT["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
-    assert fi == {"scripts/spec/run_v63_extract.py": "kgspin_core/_scripts/run_v63_extract.py",
+    assert fi == {"scripts/spec/run_extract.py": "kgspin_core/_scripts/run_extract.py",
                   "config.template.yaml": "kgspin_core/config.template.yaml"}
     for src in fi:
         assert (ROOT / src).is_file(), src
@@ -67,7 +67,7 @@ def test_the_kgspin_package_installs_blueprint_and_offers_loom_with_exact_pins()
     meta = tomllib.loads((ROOT / "packaging/kgspin/pyproject.toml").read_text(encoding="utf-8"))["project"]
     version = PYPROJECT["project"]["version"]
     assert meta["version"] == version
-    assert meta["dependencies"] == [f"kgspin-core=={version}", "kgspin-blueprint==0.2.1"]
+    assert meta["dependencies"] == [f"kgspin-core=={version}", "kgspin-blueprint==0.2.2"]
     extras = meta["optional-dependencies"]
     assert extras["loom"] == ["kgspin-loom==0.1.1"]
     reqs = meta["dependencies"] + [r for rs in extras.values() for r in rs]

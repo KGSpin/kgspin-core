@@ -29,8 +29,8 @@ Two spellings, and only two:
   deleted and the value it could only ever take is written as the constant it
   is, with the reason beside it.
 
-The one sanctioned exception is a declared read HELPER whose key is a parameter
-(``stamping/_f16_reads.py``): it is declared in
+The one sanctioned exception is a declared read HELPER whose key is a parameter:
+it is declared in
 ``_bundle_read_declarations.BUNDLE_READ_HELPERS`` so the registry still records
 every call site, and its keys are baselined as ghosts so the tolerated state is
 visible. That is why this gate matches on a LITERAL key — a parameterised read

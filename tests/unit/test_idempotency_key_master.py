@@ -1,4 +1,4 @@
-"""FLEET-ADR-108 R55 (T6b) — the ADR-082 idempotency key with the master axis, and the
+"""The idempotency key with the master axis, and the
 replay cut key's master fold.
 
 (a) ``master_version=None`` is byte-equal to a reference ``build_idempotency_key`` on three

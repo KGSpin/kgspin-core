@@ -44,7 +44,7 @@ class _Vocab(dict):
 
 
 def _bundle(span_completion=None, legal=(), **pack):
-    # RE-PINNED (ADR-110 R6/R7): the retired suffix blocks become one
+    # RE-PINNED: the retired suffix blocks become one
     # corporate_legal_forms block, carried both in the vocabulary (the surface pack) and parsed on the pack view
     # R3: an enabled span-completion lever reads the pack's function_words, whole
     vocab = _Vocab({"corporate_legal_forms": legal_block(*SUFFIXES, *legal), **pack_blocks("function_words"), **pack})

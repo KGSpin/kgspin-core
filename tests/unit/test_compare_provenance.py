@@ -1,4 +1,4 @@
-"""FLEET-ADR-108 §6.2 (T5) — the four-axis comparison gate, a published seam."""
+"""The four-axis comparison gate, a published seam."""
 
 from __future__ import annotations
 

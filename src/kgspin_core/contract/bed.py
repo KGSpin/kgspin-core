@@ -3,10 +3,10 @@
 Layout (``<blueprint>/references/beds/lorem/``)::
 
     README.md
-    bundle/lorem.v6.3.48.yaml            the lorem bundle instance (for engine testing, not for use)
-    bundle/lorem.v6.3.48.compiled.json   its compiled form, the bytes the runner loads
-    flow/lorem_deep.FLOW-v6.3.yaml       the flow every passage runs on
-    genre/lorem.GENRE-v6.3.yaml          the passages' document form
+    bundle/lorem.yaml                    the lorem bundle instance (for engine testing, not for use)
+    bundle/lorem.compiled.json           its compiled form, the bytes the runner loads
+    flow/lorem_deep.FLOW.yaml            the flow every passage runs on
+    genre/lorem.GENRE.yaml               the passages' document form
     master-data.json                     the made-up master-data records the passages name
     manifest.json                        every bundle field -> the passages that exercise it (the compiler reads it)
     passages/<id>/passage.txt            the passage
@@ -27,10 +27,18 @@ from typing import Any, Dict, List, Optional, Tuple
 
 BED_REL = Path("references/beds/lorem")
 IDEAL_FORMAT = "kgspin-lorem-ideal/1"
+#: a flow file is ``<flow name>.FLOW.yaml``, a genre file ``<genre name>.GENRE.yaml``
+FLOW_SUFFIX = ".FLOW.yaml"
+GENRE_SUFFIX = ".GENRE.yaml"
 
 
 class BedError(ValueError):
     """The bed is missing a file, or a file does not have the shape this module reads."""
+
+
+def flow_name_of(path: Path | str) -> str:
+    """The flow name a flow file's name carries (``lorem_deep.FLOW.yaml`` -> ``lorem_deep``)."""
+    return Path(path).name.removesuffix(FLOW_SUFFIX)
 
 
 def sha256_file(path: Path) -> str:
@@ -65,7 +73,7 @@ class LoremBed:
 
     @property
     def flow_name(self) -> str:
-        return self.flow.name.split(".FLOW-")[0]
+        return flow_name_of(self.flow)
 
     def passage(self, pid: str) -> Passage:
         for p in self.passages:
@@ -120,10 +128,10 @@ def load_bed(blueprint_root: Path | str) -> LoremBed:
     root = blueprint_root / BED_REL
     if not root.is_dir():
         raise BedError(f"{blueprint_root}: no {BED_REL}/ (is this a kgspin-blueprint checkout at the pinned version?)")
-    instance = _one(root / "bundle", "lorem.v*.yaml")
-    compiled = _one(root / "bundle", "lorem.v*.compiled.json")
-    flow = _one(root / "flow", "*.FLOW-v6.3.yaml")
-    genre = _one(root / "genre", "*.GENRE-v6.3.yaml")
+    instance = _one(root / "bundle", "lorem.yaml")
+    compiled = _one(root / "bundle", "lorem.compiled.json")
+    flow = _one(root / "flow", f"*{FLOW_SUFFIX}")
+    genre = _one(root / "genre", f"*{GENRE_SUFFIX}")
     master_data = root / "master-data.json"
     manifest_path = root / "manifest.json"
     for p in (master_data, manifest_path):

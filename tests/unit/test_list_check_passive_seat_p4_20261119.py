@@ -1,5 +1,4 @@
-"""(ruling, ledger core-list-check-undirected-passive-and-declared-passive-seat-before-tech-tuning-
-20261119): 1A a list member that names no maker takes the nearest maker named before it; 1B a possessive clitic + space
+"""1A a list member that names no maker takes the nearest maker named before it; 1B a possessive clitic + space
 is "right before the member" (read from the pack); 2A a passive subject is one side of an undirected pair; 2B
 `seat_choice.passive_voice` (renamed from `passive_subject_seat` by) declares what a passive does to
 the seats on a directed predicate."""

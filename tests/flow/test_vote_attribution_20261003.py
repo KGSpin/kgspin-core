@@ -1,5 +1,5 @@
-"""ADR-107 (draft), part 1:
-SPAN-ATTRIBUTED VOTES. Identity stays by cluster (ADR-106); a detector vote
+"""Part 1:
+SPAN-ATTRIBUTED VOTES. Identity stays by cluster; a detector vote
 COUNTS toward an object only when the span it was cast on is that object's
 name-core span at that occurrence.
 

@@ -1,9 +1,9 @@
 """(integration i8): a declared `role: delimiter` + `surface: strip` LETTERED mark leaves the born
 name, whether or not the identity already drops it.
 
-BUG-875 (piece 2) made `_normalize` drop the pack's lettered marks, so "Halden Kit(r)" and "Halden Kit" share an
+An earlier change made `_normalize` drop the pack's lettered marks, so "Halden Kit(r)" and "Halden Kit" share an
 identity and the old test (does the mark change the identity?) stopped cutting it: the born surface kept "(r)". The
-CEO's BUG-875 ruling says the declared marks are stripped from the candidate surface; main cut them. A GLYPH the
+The rule says the declared marks are stripped from the candidate surface; main cut them. A GLYPH the
 identity already drops stays as written (blueprint E1555/E1556), as on main."""
 from __future__ import annotations
 

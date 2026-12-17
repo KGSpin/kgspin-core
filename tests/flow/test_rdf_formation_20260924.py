@@ -1,9 +1,7 @@
 """Formation elements R P S K L O (R&D branch rd/formation-list-shape; landed by
-behind the BR-6 declarations —
-see test_formation_landing_br6_20260925.py for the arming).
+behind the BR-6 declarations).
 
-Model-free unit tests of each element's rule. Invented names only (no filing text);
-the census rows each rule answers are cited in the sprint's design.md.
+Model-free unit tests of each element's rule. Invented names only (no filing text).
 """
 
 from __future__ import annotations

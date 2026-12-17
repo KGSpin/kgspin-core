@@ -43,8 +43,8 @@ consumption site, never from a sweep over the flow's declared block — a sweep
 would report every declared coordinate as consumed, including ones the handler
 never reads, which is the declared-and-inert state this whole family of bugs is
 about. A coordinate the flow declares and the handler does not read produces NO
-event here, and ``tests/flow/test_ledger_input_provenance.py`` is what turns
-that silence into a failing test rather than a field that quietly goes dark.
+event here, so a test can turn that silence into a failure rather than a field
+that quietly goes dark.
 
 ``no_op`` is available for a handler that reached the read and found the value
 did not apply on this document.

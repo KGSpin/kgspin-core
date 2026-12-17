@@ -1,4 +1,4 @@
-"""PRD-139 T3 — the master alias index: longest-alias, token-bounded, O(1) per token.
+"""The master alias index: longest-alias, token-bounded, O(1) per token.
 
 Invented surfaces only. The index takes the engine's identity rule (``_normalize``,
 the rule ``identity_snap`` reads) as a parameter, so these tests pass the real one.
@@ -19,7 +19,7 @@ RECORDS = {
     "quell inc": {"id": "M3", "type": "T_HEAD", "surface": "Quell Inc.", "common": False},
     "quell": {"id": "M3", "type": "T_HEAD", "surface": "Quell", "common": False},
     "brin brin": {"id": "M4", "type": "T_HEAD", "surface": "Brin & Brin"},
-    # a producer keyed under an older rule: still found under its own surface (BUG-421)
+    # a producer keyed under an older rule: still found under its own surface
     "OLDKEY-vanta": {"id": "M5", "type": "T_HEAD", "surface": "Vanta Grid"},
     "untyped": {"id": "M6", "surface": "Untyped"},
     "not-a-record": "x",

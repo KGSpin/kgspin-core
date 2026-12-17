@@ -1,8 +1,5 @@
 """The calibration-log tap — the tuner's calibration chain's feedstock.
 
-Sources: `PRD-STUB-typing-calibration-log.md` (mechanism) and
-`typing-calibration-log.SCHEMA-DRAFT.yaml` (record shape).
-
 The properties asserted here are the ones the harness's arithmetic depends on:
 one row per marker, the RAW score in every row, a reproducible sample with its
 parameters recorded, and — the default — nothing at all.

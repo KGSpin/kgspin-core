@@ -1,4 +1,4 @@
-"""BUG-935: a bare form that P04 refused as ambiguous between DIFFERENT legal designations
+"""A bare form that P04 refused as ambiguous between DIFFERENT legal designations
 (``ALIAS_DISTINCT_DESIGNATIONS``) is resolved by no later arm, the self-reference key check included.
 
 The one rule: the legal-suffix arm marks the bare candidate ``DESIGNATION_REFUSED``, and both readers honour it:

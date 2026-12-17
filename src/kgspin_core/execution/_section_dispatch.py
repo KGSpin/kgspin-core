@@ -2,9 +2,8 @@
 
 A genre may declare, per ``layout_signals.<SECTION>``, a structural ``section_class`` and optional
 ``sub_regions``, plus a top-level ``section_classes`` map ``class -> {route}`` (genre schema 6.3,
-additive; blueprint A0 consumer memo). This module resolves every LINE of the text of record to
-``(section, sub-region label, class, route)`` by the rule of record, blueprint
-``scripts/v63/section_classes.py::classify_lines``, with one difference: the section a line lies in
+additive). This module resolves every LINE of the text of record to
+``(section, sub-region label, class, route)`` by the rule below, with one difference: the section a line lies in
 is CORE's own (``_stamp_sections``' named regions, which honour ``extraction_start_signal``), passed
 in by the caller. So D0 adds classes to core's regions and never moves one.
 

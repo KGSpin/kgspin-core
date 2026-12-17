@@ -7,8 +7,7 @@ seats of every predicate, under the predicate's seat types and ``self_loop``, wi
 ``_self_reference_positions`` is the one function the seat pools read it through (trigger ``occurrences`` /
 ``occurrences_all``, the fan-out bind context, the cue-claim subject seat). Its two refusals are the entity level's
 residue rule read at the occurrence: a token inside another candidate's written name, and a token after a declared
-indefinite determiner. These are pure tests; the flow-level behaviour is in
-``tests/flow/test_self_reference_seat_flow_20261112.py``.
+indefinite determiner. These are pure tests of those rules.
 """
 from __future__ import annotations
 
@@ -64,9 +63,9 @@ def test_the_seat_basis_name_is_self_reference():
 
 
 def test_the_retired_levers_are_gone_from_the_trigger_and_the_setting_is_not_read_there():
-    """Sites 2, 3 and 6 of the r48 read-site map: Lever 2 and the BUG-384 arm are retired, and the trigger no
+    """Sites 2, 3 and 6 of the r48 read-site map: Lever 2 and the arm are retired, and the trigger no
     longer reads ``formation.subject_coreference`` to seat the registrant. Site 5 (nominal elided agent) still
-    reads it, by ruling, so exactly one read remains in the trigger handler."""
+    reads it, by design, so exactly one read remains in the trigger handler."""
     src = inspect.getsource(sb.extract_relationships_trigger)
     assert 'reason_code="subject_coreference"' not in src
     assert 'reason_code="object_coreference"' not in src
@@ -75,7 +74,7 @@ def test_the_retired_levers_are_gone_from_the_trigger_and_the_setting_is_not_rea
 
 
 def test_the_cue_claim_subject_seat_no_longer_needs_the_setting_or_preempts():
-    """Site 11, ruling (b): positional, no setting, no pre-emption from anywhere in the sentence."""
+    """Site 11, decision (b): positional, no setting, no pre-emption from anywhere in the sentence."""
     src = inspect.getsource(sb._seat_claimed_spans)
     assert '_formation_enabled(bundle, predicate, "subject_coreference")' not in src
     assert "self_re.search(low)" not in src

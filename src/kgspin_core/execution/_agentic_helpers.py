@@ -40,11 +40,10 @@ from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 
 logger = logging.getLogger(__name__)
 
-# EVACUATED (findings-core.md
-# B8). This was a SECOND, independent copy of the finance conceptual-noun
+# EVACUATED (domain evacuation). This was a SECOND, independent copy of the finance conceptual-noun
 # gazetteer — "goodwill", "amortization", "receivables", "payables",
 # "impairment", "restructuring", … — filtering the agentic analyst's entity
-# output. findings-core.md B8 line-numbered the entity_filters copy; this one
+# output. The entity_filters copy went first; this one
 # is the same leak in the same wave, so it goes with it rather than being
 # left behind as the surviving instance.
 #
@@ -361,7 +360,7 @@ def window_assertion(assertion: Mapping[str, Any], payload: Mapping[str, Any], t
 def validate_agentic_relation(assertion: Mapping[str, Any], prepared: Any, *,
                               window: Optional[Tuple[int, int]],
                               subject_surface: str, object_surface: str,
-                              cues: Sequence[str] = ()) -> Any:
+                              cues: Sequence[Any] = ()) -> Any:
     """Run the deterministic validator for one agentic relation.
 
     ``prepared`` is a :class:`kgspin_core.evidence.PreparedText` built once
@@ -372,18 +371,21 @@ def validate_agentic_relation(assertion: Mapping[str, Any], prepared: Any, *,
                              object_surface=object_surface, cues=tuple(cues), window=window)
 
 
-def cue_strings(cue_set: Any) -> Tuple[str, ...]:
-    """A compiled bundle cue set's spellings, in declared order, each
-    alternative of an ``a|b`` cue on its own. ``None`` (no cues declared) -> ()."""
+def cue_surfaces(cue_set: Any) -> Tuple[Tuple[str, bool], ...]:
+    """A compiled bundle cue set's ``(spelling, stem)`` pairs, in declared
+    order, each alternative of an ``a|b`` cue on its own, ``stem`` as the cue
+    declares it (a spelling declared twice is stemmed when either declaration
+    is). ``None`` (no cues declared) -> ()."""
     if cue_set is None:
         return ()
-    out = []
+    out: Dict[str, bool] = {}
     for token in getattr(cue_set, "tokens", ()) or ():
+        stem = bool(getattr(token, "stem", False))
         for alt in str(getattr(token, "token", "") or "").split("|"):
             alt = alt.strip()
-            if alt and alt not in out:
-                out.append(alt)
-    return tuple(out)
+            if alt:
+                out[alt] = out.get(alt, False) or stem
+    return tuple(out.items())
 
 
 __all__ = [
@@ -395,7 +397,7 @@ __all__ = [
     "resolve_evidence_policy",
     "EVIDENCE_VALIDATED_MECHANISM",
     "EVIDENCE_VALIDATION_KEY",
-    "cue_strings",
+    "cue_surfaces",
     "evidence_window",
     "payload_window",
     "window_assertion",

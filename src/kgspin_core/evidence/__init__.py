@@ -1,9 +1,8 @@
 """Deterministic evidence validation.
 
 The one public entry point is :func:`validate_evidence`; the verdict it returns
-is :class:`EvidenceVerdict`. The contract — reason codes, spans and what
-``verified`` means (text containment, never truth) — is
-``docs/architecture/contracts/evidence-validation.md``.
+is :class:`EvidenceVerdict`. The contract is reason codes, spans and what
+``verified`` means: text containment, never truth.
 """
 
 from kgspin_core.evidence.validate import (

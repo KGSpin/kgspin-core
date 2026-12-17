@@ -1,5 +1,5 @@
 """Tests for `provenance_verbosity` toggle on ExtractionResult /
-Entity serialisation (sprint-v2 Task C).
+Entity serialisation (Task C).
 
 Acceptance gates:
   - `verbosity="minimal"` (default) reproduces pre-sprint output

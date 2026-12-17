@@ -1,4 +1,4 @@
-"""The list layer of a compile at schema >= 6.3.47 (FLEET-ADR-114).
+"""The list layer of a compile at schema >= 6.3.47.
 
 WHAT IT IS. A compile is two stages, one path. Blueprint's compiler builds every non-list leaf of the
 compiled bundle and reads no pack; it then makes ONE admitted call into :func:`build_list_layer`, which

@@ -137,8 +137,7 @@ FORMATION_FEATURES_BR6: tuple = (
 #: SUBJECT seat: with no typed subject before a fired trigger, an unsettled
 #: candidate carrying the seat's type takes the seat on the seat prior. Armed
 #: ONLY when the artifact declares it; absent = the arm does not run (no hidden
-#: default). Schema candidate:
-#: docs/backlog/SCHEMA-CANDIDATE-20261010-formation-subject-typing-by-role.md.
+#: default). A schema candidate.
 FORMATION_FEATURES_FIXWIN_B: tuple = (
     "subject_typing_by_role",
 )

@@ -1,4 +1,4 @@
-"""BUG-816 on the real documents: why the three arXiv candidates had no located span. Model-free.
+"""On the real documents: why the three arXiv candidates had no located span. Model-free.
 
 The re-run of the tuner's L1 documents on the fix (core 3f8f78813, flow
 ``discovery_deep``, bundle A0A3-S2c control, arxiv_paper genre) completed all three. Each refused
@@ -10,10 +10,10 @@ exactly one candidate, ``birth_refused_no_located_span``, cause ``straddles_sent
 
 The common shape: a spaCy span that OPENS ON PUNCTUATION glued to the previous word. In the chunk
 the occurrence crosses a sentence join, so ``_chunk_to_doc`` gives no span (correct), and the
-BUG-707 document lookup ``_document_spans`` cannot match either, because its ``(?<!\\w)`` lead
+The document lookup ``_document_spans`` cannot match either, because its ``(?<!\\w)`` lead
 anchor sits before the punctuation and the punctuation follows a letter. The text without the
 leading punctuation IS in the document. These cases pin that state on the real excerpts; whether
-the lookup (or the detector surface) should change is a separate ruling, not this file.
+the lookup (or the detector surface) should change is a separate decision, not this file.
 
 Excerpts are verbatim from the L1 export texts. The sentence split puts the join inside the
 surface, which is the state the run reported (for 2605.00515 it is the abbreviation period after
@@ -54,7 +54,7 @@ def test_the_occurrence_straddles_a_join_and_the_document_lookup_misses(doc, par
     at = chunk["text"].find(surface)
     assert at >= 0, "the detector's surface is in the joined chunk text"
     assert _chunk_to_doc(chunk, at, len(surface)) is None          # straddles a sentence join
-    assert _document_spans(doc, surface, chunk) == []              # the BUG-816 state
+    assert _document_spans(doc, surface, chunk) == []              # the state
     # the cause: the leading punctuation; the bare text is in the document
     [(s, e)] = _document_spans(doc, bare, chunk)
     assert doc[s:e] == bare
