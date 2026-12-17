@@ -74,6 +74,10 @@ class AnchorHit:
     #: carrying both.
     declared_token: str = ""
     matched_surface: str = ""
+    #: Set by the relationship negation bind (``spine_bindings._negation_bind``) when a declared negation cue binds
+    #: this hit. Read by every consumer that asks "was this anchor negated?", never inferred from ``confidence``:
+    #: ``confidence`` is the entry's declared ``signal_strength``, and 0.0 is a legal value of it.
+    negated: bool = False
 
 
 @dataclass

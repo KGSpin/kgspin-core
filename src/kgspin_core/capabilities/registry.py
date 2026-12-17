@@ -1274,6 +1274,8 @@ _TABLE: Tuple[Capability, ...] = (
             "endpoint_untyped", "provenance_invariant",
             # A declared contradictor lowers a relationship's confidence at admission
             "seat_choice",
+            # A negated relationship anchor (bound at hit birth) refuses every producer's edge on the pair it governs
+            "negation_bind",
             # The caller's
             # evidence_policy over a verdict-carrying edge the D7 evidence check fails.
             "evidence_policy",
@@ -1350,6 +1352,9 @@ _TABLE: Tuple[Capability, ...] = (
             # `state.has("layout_document")`. ZERO_OR_ONE, as on
             # `clean_candidates` / `register_doc_aliases`.
             Port("layout_document", Cardinality.ZERO_OR_ONE),
+            # The relationship anchor hits, read for the negation the scan bound on them (`_negated_edges`).
+            # OPTIONAL: a flow with no relationship scan has none, and the rule then reads nothing.
+            Port("rel_signal", _OPT_MANY),
         ),
         emits=(
             Port("admitted_entity", _OPT_MANY),
@@ -1902,7 +1907,8 @@ _TABLE: Tuple[Capability, ...] = (
             "keyword_capture", "rel_endpoint_binding", "endpoint_type_binding",
             # Census #75, a coordinated subject member outside subject_types
             "coordinated_subject_type",
-            "negation_bind", "seat_prior",
+            # `negation_bind` removed: a negated anchor's edge is refused at admission, not here
+            "seat_prior",
          "window_scoping",
             # The ported syntactic constraint and what it enables.
             "anchor_bind", "role_vote", "enumeration_fan_out",

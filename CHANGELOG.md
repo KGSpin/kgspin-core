@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **A negated relationship anchor refuses every producer's edge on the pair it governs.** The negation bound at hit
+  birth (`scan_relationship_signals`, `confidence = 0.0` on the `rel_signal` hit) did not reach two producers: the
+  trigger rule scans the anchors again itself, and the relation model reads no anchor. On lorem passage E043
+  ("Brassvane Corporation has not divested Orvik Corporation.") both formed `Brassvane divested Orvik`, and the edge
+  was admitted as the model proposal's at 0.8297. `admit` now judges every edge of a predicate that has a negated
+  anchor on the wire, in one place, before any floor or support tally: the edge's pair is placed (the seat spans its
+  producer recorded, else the nearest pair of its endpoints' mentions in its evidence sentence or span), and the
+  anchor of the same predicate nearest the later mention, among those written between the two mentions, decides. A
+  negated one refuses the edge (`negation_bind`, reason code `relationship_negated`), whichever producer formed it.
+  `admit` declares `rel_signal` as an optional input. The lorem bed adds NG01-NG07; the E043 baseline loses its edge.
+- **The negation is applied once, at admission.** The trigger rule's skip of a negated hit is removed with its
+  `negation_bind/vetoed` ledger record, and `extract_relationships_trigger` no longer declares `negation_bind`: the
+  trigger reads its own scan, never the `rel_signal` wire, so the skip could never fire. The three skips that read the
+  wire stay (`discover_relationship_candidates`, the relation model's `per_anchor_predicate` mode,
+  `bind_relationships`).
+- **A negated hit says so.** `_negation_bind` sets `AnchorHit.negated` (new field, default False), and every reader
+  asks it instead of `confidence == 0.0`: a hit's `confidence` is its entry's `signal_strength`, and 0.0 is a legal
+  value of that field, so a predicate declaring it read as negated everywhere.
+- Known gap, recorded by lorem passage NG07: a negated anchor that stands outside the pair ("Orvik Corporation, which
+  Brassvane Corporation has not divested, ...") governs nothing under the rule, and the edge is admitted.
+
 ## 0.3.3: 2026-12-17
 
 ### Documentation
