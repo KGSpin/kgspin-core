@@ -40,6 +40,16 @@ experimental (see the schema's `sentence_window` description). A change to the s
 (`model_label`) moves every baseline whose edges the relation model scored, because the relation model is asked every
 label in one prompt; such a change re-records them all.
 
+Baselines re-recorded with the relationship-negation passages (NG01-NG07). `admit` now refuses every producer's edge
+on a pair whose governing anchor (the predicate's anchor nearest the later mention, among those written between the
+two mentions) was negated at hit birth. That moved one existing baseline: E043 ("Brassvane Corporation has not
+divested Orvik Corporation.") loses `Brassvane Corporation -divested-> Orvik Corporation` (0.8297, anchor and model
+proposal), the relationship its ideal graph lists as absent; its score goes from 2/4 to 4/4. Every other existing
+baseline is unchanged. NG04 records `Brassvane Corporation -acquired-> Pellam Corporation`, a relation-model proposal
+on the pair the negated `divested` anchor governs: the negation binds only its own predicate, so the edge stays, and
+the passage's ideal graph counts it as a miss. NG07 records the known gap of the rule: its negated anchor stands after both names (a
+relative clause), so it governs no pair, and `Brassvane Corporation -divested-> Orvik Corporation` is admitted (2/4).
+
 The coverage check counts behavioural fields only: a schema slot outside the engine (the agentic and reference
 surfaces, the bundle's own record) and a container (a slot whose only content is the slots below it) are in neither
 count. For each behavioural field it checks three things: a lorem passage tagged at the field (the bed manifest), a

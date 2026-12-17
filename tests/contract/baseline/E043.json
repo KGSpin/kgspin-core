@@ -20,17 +20,5 @@
    ]
   }
  ],
- "relationships": [
-  {
-   "subject": "Brassvane Corporation",
-   "predicate": "divested",
-   "object": "Orvik Corporation",
-   "confidence": 0.8297,
-   "sources": [
-    "anchor",
-    "model_proposal"
-   ],
-   "support": 2
-  }
- ]
+ "relationships": []
 }

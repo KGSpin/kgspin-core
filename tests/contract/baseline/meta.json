@@ -5,7 +5,7 @@
   "version": "0.3.3"
  },
  "blueprint": {
-  "commit": "6e015a81157ea0238bb00aae6f0319645c976d38"
+  "commit": "1e2dc5ac495a9ce9b2afcb15ee0058ad580ea1eb"
  },
  "bundle_sha256": "e1b93108e4f39e96b9847cfc795e1577a883976cd6ec7d7ad4f79d0468e80dc2",
  "flow": "lorem_deep",
@@ -17,5 +17,5 @@
  },
  "confidence_dp": 4,
  "ordinary_lexicon": "wordnet-3.0@sha256:640db279c949a88f61f851dd54ebbb22d003f8b90b85267042ef85a3781d3a52+morphy-detach.json@sha256:23609b82da340729d00fa8cc5fae58ef1852f23518e165c3e6918b76b21c0ca1",
- "passages": 57
+ "passages": 64
 }

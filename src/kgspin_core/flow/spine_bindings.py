@@ -5039,7 +5039,7 @@ def _relationship_negation_cues(bundle: Any) -> Dict[str, Any]:
 def _negation_bind(state: FlowState, step: CompiledStep, bundle: Any,
                    by_pred: Optional[Mapping[str, Any]] = None) -> int:
     """The relationship negation bind: a declared relationship negation cue kills the rel anchor hit it modifies
-    (``hit.confidence = 0.0``), over the `rel_signal` wire, run by `scan_relationship_signals` right after it puts the
+    (``hit.negated = True``, and ``hit.confidence = 0.0``), over the `rel_signal` wire, run by `scan_relationship_signals` right after it puts the
     hits there (at hit birth, so it binds on every flow whatever the step order). Returns the number of hits
     negated.
 
@@ -5072,10 +5072,130 @@ def _negation_bind(state: FlowState, step: CompiledStep, bundle: Any,
               f"{found['window']} tokens and is span-disjoint — relationship killed",
               predicate=hit.predicate, position=found["position"], window=found["window"])
         hit.confidence = 0.0
+        hit.negated = True
     if not negated:
         _mark(state, step, "negation_bind", "no_op",
               f"the declared negation cues of {sorted(by_pred)} bound no relationship anchor hit on this document")
     return negated
+
+
+#: The refusal code of an edge whose pair a negated anchor governs (:func:`_negated_edges`).
+RELATIONSHIP_NEGATED = "relationship_negated"
+
+_Span = Tuple[int, int]
+
+
+def _governing_anchor(first: _Span, second: _Span,
+                      anchors: Sequence[Tuple[int, int, bool]]) -> Optional[Tuple[int, int, bool]]:
+    """The anchor that governs a pair written at ``first`` and ``second`` (document spans): of the predicate's anchor
+    hits ``(start, end, negated)`` standing wholly between the two mentions, the one nearest the later mention; None
+    when no anchor stands between them. The nearest one, because a later anchor of the predicate is the one that
+    reaches the later mention ("A divested B and has not divested C": the negated anchor governs A and C, the
+    un-negated one A and B)."""
+    lo, hi = (first, second) if first[0] <= second[0] else (second, first)
+    between = [a for a in anchors if lo[1] <= a[0] and a[1] <= hi[0]]
+    return max(between, key=lambda a: (a[0], a[1])) if between else None
+
+
+def _closest_pair(subjects: Sequence[_Span], objects: Sequence[_Span]) -> Optional[Tuple[_Span, _Span]]:
+    """The subject and object mentions written nearest each other (span-disjoint), the earliest such pair on a tie."""
+    best: Optional[Tuple[Tuple[int, int, int], Tuple[_Span, _Span]]] = None
+    for s_ in subjects:
+        for o_ in objects:
+            if s_[0] < o_[1] and o_[0] < s_[1]:
+                continue                    # overlapping mentions are one place, not a pair
+            gap = max(o_[0] - s_[1], s_[0] - o_[1])
+            key = (gap, min(s_[0], o_[0]), max(s_[0], o_[0]))
+            if best is None or key < best[0]:
+                best = (key, (s_, o_))
+    return best[1] if best is not None else None
+
+
+def _negated_edges(state: FlowState, step: CompiledStep,
+                   rels: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """THE ONE PLACE a relationship negation reaches every producer: ``rels`` without the edges a negated anchor of
+    their own predicate governs, each refused on the merits (``relationship_negated``).
+
+    The negation binds once, at hit birth (:func:`_negation_bind`, ``negated`` on the `rel_signal` hit). The
+    anchor producers that read the wire leave a killed hit alone; the trigger rule re-scans the anchors and the
+    relation model reads no anchor at all, so their candidates for the same pair reach the collapse unaware of it.
+    Here, where every producer's candidate meets, the negation is evidence each must respect: an edge's pair is placed
+    (each seat's written span the producer recorded, else the endpoint's mentions inside the edge's evidence span or
+    sentence, the nearest pair), and the anchor of its predicate that governs that pair
+    (:func:`_governing_anchor`) decides. A killed governing anchor refuses the edge, whichever producer formed it; a
+    live one, or none between the mentions, leaves it to the collapse. An edge this rule cannot place is left alone and
+    counted. No negated hit on the wire: nothing is read and nothing is recorded."""
+    if not rels or not state.has("rel_signal") or not state.has("layout_document"):
+        return list(rels)
+    layout = state.one("layout_document")
+    starts = {int(s_["index"]): int(s_["start"]) for s_ in layout["sentences"]}
+    anchors: Dict[str, List[Tuple[int, int, bool]]] = {}
+    for hit in state.get("rel_signal"):
+        s0 = starts.get(int(hit.sentence_index))
+        if s0 is None:
+            continue
+        a0 = int(hit.anchor_start)
+        a1 = int(hit.anchor_end) if int(hit.anchor_end) > a0 else a0 + len(str(hit.anchor_span or ""))
+        anchors.setdefault(str(hit.predicate), []).append(
+            (s0 + a0, s0 + a1, getattr(hit, "negated", False)))
+    negated_preds = {p for p, a in anchors.items() if any(n for _a, _b, n in a)}
+    if not negated_preds:
+        return list(rels)
+    # an edge's sentence, by its evidence prefix (as `sieve_relationships` recovers it); a shared prefix is no sentence
+    by_prefix: Dict[str, Optional[_Span]] = {}
+    for s_ in layout["sentences"]:
+        key = str(s_["text"])[:_EVIDENCE_CHARS]
+        by_prefix[key] = None if key in by_prefix else (int(s_["start"]), int(s_["end"]))
+    mentions: Dict[str, List[_Span]] = {}
+    for o in state.get("entity_candidate"):
+        mentions.setdefault(identity_of(o), []).extend(_placement_spans(o))
+    kept: List[Dict[str, Any]] = []
+    refused = unplaced = judged = 0
+    for r in rels:
+        predicate = str(r.get("predicate") or "")
+        if predicate not in negated_preds:
+            kept.append(r)
+            continue
+        judged += 1
+        _ev = r.get("evidence_span")
+        scope = ((int(_ev[0]), int(_ev[1])) if isinstance(_ev, (list, tuple)) and len(_ev) == 2
+                 else by_prefix.get(str(r.get("evidence") or "")[:_EVIDENCE_CHARS]))
+        written = r.get(SEAT_SPANS_KEY) if isinstance(r.get(SEAT_SPANS_KEY), Mapping) else {}
+        places: List[List[_Span]] = []
+        for seat in ("subject", "object"):
+            sp = written.get(seat)
+            if sp:
+                places.append([(int(sp[0]), int(sp[1]))])
+            elif scope is not None:
+                places.append([m for m in mentions.get(str(r.get(seat) or ""), ())
+                               if scope[0] <= m[0] and m[1] <= scope[1]])
+            else:
+                places.append([])
+        pair = _closest_pair(places[0], places[1])
+        if pair is None:
+            unplaced += 1
+            kept.append(r)
+            continue
+        gov = _governing_anchor(pair[0], pair[1], anchors[predicate])
+        if gov is None or not gov[2]:
+            kept.append(r)
+            continue
+        refused += 1
+        _refuse_edge(r, RELATIONSHIP_NEGATED)
+        _mark(state, step, "negation_bind", "refused",
+              f"{predicate!r} {r.get('subject')!r} -> {r.get('object')!r} from {r.get('source')!r}: the {predicate!r} "
+              f"anchor that governs the pair (at {gov[0]}-{gov[1]}, between the mentions at {list(pair[0])} and "
+              f"{list(pair[1])}) was negated at hit birth, so the edge is refused whichever producer formed it",
+              predicate=predicate, subject=r.get("subject"), object=r.get("object"), source=r.get("source"),
+              evidence_source=r.get("evidence_source"), anchor_span=[gov[0], gov[1]],
+              seat_spans={"subject": list(pair[0]), "object": list(pair[1])}, reason_code=RELATIONSHIP_NEGATED)
+    _mark(state, step, "negation_bind", "applied" if refused else "no_op",
+          f"{judged} edge(s) of a predicate with a negated anchor on the wire ({sorted(negated_preds)}) judged against "
+          f"the anchor governing their pair: {refused} refused as negated"
+          + (f", {unplaced} left alone because their pair could not be placed" if unplaced else ""),
+          judged=judged, refused=refused, unplaced=unplaced, predicates=sorted(negated_preds),
+          reason_code="relationship_negation_summary")
+    return kept
 
 
 def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
@@ -9108,7 +9228,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
     if per_anchor:
         hits = state.get("rel_signal") if state.has("rel_signal") else []
         for hit in hits:
-            if getattr(hit, "confidence", 1.0) == 0.0:
+            if getattr(hit, "negated", False):
                 continue
             anchor_labels.setdefault(int(hit.sentence_index), [])
             if hit.predicate not in anchor_labels[int(hit.sentence_index)]:
@@ -14050,7 +14170,7 @@ def discover_relationship_candidates(state: FlowState, step: CompiledStep, ctx: 
                                        int(getattr(h, "anchor_end", 0) or 0), str(h.predicate), _token(h)))
     live: List[Dict[str, Any]] = []
     for hit in hits:
-        if getattr(hit, "confidence", 1.0) == 0.0:
+        if getattr(hit, "negated", False):
             continue                       # negated upstream: no relationship, no area
         sent = sent_of.get(hit.sentence_index)
         if sent is None:
@@ -14952,30 +15072,9 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
     _hit_starts: Dict[int, List[int]] = {}
     for _h in hits:
         _hit_starts.setdefault(int(_h.sentence_index), []).append(int(getattr(_h, "anchor_start", 0) or 0))
+    # No negated-hit skip here: these hits are this step's own scan, never the `rel_signal` wire, so none carries
+    # the negation. A negated anchor's edge is refused at admission (`_negated_edges`), for every producer.
     for hit in hits:
-        if getattr(hit, "confidence", 1.0) == 0.0:
-            _mark(state, step, "negation_bind", "vetoed",
-                  f"{hit.predicate!r} trigger was negated upstream; no rule fired",
-                  predicate=hit.predicate, sentence_index=int(hit.sentence_index))
-            if state.verbose:
-                state.attribute(
-                    step, producer="trigger", decision="vetoed",
-                    reason=f"{hit.predicate!r} trigger was negated upstream "
-                           f"(confidence 0.0); the rule never ran, so no seat was "
-                           f"resolved and no candidate lost",
-                    predicate=hit.predicate,
-                    # The BUNDLE's spelling is the entry identity; the
-                    # DOCUMENT's is the evidence. ``anchor_span`` is the folded
-                    # legacy value and is the fallback only for a producer that
-                    # carries no declaration.
-                    trigger_token=(getattr(hit, "declared_token", "")
-                                   or getattr(hit, "anchor_span", "") or ""),
-                    trigger_surface=getattr(hit, "matched_surface", "") or "",
-                    trigger_span=_trigger_span(sent_of.get(int(hit.sentence_index)), hit),
-                    sentence_index=int(hit.sentence_index),
-                    sentence=getattr(hit, "sentence_text", ""),
-                    module="trigger")
-            continue
         sent = sent_of.get(int(hit.sentence_index))
         if sent is None:
             continue
@@ -28407,7 +28506,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
               module="anchor_binder",
               **_bundle_input(_bind_bundle_key(None), None))
     for hit in state.get("rel_signal"):
-        if getattr(hit, "confidence", 1.0) == 0.0:
+        if getattr(hit, "negated", False):
             _mark(state, step, "negation_bind", "vetoed",
                   f"{hit.predicate!r} was negated upstream; no relationship bound",
                   predicate=hit.predicate)
@@ -29365,6 +29464,8 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
                   list_id=_t.get("list_id"), sentence_index=_t.get("sentence_index"),
                   score=r.get("confidence"), source=r.get("source"),
                   closed_at=_cm.CLOSED_AT_ADMIT, reason_code=_cm.CO_MEMBER_RETRACTED)
+    # A NEGATED ANCHOR GOVERNS ITS PAIR FOR EVERY PRODUCER: refused on the merits, before any support is tallied
+    rels = _negated_edges(state, step, rels)
     # === (a) · AN EDGE NEEDS TYPED ENDPOINTS ============================
     # A REFUSAL — of a type or of a floor — is final,
     # and nothing later may treat the refused thing as though it had passed.
