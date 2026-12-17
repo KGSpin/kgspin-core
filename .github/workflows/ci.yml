@@ -228,14 +228,13 @@ jobs:
           V="$RUNNER_TEMP/venv/bin"
           "$V/pip" install --upgrade pip
           "$V/pip" install "$TORCH_SPEC" --index-url https://download.pytorch.org/whl/cpu
-          # kgspin-errors 0.1.1, kgspin-interface 0.59.1 and kgspin-loom 0.1.1 are on PyPI; kgspin-blueprint 0.2.2,
-          # which kgspin pins, is not yet (PyPI has 0.2.1, whose flow and genre file names this core's runner does
-          # not read). This job installs all four from their public repositories, at fixed tags and commits, so pip
-          # finds every pin of kgspin and kgspin[loom] already satisfied and the run does not change when a newer
-          # sibling is published.
+          # This job installs the four sibling packages kgspin and kgspin[loom] pin from their public repositories,
+          # at fixed tags and commits (kgspin-blueprint at the commit of its v0.2.2 release, the version kgspin pins),
+          # so pip finds every pin already satisfied, the job does not depend on what PyPI holds, and the run does not
+          # change when a newer sibling is published.
           "$V/pip" install "kgspin-errors @ git+https://github.com/kgspin/kgspin-errors@v0.1.1" \
                            "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@v0.59.1" \
-                           "kgspin-blueprint @ git+https://github.com/kgspin/kgspin-blueprint@9c44034af41031c3bec08f9770a5cfe9aaf9c0a4" \
+                           "kgspin-blueprint @ git+https://github.com/kgspin/kgspin-blueprint@6e015a81157ea0238bb00aae6f0319645c976d38" \
                            "kgspin-loom @ git+https://github.com/kgspin/kgspin-loom@788f486a70d5f2996484da38c4551cb8523f2932"
           "$V/pip" install --find-links "$RUNNER_TEMP/wheels" "kgspin[loom]==$(python -c 'import tomllib;print(tomllib.load(open("packaging/kgspin/pyproject.toml","rb"))["project"]["version"])')"
           "$V/pip" check
