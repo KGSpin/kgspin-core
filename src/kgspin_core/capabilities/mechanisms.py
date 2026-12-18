@@ -1264,7 +1264,7 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "repaired), so every lever reports under one name with its "
            "`reason_code`, and the sequence in the ledger IS the order. Built "
            "2026-08-08, never enabled: the levers had no reader on any flow "
-           "of record until this sprint."),
+           "of record until then."),
         _m("confidence_floor_gate",
            "F3. A candidate's graduation judged against a DECLARED floor, with "
            "the floor and the score both in the event (contract 1.3: "
@@ -1413,6 +1413,14 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "two genres produced indistinguishable ledgers. This is the record "
            "that makes `genre_digest` in the contract-1.3 header checkable "
            "against something."),
+        _m("master_growth",
+           "`master_binding.grow.decide_growth`, run by the binder program for types whose "
+           "growth settings are `snap_only` or `grow`: a name the ladder left unbound is "
+           "bound to a source's candidate by an equal name or a close variant (core, source "
+           "or blended score; fixed margin; makers may be asked to agree), held as evidence, "
+           "or admitted as a new master by the settings' document, genre and same-maker "
+           "tests. One growth decision per entity decided, in a fixed order; writes are "
+           "returned, never made. Off or absent settings emit nothing (byte-identical)."),
     )
 }
 
@@ -1440,6 +1448,7 @@ NON_STEP_HOSTS: Mapping[str, str] = {
     "oracle_typing": "flow.oracle_typing.apply_oracle_typing (resume_from_state boundary)",
     "oracle_entity_unplaced": "flow.oracle_typing.apply_oracle_typing (resume_from_state boundary)",
     "master_edge_dedupe": "master_binding.bind.bind_master (post-extraction binder program)",
+    "master_growth": "master_binding.grow.decide_growth (post-extraction binder program)",
 }
 
 #: Structured-input keys contract 1.3 adds to a mechanism event's ``inputs``.

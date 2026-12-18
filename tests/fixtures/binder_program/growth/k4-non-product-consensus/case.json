@@ -1,0 +1,71 @@
+{
+ "entities": [
+  [
+   "org-lorem",
+   "ORG",
+   "Lorem Corp."
+  ],
+  [
+   "g1",
+   "GADGET",
+   "Ministry of Lorem"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": "grown:Ministry of Lorem",
+   "held": false,
+   "observed": false,
+   "op": "master.create",
+   "reason": "admitted",
+   "state": "bound",
+   "step": "admitted"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [
+  [
+   "org-lorem",
+   "makes",
+   "g1"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": [],
+   "held": {
+    "documents": 2,
+    "genres": [
+     "news_article"
+    ],
+    "maker_documents": {
+     "aa:0008": 1,
+     "aa:0010": 1
+    }
+   }
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 3,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "A regulator-like name typed as a product in three documents, each with another maker. Consensus (three documents) admits it: a stated cost."
+}

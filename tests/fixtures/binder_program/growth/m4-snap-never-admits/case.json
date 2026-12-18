@@ -1,0 +1,67 @@
+{
+ "entities": [
+  [
+   "org-lorem",
+   "ORG",
+   "Lorem Corp."
+  ],
+  [
+   "g1",
+   "GADGET",
+   "Kestrel Pad"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": null,
+   "held": true,
+   "observed": false,
+   "op": null,
+   "reason": "admission_held",
+   "state": "unmastered:no_match",
+   "step": "none"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [
+  [
+   "org-lorem",
+   "makes",
+   "g1"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": [],
+   "held": {
+    "documents": 5,
+    "genres": [
+     "arxiv_paper",
+     "news_article",
+     "sec_filing"
+    ],
+    "maker_documents": {
+     "aa:0007": 5
+    }
+   }
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "snap_only"
+    }
+   }
+  }
+ },
+ "why": "snap_only never creates a master, however much evidence is held: five earlier documents in three genres would pass any admission test, and the name is still only held (admission_held: the hold test is the only test snap_only runs)."
+}

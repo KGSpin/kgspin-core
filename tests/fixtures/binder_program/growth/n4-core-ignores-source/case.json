@@ -1,0 +1,70 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Vexor Hub-Pro"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": "pp:0001",
+   "held": false,
+   "observed": false,
+   "op": "alias.grow",
+   "reason": "fuzzy_alias",
+   "state": "bound",
+   "step": "fuzzy_alias"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [],
+ "score_scale": {
+  "high": "1",
+  "low": "0"
+ },
+ "sets": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Vexor Hub Pro",
+     "makers": [],
+     "master_id": "pp:0001",
+     "search_hits": 1,
+     "search_score_ppm": 1000000,
+     "source_score": "0.05"
+    },
+    {
+     "canonical_name": "Kestrel Tablet",
+     "makers": [],
+     "master_id": "pp:0002",
+     "search_hits": 0,
+     "search_score_ppm": 0,
+     "source_score": "0.99"
+    }
+   ]
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "Core ranking with source scores present: the source's numbers are recorded and change nothing (the same bind as without them)."
+}

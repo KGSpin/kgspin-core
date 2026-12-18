@@ -9,7 +9,8 @@ A service that declares nothing binds nothing — every entity comes out
 ``unmastered:out_of_coverage`` under the uncovered-type condition, which is the honest
 outcome of consulting no authority.
 
-THE SHAPE (``MasterBindingService.from_mapping``)::
+THE SHAPE (``MasterBindingService.from_mapping``; a key outside it is refused by name,
+:data:`SERVICE_KEYS`)::
 
     versions:   {policy_version, coverage_version, snapshot_version}   # required, non-blank
     masters:    [{master_id, authority, name, legal_name?, display_name?,
@@ -57,6 +58,7 @@ __all__ = [
     "CoverageCondition", "TypeCoverage", "MasterBindingService", "TRAILING_TOKEN",
     "HIERARCHY_CHILD_SEAT", "TOKEN_ROUTE", "RECORDED", "CONDITION_KINDS",
     "ATTRIBUTE_KINDS", "punct_token", "trailing_token", "hierarchy_of", "undirected_of",
+    "SERVICE_KEYS", "refuse_unknown_keys",
 ]
 
 
@@ -139,6 +141,73 @@ def _strs(value: Any, where: str) -> Tuple[str, ...]:
 
 def _blank(value: Any) -> bool:
     return not str(value or "").strip()
+
+
+#: Every key core reads, per mapping of the service shape. ONE rule: a mapping core reads
+#: refuses a key it does not read, naming the key and where it is (an ignored key is a
+#: setting someone believes is in force).
+SERVICE_KEYS: Mapping[str, Tuple[str, ...]] = {
+    "": ("versions", "masters", "policy", "coverage", "key_shapes"),
+    "versions": ("policy_version", "coverage_version", "snapshot_version", "master_version"),
+    "policy": ("suffix_tiers", "safe", "ambiguous", "safe_suffixes", "ambiguous_suffixes"),
+    "policy.suffix_tiers": ("safe", "ambiguous", "safe_suffixes", "ambiguous_suffixes"),
+    "coverage": ("uncovered_condition", "hierarchy", "types"),
+    "coverage.hierarchy[]": ("predicate", "parent_seat"),
+    "coverage.types.<TYPE>": ("authorities", "out_of_coverage", "identity_attributes"),
+    "coverage.types.<TYPE>.out_of_coverage[]": ("id", "kind", "tokens", "predicates",
+                                                "to_authorities", "requires_evidence"),
+    "coverage.types.<TYPE>.identity_attributes[]": ("name", "kind", "tokens"),
+    "key_shapes": ("identity_kinds", "structured_fields", "adjacency_max_gap",
+                   "name_alias_kinds", "corroboration_kinds", "short_alias_max_chars"),
+    "key_shapes.identity_kinds.<KIND>": ("requires_qualifier", "zero_pad"),
+}
+
+
+def refuse_unknown_keys(mapping: Any, known: Iterable[str], where: str) -> None:
+    """Refuse (by name) a key of ``mapping`` that is not in ``known``."""
+    if not isinstance(mapping, Mapping):
+        return
+    allowed = set(known)
+    unknown = sorted(str(k) for k in mapping if k not in allowed)
+    if unknown:
+        raise MalformedMasterBindingService(
+            f"{where or 'the service mapping'} has unknown key(s) {unknown}; core reads only "
+            f"{sorted(allowed)}")
+
+
+def _check_service_keys(data: Mapping[str, Any]) -> None:
+    keys = SERVICE_KEYS
+    refuse_unknown_keys(data, keys[""], "")
+    refuse_unknown_keys(data.get("versions"), keys["versions"], "versions")
+    policy = data.get("policy")
+    refuse_unknown_keys(policy, keys["policy"], "policy")
+    if isinstance(policy, Mapping):
+        refuse_unknown_keys(policy.get("suffix_tiers"), keys["policy.suffix_tiers"],
+                            "policy.suffix_tiers")
+    cov = data.get("coverage")
+    refuse_unknown_keys(cov, keys["coverage"], "coverage")
+    if isinstance(cov, Mapping):
+        for i, h in enumerate(cov.get("hierarchy") or ()):
+            refuse_unknown_keys(h, keys["coverage.hierarchy[]"], f"coverage.hierarchy[{i}]")
+        types = cov.get("types")
+        for tname, spec in (types.items() if isinstance(types, Mapping) else ()):
+            where = f"coverage.types.{tname}"
+            refuse_unknown_keys(spec, keys["coverage.types.<TYPE>"], where)
+            if not isinstance(spec, Mapping):
+                continue
+            for i, c in enumerate(spec.get("out_of_coverage") or ()):
+                refuse_unknown_keys(c, keys["coverage.types.<TYPE>.out_of_coverage[]"],
+                                    f"{where}.out_of_coverage[{i}]")
+            for i, a in enumerate(spec.get("identity_attributes") or ()):
+                refuse_unknown_keys(a, keys["coverage.types.<TYPE>.identity_attributes[]"],
+                                    f"{where}.identity_attributes[{i}]")
+    ks = data.get("key_shapes")
+    refuse_unknown_keys(ks, keys["key_shapes"], "key_shapes")
+    if isinstance(ks, Mapping):
+        kinds = ks.get("identity_kinds")
+        for kind, spec in (kinds.items() if isinstance(kinds, Mapping) else ()):
+            refuse_unknown_keys(spec, keys["key_shapes.identity_kinds.<KIND>"],
+                                f"key_shapes.identity_kinds.{kind}")
 
 
 @dataclass(frozen=True)
@@ -263,6 +332,7 @@ class MasterBindingService:
         if not isinstance(data, Mapping):
             raise MalformedMasterBindingService(
                 f"a master-binding service is a mapping; got {type(data).__name__}")
+        _check_service_keys(data)
         versions = data.get("versions") or {}
         for k in ("policy_version", "coverage_version", "snapshot_version"):
             if _blank(versions.get(k)):

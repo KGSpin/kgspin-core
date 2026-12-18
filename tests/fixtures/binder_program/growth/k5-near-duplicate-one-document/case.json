@@ -1,0 +1,67 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Kestrel Hub Pro"
+  ],
+  [
+   "g2",
+   "GADGET",
+   "Kestrel Hub-Pro"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": "grown:Kestrel Hub Pro",
+   "held": false,
+   "observed": false,
+   "op": "master.create",
+   "reason": "admitted",
+   "state": "bound",
+   "step": "admitted"
+  },
+  "g2": {
+   "bound_to": "grown:Kestrel Hub-Pro",
+   "held": false,
+   "observed": false,
+   "op": "master.create",
+   "reason": "admitted",
+   "state": "bound",
+   "step": "admitted"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": []
+  },
+  "g2": {
+   "candidates": []
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "Two spellings of one product in one document ('Kestrel Hub Pro', then 'Kestrel Hub-Pro'), no master yet. Names compare ignoring case and spacing but not punctuation, and a close variant is matched only against the source's candidates, never a master grown in the same document, so both are admitted: two near-duplicate masters (a stated cost)."
+}

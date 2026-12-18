@@ -1,0 +1,100 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": null,
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": {
+     "discriminator": "aa:0008",
+     "discriminator_rule": "flagged_parent",
+     "raw_name": "cloud platform"
+    },
+    "reason": "growth grow: maker_conflict (ranking core; seq 1); evidence_absent:mentions",
+    "rule": null,
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "unmastered:no_match"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [],
+    "decision_id": "9eda28b400186fb7f714ae26892c52a1f4427a8c9bcacec785b496e2bd8e02c5",
+    "doc_id": "lorem-growth-k1-generic-name",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [
+     "aa:0008"
+    ],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Cloud Platform",
+    "op": null,
+    "ranking_used": "core",
+    "reason": "maker_conflict",
+    "resulting_id": "prov:GADGET|cloud platform|flagged_parent:67adedb856e8b345ad55ddbca32924386e3ade075aef2922aa6f7746c7f448d1",
+    "seq": 1,
+    "settings_hash": "dcf5b4358c96b418c6718c394307ea2fba51d4ab03210954d700977b52b694ec",
+    "state": "unmastered:no_match",
+    "step": "none",
+    "tests": [],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "ca4df448c475779e"
+  },
+  "org-ipsum": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "name",
+      "mention": null,
+      "source": "alias",
+      "value": "Ipsum Inc"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "aa:0008",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "exact_alias: one master named by 1 surface(s); evidence_absent:mentions",
+    "rule": "exact_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "ledger_event_id": "1448247044673d9a"
+  }
+ },
+ "doc_id": "lorem-growth-k1-generic-name",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [],
+  "observations": [],
+  "settings_source": "file:6230203697464b09dc9c9285831bdea3e3f7cc17b17e88461f496698fac3613c",
+  "writes": []
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

@@ -1,0 +1,44 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Kestrel Pad"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {},
+ "no_decision": [],
+ "refusal": "growth_refused",
+ "relationships": [],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": []
+  },
+  "g9": {
+   "candidates": [],
+   "name": "Ghost Pad"
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "A set for an entity the document does not have is refused."
+}

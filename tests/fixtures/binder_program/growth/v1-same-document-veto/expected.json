@@ -1,0 +1,157 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [],
+    "candidates_on_refusal": [
+     {
+      "key": "Vexor Hub Pro",
+      "master_id": "pp:0001",
+      "rule": "fuzzy_alias"
+     }
+    ],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": null,
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": {
+     "discriminator": "doc:lorem-growth-v1-same-document-veto",
+     "discriminator_rule": "source_document",
+     "raw_name": "vexor hub-pro"
+    },
+    "reason": "growth grow: same_document_veto (ranking core; seq 1); evidence_absent:mentions",
+    "rule": null,
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "ambiguous"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [
+     {
+      "edit_similarity_ppm": 923076,
+      "master_id": "pp:0001",
+      "matched_name": "Vexor Hub Pro",
+      "origin": "snapshot",
+      "score_ppm": 961538,
+      "search_rank": 1,
+      "source_metrics": null,
+      "source_score_ppm": null,
+      "token_overlap_ppm": 1000000,
+      "used_ppm": 961538
+     }
+    ],
+    "decision_id": "b27ae5e0e6ef3464c29fc9590cb03c011fe42aafd2d199cba7fae41c56258872",
+    "doc_id": "lorem-growth-v1-same-document-veto",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Vexor Hub-Pro",
+    "op": null,
+    "ranking_used": "core",
+    "reason": "same_document_veto",
+    "resulting_id": "prov:GADGET|vexor hub-pro|source_document:cc5717620fa98db008c06fc5fb002eab48e88c68bd82f9452f7dcbf77aa47241",
+    "seq": 1,
+    "settings_hash": "8dedcf6d9a3a6485004353ffc22af3221f36cb39fba31b6660e8561ade0324d2",
+    "state": "ambiguous",
+    "step": "none",
+    "tests": [],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "0d6533dcb1f73f61"
+  },
+  "g2": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "exact_alias",
+      "mention": null,
+      "source": "growth",
+      "value": "Vexor Hub Pro"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "pp:0001",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "growth grow: exact_alias (ranking core; seq 2); evidence_absent:mentions",
+    "rule": "exact_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [
+     {
+      "edit_similarity_ppm": 1000000,
+      "master_id": "pp:0001",
+      "matched_name": "Vexor Hub Pro",
+      "origin": "snapshot",
+      "score_ppm": 1000000,
+      "search_rank": 1,
+      "source_metrics": null,
+      "source_score_ppm": null,
+      "token_overlap_ppm": 1000000,
+      "used_ppm": 1000000
+     }
+    ],
+    "decision_id": "5cbac3888e38e98e76c9bb932db84756cebf4cb80d76ad684c85dffc4e4a6df6",
+    "doc_id": "lorem-growth-v1-same-document-veto",
+    "entity_id": "g2",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Vexor Hub Pro",
+    "op": null,
+    "ranking_used": "core",
+    "reason": "exact_alias",
+    "resulting_id": "pp:0001",
+    "seq": 2,
+    "settings_hash": "8dedcf6d9a3a6485004353ffc22af3221f36cb39fba31b6660e8561ade0324d2",
+    "state": "bound",
+    "step": "exact_alias",
+    "tests": [],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "d7877e0dc43dc3e6"
+  }
+ },
+ "doc_id": "lorem-growth-v1-same-document-veto",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [],
+  "observations": [],
+  "settings_source": "file:53d8ac47a3e342ba4993b55a367cf2a695f627d2c1cf8c8ddd44fa13a75f2ce5",
+  "writes": []
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

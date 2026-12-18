@@ -1,0 +1,45 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Kestrel Pad"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {},
+ "no_decision": [],
+ "refusal": "settings_refused",
+ "relationships": [],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": []
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    },
+    "master_growth_by_genre": {
+     "blog_post": {
+      "mode": "off"
+     }
+    }
+   }
+  }
+ },
+ "why": "A settings genre key that is not a genre id of record is refused."
+}

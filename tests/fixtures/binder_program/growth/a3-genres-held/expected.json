@@ -1,0 +1,140 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": null,
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": {
+     "discriminator": "aa:0007",
+     "discriminator_rule": "flagged_parent",
+     "raw_name": "kestrel pad"
+    },
+    "reason": "growth grow: admission_held (ranking core; seq 1); evidence_absent:mentions",
+    "rule": null,
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "unmastered:no_match"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [],
+    "decision_id": "46f2854067324bd1e6979516f6c7a7094ca06bf368d01aae0a0b2aaba47701c4",
+    "doc_id": "lorem-growth-a3-genres-held",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Kestrel Pad",
+    "op": null,
+    "ranking_used": "core",
+    "reason": "admission_held",
+    "resulting_id": "prov:GADGET|kestrel pad|flagged_parent:36f463c8b398e3fa2b69f57e2c46844ad4c55f5c5252efc1b86777ac3005fb1a",
+    "seq": 1,
+    "settings_hash": "f6dfd692caea0d7944c0753b1a098d387d283fd0fda1979025a3e7248defc8c2",
+    "state": "unmastered:no_match",
+    "step": "none",
+    "tests": [
+     {
+      "observed": 3,
+      "passed": true,
+      "required": 1,
+      "test": "min_documents"
+     },
+     {
+      "observed": 1,
+      "passed": false,
+      "required": 2,
+      "test": "min_genres"
+     },
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 1,
+      "test": "min_relationships"
+     },
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 0,
+      "test": "min_same_maker_documents"
+     }
+    ],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "cd5c714624279e54"
+  },
+  "org-lorem": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "name",
+      "mention": null,
+      "source": "alias",
+      "value": "Lorem Corp."
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "aa:0007",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "exact_alias: one master named by 1 surface(s); evidence_absent:mentions",
+    "rule": "exact_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "ledger_event_id": "d1af023ec6e34cbd"
+  }
+ },
+ "doc_id": "lorem-growth-a3-genres-held",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [
+   {
+    "decision_id": "46f2854067324bd1e6979516f6c7a7094ca06bf368d01aae0a0b2aaba47701c4",
+    "doc_id": "lorem-growth-a3-genres-held",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "genre": "news_article",
+    "makers": [
+     "aa:0007"
+    ],
+    "name": "Kestrel Pad",
+    "seq": 1,
+    "type_family": "PRODUCT",
+    "would_be_id": "grown:f70329cfb9e6fb791e37b5b9f95f19d9394043222a67eed125e38e4af3d844b6"
+   }
+  ],
+  "observations": [],
+  "settings_source": "file:c6c36798636dbb938f7a4c7fbe72bbc94ea40af2747ee4cf8841bda5bab539c0",
+  "writes": []
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

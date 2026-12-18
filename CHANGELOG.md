@@ -2,6 +2,52 @@
 
 ## Unreleased
 
+### Master growth
+
+- **The binder program can grow the master list.** A step after the binding ladder decides names the ladder left
+  unbound, per type, by growth settings read from their own file (`--growth-settings`, format
+  `kgspin-growth-settings/1`, with a record per genre that replaces the base record): `off` changes nothing;
+  `snap_only` binds a name to a master with an equal name or a close variant; `grow` also adds the variant as an
+  alias, and makes a new master once the name has been seen in enough documents, genres and documents with the
+  same maker, else holds it as evidence. The candidates come in a file (`--growth`), and `--genre-of-record` names
+  the genre ids a document's genre and the settings' genre keys must be among. Every decision is recorded on the
+  name's binding (`growth_decision`), and stdout gains a `growth` block with the writes, held rows and maker
+  observations; nothing is written. One rule decides, in a fixed order: equal name, close variant (core, source
+  or blended score, a fixed margin, makers that must agree when asked), then admission and hold; two names of one
+  document that would share a master through a variant are left unbound. A maker with no master is unknown: it
+  neither agrees nor conflicts and never counts as the same maker. `master_growth` is declared in the mechanism
+  registry. See `docs/master-growth.md`.
+- **`bind_with_source`** runs one document with growth fed by a candidate source object (the protocols of
+  `kgspin_interface.candidate_source`); a source that can only look up is refused for `grow`
+  (`source_lookup_only`). `kgspin_core.master_sources.InMemoryCandidateStore` is the in-memory reference source,
+  and `python -m kgspin_core.growth_folder` runs growth over a folder of extracts with it. Its `apply` takes an
+  optional `expected_state` and refuses an output decided against a state that is no longer current.
+- **The binder program's output format is `kgspin-core-binder/4`.** The fingerprint adds `growth=on|off` and the
+  growth settings' hash. Without `--growth` every other field is unchanged.
+- **BREAKING: unknown keys are refused, with or without growth.** The binder's snapshot declaration and every level
+  of the binding service mapping (`MasterBindingService.from_mapping`) refuse a key they do not read, naming it,
+  instead of ignoring it. A caller that passes any other key now fails. The keys accepted:
+  - declaration: read `schema`, `types`, `hierarchy`, `uncovered_condition`, `key_shapes`, `suffix_tiers`;
+    carried `version`, `domain`, `provenance`, `name_alias_guards`;
+  - service mapping, top level: `versions`, `policy`, `coverage`, `key_shapes`, `masters`;
+  - `versions`: `snapshot_version`, `policy_version`, `coverage_version`, `master_version`;
+  - `policy`: `safe`, `ambiguous`, `safe_suffixes`, `ambiguous_suffixes`, `suffix_tiers`; `policy.suffix_tiers`:
+    `safe`, `ambiguous`, `safe_suffixes`, `ambiguous_suffixes`;
+  - `coverage`: `types`, `hierarchy`, `uncovered_condition`; each `coverage.hierarchy[]`: `predicate`,
+    `parent_seat`; each `coverage.types.<TYPE>`: `authorities`, `out_of_coverage`, `identity_attributes`; each
+    `out_of_coverage[]`: `id`, `kind`, `predicates`, `tokens`, `to_authorities`, `requires_evidence`; each
+    `identity_attributes[]`: `name`, `kind`, `tokens`;
+  - `key_shapes`: `identity_kinds`, `name_alias_kinds`, `corroboration_kinds`, `structured_fields`,
+    `short_alias_max_chars`, `adjacency_max_gap`; each `key_shapes.identity_kinds.<KIND>`: `zero_pad`,
+    `requires_qualifier`.
+  Master rows (`masters`) are not checked.
+- Requires kgspin-interface 0.60.0.
+
+### Clean-up
+
+- The binder program's module docstring no longer names another component's environment setting, and a mechanism
+  summary no longer refers to a planning period.
+
 ### Fixes
 
 - **A negated relationship anchor refuses every producer's edge on the pair it governs.** The negation bound at hit

@@ -1,0 +1,87 @@
+{
+ "documents": [
+  {
+   "doc_id": "lorem-two-01",
+   "entities": [
+    [
+     "g1",
+     "GADGET",
+     "Kestrel Pad"
+    ],
+    [
+     "org-nova",
+     "ORG",
+     "Nova Works"
+    ]
+   ],
+   "genre": "news_article",
+   "relationships": [
+    [
+     "org-nova",
+     "makes",
+     "g1"
+    ]
+   ]
+  },
+  {
+   "doc_id": "lorem-two-02",
+   "entities": [
+    [
+     "g1",
+     "GADGET",
+     "Kestrel Pad"
+    ],
+    [
+     "org-nova",
+     "ORG",
+     "Nova Works"
+    ]
+   ],
+   "genre": "news_article",
+   "relationships": [
+    [
+     "org-nova",
+     "makes",
+     "g1"
+    ]
+   ]
+  }
+ ],
+ "ideal": {
+  "lorem-two-01": {
+   "g1": {
+    "bound_to": "grown:Kestrel Pad",
+    "reason": "admitted",
+    "step": "admitted"
+   }
+  },
+  "lorem-two-02": {
+   "g1": {
+    "bound_to": "grown:Kestrel Pad",
+    "reason": "exact_alias",
+    "step": "exact_alias"
+   }
+  }
+ },
+ "order_as_given": false,
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": true,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "Nova Works, which has no master, makes the pad in two documents; makers must agree. An unknown maker neither agrees nor conflicts: the first document creates the master with no maker, the second binds to it by name (no maker_conflict)."
+}

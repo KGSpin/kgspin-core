@@ -1,0 +1,48 @@
+{
+ "doc_id": "lorem-growth-k1-generic-name-makers-off",
+ "entities": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Cloud Platform",
+     "entity_type": "GADGET",
+     "makers": [
+      "aa:0007"
+     ],
+     "master_id": "grown:037188a95cccbf21ebc48dbc597abff4a83897eb44eca284b886246fad6daae9",
+     "origin": "grown",
+     "search_hits": 1,
+     "search_rank": 1,
+     "search_score_ppm": 1000000,
+     "type_family": "PRODUCT"
+    },
+    {
+     "canonical_name": "Lorem Cloud Platform",
+     "entity_type": "GADGET",
+     "makers": [
+      "aa:0007"
+     ],
+     "master_id": "grown:49ff025942ad7e375e33bce27b2451452765ead985f5e400ec6c08670b79a7d5",
+     "origin": "grown",
+     "search_hits": 1,
+     "search_rank": 2,
+     "search_score_ppm": 666666,
+     "type_family": "PRODUCT"
+    }
+   ],
+   "doc_id": "lorem-growth-k1-generic-name-makers-off",
+   "entity_id": "g1",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "Cloud Platform",
+   "type_family": "PRODUCT"
+  }
+ },
+ "format": "kgspin-core-growth-input/1",
+ "genre": "news_article"
+}

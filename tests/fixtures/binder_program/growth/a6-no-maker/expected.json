@@ -1,0 +1,133 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": null,
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": {
+     "discriminator": "doc:lorem-growth-a6-no-maker",
+     "discriminator_rule": "source_document",
+     "raw_name": "kestrel pad"
+    },
+    "reason": "growth grow: admission_held (ranking core; seq 1); evidence_absent:mentions",
+    "rule": null,
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "unmastered:no_match"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [],
+    "decision_id": "ec27671955c73744361e20017fcf12a095d7c175a64faf71b052722e45bd6c83",
+    "doc_id": "lorem-growth-a6-no-maker",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Kestrel Pad",
+    "op": null,
+    "ranking_used": "core",
+    "reason": "admission_held",
+    "resulting_id": "prov:GADGET|kestrel pad|source_document:9b58e0dd00f7e5d577293cc45b8adeb747bbf558e6bfe24db81c65b0804f9d9b",
+    "seq": 1,
+    "settings_hash": "613baa9893def46bbb9fed75d86f3bac431a55f2822d4a820483f742f7eaa28e",
+    "state": "unmastered:no_match",
+    "step": "none",
+    "tests": [
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 1,
+      "test": "min_documents"
+     },
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 1,
+      "test": "min_genres"
+     },
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 1,
+      "test": "min_relationships"
+     },
+     {
+      "observed": 0,
+      "passed": false,
+      "required": 1,
+      "test": "min_same_maker_documents"
+     }
+    ],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "bec0f710a0c9e2ee"
+  },
+  "w1": {
+   "binding": {
+    "binding_evidence": [],
+    "candidates_on_refusal": [],
+    "coverage_condition": "type_not_covered",
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": null,
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": {
+     "discriminator": "doc:lorem-growth-a6-no-maker",
+     "discriminator_rule": "source_document",
+     "raw_name": "orbix manual"
+    },
+    "reason": "coverage condition type_not_covered matched: type 'WORK' declares no authority; no master consulted; evidence_absent:mentions",
+    "rule": null,
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "unmastered:out_of_coverage"
+   },
+   "char_end": null,
+   "char_start": null,
+   "ledger_event_id": "5295329cfab1a9a5"
+  }
+ },
+ "doc_id": "lorem-growth-a6-no-maker",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [
+   {
+    "decision_id": "ec27671955c73744361e20017fcf12a095d7c175a64faf71b052722e45bd6c83",
+    "doc_id": "lorem-growth-a6-no-maker",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "genre": "news_article",
+    "makers": [],
+    "name": "Kestrel Pad",
+    "seq": 1,
+    "type_family": "PRODUCT",
+    "would_be_id": "grown:f70329cfb9e6fb791e37b5b9f95f19d9394043222a67eed125e38e4af3d844b6"
+   }
+  ],
+  "observations": [],
+  "settings_source": "file:858e95fe2266f7a077109e91eb34986c9a1be33a143a0638daa71054a0fb74f7",
+  "writes": []
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

@@ -1,0 +1,189 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "admitted",
+      "mention": null,
+      "source": "growth",
+      "value": "Kestrel Hub Pro"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "grown:f2c8b44d5f5ce54fd3241607269b832f4d7f428e0e5b53d7c8b43d3838ed16e5",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "growth grow: admitted (ranking core; seq 1); evidence_absent:mentions",
+    "rule": "grown_entity",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [],
+    "decision_id": "3ae8f86d08c6f968915eb580c2d46e8b73666470ff6301a87a2f7d1f24dc6c6c",
+    "doc_id": "lorem-growth-k5-near-duplicate-one-document",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Kestrel Hub Pro",
+    "op": "master.create",
+    "ranking_used": "core",
+    "reason": "admitted",
+    "resulting_id": "grown:f2c8b44d5f5ce54fd3241607269b832f4d7f428e0e5b53d7c8b43d3838ed16e5",
+    "seq": 1,
+    "settings_hash": "8dedcf6d9a3a6485004353ffc22af3221f36cb39fba31b6660e8561ade0324d2",
+    "state": "bound",
+    "step": "admitted",
+    "tests": [
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 1,
+      "test": "min_documents"
+     },
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 1,
+      "test": "min_genres"
+     },
+     {
+      "observed": 0,
+      "passed": true,
+      "required": 0,
+      "test": "min_same_maker_documents"
+     }
+    ],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "d342dd471dd65455"
+  },
+  "g2": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "admitted",
+      "mention": null,
+      "source": "growth",
+      "value": "Kestrel Hub-Pro"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "grown:a424a8e4879712431de29b202e99703e78e5ea67917244835d1fd39a1a18e34c",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "growth grow: admitted (ranking core; seq 2); evidence_absent:mentions",
+    "rule": "grown_entity",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [],
+    "decision_id": "d0a6a78e78e23cb2739f26abc2b8945f3037656a9889818b0139dc5ee8e5ab60",
+    "doc_id": "lorem-growth-k5-near-duplicate-one-document",
+    "entity_id": "g2",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Kestrel Hub-Pro",
+    "op": "master.create",
+    "ranking_used": "core",
+    "reason": "admitted",
+    "resulting_id": "grown:a424a8e4879712431de29b202e99703e78e5ea67917244835d1fd39a1a18e34c",
+    "seq": 2,
+    "settings_hash": "8dedcf6d9a3a6485004353ffc22af3221f36cb39fba31b6660e8561ade0324d2",
+    "state": "bound",
+    "step": "admitted",
+    "tests": [
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 1,
+      "test": "min_documents"
+     },
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 1,
+      "test": "min_genres"
+     },
+     {
+      "observed": 0,
+      "passed": true,
+      "required": 0,
+      "test": "min_same_maker_documents"
+     }
+    ],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "d3ddda2647588962"
+  }
+ },
+ "doc_id": "lorem-growth-k5-near-duplicate-one-document",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [],
+  "observations": [],
+  "settings_source": "file:53d8ac47a3e342ba4993b55a367cf2a695f627d2c1cf8c8ddd44fa13a75f2ce5",
+  "writes": [
+   {
+    "authority": "grown",
+    "decision_id": "3ae8f86d08c6f968915eb580c2d46e8b73666470ff6301a87a2f7d1f24dc6c6c",
+    "entity_type": "GADGET",
+    "makers": [],
+    "master_id": "grown:f2c8b44d5f5ce54fd3241607269b832f4d7f428e0e5b53d7c8b43d3838ed16e5",
+    "name": "Kestrel Hub Pro",
+    "op": "master.create",
+    "seq": 1,
+    "type_family": "PRODUCT"
+   },
+   {
+    "authority": "grown",
+    "decision_id": "d0a6a78e78e23cb2739f26abc2b8945f3037656a9889818b0139dc5ee8e5ab60",
+    "entity_type": "GADGET",
+    "makers": [],
+    "master_id": "grown:a424a8e4879712431de29b202e99703e78e5ea67917244835d1fd39a1a18e34c",
+    "name": "Kestrel Hub-Pro",
+    "op": "master.create",
+    "seq": 2,
+    "type_family": "PRODUCT"
+   }
+  ]
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

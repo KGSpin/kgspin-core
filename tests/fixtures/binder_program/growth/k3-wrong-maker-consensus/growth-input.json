@@ -1,0 +1,34 @@
+{
+ "doc_id": "lorem-growth-k3-wrong-maker-consensus",
+ "entities": {
+  "g1": {
+   "candidates": [],
+   "doc_id": "lorem-growth-k3-wrong-maker-consensus",
+   "entity_id": "g1",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "held": {
+    "documents": 1,
+    "genres": [
+     "news_article"
+    ],
+    "maker_documents": [
+     {
+      "documents": 1,
+      "maker_id": "aa:0008"
+     }
+    ],
+    "would_be_id": "grown:d068a1f3d251f413ac574b8fa3b23049880c55c0c1c742e1293d497b520d209e"
+   },
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "Zentra Loop",
+   "type_family": "PRODUCT"
+  }
+ },
+ "format": "kgspin-core-growth-input/1",
+ "genre": "sec_filing"
+}

@@ -278,6 +278,10 @@ Extraction runs through `scripts/spec/run_extract.py` (in a wheel install, the s
 `kgspin_core/_scripts/run_extract.py`, which `kgspin-quickstart` calls); there is no `kgspin extract` command and
 no extraction function exported by the installed package.
 
+Binding extracted names to master records runs after extraction, in the binder program
+(`python -m kgspin_core.master_binding`). It can also grow the master list from what documents say: see
+[docs/master-growth.md](docs/master-growth.md), which includes how to bring your own candidate source.
+
 ## Tests
 
 After the "Develop" setup above (`uv sync --extra dev`, then `uv pip install -e packaging/kgspin --no-deps`):

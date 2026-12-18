@@ -1,0 +1,222 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "admitted",
+      "mention": null,
+      "source": "growth",
+      "value": "Cloud Platform"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "grown:037188a95cccbf21ebc48dbc597abff4a83897eb44eca284b886246fad6daae9",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "growth grow: admitted (ranking core; seq 1); evidence_absent:mentions",
+    "rule": "grown_entity",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [],
+    "decision_id": "7f8061c2dfc5bc18415b9d708f1d558469126c78eb4b3c1776eb989eb4002aa6",
+    "doc_id": "lorem-growth-k1-two-makers-no-master",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Cloud Platform",
+    "op": "master.create",
+    "ranking_used": "core",
+    "reason": "admitted",
+    "resulting_id": "grown:037188a95cccbf21ebc48dbc597abff4a83897eb44eca284b886246fad6daae9",
+    "seq": 1,
+    "settings_hash": "dcf5b4358c96b418c6718c394307ea2fba51d4ab03210954d700977b52b694ec",
+    "state": "bound",
+    "step": "admitted",
+    "tests": [
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 1,
+      "test": "min_documents"
+     },
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 1,
+      "test": "min_genres"
+     },
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 0,
+      "test": "min_same_maker_documents"
+     }
+    ],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "9b10e96e3d7d94fe"
+  },
+  "g2": {
+   "binding": {
+    "binding_evidence": [],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": null,
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": {
+     "discriminator": "aa:0008",
+     "discriminator_rule": "flagged_parent",
+     "raw_name": "cloud platform"
+    },
+    "reason": "growth grow: maker_conflict (ranking core; seq 2); evidence_absent:mentions",
+    "rule": null,
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "unmastered:no_match"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [],
+    "decision_id": "89c8910dfde553921aa23f190b09b9431a66e76c0a809fed5d0b1c9db0b48dde",
+    "doc_id": "lorem-growth-k1-two-makers-no-master",
+    "entity_id": "g2",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [
+     "aa:0008"
+    ],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Cloud Platform",
+    "op": null,
+    "ranking_used": "core",
+    "reason": "maker_conflict",
+    "resulting_id": "prov:GADGET|cloud platform|flagged_parent:67adedb856e8b345ad55ddbca32924386e3ade075aef2922aa6f7746c7f448d1",
+    "seq": 2,
+    "settings_hash": "dcf5b4358c96b418c6718c394307ea2fba51d4ab03210954d700977b52b694ec",
+    "state": "unmastered:no_match",
+    "step": "none",
+    "tests": [],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "eba4453724b5f91d"
+  },
+  "org-ipsum": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "name",
+      "mention": null,
+      "source": "alias",
+      "value": "Ipsum Inc"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "aa:0008",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "exact_alias: one master named by 1 surface(s); evidence_absent:mentions",
+    "rule": "exact_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "ledger_event_id": "63fe11e1125367ee"
+  },
+  "org-lorem": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "name",
+      "mention": null,
+      "source": "alias",
+      "value": "Lorem Corp."
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "aa:0007",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "exact_alias: one master named by 1 surface(s); evidence_absent:mentions",
+    "rule": "exact_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "ledger_event_id": "96297c43bc6bddce"
+  }
+ },
+ "doc_id": "lorem-growth-k1-two-makers-no-master",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [],
+  "observations": [],
+  "settings_source": "file:6230203697464b09dc9c9285831bdea3e3f7cc17b17e88461f496698fac3613c",
+  "writes": [
+   {
+    "authority": "grown",
+    "decision_id": "7f8061c2dfc5bc18415b9d708f1d558469126c78eb4b3c1776eb989eb4002aa6",
+    "entity_type": "GADGET",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_id": "grown:037188a95cccbf21ebc48dbc597abff4a83897eb44eca284b886246fad6daae9",
+    "name": "Cloud Platform",
+    "op": "master.create",
+    "seq": 1,
+    "type_family": "PRODUCT"
+   }
+  ]
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

@@ -1,0 +1,35 @@
+{
+ "doc_id": "lorem-growth-k2-version-strict",
+ "entities": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Vexor 6",
+     "entity_type": "GADGET",
+     "makers": [
+      "aa:0007"
+     ],
+     "master_id": "grown:a67dd4e17dfcc1912c33b7cdab548f167d1324957dc76e1249e527443cb060ba",
+     "origin": "grown",
+     "search_hits": 1,
+     "search_rank": 1,
+     "search_score_ppm": 333333,
+     "type_family": "PRODUCT"
+    }
+   ],
+   "doc_id": "lorem-growth-k2-version-strict",
+   "entity_id": "g1",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "Vexor 7",
+   "type_family": "PRODUCT"
+  }
+ },
+ "format": "kgspin-core-growth-input/1",
+ "genre": "news_article"
+}

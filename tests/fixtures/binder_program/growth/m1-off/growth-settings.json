@@ -1,0 +1,10 @@
+{
+ "format": "kgspin-growth-settings/1",
+ "types": {
+  "GADGET": {
+   "master_growth": {
+    "mode": "off"
+   }
+  }
+ }
+}

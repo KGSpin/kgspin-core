@@ -1,0 +1,29 @@
+{
+ "doc_id": "lorem-growth-a3-genres-admitted",
+ "entities": {
+  "g1": {
+   "candidates": [],
+   "doc_id": "lorem-growth-a3-genres-admitted",
+   "entity_id": "g1",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "held": {
+    "documents": 2,
+    "genres": [
+     "news_article"
+    ],
+    "maker_documents": [],
+    "would_be_id": "grown:f70329cfb9e6fb791e37b5b9f95f19d9394043222a67eed125e38e4af3d844b6"
+   },
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "Kestrel Pad",
+   "type_family": "PRODUCT"
+  }
+ },
+ "format": "kgspin-core-growth-input/1",
+ "genre": "sec_filing"
+}

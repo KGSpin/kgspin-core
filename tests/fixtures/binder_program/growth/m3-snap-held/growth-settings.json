@@ -1,0 +1,14 @@
+{
+ "format": "kgspin-growth-settings/1",
+ "types": {
+  "GADGET": {
+   "master_growth": {
+    "match": {
+     "maker_must_agree": false,
+     "threshold": 0.85
+    },
+    "mode": "snap_only"
+   }
+  }
+ }
+}

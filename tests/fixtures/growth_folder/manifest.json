@@ -1,0 +1,14 @@
+[
+ {
+  "file": "extract-01.json",
+  "genre": "news_article"
+ },
+ {
+  "file": "extract-02.json",
+  "genre": "sec_filing"
+ },
+ {
+  "file": "extract-03.json",
+  "genre": "news_article"
+ }
+]

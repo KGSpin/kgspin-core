@@ -1,0 +1,139 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "fuzzy_alias",
+      "mention": null,
+      "source": "growth",
+      "value": "Vexor 6"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "grown:a67dd4e17dfcc1912c33b7cdab548f167d1324957dc76e1249e527443cb060ba",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "growth grow: fuzzy_alias (ranking core; seq 1); evidence_absent:mentions",
+    "rule": "fuzzy_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [
+     {
+      "edit_similarity_ppm": 857142,
+      "master_id": "grown:a67dd4e17dfcc1912c33b7cdab548f167d1324957dc76e1249e527443cb060ba",
+      "matched_name": "Vexor 6",
+      "origin": "grown",
+      "score_ppm": 595237,
+      "search_rank": 1,
+      "source_metrics": null,
+      "source_score_ppm": null,
+      "token_overlap_ppm": 333333,
+      "used_ppm": 595237
+     }
+    ],
+    "decision_id": "daf0fbe2cbec6ee73768e006797e8bf6e15224c5b4ee40045089cda7e0a50334",
+    "doc_id": "lorem-growth-k2-version-fold",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Vexor 7",
+    "op": "alias.grow",
+    "ranking_used": "core",
+    "reason": "fuzzy_alias",
+    "resulting_id": "grown:a67dd4e17dfcc1912c33b7cdab548f167d1324957dc76e1249e527443cb060ba",
+    "seq": 1,
+    "settings_hash": "18d704a4a91bba213d5753da48e81fe8ff95d98d1c6fa9a44c97825e7fbbf489",
+    "state": "bound",
+    "step": "fuzzy_alias",
+    "tests": [],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "cce0c5fcacce67df"
+  },
+  "org-lorem": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "name",
+      "mention": null,
+      "source": "alias",
+      "value": "Lorem Corp."
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "aa:0007",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "exact_alias: one master named by 1 surface(s); evidence_absent:mentions",
+    "rule": "exact_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "ledger_event_id": "6069f55f67e4b09c"
+  }
+ },
+ "doc_id": "lorem-growth-k2-version-fold",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [],
+  "observations": [
+   {
+    "decision_id": "daf0fbe2cbec6ee73768e006797e8bf6e15224c5b4ee40045089cda7e0a50334",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_id": "grown:a67dd4e17dfcc1912c33b7cdab548f167d1324957dc76e1249e527443cb060ba",
+    "seq": 1
+   }
+  ],
+  "settings_source": "file:57bded32821dfabb4742e2cc9576b8b3a2fde177fc06b87418a7add08f3db336",
+  "writes": [
+   {
+    "authority": "grown",
+    "decision_id": "daf0fbe2cbec6ee73768e006797e8bf6e15224c5b4ee40045089cda7e0a50334",
+    "entity_type": "GADGET",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_id": "grown:a67dd4e17dfcc1912c33b7cdab548f167d1324957dc76e1249e527443cb060ba",
+    "name": "Vexor 7",
+    "op": "alias.grow",
+    "seq": 1,
+    "type_family": "PRODUCT"
+   }
+  ]
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

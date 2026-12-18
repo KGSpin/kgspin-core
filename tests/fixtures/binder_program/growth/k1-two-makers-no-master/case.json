@@ -1,0 +1,88 @@
+{
+ "entities": [
+  [
+   "org-lorem",
+   "ORG",
+   "Lorem Corp."
+  ],
+  [
+   "org-ipsum",
+   "ORG",
+   "Ipsum Inc"
+  ],
+  [
+   "g1",
+   "GADGET",
+   "Cloud Platform"
+  ],
+  [
+   "g2",
+   "GADGET",
+   "Cloud Platform"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": "grown:Cloud Platform",
+   "held": false,
+   "observed": false,
+   "op": "master.create",
+   "reason": "admitted",
+   "state": "bound",
+   "step": "admitted"
+  },
+  "g2": {
+   "bound_to": null,
+   "held": false,
+   "observed": false,
+   "op": null,
+   "reason": "maker_conflict",
+   "state": "unmastered:no_match",
+   "step": "none"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [
+  [
+   "org-lorem",
+   "makes",
+   "g1"
+  ],
+  [
+   "org-ipsum",
+   "makes",
+   "g2"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": []
+  },
+  "g2": {
+   "candidates": []
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": true,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "A generic name made by two makers in one document ('Cloud Platform' by Lorem and by Ipsum), no master yet, makers must agree. The first by entity id is admitted with its maker; the second has the same name under another maker, so it is left unbound (maker_conflict) rather than bound to the first's master or made a second master of the same name."
+}

@@ -1,0 +1,33 @@
+{
+ "doc_id": "lorem-growth-s2-fuzzy-grow-onto-grown",
+ "entities": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Vexor Hub Pro",
+     "entity_type": "GADGET",
+     "makers": [],
+     "master_id": "grown:c6bdfd4ea9bbc0035475fd0849b2d699edc23a8969b63549e2f8c4c560c7a03f",
+     "origin": "grown",
+     "search_hits": 1,
+     "search_rank": 1,
+     "search_score_ppm": 1000000,
+     "type_family": "PRODUCT"
+    }
+   ],
+   "doc_id": "lorem-growth-s2-fuzzy-grow-onto-grown",
+   "entity_id": "g1",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "Vexor Hub-Pro",
+   "type_family": "PRODUCT"
+  }
+ },
+ "format": "kgspin-core-growth-input/1",
+ "genre": "news_article"
+}

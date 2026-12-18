@@ -1,0 +1,52 @@
+{
+ "doc_id": "lorem-growth-n1-source-binds",
+ "entities": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Orbix Tab Stand",
+     "entity_type": "GADGET",
+     "makers": [],
+     "master_id": "pp:0011",
+     "origin": "snapshot",
+     "search_hits": 2,
+     "search_rank": 1,
+     "search_score_ppm": 600000,
+     "source_score": "0.2",
+     "source_score_ppm": 200000,
+     "type_family": "PRODUCT"
+    },
+    {
+     "canonical_name": "Orbix Tablet Device",
+     "entity_type": "GADGET",
+     "makers": [],
+     "master_id": "pp:0010",
+     "origin": "snapshot",
+     "search_hits": 1,
+     "search_rank": 2,
+     "search_score_ppm": 400000,
+     "source_score": "0.95",
+     "source_score_ppm": 950000,
+     "type_family": "PRODUCT"
+    }
+   ],
+   "doc_id": "lorem-growth-n1-source-binds",
+   "entity_id": "g1",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "Orbix Tab",
+   "score_scale": {
+    "high": "1",
+    "low": "0"
+   },
+   "type_family": "PRODUCT"
+  }
+ },
+ "format": "kgspin-core-growth-input/1",
+ "genre": "news_article"
+}

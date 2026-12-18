@@ -1,0 +1,80 @@
+{
+ "entities": [
+  [
+   "org-ipsum",
+   "ORG",
+   "Ipsum Inc"
+  ],
+  [
+   "g1",
+   "GADGET",
+   "Cloud Platform"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": "grown:Cloud Platform",
+   "held": false,
+   "observed": true,
+   "op": null,
+   "reason": "exact_alias",
+   "state": "bound",
+   "step": "exact_alias"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [
+  [
+   "org-ipsum",
+   "makes",
+   "g1"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Lorem Cloud Platform",
+     "grown": "Lorem Cloud Platform",
+     "makers": [
+      "aa:0007"
+     ],
+     "search_hits": 1,
+     "search_score_ppm": 666666
+    },
+    {
+     "canonical_name": "Cloud Platform",
+     "grown": "Cloud Platform",
+     "makers": [
+      "aa:0007"
+     ],
+     "search_hits": 1,
+     "search_score_ppm": 1000000
+    }
+   ]
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "K1 with makers not required to agree: Ipsum's 'Cloud Platform' binds to the grown 'Cloud Platform' Lorem makes, by its equal name, and Ipsum is recorded as a maker of it (a stated cost of the setting: one generic name, one master, for every maker)."
+}

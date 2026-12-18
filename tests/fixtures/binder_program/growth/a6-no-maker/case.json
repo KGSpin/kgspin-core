@@ -1,0 +1,63 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Kestrel Pad"
+  ],
+  [
+   "w1",
+   "WORK",
+   "Orbix Manual"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": null,
+   "held": true,
+   "observed": false,
+   "op": null,
+   "reason": "admission_held",
+   "state": "unmastered:no_match",
+   "step": "none"
+  }
+ },
+ "no_decision": [
+  "w1"
+ ],
+ "refusal": null,
+ "relationships": [
+  [
+   "g1",
+   "uses",
+   "w1"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": []
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 1
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "A same-maker test is asked but no maker is known for the name: the test fails, so it is held (its one relationship is not a maker edge)."
+}

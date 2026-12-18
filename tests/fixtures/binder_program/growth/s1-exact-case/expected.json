@@ -1,0 +1,84 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "exact_alias",
+      "mention": null,
+      "source": "growth",
+      "value": "Zentra Loop"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "pp:0003",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "growth grow: exact_alias (ranking core; seq 1); evidence_absent:mentions",
+    "rule": "exact_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [
+     {
+      "edit_similarity_ppm": 1000000,
+      "master_id": "pp:0003",
+      "matched_name": "Zentra Loop",
+      "origin": "snapshot",
+      "score_ppm": 1000000,
+      "search_rank": 1,
+      "source_metrics": null,
+      "source_score_ppm": null,
+      "token_overlap_ppm": 1000000,
+      "used_ppm": 1000000
+     }
+    ],
+    "decision_id": "81b660bd32ae13b27e1f6d43b80de2d0f7e977cdd66f3a1c0379a0a174ef1913",
+    "doc_id": "lorem-growth-s1-exact-case",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "zentra loop",
+    "op": null,
+    "ranking_used": "core",
+    "reason": "exact_alias",
+    "resulting_id": "pp:0003",
+    "seq": 1,
+    "settings_hash": "0b0527c8831bbdc9a8603145dcc84d4466df4d2b61b8310d2e06a0a0c43e4a72",
+    "state": "bound",
+    "step": "exact_alias",
+    "tests": [],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "3b879d8f2ed688b4"
+  }
+ },
+ "doc_id": "lorem-growth-s1-exact-case",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [],
+  "observations": [],
+  "settings_source": "file:8a1938dc25df30c78433c207b2432bd8047b3ebae9303619a8698fc21c8a09db",
+  "writes": []
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

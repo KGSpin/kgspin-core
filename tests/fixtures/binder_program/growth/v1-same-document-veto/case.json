@@ -1,0 +1,83 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Vexor Hub-Pro"
+  ],
+  [
+   "g2",
+   "GADGET",
+   "Vexor Hub Pro"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": null,
+   "held": false,
+   "observed": false,
+   "op": null,
+   "reason": "same_document_veto",
+   "state": "ambiguous",
+   "step": "none"
+  },
+  "g2": {
+   "bound_to": "pp:0001",
+   "held": false,
+   "observed": false,
+   "op": null,
+   "reason": "exact_alias",
+   "state": "bound",
+   "step": "exact_alias"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Vexor Hub Pro",
+     "makers": [],
+     "master_id": "pp:0001",
+     "search_hits": 1,
+     "search_score_ppm": 1000000
+    }
+   ]
+  },
+  "g2": {
+   "candidates": [
+    {
+     "canonical_name": "Vexor Hub Pro",
+     "makers": [],
+     "master_id": "pp:0001",
+     "search_hits": 1,
+     "search_score_ppm": 1000000
+    }
+   ]
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "Two names in one document end on the same master: one by an exact name, one as a variant. The variant could be a different product, so it is not bound (vetoed); the exact one stands."
+}

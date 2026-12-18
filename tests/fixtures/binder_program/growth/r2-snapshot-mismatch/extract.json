@@ -1,0 +1,43 @@
+{
+ "bindings": {},
+ "chunk_map": null,
+ "decisions": {},
+ "doc_id": "lorem-growth-r2-snapshot-mismatch",
+ "entities": [
+  {
+   "alias_entries": [],
+   "aliases": [],
+   "assertion_time": null,
+   "authority": null,
+   "binding_state": null,
+   "corroboration_status": null,
+   "doc_count": null,
+   "document_time": null,
+   "entity_id": "g1",
+   "entity_type": "GADGET",
+   "event_time": null,
+   "extraction_method": null,
+   "identity_status": null,
+   "ingestion_time": null,
+   "local_id": null,
+   "master_type": null,
+   "mention_count": null,
+   "metadata": null,
+   "name": "Kestrel Pad",
+   "provenance_stamp": null,
+   "rule_provenance": null,
+   "source_doc_ids": null,
+   "status": null,
+   "superseded_by": null,
+   "transaction_time": null,
+   "trusted": true,
+   "typed_metadata": null,
+   "valid_from": null,
+   "valid_to": null
+  }
+ ],
+ "provenance_triple": null,
+ "relationships": [],
+ "schema_version": 1,
+ "text": null
+}

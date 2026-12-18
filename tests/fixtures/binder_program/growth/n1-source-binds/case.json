@@ -1,0 +1,71 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Orbix Tab"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": "pp:0010",
+   "held": false,
+   "observed": false,
+   "op": "alias.grow",
+   "reason": "fuzzy_alias",
+   "state": "bound",
+   "step": "fuzzy_alias"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [],
+ "score_scale": {
+  "high": "1",
+  "low": "0"
+ },
+ "sets": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Orbix Tablet Device",
+     "makers": [],
+     "master_id": "pp:0010",
+     "search_hits": 1,
+     "search_score_ppm": 400000,
+     "source_score": "0.95"
+    },
+    {
+     "canonical_name": "Orbix Tab Stand",
+     "makers": [],
+     "master_id": "pp:0011",
+     "search_hits": 2,
+     "search_score_ppm": 600000,
+     "source_score": "0.2"
+    }
+   ]
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "ranking": "source",
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "The source ranks 'Orbix Tablet Device' far above another master for 'Orbix Tab' (0.95 against 0.20); core's own score would not bind it. Under source ranking it binds."
+}

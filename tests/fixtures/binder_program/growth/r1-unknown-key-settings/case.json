@@ -1,0 +1,36 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Kestrel Pad"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {},
+ "no_decision": [],
+ "refusal": "settings_refused",
+ "relationships": [],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": []
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "match": {
+      "maker_must_agree": false,
+      "margin": 0.2,
+      "threshold": 0.85
+     },
+     "mode": "snap_only"
+    }
+   }
+  }
+ },
+ "why": "An unknown key in a settings record (a margin is a fixed default, not a setting) is refused."
+}

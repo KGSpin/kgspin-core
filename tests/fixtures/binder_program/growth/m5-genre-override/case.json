@@ -1,0 +1,70 @@
+{
+ "entities": [
+  [
+   "org-lorem",
+   "ORG",
+   "Lorem Corp."
+  ],
+  [
+   "g1",
+   "GADGET",
+   "Kestrel Pad"
+  ]
+ ],
+ "genre": "arxiv_paper",
+ "ideal": {
+  "g1": {
+   "bound_to": "grown:Kestrel Pad",
+   "held": false,
+   "observed": false,
+   "op": "master.create",
+   "reason": "admitted",
+   "state": "bound",
+   "step": "admitted"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [
+  [
+   "org-lorem",
+   "makes",
+   "g1"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": []
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "snap_only"
+    },
+    "master_growth_by_genre": {
+     "arxiv_paper": {
+      "admission": {
+       "min_documents": 1,
+       "min_genres": 1,
+       "min_same_maker_documents": 0
+      },
+      "match": {
+       "maker_must_agree": false,
+       "threshold": 0.85
+      },
+      "mode": "grow"
+     }
+    }
+   }
+  }
+ },
+ "why": "The same document under the genre whose record grows: the override replaces the base whole, and with an admission of one document the name gets a new master."
+}
