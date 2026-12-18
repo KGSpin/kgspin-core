@@ -1,0 +1,64 @@
+{
+ "entities": [
+  [
+   "org-nova",
+   "ORG",
+   "Nova Works"
+  ],
+  [
+   "g1",
+   "GADGET",
+   "Kestrel Pad"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": null,
+   "held": true,
+   "observed": false,
+   "op": null,
+   "reason": "admission_held",
+   "state": "unmastered:no_match",
+   "step": "none"
+  }
+ },
+ "makers": {
+  "g1": []
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [
+  [
+   "org-nova",
+   "makes",
+   "g1"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": []
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 1
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "One same-maker document is asked and Nova Works, which has no master, makes the name. An unknown maker never counts as a maker (its id belongs to this document alone), so the test observes 0 and fails; the name takes part in a relationship, so it is held, not admitted."
+}

@@ -1,0 +1,133 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": null,
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": {
+     "discriminator": "prov:ORG|nova works|source_document:a904815d570da9afd6d56267a4bcc78e712d0eec64a2c370645560aebdd29f32",
+     "discriminator_rule": "flagged_parent",
+     "raw_name": "kestrel pad"
+    },
+    "reason": "growth grow: admission_held (ranking core; seq 1); evidence_absent:mentions",
+    "rule": null,
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "unmastered:no_match"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [],
+    "decision_id": "637d7d8a62a95b8a460f2c17f924b6c669d6a1dbb88f151ccf7462a19b4a85da",
+    "doc_id": "lorem-growth-a7-unknown-maker-one",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Kestrel Pad",
+    "op": null,
+    "ranking_used": "core",
+    "reason": "admission_held",
+    "resulting_id": "prov:GADGET|kestrel pad|flagged_parent:351efc89680de3efb0c7c663236f32b746f34b79f63eb55347afe93d8c3f6fd7",
+    "seq": 1,
+    "settings_hash": "613baa9893def46bbb9fed75d86f3bac431a55f2822d4a820483f742f7eaa28e",
+    "state": "unmastered:no_match",
+    "step": "none",
+    "tests": [
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 1,
+      "test": "min_documents"
+     },
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 1,
+      "test": "min_genres"
+     },
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 1,
+      "test": "min_relationships"
+     },
+     {
+      "observed": 0,
+      "passed": false,
+      "required": 1,
+      "test": "min_same_maker_documents"
+     }
+    ],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "1896c546bb0e49b5"
+  },
+  "org-nova": {
+   "binding": {
+    "binding_evidence": [],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": null,
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": {
+     "discriminator": "doc:lorem-growth-a7-unknown-maker-one",
+     "discriminator_rule": "source_document",
+     "raw_name": "nova works"
+    },
+    "reason": "no rung matched under ['aa']; snapshot 7777777777777777777777777777777777777777777777777777777777777777; evidence_absent:mentions",
+    "rule": null,
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "unmastered:no_match"
+   },
+   "char_end": null,
+   "char_start": null,
+   "ledger_event_id": "886ca9a4ce49d2d4"
+  }
+ },
+ "doc_id": "lorem-growth-a7-unknown-maker-one",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [
+   {
+    "decision_id": "637d7d8a62a95b8a460f2c17f924b6c669d6a1dbb88f151ccf7462a19b4a85da",
+    "doc_id": "lorem-growth-a7-unknown-maker-one",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "genre": "news_article",
+    "makers": [],
+    "name": "Kestrel Pad",
+    "seq": 1,
+    "type_family": "PRODUCT",
+    "would_be_id": "grown:f70329cfb9e6fb791e37b5b9f95f19d9394043222a67eed125e38e4af3d844b6"
+   }
+  ],
+  "observations": [],
+  "settings_source": "file:858e95fe2266f7a077109e91eb34986c9a1be33a143a0638daa71054a0fb74f7",
+  "writes": []
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

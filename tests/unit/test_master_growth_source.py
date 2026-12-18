@@ -307,3 +307,32 @@ def test_bind_with_source_refuses_a_state_that_moved():
         bind_with_source(_document("Kestrel Pad"), SERVICE, COMPILED, _settings("grow"), "news_article", moving,
                          genres_of_record=GENRES_OF_RECORD)
     assert moving.log_lines() == [] and store.log_lines() == []
+
+
+def test_bind_with_source_passes_the_state_it_read_to_a_compare_and_set_store():
+    seen = []
+
+    class Spy(InMemoryCandidateStore):
+        def apply(self, output, *, expected_state=None):
+            seen.append(expected_state)
+            return super().apply(output, expected_state=expected_state)
+
+    spy = Spy(MASTERS, snapshot_id=SNAPSHOT_ID)
+    before = spy.state()
+    bound = bind_with_source(_document("Kestrel Pad"), SERVICE, COMPILED, _settings("grow"), "news_article", spy,
+                             genres_of_record=GENRES_OF_RECORD)
+    assert bound.applied and seen == [before]
+
+
+def test_bind_with_source_calls_a_plain_apply_without_the_state():
+    calls = []
+
+    class Plain(InMemoryCandidateStore):
+        def apply(self, output):  # the protocol's signature: no compare and set of its own
+            calls.append(output)
+            return super().apply(output)
+
+    plain = Plain(MASTERS, snapshot_id=SNAPSHOT_ID)
+    assert bind_with_source(_document("Kestrel Pad"), SERVICE, COMPILED, _settings("grow"), "news_article", plain,
+                            genres_of_record=GENRES_OF_RECORD).applied
+    assert len(calls) == 1

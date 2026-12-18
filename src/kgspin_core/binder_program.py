@@ -210,9 +210,9 @@ def compose_service_mapping(snapshot_dir: Path) -> Tuple[Dict[str, Any], str]:
        ``types``, ``hierarchy``, ``uncovered_condition``, ``key_shapes``, ``suffix_tiers``,
        ``name_alias_guards``). Mapped here onto the service's ``coverage`` / ``key_shapes`` /
        ``policy.suffix_tiers``; blueprint's file shape is never changed to fit core.
-       ``name_alias_guards`` has no reader in core's binder (the demo used it to DERIVE aliases), so
-       it is carried as provenance only. When ``snapshot.json`` records the file's sha256 (the
-       adapter's J6 ``binding_service`` block), the bytes must match.
+       ``name_alias_guards`` has no reader in core's binder (it guards deriving aliases, which the
+       binder does not do), so it is carried as provenance only. When ``snapshot.json`` records the
+       file's sha256 (its ``binding_service`` block), the bytes must match.
     2. The MASTERS, from the snapshot's own master-set exports (``<source>.masterset.json`` for every
        source ``snapshot.json`` ``sets`` names; every ``*.masterset.json`` when it names none). One
        master per entity: ``master_id`` = ``entity_id``, ``authority`` = its prefix, ``name``, and

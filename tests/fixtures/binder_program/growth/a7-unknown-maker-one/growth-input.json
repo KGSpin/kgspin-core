@@ -1,0 +1,21 @@
+{
+ "doc_id": "lorem-growth-a7-unknown-maker-one",
+ "entities": {
+  "g1": {
+   "candidates": [],
+   "doc_id": "lorem-growth-a7-unknown-maker-one",
+   "entity_id": "g1",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "Kestrel Pad",
+   "type_family": "PRODUCT"
+  }
+ },
+ "format": "kgspin-core-growth-input/1",
+ "genre": "news_article"
+}

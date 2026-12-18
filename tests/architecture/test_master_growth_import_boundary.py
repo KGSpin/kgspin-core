@@ -28,7 +28,8 @@ GROWTH_MODULES = [
     SRC / "master_sources" / "__init__.py",
     SRC / "master_sources" / "in_memory.py",
 ]
-STDLIB_ALLOWED = {"__future__", "collections", "copy", "dataclasses", "functools", "itertools", "re",
+#: ``inspect`` reads a source's ``apply`` signature (whether it takes ``expected_state``); it does no I/O
+STDLIB_ALLOWED = {"__future__", "collections", "copy", "dataclasses", "functools", "inspect", "itertools", "re",
                   "typing", "unicodedata"}
 CORE_ALLOWED = {"kgspin_core.master_binding.bind", "kgspin_core.master_binding.grow",
                 "kgspin_core.master_binding.growth_score", "kgspin_core.master_binding.growth_settings",

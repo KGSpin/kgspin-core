@@ -21,9 +21,10 @@ does behind the protocol. Refusals, before any decision:
 A level 1 call decides against the staged snapshot at growth-log position 0; its held rows and
 maker observations are returned in the output block and not stored anywhere. A level 2 call
 reads the source's state before the lookups and, before ``apply``, refuses (``growth_refused``)
-if the state has moved since: the output was decided against the state it read. (The
-protocol's ``apply`` carries no state; a store that can compare and set itself, such as the
-in-memory reference, should also do so.)
+if the state has moved since: the output was decided against the state it read. The protocol's
+``apply`` carries no state; when a source's ``apply`` takes ``expected_state`` (the in-memory
+reference does), it is passed the state read, so the store's own compare and set guards the
+write as well.
 
 Settings hash: the binder program and the folder program record ``file:`` + the SHA-256 of the
 settings file's bytes. This function is handed the parsed mapping, not the file: pass the file's
@@ -35,6 +36,7 @@ was written in that form.
 
 from __future__ import annotations
 
+import inspect
 from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Collection, Dict, Iterable, Mapping, Optional
@@ -67,6 +69,16 @@ class BoundWithSource:
     growth_input: GrowthInput
     source: CandidateSourceInfo
     applied: bool
+
+
+def _accepts_expected_state(source: Any) -> bool:
+    """Whether the source's ``apply`` takes ``expected_state`` (its own compare and set)."""
+    try:
+        params = inspect.signature(source.apply).parameters
+    except (TypeError, ValueError):
+        return False
+    return "expected_state" in params or any(
+        p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
 
 
 def _refuse_invalid(what: str, exc: Exception) -> GrowthRefused:
@@ -142,6 +154,9 @@ def bind_with_source(document: Mapping[str, Any], service: MasterBindingService,
         if source.state() != before:
             raise GrowthRefused("growth_refused", f"source {info.name!r} moved from {before!r} "
                                 "while the document was decided; nothing was applied")
-        source.apply(result.growth.output)
+        if _accepts_expected_state(source):
+            source.apply(result.growth.output, expected_state=before)
+        else:
+            source.apply(result.growth.output)
     return BoundWithSource(result=result, growth_input=growth_input, source=info,
                            applied=is_store)
