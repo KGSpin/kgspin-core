@@ -101,10 +101,23 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
   A passage may name a bed variant (`bundle_variant`): an overlay on the lorem bundle's source (maps merge, any
   other value replaces), compiled by the blueprint's compiler into the run's work folder, run in its own batch; and
   a document date (`document_date`), handed to the extractor. The lorem bundle leaves the mentions record off; MR01
-  runs on the variant that switches it on. The lorem bed adds RF01 to RF33 and MR01; RF06, RF18 and RF29
-  record the known limits (one stating sentence per relationship; two objects of one verb whose dates the parse
-  hangs on the verb, so neither gets one; a past marker the bundle's negation list also holds drops the edge).
-- Requires kgspin-interface `experimental` 39bd29e9 and kgspin-blueprint `experimental` 8bb43004 (schema 6.3.49).
+  runs on the variant that switches it on. The lorem bed adds RF01 to RF33 and MR01; RF18 and RF29 record the
+  known limits (two objects of one verb whose dates the parse hangs on the verb, so neither gets one; a past marker
+  the bundle's negation list also holds drops the edge).
+- Requires kgspin-interface `experimental` 39bd29e9 and kgspin-blueprint `experimental` at the commit
+  `tests/contract/blueprint.pin` names (schema 6.3.49, lorem ideal format 2).
+- **Lorem gold is tied to its passages.** The engine-contract reader reads ideal graphs of format
+  `kgspin-lorem-ideal/2` only: every item (entity, relationship, absent entity, absent relationship, mention, and
+  `no_other_relationships`) names the passages it is read from (`passages`), and an item with no passage, naming a
+  passage twice, or naming one outside its graded unit is refused (`BedError`). A passage is graded alone, so every
+  item names its own passage. `absent_entities` rows are objects (`name`, `passages`); `no_other_relationships` is
+  an object holding `passages`. The scores are unchanged but for RF06, which the blueprint rewrote so that its two
+  statements of one acquisition carry one date: it leaves the known misses (5/6 to 5/5 on its re-recorded graph).
+  The limit it recorded stays (one stating sentence per relationship; a relationship restated with another date is
+  read from its first statement only); no lorem passage grades it. `score_graph` refuses an ideal that is not format 2
+  or whose items do not name their passages (the loader's own check, `bed.check_ideal`), and the loader refuses an
+  `absent_entities` row with no name. XC0 to XC3's ideals add the true `Orvik Corporation -acquired-> Quintar
+  Corporation`: XC0's graph has it (its score rises by one fact), XC1 to XC3 miss it (a known limit, in their notes).
 
 ### Experimental: fixes
 

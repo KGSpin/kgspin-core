@@ -99,7 +99,15 @@ baseline graph now carries each edge's `fields` and the passage's `mentions` (bo
 may grade them. With the bundle stripped of every field,
 the 102 existing passages give 0 baseline differences. With the bundle as shipped, 9 of them move, and only by added
 field entries: no entity, edge, confidence or mention changes, and the score on them is unchanged (339/395). The bed
-adds RF01-RF33, MR01 and CL13; RF06, RF18 and RF29 record known limits as misses.
+adds RF01-RF33, MR01 and CL13; RF18 and RF29 record known limits as misses.
+
+Ideal graphs of format `kgspin-lorem-ideal/2`: every gold item names the passages it is read from (`passages`), and
+`bed.load_passage` refuses an item with no passage or one outside its graded unit (a passage is graded alone, so each
+item names its own). RF06 was rewritten in the blueprint: its two sentences stated one acquisition with two dates; they
+now state it with one date (2018), and its ideal expects that date once. Its baseline is re-recorded with the new text. XC0 to
+XC3's ideals add `Orvik Corporation -acquired-> Quintar Corporation`, which each passage states (the unit goes to
+Orvik); XC0's graph has it, and XC1 to XC3 record a known limit as a miss (the buyer reaches Quintar only through "the
+unit", named a sentence later, and "bought" is not an `acquired` anchor). No baseline changes for them.
 
 The coverage check counts behavioural fields only: a schema slot outside the engine (the agentic and reference
 surfaces, the bundle's own record) and a container (a slot whose only content is the slots below it) are in neither

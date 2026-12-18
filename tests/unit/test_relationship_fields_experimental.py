@@ -530,10 +530,10 @@ def test_fields_and_mentions_are_graded_and_diffed():
                "span": {"char_start": 0, "char_end": 4}, "experimental": True}]
     mentions = [{"label": "DATE", "text": "2020", "span": {"char_start": 0, "char_end": 4}}]
     graph = canonical_graph(_output(fields, mentions))
-    ideal = {"entities": [], "relationships": [
-        {"subject": "A", "predicate": "acquired", "object": "B",
+    ideal = {"format": "kgspin-lorem-ideal/2", "passage": "P1", "entities": [], "relationships": [
+        {"subject": "A", "predicate": "acquired", "object": "B", "passages": ["P1"],
          "fields": [{"field": "when", "value": {"on": "2020"}}, {"field": "tense", "value": "past"}]}],
-        "mentions": [{"label": "DATE", "text": "2020"}]}
+        "mentions": [{"label": "DATE", "text": "2020", "passages": ["P1"]}]}
     score = score_graph(graph, ideal)
     assert (score.satisfied, score.total) == (4, 5)
     assert score.misses == ('field tense="past" on A -acquired-> B: not written',)
@@ -743,8 +743,9 @@ def test_only_capabilities_whose_rule_reads_the_parse_are_marked():
 
 
 def test_no_other_field_is_not_earned_by_a_missing_edge():
-    ideal = {"entities": [], "relationships": [{"subject": "A", "predicate": "acquired", "object": "C",
-                                                "fields": [{"field": "tense", "value": "past"}]}]}
+    ideal = {"format": "kgspin-lorem-ideal/2", "passage": "P1", "entities": [],
+             "relationships": [{"subject": "A", "predicate": "acquired", "object": "C", "passages": ["P1"],
+                                "fields": [{"field": "tense", "value": "past"}]}]}
     score = score_graph(canonical_graph(_output()), ideal)
     assert (score.satisfied, score.total) == (0, 3)
 

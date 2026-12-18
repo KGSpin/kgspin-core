@@ -120,10 +120,13 @@ python -m kgspin_core.relationship_fields.agentic --outputs <lorem run folder> -
 # the checked entries (--backend-options is handed to the backend's constructor as it is)
 ```
 
-## Known limits (recorded as lorem passages)
+## Known limits
+
+Each is recorded by the lorem passage named with it, except the first, which no passage grades.
 
 - A relationship stated in several sentences keeps one stating sentence (the first), so only that sentence's values
-  are read (RF06).
+  are read. No lorem passage grades it: the lorem bed states a repeated relationship only with the same values (RF06
+  states one acquisition twice with one date); a relationship restated with another date is not tested.
 - Two objects of one verb with their own dates ("acquired X in 2019 and Y in 2021"): the parse hangs both dates on
   the verb, so neither edge gets a date (RF18, missed rather than wrong).
 - Telling an event relationship ("acquired", over once it happened) from a state relationship ("serves as", which

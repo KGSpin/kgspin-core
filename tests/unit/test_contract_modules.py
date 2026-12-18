@@ -20,14 +20,17 @@ from kgspin_core.contract.score import norm_name
 
 # ── scoring ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+X1 = ["X1"]
 IDEAL = {
-    "format": "kgspin-lorem-ideal/1", "passage": "X1",
-    "entities": [{"name": "Talbrin Corporation", "type": "COMPANY"}, {"name": "Ruvo", "type": "COMMERCIAL_OFFERING"},
-                 {"name": "Velmora", "type": "COMPANY", "also": ["Velmora group"]}],
-    "relationships": [{"subject": "Talbrin Corporation", "predicate": "offers", "object": "Ruvo"}],
-    "absent_entities": ["clinics"],
-    "absent_relationships": [{"subject": "Talbrin Corporation", "predicate": "acquired", "object": "Velmora"}],
-    "no_other_relationships": True,
+    "format": "kgspin-lorem-ideal/2", "passage": "X1",
+    "entities": [{"name": "Talbrin Corporation", "type": "COMPANY", "passages": X1},
+                 {"name": "Ruvo", "type": "COMMERCIAL_OFFERING", "passages": X1},
+                 {"name": "Velmora", "type": "COMPANY", "also": ["Velmora group"], "passages": X1}],
+    "relationships": [{"subject": "Talbrin Corporation", "predicate": "offers", "object": "Ruvo", "passages": X1}],
+    "absent_entities": [{"name": "clinics", "passages": X1}],
+    "absent_relationships": [{"subject": "Talbrin Corporation", "predicate": "acquired", "object": "Velmora",
+                              "passages": X1}],
+    "no_other_relationships": {"passages": X1},
 }
 
 
@@ -386,8 +389,9 @@ def _bed(tmp: Path, passages: dict):
         d.mkdir(parents=True)
         (d / "passage.txt").write_text(text)
         (d / "passage.json").write_text(json.dumps({"passage": pid, "fields": ["f"], **({"main_entity": main} if main else {})}))
-        (d / "ideal.json").write_text(json.dumps({"format": "kgspin-lorem-ideal/1", "passage": pid,
-                                                  "entities": [{"name": text.split()[0], "type": "COMPANY"}],
+        (d / "ideal.json").write_text(json.dumps({"format": "kgspin-lorem-ideal/2", "passage": pid,
+                                                  "entities": [{"name": text.split()[0], "type": "COMPANY",
+                                                                "passages": [pid]}],
                                                   "relationships": []}))
     return load_bed(bp)
 
@@ -410,6 +414,59 @@ def test_a_bed_file_with_a_version_in_its_name_is_not_read(tmp_path, sub, new, o
     folder = bed.root / sub
     (folder / new).rename(folder / old)
     with pytest.raises(BedError, match="expected exactly one"):
+        load_bed(bed.blueprint_root)
+
+
+def _rewrite_ideal(bed, pid, edit):
+    path = bed.root / "passages" / pid / "ideal.json"
+    ideal = json.loads(path.read_text())
+    edit(ideal)
+    path.write_text(json.dumps(ideal))
+
+
+@pytest.mark.parametrize("edit, message", [
+    (lambda i: i["entities"][0].pop("passages"), r"entities\[0\] names no passage"),
+    (lambda i: i["entities"][0].update(passages=[]), r"entities\[0\] names no passage"),
+    (lambda i: i.update(absent_entities=["clinics"]), r"absent_entities\[0\] names no passage"),
+    (lambda i: i.update(no_other_relationships=True), r"no_other_relationships names no passage"),
+    (lambda i: i["relationships"].append({"subject": "A", "predicate": "acquired", "object": "B"}),
+     r"relationships\[0\] names no passage"),
+    (lambda i: i["entities"][0].update(passages=["P1", "P1"]), "names a passage twice"),
+    (lambda i: i["entities"][0].update(passages=["P2"]), r"outside its graded unit \['P1'\]"),
+    (lambda i: i.update(format="kgspin-lorem-ideal/1"), "expected 'kgspin-lorem-ideal/2'"),
+])
+def test_an_ideal_item_not_tied_to_its_passage_is_refused(tmp_path, edit, message):
+    from kgspin_core.contract.bed import BedError, load_bed
+    bed = _bed(tmp_path, {"P1": ("Talbrin acquired SpinCo.", "SpinCo")})
+    _rewrite_ideal(bed, "P1", edit)
+    with pytest.raises(BedError, match=message):
+        load_bed(bed.blueprint_root)
+
+
+@pytest.mark.parametrize("edit, message", [
+    (lambda i: i.update(format="kgspin-lorem-ideal/1"), "expected 'kgspin-lorem-ideal/2'"),
+    (lambda i: i.pop("format"), "expected 'kgspin-lorem-ideal/2'"),
+    (lambda i: i["entities"][0].pop("passages"), r"entities\[0\] names no passage"),
+    (lambda i: i["absent_entities"][0].pop("passages"), r"absent_entities\[0\] names no passage"),
+    (lambda i: i["absent_entities"][0].pop("name"), r"absent_entities\[0\] has no `name`"),
+    (lambda i: i.update(no_other_relationships=True), "no_other_relationships names no passage"),
+    (lambda i: i["relationships"][0].update(passages=["X2"]), r"outside its graded unit \['X1'\]"),
+    (lambda i: i.pop("passage"), "names no `passage`"),
+])
+def test_the_scorer_refuses_an_ideal_not_tied_to_its_passages(edit, message):
+    from kgspin_core.contract.bed import BedError
+    ideal = json.loads(json.dumps(IDEAL))
+    edit(ideal)
+    g = _g([("Talbrin Corporation", "COMPANY")], [])
+    with pytest.raises(BedError, match=message):
+        score_graph(g, ideal)
+
+
+def test_the_loader_refuses_an_absent_entity_with_no_name(tmp_path):
+    from kgspin_core.contract.bed import BedError, load_bed
+    bed = _bed(tmp_path, {"P1": ("Talbrin acquired SpinCo.", "SpinCo")})
+    _rewrite_ideal(bed, "P1", lambda i: i.update(absent_entities=[{"passages": ["P1"]}]))
+    with pytest.raises(BedError, match=r"absent_entities\[0\] has no `name`"):
         load_bed(bed.blueprint_root)
 
 

@@ -11,10 +11,14 @@ Layout (``<blueprint>/references/beds/lorem/``)::
     manifest.json                        every bundle field -> the passages that exercise it (the compiler reads it)
     passages/<id>/passage.txt            the passage
     passages/<id>/passage.json           its id, the bundle fields it exercises, and its main entity if it has one
-    passages/<id>/ideal.json             the graph it should produce (format ``kgspin-lorem-ideal/1``)
+    passages/<id>/ideal.json             the graph it should produce (format ``kgspin-lorem-ideal/2``)
 
 A passage id is the passage's folder name; the alignment contract's passage id is the bed path
 ``references/beds/lorem/passages/<id>``, which :attr:`Passage.bed_path` gives.
+
+Every item of an ideal graph names the passages it is read from (``passages``, a non-empty list of passage ids, each
+a passage of its graded unit). A passage is extracted and graded alone, so its graded unit is the passage itself and
+every item names it; :func:`check_ideal` refuses an item with no passage or with a passage outside the unit.
 """
 
 from __future__ import annotations
@@ -26,7 +30,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 BED_REL = Path("references/beds/lorem")
-IDEAL_FORMAT = "kgspin-lorem-ideal/1"
+IDEAL_FORMAT = "kgspin-lorem-ideal/2"
+#: the ideal graph's item lists; every row names its passages, and so does ``no_other_relationships``
+IDEAL_ROWS = ("entities", "relationships", "absent_entities", "absent_relationships", "mentions")
 #: a flow file is ``<flow name>.FLOW.yaml``, a genre file ``<genre name>.GENRE.yaml``
 FLOW_SUFFIX = ".FLOW.yaml"
 GENRE_SUFFIX = ".GENRE.yaml"
@@ -128,6 +134,44 @@ def _load_json(path: Path) -> Any:
         raise BedError(f"{path}: {exc}") from exc
 
 
+def check_ideal(ideal: Dict[str, Any], unit: Optional[Tuple[str, ...]] = None) -> None:
+    """Refuse (:class:`BedError`) an ideal graph that is not format :data:`IDEAL_FORMAT`, or an item of it that names
+    no passage, names one twice, or names a passage outside its graded unit ``unit`` (default: the ideal's own
+    ``passage``, a passage being graded alone), or an ``absent_entities`` row with no name. Gold is read from
+    passages: an item is never matched apart from them. The loader (:func:`load_passage`) and the scorer
+    (:func:`~.score.score_graph`) both call this one check."""
+    pid = ideal.get("passage") if isinstance(ideal, dict) else None
+    if not isinstance(ideal, dict) or ideal.get("format") != IDEAL_FORMAT:
+        got = ideal.get("format") if isinstance(ideal, dict) else type(ideal).__name__
+        raise BedError(f"passage {pid}: ideal.json format {got!r}, expected {IDEAL_FORMAT!r}")
+    if unit is None:
+        if not isinstance(pid, str) or not pid:
+            raise BedError("ideal.json names no `passage`, so its graded unit is unknown")
+        unit = (pid,)
+
+    def check(what: str, item: Any) -> None:
+        pids = item.get("passages") if isinstance(item, dict) else None
+        if not isinstance(pids, list) or not pids or not all(isinstance(p, str) and p for p in pids):
+            raise BedError(f"passage {pid}: ideal.json {what} names no passage (`passages`: a non-empty list of "
+                           "passage ids)")
+        if len(set(pids)) != len(pids):
+            raise BedError(f"passage {pid}: ideal.json {what} names a passage twice")
+        outside = sorted(set(pids) - set(unit))
+        if outside:
+            raise BedError(f"passage {pid}: ideal.json {what} names {outside}, outside its graded unit {list(unit)}")
+
+    for key in IDEAL_ROWS:
+        rows = ideal.get(key, [])
+        if not isinstance(rows, list):
+            raise BedError(f"passage {pid}: ideal.json `{key}` is not a list")
+        for n, row in enumerate(rows):
+            check(f"{key}[{n}]", row)
+            if key == "absent_entities" and not (isinstance(row.get("name"), str) and row["name"].strip()):
+                raise BedError(f"passage {pid}: ideal.json absent_entities[{n}] has no `name`")
+    if "no_other_relationships" in ideal:
+        check("no_other_relationships", ideal["no_other_relationships"])
+
+
 def load_passage(pdir: Path) -> Passage:
     pid = pdir.name
     text_path, meta_path, ideal_path = pdir / "passage.txt", pdir / "passage.json", pdir / "ideal.json"
@@ -137,8 +181,7 @@ def load_passage(pdir: Path) -> Passage:
     meta, ideal = _load_json(meta_path), _load_json(ideal_path)
     if meta.get("passage") != pid or ideal.get("passage") != pid:
         raise BedError(f"passage {pid}: passage.json / ideal.json name another passage")
-    if ideal.get("format") != IDEAL_FORMAT:
-        raise BedError(f"passage {pid}: ideal.json format {ideal.get('format')!r}, expected {IDEAL_FORMAT!r}")
+    check_ideal(ideal, (pid,))
     fields = meta.get("fields")
     if not isinstance(fields, list) or not all(isinstance(f, str) for f in fields):
         raise BedError(f"passage {pid}: passage.json `fields` is not a list of field ids")

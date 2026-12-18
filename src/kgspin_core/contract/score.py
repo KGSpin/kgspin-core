@@ -1,20 +1,24 @@
-"""Score a canonical graph against a passage's ideal graph (format ``kgspin-lorem-ideal/1``).
+"""Score a canonical graph against a passage's ideal graph (format ``kgspin-lorem-ideal/2``).
 
 An ideal graph states facts, and the score is how many of them the graph satisfies:
 
 * each ``entities`` row: an admitted entity with that name and that type;
 * each ``relationships`` row: an admitted relationship with that subject, predicate and object;
-* each ``absent_entities`` name: no admitted entity with that name;
+* each ``absent_entities`` row: no admitted entity with that ``name``;
 * each ``absent_relationships`` row: no such relationship;
-* ``no_other_relationships: true``: one fact, the graph has no relationship beyond the ``relationships`` rows.
+* ``no_other_relationships`` (an object holding the passages it is read from): one fact, the graph has no
+  relationship beyond the ``relationships`` rows.
 * EXPERIMENTAL, a ``relationships`` row's ``fields`` list: each item is one fact, the relationship's fields (over
   every graph row of that relationship, as the fact's roll-up reads them) hold it: ``{field, value}`` for a parsed
   value, ``{field, status: "unparsed", raw}`` for one kept as written; and one more fact, they hold nothing else
   (``fields: []`` says the relationship carries no field). A row without ``fields`` grades none.
 * EXPERIMENTAL, ``mentions``: each ``{label, text}`` is one fact, the run's mentions record lists that mention.
 
-Names match after :func:`norm_name` (case, spacing, a leading "the", and the ™ ® © ℠ marks are ignored); an
-ideal row may list other accepted spellings under ``also``. The score never fails a run by itself; it is reported
+Every item names the passages it is read from (``passages``); :func:`score_graph` refuses an ideal whose items do
+not (:func:`~.bed.check_ideal`, the loader's own check), and the graph scored is the graph of those passages.
+
+Names match after :func:`norm_name` (case, spacing, a leading "the", and the ™ ® © ℠ marks are ignored); an ideal
+row may list other accepted spellings under ``also``. The score never fails a run by itself; it is reported
 before and after a change, with every missed fact listed, and the reviewer decides.
 """
 
@@ -25,6 +29,8 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, Set, Tuple
+
+from .bed import check_ideal
 
 _MARKS = re.compile(r"[™®©℠]|\((?:tm|r|sm)\)", re.I)
 
@@ -100,7 +106,10 @@ def _rel_fields(row: Dict[str, Any], graph: Dict[str, Any], alias: Dict[str, Set
 
 
 def score_graph(graph: Dict[str, Any], ideal: Dict[str, Any]) -> Score:
-    """Score a canonical graph (:func:`kgspin_core.contract.graph.canonical_graph`) against an ideal graph."""
+    """Score a canonical graph (:func:`kgspin_core.contract.graph.canonical_graph`) against an ideal graph. An ideal
+    that is not format ``kgspin-lorem-ideal/2`` with every item naming its passages is refused
+    (:class:`~.bed.BedError`), never half-scored."""
+    check_ideal(ideal)
     ents, rels, alias = _ent_index(graph), _rel_set(graph), _alias_of(ideal)
     ok, total, misses = 0, 0, []
 
@@ -131,7 +140,8 @@ def score_graph(graph: Dict[str, Any], ideal: Dict[str, Any]) -> Score:
     found = {(m.get("label"), m.get("text")) for m in graph.get("mentions") or ()}
     for m in ideal.get("mentions") or ():
         tally((m["label"], m["text"]) in found, f"mention {m['label']} {m['text']!r}: not in the mentions record")
-    for name in ideal.get("absent_entities") or ():
+    for row in ideal.get("absent_entities") or ():
+        name = row["name"]
         tally(norm_name(name) not in ents, f"absent entity {name}: admitted")
     for r in ideal.get("absent_relationships") or ():
         tally(not _rel_hit(r, rels, alias), f"absent relationship {r['subject']} -{r['predicate']}-> {r['object']}: admitted")
