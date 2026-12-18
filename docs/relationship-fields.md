@@ -96,20 +96,28 @@ Both read the flow's own parse, so they run only in a flow that holds a step who
 (`Capability.parses`: the trigger rule, the relation model, the relationship binder and candidate discovery). In a
 flow that holds none (the agentic flows) declared fields are skipped with a `fields_flow_does_not_parse` event (the
 agentic hook is their path there), and a bundle that switches the mentions record on is refused by name
-(`MentionsUnavailable`), as a mechanism that needs the parser is refused where none is declared.
+(`MentionsUnavailable`), as a mechanism that needs the parser is refused where none is declared. In a flow that
+parses but whose syntax model cannot be read, both are refused for the run with a recorded reason
+(`fields_parser_unavailable`, `mentions_parser_unavailable`) and the edges pass on unchanged: never a crash, never a
+silent success.
 
 ## The agentic hook
 
 `kgspin_core.relationship_fields.agentic` builds the request for one stating sentence, parses an agentic producer's
 answer into the same entries (with `by` naming the producer) and checks it: an undeclared field is dropped, `raw`
 must occur once in the edge's own sentence (the span is computed from there), a value of the wrong shape is kept
-`unparsed`, and an edge with no located sentence gets no request. The request text (instruction, field guide, answer
+`unparsed`, and an edge with no located sentence gets no request. A value must be the sentence's own, read from its
+own `raw`: `raw` may not hold both endpoints' names (`raw_holds_the_relationship`), and a `when` value's every date,
+and an `amount`'s number and currency, must be ones the deterministic readers read inside `raw` (a date may be
+coarser than the one read, never finer; `value_not_in_raw`). The answer is read the way the engine's other agentic
+replies are read (fenced JSON cleaned, else the first `{...}` span). The request text (instruction, field guide, answer
 shape, rules) is data: the `agentic_prompt` block of the field data file. It calls no model by itself:
 
 ```bash
 python -m kgspin_core.relationship_fields.agentic --outputs <lorem run folder> --bundle <lorem.compiled.json> \
     --relationship-fields-data <dir>
-# add --backend <name> [--model <id>] [--write <folder>] to ask a model and write the checked entries
+# add --backend <name> [--model <id>] [--backend-options <JSON>] [--write <folder>] to ask a model and write
+# the checked entries (--backend-options is handed to the backend's constructor as it is)
 ```
 
 ## Known limits (recorded as lorem passages)

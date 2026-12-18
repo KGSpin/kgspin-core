@@ -71,7 +71,11 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
   (`mentions_over_cap`), never cut.
 - **An agentic hook** (`kgspin_core.relationship_fields.agentic`): the request for one sentence, the parsing and
   checks of a producer's answer into the same entries (`by` names the producer), and an entry point that runs it
-  over a lorem run. It calls no model unless a backend is named.
+  over a lorem run. It calls no model unless a backend is named. A value is kept only when it is read from its own
+  `raw` (the deterministic date and money readers, inside `raw`'s span), and `raw` may not hold both endpoints'
+  names; replies with words around their JSON are read; `--backend-options` passes a JSON object to the backend.
+- **An unreadable syntax model refuses, never crashes.** The fields and the mentions record are refused for the run
+  with a recorded reason (`fields_parser_unavailable`, `mentions_parser_unavailable`).
 - **A wrong value is worse than none.** A value attaches only when it reaches the relationship's frame without passing
   another verb, auxiliary or noun, not at an endpoint's own token (except the object's through a preposition), and
   with no other verb between it and the governing verb; a value reached through a preposition counts only when the

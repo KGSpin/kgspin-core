@@ -13,19 +13,28 @@ THE CHECKS (every answer, before anything is written; none of them touches an ed
 3. ``value`` must have the field's shape (the interface's value shapes); otherwise the entry is kept ``unparsed``
    with its raw text (``kept_unparsed``). A ``version`` or ``title`` value not written inside ``raw`` is kept the same
    way.
-4. An edge with no located sentence gets no request and no field (``sentence_unlocated``).
-5. An answer that is not JSON of the declared shape writes nothing (``answer_malformed``).
+4. A value must be the sentence's own, read from its own ``raw``. ``raw`` may not hold both the subject's and the
+   object's names: it is the phrase that writes the value, never the whole stated relationship
+   (``raw_holds_the_relationship``). A ``when`` value's every date (year, month and day) and an ``amount``'s number
+   and currency must be ones the deterministic readers (``fillers.discover_when``, ``fillers.discover_amount``) read
+   from the sentence inside ``raw``'s span; a date may be written at a coarser precision than the one read, never a
+   finer one (``value_not_in_raw``).
+5. An edge with no located sentence gets no request and no field (``sentence_unlocated``).
+6. An answer that is not JSON of the declared shape writes nothing (``answer_malformed``). The answer is read the way
+   the engine's other agentic replies are read (``kgspin_core.prompting.compliance``: fenced JSON cleaned, else the
+   first ``{...}`` span), so a model that writes words around its JSON is still read.
 
 THE ENTRY POINT, to run over the lorem passages (no model is called unless a backend is named)::
 
     python -m kgspin_core.relationship_fields.agentic --outputs <lorem run folder> \\
         --bundle <lorem.compiled.json> --relationship-fields-data <dir> \\
-        [--backend <name> --model <id>] [--write <folder>]
+        [--backend <name> --model <id> --backend-options <JSON>] [--write <folder>]
 
 It reads every ``<doc>-output.json`` under ``--outputs`` (a deterministic lorem run, so both paths read the same
 sentences), builds one request per admitted edge of a predicate that declares fields, and, with ``--backend``, asks
-that backend (``kgspin_core.agents.backends.create_backend``) and checks its answers. Without ``--backend`` it prints
-the requests and stops (a dry run).
+that backend (``kgspin_core.agents.backends.create_backend``) and checks its answers. ``--backend-options`` is a JSON
+object handed to the backend's constructor as it is (for an OpenAI-compatible router: ``base_url``, ``api_key_env``,
+``provider_routing``). Without ``--backend`` it prints the requests and stops (a dry run).
 """
 
 from __future__ import annotations
@@ -40,8 +49,9 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 from kgspin_interface.relationship_fields import (
     FIELD_NAMES, FIELD_VALUE_SHAPES, REL_FIELDS_SCHEMA_REF, RelationshipFieldEntry)
 
+from kgspin_core.prompting.compliance import _top_level_object
 from kgspin_core.relationship_fields.data import FieldsData
-from kgspin_core.relationship_fields.fillers import StatingSentence
+from kgspin_core.relationship_fields.fillers import StatingSentence, discover_amount, discover_when
 
 __all__ = ["REQUEST_FORMAT", "PROMPT_KEYS", "build_request", "render_prompt", "parse_answer", "fill_with_producer",
            "AgenticResult", "main"]
@@ -98,15 +108,40 @@ def _shaped(field_name: str, value: Any) -> bool:
         return False
 
 
-def parse_answer(answer: str, sentence: StatingSentence, *, declared: Mapping[str, bool], by: str) -> AgenticResult:
-    """The checked entries of one answer (module docstring, checks 1-3 and 5). ``declared``: field -> experimental
-    marker for the relationship; ``by``: the producer's name, written on every entry."""
+def _dates(value: Mapping[str, Any]) -> List[str]:
+    return [str(v) for v in value.values() if isinstance(v, str)]
+
+
+def unsupported(name: str, value: Any, at: int, raw: str, sentence: StatingSentence, data: FieldsData
+                ) -> Optional[str]:
+    """Check 4 for one shaped value whose ``raw`` stands at sentence offset ``at``: the reason it is dropped, or
+    ``None``."""
+    start, end = sentence.start + at, sentence.start + at + len(raw)
+    if all(span is not None and span[0] >= start and span[1] <= end for span in (sentence.subject, sentence.object)):
+        return "raw_holds_the_relationship"
+
+    def inside(c: Any) -> bool:
+        return c.value is not None and c.start >= at and c.end <= at + len(raw)
+    if name == "when":
+        read = [d for c in discover_when(sentence.text, data) if inside(c) for d in _dates(c.value)]
+        if not all(any(r == d or r.startswith(d + "-") for r in read) for d in _dates(value)):
+            return "value_not_in_raw"
+    elif name == "amount":
+        if not any(c.value.get("value") == value.get("value") and c.value.get("currency") == value.get("currency")
+                   for c in discover_amount(sentence.text, data) if inside(c)):
+            return "value_not_in_raw"
+    return None
+
+
+def parse_answer(answer: str, sentence: StatingSentence, *, declared: Mapping[str, bool], by: str,
+                 data: FieldsData) -> AgenticResult:
+    """The checked entries of one answer (module docstring, checks 1-4 and 6). ``declared``: field -> experimental
+    marker for the relationship; ``by``: the producer's name, written on every entry; ``data``: the field data whose
+    readers check a value against its ``raw``."""
     result = AgenticResult()
-    try:
-        items = json.loads(answer).get("fields")
-        if not isinstance(items, list):
-            raise ValueError("no `fields` list")
-    except (ValueError, AttributeError):
+    doc = _top_level_object(answer)
+    items = doc.get("fields") if doc is not None else None
+    if not isinstance(items, list):
         result.drop("answer_malformed")
         return result
     for item in items:
@@ -127,8 +162,13 @@ def parse_answer(answer: str, sentence: StatingSentence, *, declared: Mapping[st
         value = item.get("value")
         base = {"field": name, "raw": raw, "by": by, "experimental": declared[name],
                 "span": {"char_start": sentence.start + at, "char_end": sentence.start + at + len(raw)}}
+        shaped = value is not None and _shaped(name, value)
+        why = unsupported(name, value, at, raw, sentence, data) if shaped else None
+        if why is not None:
+            result.drop(why)
+            continue
         try:
-            if value is None or not _shaped(name, value):
+            if not shaped:
                 raise ValueError("shape")
             entry = RelationshipFieldEntry.model_validate({**base, "value": value, "status": "parsed"})
         except ValueError:
@@ -146,8 +186,8 @@ Producer = Callable[[Mapping[str, Any]], str]
 
 def fill_with_producer(sentence: Optional[StatingSentence], *, subject: str, obj: str,
                        declared: Mapping[str, bool], producer: Producer, by: str,
-                       prompt: Mapping[str, Any]) -> AgenticResult:
-    """One edge through a producer: no located sentence, no request (check 4); else the request, the answer, the
+                       prompt: Mapping[str, Any], data: FieldsData) -> AgenticResult:
+    """One edge through a producer: no located sentence, no request (check 5); else the request, the answer, the
     checks."""
     if sentence is None or not declared:
         result = AgenticResult()
@@ -155,7 +195,7 @@ def fill_with_producer(sentence: Optional[StatingSentence], *, subject: str, obj
             result.drop("sentence_unlocated")
         return result
     request = build_request(sentence, subject=subject, obj=obj, declared=list(declared), prompt=prompt)
-    return parse_answer(producer(request), sentence, declared=declared, by=by)
+    return parse_answer(producer(request), sentence, declared=declared, by=by, data=data)
 
 
 def backend_producer(backend: str, prompt: Mapping[str, Any], **kwargs: Any) -> Producer:
@@ -193,12 +233,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     help="the relationship-field data directory (its agentic_prompt block is the request text)")
     ap.add_argument("--backend", default=None, help="a core model backend; omitted = a dry run (requests only)")
     ap.add_argument("--model", default=None)
+    ap.add_argument("--backend-options", type=json.loads, default={},
+                    help="a JSON object passed to the backend's constructor (e.g. base_url, api_key_env, "
+                         "provider_routing)")
     ap.add_argument("--by", default=None, help="the producer name written on each entry (default backend/model)")
     ap.add_argument("--write", type=Path, default=None, help="write each document's entries as JSON here")
     a = ap.parse_args(argv)
     declared = declared_fields(load_native_bundle(a.bundle))
-    prompt = FieldsData.load(a.relationship_fields_data).prompt
-    producer = (backend_producer(a.backend, prompt, **({"model": a.model} if a.model else {}))
+    data = FieldsData.load(a.relationship_fields_data)
+    prompt = data.prompt
+    producer = (backend_producer(a.backend, prompt, **a.backend_options, **({"model": a.model} if a.model else {}))
                 if a.backend else None)
     by = a.by or f"{a.backend}/{a.model or 'default'}"
     written: Dict[str, List[Dict[str, Any]]] = {}
@@ -214,7 +258,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 print(json.dumps({"doc": doc, "request": request}, ensure_ascii=False))
             continue
         result = fill_with_producer(sentence, subject=rel["subject"], obj=rel["object"], declared=fields,
-                                    producer=producer, by=by, prompt=prompt)
+                                    producer=producer, by=by, prompt=prompt, data=data)
         written.setdefault(doc, []).append({"subject": rel["subject"], "predicate": rel["predicate"],
                                             "object": rel["object"], "dropped": result.dropped,
                                             "fields": [e.model_dump(mode="json") for e in result.entries]})

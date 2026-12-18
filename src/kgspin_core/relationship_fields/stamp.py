@@ -273,7 +273,9 @@ def at_admit(state: Any, ctx: Any, bundle: Any, entities: Sequence[Any], rels: L
     never load a parser a flow would not load. In a flow that does not parse (the agentic flows), declared fields are
     skipped with a recorded reason (``fields_flow_does_not_parse``; the agentic hook is their path there), and a
     bundle that switches the mentions record on is refused by name (:class:`MentionsUnavailable`), as a mechanism that
-    needs the parser is refused where none is declared."""
+    needs the parser is refused where none is declared. In a flow that parses but whose syntax model cannot be read,
+    both are refused for the run with a recorded reason (``fields_parser_unavailable``, ``mentions_parser_unavailable``)
+    and the edges are returned as they came."""
     declared, (enabled, _labels) = declared_fields(bundle), mentions_settings(bundle)
     if not declared and not enabled:
         return rels
@@ -297,11 +299,22 @@ def at_admit(state: Any, ctx: Any, bundle: Any, entities: Sequence[Any], rels: L
     layout = state.one("layout_document") if state.has("layout_document") else {}
     record = str(layout.get("record") or "")
     model = active_model_set().syntax(None)
+    try:
+        parse = get_nlp_full()
+    except OSError as exc:
+        # the declared syntax model could not be read: nothing is read or written, and the run says so by name
+        if declared:
+            mark(FIELDS_MECHANISM, "refused", f"the syntax model could not be read ({exc}); the declared fields are "
+                 "not read", error=str(exc)[:600], reason_code="fields_parser_unavailable")
+        if enabled:
+            mark(MENTIONS_MECHANISM, "refused", f"the syntax model could not be read ({exc}); no mentions record is "
+                 "written", error=str(exc)[:600], reason_code="mentions_parser_unavailable")
+        return rels
     sentences: Sequence[Tuple[int, int]] = ()
     if mentions_settings(bundle)[0]:
         sentences = tuple((s.start, s.end) for s in segment_sentences(record))
     out, mentions = stamp_admitted(
-        rels, bundle=bundle, services=ctx.services, record=record, mark=mark, parse=get_nlp_full(),
+        rels, bundle=bundle, services=ctx.services, record=record, mark=mark, parse=parse,
         facts=parser_facts.active(reader=FIELDS_MECHANISM), model_by=f"{model.name}@{model.version}",
         entities=entities, sentences=sentences, doc_id=str(ctx.services.get("doc_id") or ""))
     if mentions is not None:

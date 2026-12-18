@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -416,7 +417,7 @@ def test_the_agentic_hook_checks_every_answer_before_writing():
         {"field": "amount", "value": {"value": "40e6", "currency": "USD"}, "raw": "$40 million"},     # bad shape
     ]})
     result = agentic.fill_with_producer(sentence, subject="s", obj="o", declared=declared, producer=produce,
-                                        by="agentic@test", prompt=PROMPT)
+                                        by="agentic@test", prompt=PROMPT, data=DATA)
     assert seen[0]["sentence"] == ACQ and sorted(seen[0]["fields"]) == ["amount", "tense", "when"]
     assert [(e.field, e.status, e.span.char_start - 10) for e in result.entries] == [
         ("when", "parsed", ACQ.index("2020")), ("amount", "unparsed", ACQ.index("$40 million"))]
@@ -430,13 +431,62 @@ def test_the_agentic_hook_checks_every_answer_before_writing():
 def test_the_agentic_hook_asks_nothing_for_an_unlocated_sentence_and_writes_nothing_for_a_malformed_answer():
     produce, seen = _producer("not json")
     unlocated = agentic.fill_with_producer(None, subject="s", obj="o", declared={"when": True}, producer=produce,
-                                           by="agentic@test", prompt=PROMPT)
+                                           by="agentic@test", prompt=PROMPT, data=DATA)
     assert unlocated.entries == [] and unlocated.dropped == {"sentence_unlocated": 1} and seen == []
     sentence = _sentence(ACQ, "acquired", "Talbrin Corporation", "Orvel Corporation")
     malformed = agentic.fill_with_producer(sentence, subject="s", obj="o", declared={"when": True},
-                                           producer=produce, by="agentic@test", prompt=PROMPT)
+                                           producer=produce, by="agentic@test", prompt=PROMPT, data=DATA)
     assert malformed.entries == [] and malformed.dropped == {"answer_malformed": 1}
 
+
+def test_the_agentic_hook_reads_json_written_among_words():
+    sentence = _sentence(ACQ, "acquired", "Talbrin Corporation", "Orvel Corporation")
+    body = json.dumps({"fields": [{"field": "when", "value": {"on": "2020"}, "raw": "2020"}]})
+    produce, _ = _producer("Here is the answer:\n```json\n" + body + "\n```\nEach value is read from the sentence.")
+    result = agentic.fill_with_producer(sentence, subject="s", obj="o", declared={"when": True}, producer=produce,
+                                        by="agentic@test", prompt=PROMPT, data=DATA)
+    assert [(e.field, e.status) for e in result.entries] == [("when", "parsed")] and result.dropped == {}
+    wrapped, _ = _producer({"answer_shape": json.loads(body)})        # the right JSON under another key: not read
+    result = agentic.fill_with_producer(sentence, subject="s", obj="o", declared={"when": True}, producer=wrapped,
+                                        by="agentic@test", prompt=PROMPT, data=DATA)
+    assert result.entries == [] and result.dropped == {"answer_malformed": 1}
+
+
+
+#: Replies a model wrote to the request for three lorem sentences (invented text), kept as written
+REPLIES = json.loads((Path(__file__).parent / "fixtures/agentic_replies/lorem_replies.json").read_text())
+
+
+def _replied(name: str) -> "agentic.AgenticResult":
+    reply = REPLIES[name]
+    produce, _ = _producer(reply["answer"])
+    sentence = _sentence(reply["sentence"], "acquired", "Talbrin Corporation", "Orvel Corporation")
+    return agentic.fill_with_producer(sentence, subject="s", obj="o", declared={"when": True, "tense": True,
+                                      "amount": True}, producer=produce, by="agentic@test", prompt=PROMPT, data=DATA)
+
+
+def test_a_value_must_be_read_from_its_own_raw_text_and_raw_is_never_the_whole_relationship():
+    whole = _replied("invented_date_whole_sentence")             # 2023, tense and $12 for the whole sentence
+    assert whole.entries == [] and whole.dropped == {"raw_holds_the_relationship": 3}
+    other = _replied("invented_date_other_phrase")               # 2022 from "with $3 billion in assets"
+    assert ("when", "parsed") not in [(e.field, e.status) for e in other.entries]
+    assert other.dropped["value_not_in_raw"] == 1
+    dated = _replied("dated_priced")                             # 2021 from "On September 1, 2021": coarser, kept
+    assert [(e.field, e.value.model_dump() if hasattr(e.value, "model_dump") else e.value) for e in dated.entries
+            if e.field == "when"] == [("when", {"on": "2021"})]
+
+
+def test_a_date_finer_than_the_raw_text_or_an_amount_it_does_not_write_is_dropped():
+    sentence = _sentence(ACQ, "acquired", "Talbrin Corporation", "Orvel Corporation")
+    produce, _ = _producer({"fields": [
+        {"field": "when", "value": {"on": "2020-03"}, "raw": "in 2020"},
+        {"field": "amount", "value": {"value": "4000000", "currency": "USD", "approximate": True},
+         "raw": "about $40 million"},
+        {"field": "amount", "value": {"value": "40000000", "currency": "EUR", "approximate": True},
+         "raw": "for about $40 million"}]})
+    result = agentic.fill_with_producer(sentence, subject="s", obj="o", declared={"when": True, "amount": True},
+                                        producer=produce, by="agentic@test", prompt=PROMPT, data=DATA)
+    assert result.entries == [] and result.dropped == {"value_not_in_raw": 3}
 
 # -- the data ----------------------------------------------------------------------------------------------------
 
@@ -663,6 +713,26 @@ def test_a_flow_that_does_not_parse_skips_fields_and_refuses_the_mentions_record
     with pytest.raises(stamp.MentionsUnavailable, match="does not parse"):
         stamp.at_admit(None, ctx, _bundle({}, {"enabled": True, "labels": ["DATE"]}), [], rels,
                        mark=lambda *_, **__: None)
+
+
+def test_an_unreadable_syntax_model_refuses_fields_and_mentions_by_name_and_never_crashes(monkeypatch):
+    import kgspin_core.execution.ner_models as ner_models
+    import kgspin_core.utils.nlp as nlp
+
+    def missing():
+        raise OSError("no such model")
+    monkeypatch.setattr(nlp, "get_nlp_full", missing)
+    monkeypatch.setattr(ner_models, "active_model_set",
+                        lambda: SimpleNamespace(syntax=lambda _: SimpleNamespace(name="m", version="1")))
+    events: List[Tuple[str, str, Any]] = []
+    rels = [_admitted_row(ACQ)]
+    state = SimpleNamespace(has=lambda _: False)
+    out = stamp.at_admit(state, SimpleNamespace(flow=_flow(True), services={}),
+                         _bundle({"acquired": {"when": True}}, {"enabled": True, "labels": ["DATE"]}), [], rels,
+                         mark=lambda mech, outcome, _reason, **k: events.append((mech, outcome, k["reason_code"])))
+    assert out is rels and "fields" not in rels[0]
+    assert events == [("relationship_fields", "refused", "fields_parser_unavailable"),
+                      ("mentions_record", "refused", "mentions_parser_unavailable")]
 
 
 def test_only_capabilities_whose_rule_reads_the_parse_are_marked():
