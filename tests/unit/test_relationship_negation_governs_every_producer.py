@@ -3,7 +3,10 @@
 The negation binds once (`_negation_bind`, `negated` on the `rel_signal` hit). The trigger rule re-scans the
 anchors and the relation model reads none, so their candidates reach `admit` unaware of it; `_negated_edges` is the
 one place they all meet. The governing anchor of a pair is the predicate's anchor nearest the later mention among
-those written between the two mentions.
+those written between the two mentions; when none stands between them, the first anchor after both, in their
+sentence, with no other mention and no clause break (comma, semicolon, dash, bracket) between the later mention
+and it, and with its object the relative-clause gap (nothing but punctuation, or the sentence's end, written right
+after it).
 """
 from types import SimpleNamespace
 
@@ -167,10 +170,116 @@ def test_a_scanned_hit_is_not_negated_until_the_bind_says_so():
     assert hit.negated is False
 
 
-def test_a_governing_anchor_outside_the_pair_is_not_judged():
-    # KNOWN GAP (lorem NG07): the negated anchor stands after both mentions, so no anchor governs the pair and the
-    # edge is left to the collapse; the rule does not parse the relative clause
+def test_a_negated_anchor_after_both_mentions_reaches_back_to_them():
+    # lorem NG07: no anchor stands between the mentions; the negated one after both, with the later mention right
+    # before it and its object the clause's gap (a comma follows it), governs the pair
     text = "Ipsum Corporation, which Lorem Corporation has not divested, remains in the group."
     state = _state(text, hits=[_anchor(text, "divested")])
     edge = _edge("Lorem Corporation", "Ipsum Corporation", "hmodule", text=text)
+    assert sb._negated_edges(state, _STEP, [edge]) == []
+    (refusal,) = [e for e in state.signals.events if e.inputs.get("reason_code") == sb.RELATIONSHIP_NEGATED]
+    assert refusal.inputs["anchor_place"] == "after"
+
+
+def test_a_live_anchor_after_both_mentions_leaves_the_edge():
+    # lorem NG08
+    text = "Ipsum Corporation, which Lorem Corporation divested, remains in the group."
+    state = _state(text, hits=[_anchor(text, "divested", killed=False), ("acquired", 0, 1, True)])
+    edge = _edge("Lorem Corporation", "Ipsum Corporation", "hmodule", text=text)
     assert sb._negated_edges(state, _STEP, [edge]) == [edge]
+
+
+def test_an_anchor_with_another_name_later_in_its_sentence_still_reaches_back():
+    # lorem NG11: the gap is the object; a name later in the sentence is not the anchor's object
+    text = "Ipsum Corporation, which Lorem Corporation has not divested, remains beside Dolor Corporation."
+    state = _state(text, hits=[_anchor(text, "divested")])
+    edge = _edge("Lorem Corporation", "Ipsum Corporation", "hmodule", text=text)
+    assert sb._negated_edges(state, _STEP, [edge]) == []
+
+
+def test_an_anchor_with_a_written_object_does_not_reach_back():
+    # lorem NG12: the anchor's object is written ("it"), and is no entity; the true edge before it stands
+    text = "Ipsum Corporation, which Lorem Corporation sold to a buyer that has not divested it, remains listed."
+    state = _state(text, hits=[_anchor(text, "divested")])
+    edge = _edge("Lorem Corporation", "Ipsum Corporation", "hmodule", text=text)
+    assert sb._negated_edges(state, _STEP, [edge]) == [edge]
+
+
+def test_an_anchor_across_a_clause_break_does_not_reach_back():
+    # lorem NG13: the comma ends the pair's clause; the negated anchor is the next clause's
+    text = "Lorem Corporation sold Ipsum Corporation in May, and its rival has not divested."
+    state = _state(text, hits=[_anchor(text, "divested")])
+    edge = _edge("Lorem Corporation", "Ipsum Corporation", "hmodule", text=text)
+    assert sb._negated_edges(state, _STEP, [edge]) == [edge]
+
+
+def test_an_anchor_after_both_mentions_with_a_mention_after_it_governs_its_own_pair():
+    # lorem NG09: the negated anchor follows the later mention, but its object is written after it
+    text = "The divestiture of Ipsum Corporation by Lorem Corporation, which has not divested Dolor Corporation, closed."
+    state = _state(text, hits=[_anchor(text, "divested")])
+    kept = _edge("Lorem Corporation", "Ipsum Corporation", "hmodule", text=text)
+    gone = _edge("Lorem Corporation", "Dolor Corporation", "hmodule", text=text)
+    assert sb._negated_edges(state, _STEP, [kept, gone]) == [kept]
+
+
+def test_an_anchor_after_another_mention_does_not_reach_back_past_it():
+    # lorem NG10: another mention stands between the pair's later mention and the negated anchor
+    text = "Ipsum Corporation and Lorem Corporation said Dolor Corporation has not divested."
+    state = _state(text, hits=[_anchor(text, "divested")])
+    edge = _edge("Lorem Corporation", "Ipsum Corporation", "hmodule", text=text)
+    assert sb._negated_edges(state, _STEP, [edge]) == [edge]
+
+
+def test_an_anchor_in_another_sentence_does_not_reach_back():
+    text = "Ipsum Corporation and Lorem Corporation met. It has not divested anything."
+    first = text.index(".") + 1
+    state = FlowState()
+    state.put("layout_document", [{"text": text, "sentences": [
+        {"index": 0, "start": 0, "end": first, "text": text[:first]},
+        {"index": 1, "start": first + 1, "end": len(text), "text": text[first + 1:]}]}])
+    from kgspin_core.algebra.markers import MarkerArray
+    from kgspin_core.algebra.objects import TypedObject
+    for name in ("Lorem Corporation", "Ipsum Corporation"):
+        at = text.find(name)
+        state.put("entity_candidate", [TypedObject(object_id=f"default:{name.lower()}", markers=MarkerArray(),
+                                                   attributes={"surface": name,
+                                                               "all_spans": [(at, at + len(name))]})])
+    a = text.find("divested") - (first + 1)
+    state.put("rel_signal", [SimpleNamespace(predicate="divested", sentence_index=1, anchor_start=a,
+                                             anchor_end=a + len("divested"), anchor_span="divested",
+                                             confidence=0.0, negated=True)])
+    edge = _edge("Lorem Corporation", "Ipsum Corporation", "hmodule", text=text,
+                 seat_spans={"subject": [text.find("Lorem"), text.find("Lorem") + 17], "object": [0, 17]})
+    assert sb._negated_edges(state, _STEP, [edge]) == [edge]
+
+
+_PLAIN = lambda _a, _b: " has not "  # noqa: E731  the words between the later mention and the anchor
+
+
+def test_the_trailing_anchor_rule_alone():
+    sent = {(30, 38): (0, 60), (50, 58): (0, 60)}
+    gaps = {(30, 38), (50, 58)}
+    # the first anchor after the later mention, nothing between, its object the gap
+    assert sb._trailing_anchor((0, 5), (10, 20), [(30, 38, True)], sent, gaps, [(0, 5), (10, 20)], _PLAIN) == (30, 38, True)
+    # a mention later in the sentence does not change that
+    assert sb._trailing_anchor((0, 5), (10, 20), [(30, 38, True)], sent, gaps,
+                               [(0, 5), (10, 20), (40, 45)], _PLAIN) == (30, 38, True)
+    # its object written after it: it governs nothing behind it
+    assert sb._trailing_anchor((0, 5), (10, 20), [(30, 38, True)], sent, set(), [(0, 5), (10, 20)], _PLAIN) is None
+    # a mention between: the anchor is that mention's
+    assert sb._trailing_anchor((0, 5), (10, 20), [(30, 38, True)], sent, gaps, [(0, 5), (10, 20), (22, 27)], _PLAIN) is None
+    # the first anchor after decides, live or not
+    assert sb._trailing_anchor((0, 5), (10, 20), [(50, 58, True), (30, 38, False)], sent, gaps, [], _PLAIN) == (30, 38, False)
+    # a clause break between the later mention and the anchor: the anchor is the next clause's
+    assert sb._trailing_anchor((0, 5), (10, 20), [(30, 38, True)], sent, gaps, [], lambda _a, _b: " in May, and ") is None
+    # no anchor after: nothing
+    assert sb._trailing_anchor((30, 35), (40, 45), [(0, 8, True)], {(0, 8): (0, 60)}, {(0, 8)}, [], _PLAIN) is None
+
+
+def test_the_object_gap_is_what_follows_the_anchors_word():
+    text = "which B has not divested, remains; which B has not divest it; which B has not divested."
+    assert sb._object_gap(text, text.index("divested,") + len("divested"))
+    assert sb._object_gap(text, text.index("divested,") + len("divest"))         # an anchor matched on its stem
+    assert not sb._object_gap(text, text.index("divest it") + len("divest"))
+    assert sb._object_gap(text, len(text) - 1)
+    assert sb._object_gap(text, len(text))

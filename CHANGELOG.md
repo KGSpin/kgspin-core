@@ -22,8 +22,49 @@
 - **A negated hit says so.** `_negation_bind` sets `AnchorHit.negated` (new field, default False), and every reader
   asks it instead of `confidence == 0.0`: a hit's `confidence` is its entry's `signal_strength`, and 0.0 is a legal
   value of that field, so a predicate declaring it read as negated everywhere.
-- Known gap, recorded by lorem passage NG07: a negated anchor that stands outside the pair ("Orvik Corporation, which
-  Brassvane Corporation has not divested, ...") governs nothing under the rule, and the edge is admitted.
+- **A negated anchor after both names reaches back to them when its object is the clause's gap.** When no anchor of
+  the predicate stands between a pair's two mentions, the first anchor written after the later mention governs the
+  pair, in the sentence that holds both, provided no other mention and no clause break (a comma, semicolon, dash or
+  bracket) stands between the later mention and the anchor, and the anchor's object is the relative-clause gap: nothing but punctuation, or the sentence's end, is written right
+  after the anchor's word. An anchor with its object written after it ("... a buyer that has not divested it", "...,
+  which has not divested Pellam Corporation") governs nothing behind it. Lorem NG07 ("Orvik Corporation, which
+  Brassvane Corporation has not divested, remains in the group.") now refuses `Brassvane divested Orvik` (2/4 to 4/4),
+  and so does NG11 ("..., which Brassvane Corporation has not divested, remains beside Pellam Corporation."). The
+  refusal record says where the governing anchor stood (`anchor_place`: `between` or `after`). Controls, where the edge
+  holds: NG08 (an un-negated anchor after both names), NG09 (the negated anchor's object is another name), NG10 (another
+  name stands between the pair and the negated anchor) and NG12 (the negated anchor's object is a pronoun: "sold to a
+  buyer that has not divested it") and NG13 (a clause break: "After the divestiture of Orvik Corporation by Brassvane Corporation in May, its rival
+  has not divested."). Known limit, recorded by NG14: a word after the negated verb ("has not divested
+  yet,", "since 2019") reads as its written object, so the anchor does not reach back and the false edge is admitted.
+- **A trademark sign never opens a name.** spaCy splits a sign glued to the word before it ("Dirve 2000® Index") into
+  a token of its own and can tag the sign alone; the mark-run continuation then carried it to "® Index", a name with
+  its head lost, born and typed on its own (lorem passage TM01: "® Index" admitted as a COMPANY). A detector span that
+  starts on a declared mark written straight after a letter or digit now starts where the run the mark closes starts:
+  the glued word (a word or a number), then the name-shaped words before it, one space apart, at most four
+  (`_mark_runs.marked_run_start`, applied in `_mark_run_extend` to spaCy and GLiNER spans alike). The walk stops at the
+  pack's function words and definite determiners, at a possessive (the pack's `possessive_clitics`: "Larkspan
+  Corporation's Dirve 2000® Index" starts at "Dirve", TM03), at the first word of the layout sentence ("Today Dirve
+  2000® Index" starts at "Dirve", TM04), at a number before the glued word ("Item 7 Dirve 2000® Index" starts at
+  "Dirve"), and at any other gap, a word ending in a period ("U.S.") included. A word written straight after opening
+  punctuation (a quote or a bracket) is taken and the walk stops there. A detector span (the chunk's spaCy and GLiNER
+  hits) that ends exactly where the glued word ends names the head: the run starts at that span's start, with the
+  sentence-start and number stops waived inside it, so a table row that opens on the name keeps it whole (TM05). The
+  growth counts as growth, so the detector's type vote on the fragment is not carried onto the name. A sign after a
+  space or a line break opens nothing; names that end with a sign or carry one inside are unchanged (TM02, TM08,
+  TM09). Known limit: a name that opens a sentence or a table row with no detected head loses its first word
+  ("2000® Index", TM06, TM07).
+  unchanged (TM02). The marks are the artifact's declared `role: delimiter` tokens; core names none.
+- **One identity key, one admitted entity, one type verdict per document, checked.** Every birth path registers its
+  candidate through the flow state, which refuses a second object on one id, and `admit` vetoes a mention that
+  resolves to another identity, so this holds by construction; `admit` now checks it on what ships: two admitted
+  entities on one identity key refuse the run as an engine defect, both named, and every admitted entity gets one
+  `identity_record` event (new mechanism, declared on `admit`) naming its identity key, its mention counts
+  (`mention_count` in the document, `inserted_mention_count` in text the layout pass inserted), its first ten mentions
+  in document offsets, and the family, source and type of every vote its verdict counted. No output, field or join
+  changes. Lorem passages: OT01 (a leader's name written four times), OT02 (one source voting on every occurrence counts
+  as one source), OT03 (a leader's name written twice) and OT04 (a lender's one-word name, written once more as the
+  ordinary word; that name is never admitted, so OT04 records a miss and checks nothing about two occurrences). The
+  check is per section: the identity key carries the section, so one name in two sections is two keys.
 
 ## 0.3.3: 2026-12-17
 

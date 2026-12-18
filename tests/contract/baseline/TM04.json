@@ -1,0 +1,33 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Dirve 2000® Index",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    56,
+    73
+   ]
+  },
+  {
+   "name": "Kelvar® Index",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    35,
+    48
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  }
+ ],
+ "relationships": []
+}

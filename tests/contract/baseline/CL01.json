@@ -1,0 +1,33 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Brassvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    50,
+    71
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    29,
+    46
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    83,
+    101
+   ]
+  }
+ ],
+ "relationships": []
+}

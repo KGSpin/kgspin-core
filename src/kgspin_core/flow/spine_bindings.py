@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import bisect
 import re
+import regex as _regex
 import unicodedata
 from dataclasses import dataclass, replace as _dc_replace
 from typing import (Any, Callable, Collection, Dict, Hashable, Iterable, Iterator, List, Mapping, MutableMapping, Optional,
@@ -2020,7 +2021,9 @@ def _is_lone_generational(piece: str, post_nominals: frozenset) -> bool:
 
 
 def _mark_run_extend(text: str, start: int, end: int, marks: Any,
-                     chunk: Optional[Mapping[str, Any]] = None,
+                     chunk: Optional[Mapping[str, Any]],
+                     never_leads: Callable[[str], bool],
+                     heads: Sequence[Mapping[str, Any]],
                      ) -> Tuple[int, int, bool]:
     """Mark-run growth at a DETECTOR's own span: ``(start, end, grew)``.
 
@@ -2032,6 +2035,16 @@ def _mark_run_extend(text: str, start: int, end: int, marks: Any,
     LONGER — the ampersand precedent then applies: the detector's type vote was
     cast on a fragment and is not carried onto the grown name.
 
+    A mark never opens a name: a span that STARTS on a mark glued to the word
+    before it ("®" or "® Index" of "Dirve 500® Index") has lost its head, and
+    its start moves back to where the run the mark closes starts
+    (``_mark_runs.marked_run_start``; ``never_leads`` names the words that end
+    that walk, and the walk never takes the first word of the layout sentence
+    holding the mark: the chunk's offset map gives where each sentence starts,
+    unless a detector span in ``heads``, the chunk's spaCy and GLiNER hits,
+    ends where the glued word ends and so names the head).
+    That growth counts as growth too.
+
     Byte-identical — ``(start, end, False)`` — for an artifact declaring no
     delimiter mark and for every span no mark touches.
 
@@ -2041,7 +2054,7 @@ def _mark_run_extend(text: str, start: int, end: int, marks: Any,
     are two lines in the filing. ``chunk``'s offset map decides; a chunk with no
     map grows nothing.
     """
-    from kgspin_core.execution._mark_runs import (marked_run_end,
+    from kgspin_core.execution._mark_runs import (marked_run_end, marked_run_start,
                                                   strip_trailing_rendering)
 
     if not marks:
@@ -2051,12 +2064,17 @@ def _mark_run_extend(text: str, start: int, end: int, marks: Any,
         trimmed -= 1
     grown = marked_run_end(text, start, trimmed, marks)
     final = strip_trailing_rendering(text, start, grown, marks)
-    if (start, final) == (start, trimmed):
+    # the layout sentence holding the span starts at the last chunk row at or before it (no map: no walk)
+    sentence_start = max((int(rel) for rel, _doc, _len in ((chunk or {}).get("offsets") or ()) if int(rel) <= start),
+                         default=start)
+    first = marked_run_start(text, start, final, marks, never_leads=never_leads, sentence_start=sentence_start,
+                             heads=[(int(h["start"]), int(h["end"])) for h in heads if "start" in h and "end" in h])
+    if (first, final) == (start, trimmed):
         return start, end, False
-    if final > trimmed and (chunk is None
-                            or _chunk_to_doc(chunk, start, final - start) is None):
+    if (final > trimmed or first < start) and (chunk is None
+                                               or _chunk_to_doc(chunk, first, final - first) is None):
         return start, end, False
-    return start, final, final > trimmed
+    return first, final, final > trimmed or first < start
 
 def _proper_births_whole(name: str) -> bool:
     """Does the proper-noun rule birth ``name`` as ONE candidate?
@@ -5097,6 +5115,52 @@ def _governing_anchor(first: _Span, second: _Span,
     return max(between, key=lambda a: (a[0], a[1])) if between else None
 
 
+def _trailing_anchor(first: _Span, second: _Span, anchors: Sequence[Tuple[int, int, bool]],
+                     sentences: Mapping[Tuple[int, int], _Span], gaps: Collection[Tuple[int, int]],
+                     mentions: Sequence[_Span], text_at: Callable[[int, int], str]) -> Optional[Tuple[int, int, bool]]:
+    """The anchor that governs a pair when none stands between its mentions: the predicate's first anchor hit
+    written after the later mention, in the sentence that holds both, when no other mention stands between the later
+    mention and that anchor, no clause break (a comma, semicolon, dash or bracket: :data:`_CLAUSE_BREAK`) is written
+    between them, and the anchor's object is the relative-clause GAP; else None. ``text_at(a, b)`` reads the document
+    between two offsets.
+
+    A clause break between the later mention and the anchor ends the clause the pair is written in: in "B sold O in
+    May, and its rival has not divested." the anchor is the next clause's, and it says nothing of the pair.
+
+    The object slot decides. An anchor whose object is written after it ("... a buyer that has not divested it",
+    "..., which has not divested C") has its object there and governs nothing behind it. One followed directly by
+    punctuation or the sentence's end (``gaps``: the next character written after it is no letter or digit) has its
+    object elided, and in "A, which B has not divested, ..." the gap is filled by the mention the clause hangs on, so
+    it reaches back to the pair."""
+    lo, hi = (first, second) if first[0] <= second[0] else (second, first)
+    after = sorted(a for a in anchors if hi[1] <= a[0])
+    if not after:
+        return None
+    gov = after[0]
+    sent = sentences.get((gov[0], gov[1]))
+    if sent is None or not (sent[0] <= lo[0] and hi[1] <= sent[1]):
+        return None
+    if any(hi[1] <= m[0] and m[1] <= gov[0] for m in mentions):
+        return None
+    if (gov[0], gov[1]) not in gaps or _CLAUSE_BREAK.search(text_at(hi[1], gov[0])):
+        return None
+    return gov
+
+
+#: A clause break: a comma, a semicolon, any dash, any opening or closing bracket (Unicode punctuation classes).
+_CLAUSE_BREAK = _regex.compile(r"[,;\p{Pd}\p{Ps}\p{Pe}]")
+
+
+def _object_gap(text: str, at: int) -> bool:
+    """Is nothing but punctuation (or the end) written after the word ending at or running on from ``at`` in
+    ``text`` (an anchor matched on its stem ends inside its word): the next character after that word that is not
+    white space is no letter or digit?"""
+    while at < len(text) and text[at].isalnum():
+        at += 1
+    rest = text[at:].lstrip()
+    return not rest or not rest[0].isalnum()
+
+
 def _closest_pair(subjects: Sequence[_Span], objects: Sequence[_Span]) -> Optional[Tuple[_Span, _Span]]:
     """The subject and object mentions written nearest each other (span-disjoint), the earliest such pair on a tie."""
     best: Optional[Tuple[Tuple[int, int, int], Tuple[_Span, _Span]]] = None
@@ -5122,14 +5186,19 @@ def _negated_edges(state: FlowState, step: CompiledStep,
     Here, where every producer's candidate meets, the negation is evidence each must respect: an edge's pair is placed
     (each seat's written span the producer recorded, else the endpoint's mentions inside the edge's evidence span or
     sentence, the nearest pair), and the anchor of its predicate that governs that pair
-    (:func:`_governing_anchor`) decides. A killed governing anchor refuses the edge, whichever producer formed it; a
-    live one, or none between the mentions, leaves it to the collapse. An edge this rule cannot place is left alone and
+    (:func:`_governing_anchor`) decides; when none stands between the mentions, an anchor after both whose object is
+    the relative-clause gap reaches back to them (:func:`_trailing_anchor`) and decides. A killed governing anchor refuses the edge, whichever producer
+    formed it; a live one, or none, leaves it to the collapse. An edge this rule cannot place is left alone and
     counted. No negated hit on the wire: nothing is read and nothing is recorded."""
     if not rels or not state.has("rel_signal") or not state.has("layout_document"):
         return list(rels)
     layout = state.one("layout_document")
     starts = {int(s_["index"]): int(s_["start"]) for s_ in layout["sentences"]}
+    ends = {int(s_["index"]): int(s_["end"]) for s_ in layout["sentences"]}
     anchors: Dict[str, List[Tuple[int, int, bool]]] = {}
+    texts = {int(s_["index"]): str(s_.get("text") or "") for s_ in layout["sentences"]}
+    anchor_sentence: Dict[Tuple[int, int], _Span] = {}
+    object_gaps: set = set()
     for hit in state.get("rel_signal"):
         s0 = starts.get(int(hit.sentence_index))
         if s0 is None:
@@ -5138,6 +5207,9 @@ def _negated_edges(state: FlowState, step: CompiledStep,
         a1 = int(hit.anchor_end) if int(hit.anchor_end) > a0 else a0 + len(str(hit.anchor_span or ""))
         anchors.setdefault(str(hit.predicate), []).append(
             (s0 + a0, s0 + a1, getattr(hit, "negated", False)))
+        anchor_sentence[(s0 + a0, s0 + a1)] = (s0, ends[int(hit.sentence_index)])
+        if _object_gap(texts[int(hit.sentence_index)], a1):
+            object_gaps.add((s0 + a0, s0 + a1))
     negated_preds = {p for p, a in anchors.items() if any(n for _a, _b, n in a)}
     if not negated_preds:
         return list(rels)
@@ -5149,6 +5221,15 @@ def _negated_edges(state: FlowState, step: CompiledStep,
     mentions: Dict[str, List[_Span]] = {}
     for o in state.get("entity_candidate"):
         mentions.setdefault(identity_of(o), []).extend(_placement_spans(o))
+    every_mention = [m for spans in mentions.values() for m in spans]
+    _by_start = sorted((int(s_["start"]), str(s_.get("text") or "")) for s_ in layout["sentences"])
+
+    def _text_at(a: int, b: int) -> str:
+        """The layout text between two offsets of one sentence (``""`` where no sentence holds ``a``)."""
+        for s0, t in reversed(_by_start):
+            if s0 <= a:
+                return t[a - s0:b - s0]
+        return ""
     kept: List[Dict[str, Any]] = []
     refused = unplaced = judged = 0
     for r in rels:
@@ -5177,6 +5258,11 @@ def _negated_edges(state: FlowState, step: CompiledStep,
             kept.append(r)
             continue
         gov = _governing_anchor(pair[0], pair[1], anchors[predicate])
+        where = "between"
+        if gov is None:
+            gov = _trailing_anchor(pair[0], pair[1], anchors[predicate], anchor_sentence, object_gaps,
+                                   every_mention, _text_at)
+            where = "after"
         if gov is None or not gov[2]:
             kept.append(r)
             continue
@@ -5184,10 +5270,10 @@ def _negated_edges(state: FlowState, step: CompiledStep,
         _refuse_edge(r, RELATIONSHIP_NEGATED)
         _mark(state, step, "negation_bind", "refused",
               f"{predicate!r} {r.get('subject')!r} -> {r.get('object')!r} from {r.get('source')!r}: the {predicate!r} "
-              f"anchor that governs the pair (at {gov[0]}-{gov[1]}, between the mentions at {list(pair[0])} and "
+              f"anchor that governs the pair (at {gov[0]}-{gov[1]}, {where} the mentions at {list(pair[0])} and "
               f"{list(pair[1])}) was negated at hit birth, so the edge is refused whichever producer formed it",
               predicate=predicate, subject=r.get("subject"), object=r.get("object"), source=r.get("source"),
-              evidence_source=r.get("evidence_source"), anchor_span=[gov[0], gov[1]],
+              evidence_source=r.get("evidence_source"), anchor_span=[gov[0], gov[1]], anchor_place=where,
               seat_spans={"subject": list(pair[0]), "object": list(pair[1])}, reason_code=RELATIONSHIP_NEGATED)
     _mark(state, step, "negation_bind", "applied" if refused else "no_op",
           f"{judged} edge(s) of a predicate with a negated anchor on the wire ({sorted(negated_preds)}) judged against "
@@ -12545,6 +12631,12 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
                                                   marked_run_end as _marked_run_end,
                                                   strip_trailing_rendering as _strip_rendering)
     _marks = _declared_marks(_type_vocabulary(bundle))
+
+    def _never_leads(word: str) -> bool:
+        """A word a mark's run is never walked back over (``_mark_runs.marked_run_start``): the pack's function
+        words and definite determiners, the words a detected span may lead with but that never name one."""
+        return _normalize(word) in _birth_words
+
     mark_grown = mark_stripped = mark_variants = mark_occurrences = 0
     split_at_join = split_at_slash = split_at_list = 0
     #: Malformed GLiNER hits dropped one by one (never their chunk)
@@ -12745,7 +12837,7 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
                         merged = True
                         text_ = chunk["text"][a:b]
                     if _marks and chunk["text"][a:b].strip() == text_.strip():
-                        a2, b2, grew = _mark_run_extend(chunk["text"], a, b, _marks, chunk)
+                        a2, b2, grew = _mark_run_extend(chunk["text"], a, b, _marks, chunk, _never_leads, spacy_hits)
                         if (a2, b2) != (a, b):
                             text_ = chunk["text"][a2:b2]
                             if grew:
@@ -12809,7 +12901,8 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
                         if _marks and "start" in ent and "end" in ent and \
                                 chunk["text"][int(ent["start"]):int(ent["end"])].strip() == str(g_text).strip():
                             a2, b2, grew = _mark_run_extend(
-                                chunk["text"], int(ent["start"]), int(ent["end"]), _marks, chunk)
+                                chunk["text"], int(ent["start"]), int(ent["end"]), _marks, chunk, _never_leads,
+                                list(gliner_hits) + list(spacy_hits if "spacy" in components else ()))
                             if (a2, b2) != (int(ent["start"]), int(ent["end"])):
                                 g_text = chunk["text"][a2:b2]
                                 if grew:
@@ -30534,8 +30627,59 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     # === WHAT SHIPS IS IN DOCUMENT OFFSETS ======================
     # LAST: every stamp above reads the layout spans it was written against.
     admitted_rels = _stamp_document_spans(state, entities=admitted, rels=admitted_rels)
+    # === ONE IDENTITY KEY, ONE ENTITY, ONE TYPE VERDICT ==========================
+    _record_identities(state, step, admitted)
     return _emit(admitted_entity=state.put("admitted_entity", admitted),
                  admitted_relationship=state.put("admitted_relationship", admitted_rels))
+
+
+#: The mechanism of the per-entity identity record (:func:`_record_identities`).
+IDENTITY_RECORD = "identity_record"
+#: How many mention spans one identity record lists (the counts are always given).
+_IDENTITY_RECORD_SPANS = 10
+
+
+def _record_identities(state: FlowState, step: CompiledStep, admitted: Sequence[TypedObject]) -> None:
+    """Within a document one identity key has exactly one admitted entity and one type verdict.
+
+    Every birth path keys a candidate by its identity (``{section}:{normalised surface}``) and the flow state refuses a
+    second object on one id, so the votes on one key meet on one candidate and its one collapse; a mention that
+    resolves to another identity is not admitted in its own right. This makes that a checked contract on what ships:
+    first, two admitted entities on one identity key (:func:`identity_of`) refuse the run, both named, as an engine
+    defect; then one ``identity_record`` event per admitted entity names its key, its mention counts, its first
+    mentions and the sources of the votes its verdict counted.
+
+    The mentions are DOCUMENT offsets, like an emitted ``span``: each placing span (a layout offset) is mapped through
+    the layout's inserted blocks (:func:`~kgspin_core.execution._evidence_offsets.document_span`), and a span that lies
+    in text the layout pass inserted names no character of the document, so it is counted
+    (``inserted_mention_count``) and not listed."""
+    from kgspin_core.execution._evidence_offsets import LayoutOffsetMap, document_span
+    owners: Dict[str, List[str]] = {}
+    for obj in admitted:
+        owners.setdefault(identity_of(obj), []).append(obj.object_id)
+    shared = {key: ids for key, ids in owners.items() if len(ids) > 1}
+    if shared:
+        raise ExecutionError(
+            f"{step.label}: {len(shared)} identity key(s) carry more than one admitted entity "
+            f"({dict(sorted(shared.items()))}); one identity key has one entity and one type verdict within a "
+            f"document, so this is an engine defect, not an output")
+    layout = state.one("layout_document") if state.has("layout_document") else {}
+    offset_map = LayoutOffsetMap(layout.get("inserted_blocks") or ())
+    for obj in admitted:
+        placed = _placement_spans(obj)
+        spans = [m for m in (document_span(sp, offset_map) for sp in placed) if m is not None]
+        counted = (getattr(obj.verdict, "counted", None) or ()) if obj.verdict is not None else ()
+        sources = sorted({(str(c.family), str(c.source_id), str(c.type_name)) for c in counted})
+        verdict = obj.verdict.state_label if obj.verdict is not None else "unobserved"
+        _mark(state, step, IDENTITY_RECORD, "applied",
+              f"{obj.attributes.get('surface')!r} is the one admitted entity on identity key {identity_of(obj)!r}: "
+              f"{len(spans)} mention span(s) in the document ({len(placed) - len(spans)} in inserted text), "
+              f"{len(sources)} counted vote source(s), verdict {verdict}",
+              object_id=obj.object_id, identity_key=identity_of(obj), surface=obj.attributes.get("surface"),
+              verdict=verdict, mention_count=len(spans), inserted_mention_count=len(placed) - len(spans),
+              mentions=[[a, b] for a, b in spans[:_IDENTITY_RECORD_SPANS]],
+              sources=[{"family": f, "source_id": sid, "type": t} for f, sid, t in sources],
+              reason_code=IDENTITY_RECORD)
 
 
 #: Item 9 reason codes at D7.

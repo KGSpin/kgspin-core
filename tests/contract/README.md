@@ -47,8 +47,31 @@ divested Orvik Corporation.") loses `Brassvane Corporation -divested-> Orvik Cor
 proposal), the relationship its ideal graph lists as absent; its score goes from 2/4 to 4/4. Every other existing
 baseline is unchanged. NG04 records `Brassvane Corporation -acquired-> Pellam Corporation`, a relation-model proposal
 on the pair the negated `divested` anchor governs: the negation binds only its own predicate, so the edge stays, and
-the passage's ideal graph counts it as a miss. NG07 records the known gap of the rule: its negated anchor stands after both names (a
-relative clause), so it governs no pair, and `Brassvane Corporation -divested-> Orvik Corporation` is admitted (2/4).
+the passage's ideal graph counts it as a miss.
+
+Baselines re-recorded with the after-both-names negation passages (NG08-NG12). When no anchor of the predicate stands
+between a pair's mentions, the first anchor after the later mention governs the pair, in the sentence that holds
+both, when no other mention stands between them and the anchor's object is the relative-clause gap (nothing but
+punctuation, or the sentence's end, right after the anchor's word). That moved one existing baseline: NG07 ("Orvik
+Corporation, which Brassvane Corporation has not divested, remains in the group.") loses `Brassvane Corporation
+-divested-> Orvik Corporation` (0.9175, anchor and model proposal), the relationship its ideal graph lists as absent;
+its score goes from 2/4 to 4/4. NG11 loses the same relationship the same way. NG08, NG09, NG10 and NG12 are the
+controls (the edge holds), and so is NG13 (a comma between the later mention and the anchor ends the pair's clause).
+NG14 records a known limit: a word after the negated verb ("has not divested yet,") reads as its written object, so
+the false edge is admitted.
+
+Baselines recorded with the trademark-sign passages (TM01-TM04) and the one-name-one-type passages (OT01-OT04). A
+detector span that starts on a declared mark glued to the word before it now starts where the run that mark closes
+starts; TM01 no longer admits "® Index", TM03 does not take the possessive owner and TM04 does not take the sentence's
+first word, and the table row of TM05, whose head a detector proposes, keeps the name whole. TM06 and TM07 record the
+known limit: a name opening a sentence or row with no detected head loses its first word. OT04 records a miss: its
+lender's name is never admitted (the ordinary word in the same document makes it read as ordinary), so it checks
+nothing about two occurrences. The identity record and the one-key-one-entity check change no output.
+
+Two passages record possible engine defects, scored as misses: DT01 (a full name with its legal form written
+directly after "<Name>, " is vetoed as that name's designation tail even as the subject of a new clause) and CL01
+(once a third company is admitted as the main clause's subject, the model's true divested edge is refused as
+unlicensed). Every other existing baseline is unchanged.
 
 The coverage check counts behavioural fields only: a schema slot outside the engine (the agentic and reference
 surfaces, the bundle's own record) and a container (a slot whose only content is the slots below it) are in neither

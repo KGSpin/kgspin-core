@@ -224,6 +224,13 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
         _m("negation_bind",
            "A negation cue bound to an anchor match inside the declared window.",
            "P08"),
+        _m("identity_record",
+           "One record per admitted entity at `admit`: within a document one identity key has exactly one "
+           "admitted entity and one type verdict. `applied` with object_id, identity_key, surface, verdict, "
+           "mention_count and inserted_mention_count (its placing spans in the document and in text the layout "
+           "pass inserted), mentions (the first ten, in document offsets) and sources (family, source_id, type of every vote its "
+           "verdict counted). Two admitted entities on one identity key are an engine defect: the run is refused "
+           "with both named, never emitted."),
         _m("surface_strip",
            "A suffix stripped, consuming its separator with boundary collapse. The legal part of "
            "every strip set, and every legal-form reader (signature blocks, the identity fold, surface cuts, the "

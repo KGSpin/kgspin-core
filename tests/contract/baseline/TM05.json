@@ -1,0 +1,24 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Dirve 2000® Index",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    18,
+    35
+   ]
+  },
+  {
+   "name": "Velloran Ipsum® Index",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    54,
+    75
+   ]
+  }
+ ],
+ "relationships": []
+}

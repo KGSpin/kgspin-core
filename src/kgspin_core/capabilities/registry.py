@@ -1276,6 +1276,9 @@ _TABLE: Tuple[Capability, ...] = (
             "seat_choice",
             # A negated relationship anchor (bound at hit birth) refuses every producer's edge on the pair it governs
             "negation_bind",
+            # One record per admitted entity: its identity key, its mentions and the sources of its counted votes;
+            # two admitted entities on one identity key are refused as an engine defect
+            "identity_record",
             # The caller's
             # evidence_policy over a verdict-carrying edge the D7 evidence check fails.
             "evidence_policy",

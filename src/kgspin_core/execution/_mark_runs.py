@@ -53,6 +53,39 @@ From the end of a name occurrence:
 A run with no mark is returned unchanged: this module extends nothing a mark
 did not cut. A span the detector did not end at a mark is not this bug.
 
+A MARK NEVER OPENS A NAME
+-------------------------
+A mark glued to the word before it ("Dirve 500® Index") closes that word. A
+detector that splits at the glyph can propose a span that STARTS on the mark
+(the glyph alone, which the continuation above then carries to "® Index"): the
+head of the name is lost, and the fragment is born as a name of its own.
+:func:`marked_run_start` moves such a span's start back to where the run the
+mark closes starts: the glued word (a word or a number), then the name-shaped
+words before it, one space apart, at most :data:`MAX_CONTINUATION_TOKENS`. The
+walk takes only what the mark's own evidence covers, so it stops at:
+
+* a word the caller says never leads a name (the pack's function words);
+* a possessive (a word ending in one of the pack's ``possessive_clitics``): the
+  owner of "Larkspan's Dirve® Index" is a name of its own, not the index's head;
+* the first word of the sentence: capitalisation there is forced by the
+  sentence, so it says nothing ("Today Dirve® Index rose."); the glued word is
+  taken even there, as the mark itself joins it;
+* a number before the glued word: a number belongs to a name only as the word
+  the mark is written on ("Dirve 2000®"), so "Item 7 Dirve 2000® Index" starts
+  at "Dirve";
+* any other gap: a line break, two spaces, a comma, or a word ending in a
+  period (a sentence stop, or an abbreviation such as "U.S.").
+
+Two signals widen the walk. A detector span that ends exactly where the glued
+word ends (a head the detector found next to the mark) says where the name
+starts: the run starts at that span's start, and the sentence-start and number
+stops are waived inside it (a table row "Dirve 2000® Index 100 112" is its own
+sentence); the possessive and function-word stops still apply. And a word
+written straight after opening punctuation (a quote or a bracket) is taken,
+and the walk stops there ('"Larkspan Dirve® Index"').
+
+A mark preceded by a space or a line break opens nothing and moves nothing.
+
 A declared mark written in LETTERS (``(R)``, ``(TM)``) matches in any case ("(r)",
 "(Tm)"), as its glyph has no case; and a span that ends INSIDE such a mark ("Larkspan(r" of "Larkspan(r)") is read
 from the mark's start, so the whole mark adjoins and is consumed rather than its letter fusing onto the name.
@@ -63,7 +96,9 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
-from typing import Any, Mapping, Optional, Tuple
+from typing import Any, Callable, Iterable, Mapping, Optional, Tuple
+
+import regex
 
 __all__ = [
     "MAX_CONTINUATION_TOKENS",
@@ -72,6 +107,7 @@ __all__ = [
     "declared_marks",
     "mark_at",
     "marked_run_end",
+    "marked_run_start",
     "strip_trailing_rendering",
 ]
 
@@ -285,6 +321,73 @@ def marked_run_end(text: str, start: int, end: int, marks: MarkSet, *,
             break
         pos = nxt
     return pos
+
+
+def _token_begin(text: str, end: int) -> int:
+    """Start of the name-core token ending at ``end`` (letters, digits, and the in-name characters ``& ' + - .``)."""
+    at = end
+    while at > 0 and (_is_word(text[at - 1]) or text[at - 1] in "&'’+-."):
+        at -= 1
+    return at
+
+
+def marked_run_start(text: str, start: int, end: int, marks: MarkSet, *,
+                     never_leads: Callable[[str], bool], sentence_start: int,
+                     heads: Iterable[Tuple[int, int]]) -> int:
+    """The start of the proper-noun run a mark that OPENS ``text[start:end]`` closes.
+
+    Returns ``start`` unchanged unless the span begins with a declared mark written straight after a letter or digit
+    (no space): the mark belongs to that word, so the span starts where that word starts, and then on over the
+    name-shaped words before it, each one space from the next, at most :data:`MAX_CONTINUATION_TOKENS`. The walk
+    ends (module docstring, "A MARK NEVER OPENS A NAME") at a word ``never_leads`` accepts, at a possessive, at the
+    sentence's first word (``sentence_start``: the offset in ``text`` where the sentence holding the mark starts),
+    at a number, and at any other gap, a word ending in a period included. ``heads`` are the detectors' spans over
+    ``text``: one ending where the glued word ends moves the start to its own start, with the sentence-start and
+    number stops waived inside it. A word after opening punctuation is taken, and the walk stops there.
+    """
+    if not marks or start <= 0 or end <= start or start >= len(text):
+        return start
+    if mark_at(text, start, marks) is None or not _is_word(text[start - 1]):
+        return start
+    pos = _token_begin(text, start)
+    if pos >= start or not any(_is_word(c) for c in text[pos:start]):
+        return start
+    head = min((int(a) for a, b in heads if int(b) == start and int(a) < pos), default=None)
+    for _ in range(MAX_CONTINUATION_TOKENS):
+        # the word before must end one space before ``pos`` on a letter or digit (a period ends the walk)
+        if pos < 2 or text[pos - 1] != " " or not _is_word(text[pos - 2]):
+            break
+        begin = _token_begin(text, pos - 1)
+        core = text[begin:pos - 1]
+        inside = head is not None and begin >= head
+        if head is not None and not inside:
+            break                                   # the detector's head ends the run
+        if not core or never_leads(core) or _possessive(core):
+            break
+        if not inside and (pos <= sentence_start or not _name_shaped(core)):
+            break
+        if begin > 0 and _OPENING.match(text[begin - 1]):
+            if inside or _name_shaped(core):
+                pos = begin                         # the word after an opening quote or bracket, then stop
+            break
+        if begin > 0 and not text[begin - 1].isspace():
+            break
+        if not inside and begin <= sentence_start:
+            break
+        pos = begin
+    return pos
+
+
+#: Opening punctuation: any opening bracket or initial quote (the Unicode classes Ps and Pi), and the two ASCII quotes,
+#: which Unicode does not class by side.
+_OPENING = regex.compile(r"[\p{Ps}\p{Pi}\"']")
+
+
+def _possessive(token: str) -> bool:
+    """Does ``token`` end in a possessive clitic (the pack's ``possessive_clitics``)?"""
+    from kgspin_core.surface.parser_facts import active
+
+    return active(reader="execution._mark_runs").clitic_tail.search(token) is not None
 
 
 def strip_trailing_rendering(text: str, start: int, end: int,
