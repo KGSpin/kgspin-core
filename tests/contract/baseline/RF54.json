@@ -1,0 +1,55 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Kesh Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    95,
+    111
+   ]
+  },
+  {
+   "name": "Orvel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    29,
+    46
+   ]
+  },
+  {
+   "name": "Talbrin Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Kesh Corporation",
+   "predicate": "competes_with",
+   "object": "Talbrin Corporation",
+   "confidence": 0.5109,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Talbrin Corporation",
+   "predicate": "acquired",
+   "object": "Orvel Corporation",
+   "confidence": 0.9993,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

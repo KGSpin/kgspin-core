@@ -39,7 +39,7 @@
      },
      "raw": "2020",
      "status": "parsed",
-     "by": "rules:fields/relationship-fields-en@0.1.0"
+     "by": "rules:fields/relationship-fields-en@0.2.0"
     },
     {
      "field": "amount",
@@ -50,7 +50,7 @@
      },
      "raw": "about $40 million",
      "status": "parsed",
-     "by": "rules:fields/relationship-fields-en@0.1.0"
+     "by": "rules:fields/relationship-fields-en@0.2.0"
     }
    ]
   }

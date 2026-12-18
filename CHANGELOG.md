@@ -53,6 +53,52 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
 behaviour may change without notice, and it is proven together with the other features on this branch before any of it
 is merged to `main`. It depends on the `experimental` branch of kgspin-interface, pinned by commit.
 
+- **The fields are read from the whole stating sentence, never from the cut evidence quote.** Producers cut an edge's
+  `evidence` at 300 characters; the readers read that quote, so a value or an endpoint after the cut was not seen, a
+  quote cut on a space was not located, and a quote two sentences share had no place. The stating sentence is now
+  the whole layout sentence the edge was formed in, read from the document's text at that sentence's place (an edge
+  formed across sentences reads the stretch its formation covers): the layout sentence its evidence opens, compared
+  up to whitespace, that holds every endpoint the engine placed (of several, the one that does). The endpoints are
+  read at the positions of the edge's `endpoint_provenance` record (each seat placed in the full sentence), not at
+  `subject_span` / `object_span`, which lie inside the cut quote only. An edge with no such sentence carries no field and the run record says why (`fields_sentence_unlocated`, `fields_sentence_ambiguous`,
+  `fields_sentence_synthetic` for a clause the layout pass wrote). The mentions record's edge verbs and the agentic
+  request read the same sentence: the agentic entry point takes it from the deterministic run's record
+  (`<doc>-ledger.jsonl`). The 300-character evidence itself is unchanged.
+- **A participle that names a member is seen through; every other modifier participle stays a barrier.** A word of
+  the field data's new `membership_participles` list ("including", "comprising") in a modifier role (the language
+  pack's `clausal_modifier` or `preposition` labels; a conjunct is read in the role of the word it is conjoined to)
+  whose own object is an endpoint is not the governing verb: "acquired several units in 2019, including X" reads 2019.
+  The noun it hangs from is the member's group, and a value that reaches the relationship there is the group's
+  ("reported revenue of $90 million in 2021, including X" gives no date). An edge through a see-through participle
+  is a member's edge wherever the participle hangs: it reads only a single date and the tense that date gives,
+  never an amount, a range or an open range ("acquired several units for $90 million in 2019, including X" gives X
+  2019 only). A date in the member's own phrase replaces the group's ("including X in 2018" gives 2018); one refused
+  there leaves the member undated. Every other modifier participle
+  ("excluding", "following", "regarding", "acquiring", "declared") stays the governing verb as before, so nothing
+  beyond it is read.
+- **An amount may pass a price noun, and only as its price.** The amount's attachment walk may pass a noun of the
+  new `price_nouns` list that hangs from one of the `relationship_prepositions`, when the amount stands inside the
+  noun's phrase ("in a $40 million deal") or is linked to it by a `price_links` preposition ("for a purchase price
+  of $40 million", "for total consideration of EUR 12.5 million"), and no `amount_rates` word hangs from it. An
+  amount the parse hangs directly on a relationship word is the price only on a governing verb of the new
+  `payment_verbs` list ("paid $40 million for X"). An amount right after an `amount_limits` phrase ("less than", "up
+  to"), right before an `amount_limits_after` phrase ("or more", "or less") or right before an `amount_rates` phrase
+  ("per share") is not written. Any other
+  noun still stops the walk ("recorded an impairment charge of $8.9 million" gives no amount).
+- **Verbs of several times sharing one complement give no tense.** "Who is, was or will be a member of X" and
+  "acquired and will integrate X" state several times at once, so neither the future auxiliary nor a finite form is
+  read as the relationship's tense. A past and a present joined as facts that both hold ("offered and still offers
+  X") read present; joined by a word of the new `alternative_conjunctions` list ("was or is") they give none. Two
+  dates joined by such a word ("in 2019 or 2020") give no date.
+- **BREAKING (experimental):** the field data requires the `price_nouns`, `price_links`, `amount_limits`,
+  `amount_limits_after`, `amount_rates`, `payment_verbs`, `membership_participles` and `alternative_conjunctions`
+  lists; the runner's default data is kgspin-blueprint's
+  `references/lexicon/relationship-fields-en-0.2.0`, and every field entry's `by` names it. `fillers.Grammar` takes
+  `modifier_labels`, `conjunct_labels`, `noun_part_labels` and `subject_labels`; `fillers.frame_of` takes the
+  see-through words; `fillers.attaches` takes the price words (`PriceWords`, with the payment verbs; `None` outside the amount
+  reader); `fillers.Frame` carries `members` (`through_member`).
+  `stamp.stamp_admitted` requires the layout's sentences (`layout=`, `layout_sentences`); `stamp.stating_sentence`
+  takes the edge, the document text and those sentences and returns `(sentence or None, reason code)`.
 - **Admitted relationships carry the fields their bundle declares** (schema 6.3.49 `relationships.<REL>.fields`:
   `when`, `tense`, `version`, `amount`, `title`). Deterministic readers read each edge's stating sentence and write
   entries `{field, value, raw, span, status, by, experimental}` under the edge's `fields`; nothing is written for a

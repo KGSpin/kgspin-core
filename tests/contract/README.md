@@ -109,6 +109,17 @@ XC3's ideals add `Orvik Corporation -acquired-> Quintar Corporation`, which each
 Orvik); XC0's graph has it, and XC1 to XC3 record a known limit as a miss (the buyer reaches Quintar only through "the
 unit", named a sentence later, and "bought" is not an `acquired` anchor). No baseline changes for them.
 
+Baselines re-recorded with the stating-sentence passages (RF34-RF65) and relationship-field data 0.2.0. The field
+readers now read the whole layout sentence at the engine's endpoint positions, see through a participle that names a
+member ("including") when they choose the governing verb, read only a single date for such a member, and let an
+amount pass a price noun only as its price. Of the 137 existing passages, 33 move, and only in the `by` of their field
+entries (`relationship-fields-en@0.1.0` becomes `@0.2.0`; 53 entries): no value, entity, edge, confidence or mention
+changes, and no score changes. The 32 new passages score 149/157 on this engine (140/157 on the engine before the
+change); RF37 and RF38 record known limits as misses (a line break inside a sentence, a legal form ending in a
+period), RF52 records a date stated in a relative clause the frame does not reach as a miss, and RF63 a year the
+parser hangs on a member's group. RF39, RF49-RF61, RF64 and RF65 are near misses that must write no wrong value. `meta.json` names
+data 0.2.0 and 169 passages; the blueprint pin moves with the blueprint commit that adds the passages.
+
 The coverage check counts behavioural fields only: a schema slot outside the engine (the agentic and reference
 surfaces, the bundle's own record) and a container (a slot whose only content is the slots below it) are in neither
 count. For each behavioural field it checks three things: a lorem passage tagged at the field (the bed manifest), a

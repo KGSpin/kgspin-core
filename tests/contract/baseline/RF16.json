@@ -78,14 +78,14 @@
      "value": "present",
      "raw": "serves",
      "status": "parsed",
-     "by": "rules:fields/relationship-fields-en@0.1.0"
+     "by": "rules:fields/relationship-fields-en@0.2.0"
     },
     {
      "field": "title",
      "value": "chief financial officer",
      "raw": "chief financial officer",
      "status": "parsed",
-     "by": "rules:fields/relationship-fields-en@0.1.0"
+     "by": "rules:fields/relationship-fields-en@0.2.0"
     }
    ]
   },
@@ -104,7 +104,7 @@
      "value": "director",
      "raw": "director",
      "status": "parsed",
-     "by": "rules:fields/relationship-fields-en@0.1.0"
+     "by": "rules:fields/relationship-fields-en@0.2.0"
     }
    ]
   }

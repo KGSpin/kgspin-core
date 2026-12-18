@@ -51,21 +51,21 @@
      },
      "raw": "from March 2019 until June 2022",
      "status": "parsed",
-     "by": "rules:fields/relationship-fields-en@0.1.0"
+     "by": "rules:fields/relationship-fields-en@0.2.0"
     },
     {
      "field": "tense",
      "value": "past",
      "raw": "from March 2019 until June 2022",
      "status": "parsed",
-     "by": "rules:fields/relationship-fields-en@0.1.0"
+     "by": "rules:fields/relationship-fields-en@0.2.0"
     },
     {
      "field": "title",
      "value": "director",
      "raw": "director",
      "status": "parsed",
-     "by": "rules:fields/relationship-fields-en@0.1.0"
+     "by": "rules:fields/relationship-fields-en@0.2.0"
     }
    ]
   }

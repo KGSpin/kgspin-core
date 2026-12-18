@@ -36,7 +36,7 @@
      "field": "when",
      "raw": "earlier this year",
      "status": "unparsed",
-     "by": "rules:fields/relationship-fields-en@0.1.0"
+     "by": "rules:fields/relationship-fields-en@0.2.0"
     }
    ]
   }

@@ -19,7 +19,10 @@ THE CHECKS (every answer, before anything is written; none of them touches an ed
    and currency must be ones the deterministic readers (``fillers.discover_when``, ``fillers.discover_amount``) read
    from the sentence inside ``raw``'s span; a date may be written at a coarser precision than the one read, never a
    finer one (``value_not_in_raw``).
-5. An edge with no located sentence gets no request and no field (``sentence_unlocated``).
+5. An edge with no located sentence gets no request and no field (``sentence_unlocated``). The sentence is the one the
+   deterministic step located for the edge (``stamp.stating_sentence``: the whole layout sentence the edge was formed
+   in, never its evidence quote, which is cut at a fixed length), read from that run's record (the
+   ``relationship_fields`` event's ``sentence_span``); an edge the record gives no sentence gets no request.
 6. An answer that is not JSON of the declared shape writes nothing (``answer_malformed``). The answer is read the way
    the engine's other agentic replies are read (``kgspin_core.prompting.compliance``: fenced JSON cleaned, else the
    first ``{...}`` span), so a model that writes words around its JSON is still read.
@@ -31,7 +34,8 @@ THE ENTRY POINT, to run over the lorem passages (no model is called unless a bac
         [--backend <name> --model <id> --backend-options <JSON>] [--write <folder>]
 
 It reads every ``<doc>-output.json`` under ``--outputs`` (a deterministic lorem run, so both paths read the same
-sentences), builds one request per admitted edge of a predicate that declares fields, and, with ``--backend``, asks
+sentences) with the run record beside it (``<doc>-ledger.jsonl``, which names each edge's stating sentence), builds one
+request per admitted edge of a predicate that declares fields, and, with ``--backend``, asks
 that backend (``kgspin_core.agents.backends.create_backend``) and checks its answers. ``--backend-options`` is a JSON
 object handed to the backend's constructor as it is (for an OpenAI-compatible router: ``base_url``, ``api_key_env``,
 ``provider_routing``). Without ``--backend`` it prints the requests and stops (a dry run).
@@ -54,7 +58,7 @@ from kgspin_core.relationship_fields.data import FieldsData
 from kgspin_core.relationship_fields.fillers import StatingSentence, discover_amount, discover_when
 
 __all__ = ["REQUEST_FORMAT", "PROMPT_KEYS", "build_request", "render_prompt", "parse_answer", "fill_with_producer",
-           "AgenticResult", "main"]
+           "AgenticResult", "located_sentences", "run_outputs", "main"]
 
 REQUEST_FORMAT = "kgspin.rel_fields.request.v0-experimental"
 
@@ -209,25 +213,72 @@ def backend_producer(backend: str, prompt: Mapping[str, Any], **kwargs: Any) -> 
     return produce
 
 
+def located_sentences(ledger: Path) -> Dict[tuple, Optional[List[int]]]:
+    """``(predicate, subject, object) -> sentence_span`` (document offsets) of every edge the deterministic step read,
+    from its run record; ``None`` for an edge it located no sentence for. An edge the record does not name is absent."""
+    out: Dict[tuple, Optional[List[int]]] = {}
+    if not ledger.is_file():
+        return out
+    with ledger.open(encoding="utf-8") as handle:
+        for line in handle:
+            event = json.loads(line)
+            inputs = event.get("inputs") or {}
+            if event.get("mechanism") != "relationship_fields" or "predicate" not in inputs:
+                continue
+            key = (inputs.get("predicate"), inputs.get("subject"), inputs.get("object"))
+            out[key] = inputs.get("sentence_span") if event.get("reason_code") == "fields_read" else None
+    return out
+
+
 def _rows(outputs: Path) -> List[tuple]:
     out = []
     for path in sorted(outputs.rglob("*-output.json")):
         doc = json.loads(path.read_text(encoding="utf-8"))
-        text_path = path.parent.parent / "in" / (path.name[:-len("-output.json")] + ".txt")
+        name = path.name[:-len("-output.json")]
+        text_path = path.parent.parent / "in" / (name + ".txt")
         record = text_path.read_text(encoding="utf-8") if text_path.is_file() else None
+        spans = located_sentences(path.with_name(name + "-ledger.jsonl"))
         for rel in doc.get("relationships") or ():
-            out.append((path.name[:-len("-output.json")], rel, record))
+            out.append((name, rel, record, spans.get((rel.get("predicate"), rel.get("subject"), rel.get("object")))))
     return out
+
+
+def run_outputs(outputs: Path, *, declared: Mapping[str, Mapping[str, bool]], data: FieldsData,
+                producer: Optional[Producer], by: str) -> tuple:
+    """``(requests, written)`` over a deterministic run's folder: every request built (one per admitted edge of a
+    predicate that declares fields and whose stating sentence the run located), and, with a ``producer``, each
+    document's checked entries per edge."""
+    from kgspin_core.relationship_fields.stamp import sentence_of_span
+
+    prompt = data.prompt
+    requests: List[Dict[str, Any]] = []
+    written: Dict[str, List[Dict[str, Any]]] = {}
+    for doc, rel, record, span in _rows(outputs):
+        fields = declared.get(str(rel.get("predicate")))
+        if not fields:
+            continue
+        sentence = sentence_of_span(rel, record, span) if record is not None else None
+        if sentence is not None:
+            requests.append({"doc": doc, "request": build_request(
+                sentence, subject=rel["subject"], obj=rel["object"], declared=list(fields), prompt=prompt)})
+        if producer is None:
+            continue
+        result = fill_with_producer(sentence, subject=rel["subject"], obj=rel["object"], declared=fields,
+                                    producer=producer, by=by, prompt=prompt, data=data)
+        written.setdefault(doc, []).append({"subject": rel["subject"], "predicate": rel["predicate"],
+                                            "object": rel["object"], "dropped": result.dropped,
+                                            "fields": [e.model_dump(mode="json") for e in result.entries]})
+    return requests, written
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     from kgspin_core.flow.native_bundle import load_native_bundle
     from kgspin_core.relationship_fields.declared import declared_fields
-    from kgspin_core.relationship_fields.stamp import stating_sentence
 
     ap = argparse.ArgumentParser(prog="python -m kgspin_core.relationship_fields.agentic",
                                  description="Relationship fields through an agentic producer (experimental).")
-    ap.add_argument("--outputs", type=Path, required=True, help="a lorem run's folder (its batch-*/in and out)")
+    ap.add_argument("--outputs", type=Path, required=True,
+                    help="a deterministic lorem run's folder (its batch-*/in and out, with each document's ledger)")
     ap.add_argument("--bundle", type=Path, required=True, help="the compiled bundle the run used")
     ap.add_argument("--relationship-fields-data", type=Path, required=True,
                     help="the relationship-field data directory (its agentic_prompt block is the request text)")
@@ -241,27 +292,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     a = ap.parse_args(argv)
     declared = declared_fields(load_native_bundle(a.bundle))
     data = FieldsData.load(a.relationship_fields_data)
-    prompt = data.prompt
-    producer = (backend_producer(a.backend, prompt, **a.backend_options, **({"model": a.model} if a.model else {}))
+    producer = (backend_producer(a.backend, data.prompt, **a.backend_options,
+                                 **({"model": a.model} if a.model else {}))
                 if a.backend else None)
-    by = a.by or f"{a.backend}/{a.model or 'default'}"
-    written: Dict[str, List[Dict[str, Any]]] = {}
-    for doc, rel, record in _rows(a.outputs):
-        fields = declared.get(str(rel.get("predicate")))
-        if not fields:
-            continue
-        sentence = stating_sentence(rel, record) if record is not None else None
-        if producer is None:
-            if sentence is not None:
-                request = build_request(sentence, subject=rel["subject"], obj=rel["object"],
-                                        declared=list(fields), prompt=prompt)
-                print(json.dumps({"doc": doc, "request": request}, ensure_ascii=False))
-            continue
-        result = fill_with_producer(sentence, subject=rel["subject"], obj=rel["object"], declared=fields,
-                                    producer=producer, by=by, prompt=prompt, data=data)
-        written.setdefault(doc, []).append({"subject": rel["subject"], "predicate": rel["predicate"],
-                                            "object": rel["object"], "dropped": result.dropped,
-                                            "fields": [e.model_dump(mode="json") for e in result.entries]})
+    requests, written = run_outputs(a.outputs, declared=declared, data=data, producer=producer,
+                                    by=a.by or f"{a.backend}/{a.model or 'default'}")
+    if producer is None:
+        for request in requests:
+            print(json.dumps(request, ensure_ascii=False))
     if a.write and written:
         a.write.mkdir(parents=True, exist_ok=True)
         for doc, rows in written.items():

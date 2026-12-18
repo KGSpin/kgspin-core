@@ -29,7 +29,7 @@ BASELINE = Path("tests/contract/baseline")
 #: the ordinary-word lexicon kgspin-blueprint ships (WordNet 3.0); the lorem check's default when none is given
 BLUEPRINT_LEXICON = Path("references/lexicon/wordnet-3.0")
 #: the relationship-field data kgspin-blueprint ships (experimental); the lorem check's default when none is given
-BLUEPRINT_FIELDS_DATA = Path("references/lexicon/relationship-fields-en-0.1.0")
+BLUEPRINT_FIELDS_DATA = Path("references/lexicon/relationship-fields-en-0.2.0")
 
 
 def _blueprint(arg: str | None, core_root: Path) -> Path:
@@ -156,7 +156,7 @@ def main(argv=None) -> int:
                          "bundle is refused without one")
     lo.add_argument("--relationship-fields-data", type=Path, default=None,
                     help="the relationship-field data directory the extractor's --relationship-fields-data takes "
-                         "(default: the blueprint's references/lexicon/relationship-fields-en-0.1.0, when present)")
+                         "(default: the blueprint's references/lexicon/relationship-fields-en-0.2.0, when present)")
     lo.add_argument("--engine-src", default=None,
                     help="put this engine source folder first on the extractor's PYTHONPATH (replay on another engine "
                          "tree given as --core-root; the runner itself stays this one)")

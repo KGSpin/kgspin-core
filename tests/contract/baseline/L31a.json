@@ -57,14 +57,14 @@
      "value": "present",
      "raw": "serves",
      "status": "parsed",
-     "by": "rules:fields/relationship-fields-en@0.1.0"
+     "by": "rules:fields/relationship-fields-en@0.2.0"
     },
     {
      "field": "title",
      "value": "Chief Executive Officer",
      "raw": "Chief Executive Officer",
      "status": "parsed",
-     "by": "rules:fields/relationship-fields-en@0.1.0"
+     "by": "rules:fields/relationship-fields-en@0.2.0"
     }
    ]
   }

@@ -38,7 +38,7 @@
      },
      "raw": "2027",
      "status": "parsed",
-     "by": "rules:fields/relationship-fields-en@0.1.0"
+     "by": "rules:fields/relationship-fields-en@0.2.0"
     }
    ]
   }

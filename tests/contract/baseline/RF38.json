@@ -1,0 +1,33 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Brontix Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    74,
+    93
+   ]
+  },
+  {
+   "name": "QLR",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    40,
+    43
+   ]
+  },
+  {
+   "name": "Quellor Inc.",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    19,
+    31
+   ]
+  }
+ ],
+ "relationships": []
+}

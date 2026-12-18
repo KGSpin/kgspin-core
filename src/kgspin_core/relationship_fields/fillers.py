@@ -9,7 +9,23 @@ THE RELATIONSHIP'S FRAME. The tokens on the dependency path between the subject'
 (the head of a span is its token whose parent lies outside it). The edge's cue is not read: the path alone says which
 words relate the two ("the divestiture of Y by X" runs through its noun). The frame's **governing verb** is the
 deepest token of the frame tagged as a verb or an auxiliary (the pack's ``dependency_roles.verb_tags`` /
-``auxiliary_tags``); a frame with none is a nominal statement ("X, director of Y"). An **auxiliary** of the governing
+``auxiliary_tags``), except a SEE-THROUGH participle: a word of the data's ``membership_participles`` ("including",
+"comprising") in a modifier role (its dependency label, or for a conjunct the label of the word it is conjoined to,
+one of the pack's ``clausal_modifier`` or ``preposition`` labels) whose own object is an endpoint ("acquired several
+units in 2019, including X"). It names a member of what the verb above it is about, so the nearest verb above it
+governs. Every other participle in a modifier role ("excluding", "following", "regarding", "acquiring", "as and if
+declared by") stays the governing verb where the path runs through it: the role labels cannot tell another event or a
+thing left out from a member, so a value beyond it is not read, and its own form gives no tense. A reduced relative
+("X, acquired by Y in 2019, ...") is the clause that states the relationship and is read as one. The noun a
+see-through participle hangs from is a GROUP noun ("revenue of $90 million in 2021, including X"): a value that reaches
+the frame there is the group's, not the relationship's. An edge whose path runs through a see-through participle is a
+MEMBER's edge, wherever the parse hangs the participle: the verb's values are the group's, so it reads only a single
+date (a ``date_forms`` or year match, never a range, an open range or an unparsed time) and the tense that date gives
+against the document's date; never an amount ("acquired several units for $90 million in 2019, including X": X gets
+2019 only). A date written in the member's own phrase (below the participle: "including X in 2018") is the member's
+and replaces the group's; when such a date is refused for any reason, the member's date is unknown and none is
+written. The participle is not a clause boundary for rule 4. A frame with no other verb is a nominal statement ("X,
+director of Y"). An **auxiliary** of the governing
 verb is a child of it tagged as an auxiliary that has no dependent of its own (a tagged child with dependents heads a
 clause of its own: "..., and the manual is due").
 
@@ -18,10 +34,20 @@ relationship when every head token of it reaches the frame by its parents, and:
 
 1. the walk passes no verb, auxiliary or noun outside the span (the pack's ``verb_tags``, ``auxiliary_tags``,
    ``noun_tags``): a value in another clause ("which was founded in 1998") or under another noun ("after its merger
-   in 2019", "a $3 billion company") is not the relationship's;
+   in 2019", "a $3 billion company") is not the relationship's. An amount's walk may pass one noun of the data's
+   ``price_nouns`` that hangs from one of the data's ``relationship_prepositions``, when the amount reaches it
+   directly (inside its phrase, a pack ``name_part`` label: "in a $40 million deal") or through one ``price_links``
+   preposition ("for a purchase price of $40 million", "for total consideration of EUR 12.5 million"), and no
+   ``amount_rates`` word hangs from it ("a price per share of $40"): the noun names the relationship's own price. Any
+   other noun, any other way to it ("a price above $40 million", "a price twice the $40 million paid by ..."), stops
+   the walk ("an impairment charge of $8.9 million");
 2. a preposition the walk enters the frame through (a token of the pack's ``dependency_roles.preposition`` outside
    the span) is one of the data's ``relationship_prepositions`` (those that introduce a deal's price or date: "for",
-   "in", ...): "A acquired B, with $3 billion in assets" gives no amount;
+   "in", ...): "A acquired B, with $3 billion in assets" gives no amount. An amount the parse hangs directly on a
+   frame word (no word between; for an amount on the path itself, its parent) is the relationship's price only when
+   that word is the governing verb and one of the
+   data's ``payment_verbs`` ("paid $40 million for X"); on any other frame word it is not ("acquired X for a price
+   twice the $40 million paid by ...", where the parser makes the amount the object of "acquired");
 3. the frame token it reaches is not an endpoint's own token, except the object's when the walk enters it through
    such a preposition (the parser hangs "for EUR 12.5 million" on the verb or on the object alike): a value that
    modifies the subject ("A, with $3 billion in revenue, acquired B") or modifies an endpoint through an apposition
@@ -38,17 +64,25 @@ ONE RULE PER FIELD.
 
 * ``when``: a date, a range or an open range (``fields.yaml`` ``range_forms``, ``date_forms``; a year on its own only
   after a ``year_leads`` word) or a time with no calendar value (``unparsed_date_forms``, written ``unparsed``) that
-  attaches.
+  attaches. A date joined to another date by an ``alternative_conjunctions`` word ("in 2019 or 2020") is not written
+  (``alternative_dates``).
 * ``amount``: a money amount (``money_forms``: a currency symbol, code or word and a number with an optional
   ``magnitudes`` word) that attaches; ``approximate`` when an ``approximate_markers`` word is written directly before it
-  (the raw text then starts at that word).
+  (the raw text then starts at that word). An amount written directly after an ``amount_limits`` phrase ("less than",
+  "up to") or directly before an ``amount_limits_after`` phrase ("or more", "or less") is a bound, and one written
+  directly before an ``amount_rates`` phrase ("per share") is a rate: neither is written (``amount_limit``,
+  ``amount_rate``). A bound is not approximate, so ``approximate_markers`` is not reused.
 * ``title``: an ``office_titles`` entry of the bundle written in the sentence (longest first) whose head token is a
   frame token that is not an endpoint's, or a direct child of one, outside both endpoints' spans ("A, chief executive
   officer of B, joined C" gives C's edge no title: the title hangs from the subject); or, in a frame with no verb,
   one written directly before an endpoint's name that it modifies ("Chairman A of B").
 * ``version``: a ``version_forms`` match inside an endpoint's span or separated from it by whitespace only. A number
   alone is never a version.
-* ``tense`` is the state of the relationship at the document's date. First rule that decides: an auxiliary of the
+* ``tense`` is the state of the relationship at the document's date. A governing verb conjoined with verbs of other
+  times that share its complement ("who is, was or will be a member of X", "acquired and will integrate X") states
+  several times at once: no tense from its form or its auxiliaries. The one mix that is read is a past and a present
+  joined as facts that both hold, not by an ``alternative_conjunctions`` word ("offered and still offers X": it held
+  and holds); a conjunct whose form has no time adds none. Otherwise, first rule that decides: an auxiliary of the
   governing verb in ``future_auxiliaries`` (future); a ``past_markers`` phrase that attaches, so only within its own
   conjunct ("previously offered X and now offers Y" marks X only) (past); a present finite verb form (the morphology
   feature ``tense_morphology`` names, on the first auxiliary of the governing verb, else the verb itself, when
@@ -77,7 +111,7 @@ from kgspin_interface.relationship_fields import RelationshipFieldEntry
 from kgspin_core.relationship_fields.data import FieldsData
 
 __all__ = ["Tok", "Grammar", "StatingSentence", "Frame", "FillResult", "tokens_of", "frame_of", "fill",
-           "auxiliaries_of", "attaches", "span_heads"]
+           "auxiliaries_of", "attaches", "span_heads", "PriceWords"]
 
 Span = Tuple[int, int]
 _PREV_WORD = regex.compile(r"([\p{L}\p{N}']+)\s+$")
@@ -104,6 +138,14 @@ class Grammar:
     auxiliary_tags: FrozenSet[str]
     noun_tags: FrozenSet[str]
     preposition_labels: FrozenSet[str]
+    #: the dependency labels of a verb that modifies rather than states (``clausal_modifier`` and ``preposition``)
+    modifier_labels: FrozenSet[str]
+    #: the labels of a conjunct, read in the role of the word it is conjoined to (``conjunct``)
+    conjunct_labels: FrozenSet[str]
+    #: the labels of a word that modifies a noun inside its phrase (``name_part``: compound, number modifier, ...)
+    noun_part_labels: FrozenSet[str]
+    #: the labels of a clause's subject (``subject``)
+    subject_labels: FrozenSet[str]
 
     @property
     def clause_tags(self) -> FrozenSet[str]:
@@ -181,13 +223,23 @@ def _path(toks: Sequence[Tok], a: int, b: int) -> List[int]:
 
 @dataclass(frozen=True)
 class Frame:
-    """The relationship's frame (module docstring): its tokens, and its governing verb (``None``: nominal)."""
+    """The relationship's frame (module docstring): its tokens, its governing verb (``None``: nominal), its group
+    nouns (a frame noun a see-through participle hangs from: "several acquisitions, including X"), and whether the
+    see-through participles on its path (``members``: the edge is then a member's, ``through_member``)."""
     tokens: FrozenSet[int]
     verb: Optional[int]
+    groups: FrozenSet[int] = frozenset()
+    members: FrozenSet[int] = frozenset()
+
+    @property
+    def through_member(self) -> bool:
+        return bool(self.members)
 
 
-def frame_of(toks: Sequence[Tok], sentence: StatingSentence, grammar: Grammar) -> Optional[Frame]:
-    """The frame, or ``None`` when an endpoint is not in the parsed sentence or the two are not connected."""
+def frame_of(toks: Sequence[Tok], sentence: StatingSentence, grammar: Grammar,
+             see_through: FrozenSet[str]) -> Optional[Frame]:
+    """The frame, or ``None`` when an endpoint is not in the parsed sentence or the two are not connected.
+    ``see_through``: the data's ``membership_participles``, case-folded (the module docstring)."""
     s, o = _span_root(toks, sentence.subject), _span_root(toks, sentence.object)
     if s is None or o is None:
         return None
@@ -195,9 +247,33 @@ def frame_of(toks: Sequence[Tok], sentence: StatingSentence, grammar: Grammar) -
     if not path:
         return None
     members = set(path)
-    verbs = [i for i in members if toks[i].pos in grammar.clause_tags]
+    ends = _tokens_in(toks, sentence.subject) | _tokens_in(toks, sentence.object)
+    members_named = {i for i in members if toks[i].pos in grammar.clause_tags
+                     and _names_a_member(toks, i, grammar, see_through, ends)}
+    verbs = [i for i in members if toks[i].pos in grammar.clause_tags and i not in members_named]
     verb = max(verbs, key=lambda i: (_depth(toks, i), -i)) if verbs else None
-    return Frame(tokens=frozenset(members), verb=verb)
+    groups = frozenset(toks[i].head for i in members_named
+                       if toks[i].head in members and toks[toks[i].head].pos in grammar.noun_tags)
+    return Frame(tokens=frozenset(members), verb=verb, groups=groups, members=frozenset(members_named))
+
+
+def _modifies(toks: Sequence[Tok], i: int, grammar: Grammar) -> bool:
+    """A verb in a modifier role: its own dependency label, or, for a conjunct, the label of the word it is conjoined
+    to, is a ``clausal_modifier`` or ``preposition`` label."""
+    seen = {i}
+    while toks[i].dep in grammar.conjunct_labels and toks[i].head not in seen:
+        i = toks[i].head
+        seen.add(i)
+    return toks[i].dep in grammar.modifier_labels
+
+
+def _names_a_member(toks: Sequence[Tok], i: int, grammar: Grammar, see_through: FrozenSet[str],
+                    ends: FrozenSet[int]) -> bool:
+    """A see-through participle (module docstring): a ``membership_participles`` word in a modifier role whose own
+    object is an endpoint ("several units, including X"); the governing verb is then the nearest verb above it."""
+    if toks[i].text.casefold() not in see_through or not _modifies(toks, i, grammar):
+        return False
+    return any(t.head == i and t.i != i and t.i in ends for t in toks)
 
 
 def auxiliaries_of(toks: Sequence[Tok], verb: int, grammar: Grammar) -> List[int]:
@@ -213,38 +289,81 @@ def _tokens_in(toks: Sequence[Tok], span: Optional[Span]) -> FrozenSet[int]:
     return frozenset(t.i for t in toks if t.start < span[1] and t.end > span[0])
 
 
+@dataclass(frozen=True)
+class PriceWords:
+    """The data's words an amount's walk reads, case-folded: at a price noun ``price_nouns``, ``price_links`` and
+    ``amount_rates`` (module docstring, rule 1); at the governing verb ``payment_verbs`` (rule 2)."""
+    nouns: FrozenSet[str]
+    links: FrozenSet[str]
+    rates: FrozenSet[str]
+    payment_verbs: FrozenSet[str] = frozenset()
+
+
 def attaches(toks: Sequence[Tok], frame: Frame, span: Span, grammar: Grammar, sentence: StatingSentence,
-             prepositions: FrozenSet[str]) -> Optional[str]:
+             prepositions: FrozenSet[str], price: Optional[PriceWords]) -> Optional[str]:
     """``None`` when the span belongs to the relationship (the attachment rule of the module docstring), else the
     reason it does not: ``another_clause``, ``another_noun``, ``another_preposition``, ``endpoint_modifier`` or
-    ``unconnected``. ``prepositions``: the data's ``relationship_prepositions``, case-folded."""
+    ``unconnected``. ``prepositions``: the data's ``relationship_prepositions``, case-folded; ``price``: the price
+    words, which only the amount reader passes (``None`` for any other span)."""
     heads = span_heads(toks, span)
     if not heads:
         return "unconnected"
     inside = _tokens_in(toks, span)
     subject, obj = _tokens_in(toks, sentence.subject), _tokens_in(toks, sentence.object)
     for h in heads:
-        t, prev = h, None
+        t, prev, walked = h, None, [h]
         while t not in frame.tokens:
             if t not in inside:
                 if toks[t].pos in grammar.clause_tags:
                     return "another_clause"
-                if toks[t].pos in grammar.noun_tags:
+                if toks[t].pos in grammar.noun_tags and not (
+                        price is not None and _price_noun(toks, t, walked, inside, grammar, prepositions, price)):
                     return "another_noun"
             if toks[t].head == t:
                 return "unconnected"
             prev, t = t, toks[t].head
+            walked.append(t)
         through_preposition = (prev is not None and prev not in inside
                                and toks[prev].dep in grammar.preposition_labels)
         if through_preposition and toks[prev].text.casefold() not in prepositions:
             return "another_preposition"
+        on = t if prev is not None else toks[h].head     # the word the amount hangs on (itself on the path: its parent)
+        if price is not None and (prev is None or prev in inside) and not (
+                on == frame.verb and toks[on].text.casefold() in price.payment_verbs):
+            # an amount the parse hangs directly on a frame word, with no preposition or other word between, is the
+            # relationship's price only on a governing payment verb ("paid $40 million for X"); on any other frame
+            # word it is not ("acquired X for a price twice the $40 million paid by ...": "acquired" is no payment)
+            return "another_preposition"
         if t in subject or t in obj:
             if not (t in obj and t not in subject and through_preposition):
                 return "endpoint_modifier"
+        if t in frame.groups:
+            # a value of the group the member is named in ("revenue of $90 million in 2021, including X")
+            return "another_noun"
         if frame.verb is not None and t != frame.verb:
-            if any(i != frame.verb and toks[i].pos in grammar.clause_tags for i in _path(toks, t, frame.verb)):
+            if any(i != frame.verb and i not in frame.members and toks[i].pos in grammar.clause_tags
+                   for i in _path(toks, t, frame.verb)):
                 return "another_clause"
     return None
+
+
+def _price_noun(toks: Sequence[Tok], t: int, walked: Sequence[int], inside: FrozenSet[int], grammar: Grammar,
+                prepositions: FrozenSet[str], price: PriceWords) -> bool:
+    """A noun an amount's walk may pass (module docstring, rule 1): a ``price_nouns`` word whose parent is a
+    ``relationship_prepositions`` preposition, reached from the amount directly (the amount's head modifies it inside
+    its phrase, a pack ``name_part`` label) or through one ``price_links`` preposition, and with no ``amount_rates``
+    word hanging from it ("a price per share of $40")."""
+    head = toks[t].head
+    if not (toks[t].text.casefold() in price.nouns and head != t and toks[head].dep in grammar.preposition_labels
+            and toks[head].text.casefold() in prepositions):
+        return False
+    if any(c.head == t and c.i != t and c.text.casefold() in price.rates for c in toks):
+        return False
+    below = [i for i in walked[:-1] if i not in inside]          # the tokens between the amount and the noun
+    if not below:
+        return walked[-2] in inside and toks[walked[-2]].dep in grammar.noun_part_labels
+    return (len(below) == 1 and toks[below[0]].dep in grammar.preposition_labels
+            and toks[below[0]].text.casefold() in price.links)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -461,17 +580,97 @@ def _entry(result: FillResult, sentence: StatingSentence, c: Candidate, *, by: s
 def _attached(toks: Sequence[Tok], frame: Frame, sentence: StatingSentence, cands: Sequence[Candidate],
               grammar: Grammar, data: FieldsData, result: FillResult) -> List[Candidate]:
     kept = []
+    own = _members_own(toks, frame, sentence, cands)
     for c in cands:
         span = (sentence.start + c.start, sentence.start + c.end)
         if _overlaps(span, sentence.subject) or _overlaps(span, sentence.object):
             result.note(c.field, "inside_an_endpoint")
             continue
-        why = attaches(toks, frame, span, grammar, sentence, data.folded_words("relationship_prepositions"))
+        if own and c not in own:
+            # the member's own phrase dates it; the group's date is not read beside it
+            result.note(c.field, "group_date")
+            continue
+        if c.field == "when" and _alternative_date(sentence.text, c, data):
+            result.note(c.field, "alternative_dates")
+            if c in own:
+                return _refuse_all(own, result)
+            continue
+        if frame.through_member and (c.field == "amount" or not (isinstance(c.value, dict) and set(c.value) == {"on"})):
+            # the edge is a member's, named through a see-through participle: only a single date is read for it
+            result.note(c.field, "through_member")
+            if c in own:
+                return _refuse_all(own, result)
+            continue
+        if c.field == "amount":
+            limit = _bounded(sentence.text, c, data)
+            if limit is not None:
+                result.note(c.field, limit)
+                continue
+        why = attaches(toks, frame, span, grammar, sentence, data.folded_words("relationship_prepositions"),
+                       PriceWords(nouns=data.folded_words("price_nouns"), links=data.folded_words("price_links"),
+                                  rates=data.folded_words("amount_rates"),
+                                  payment_verbs=data.folded_words("payment_verbs")) if c.field == "amount" else None)
         if why is None:
             kept.append(c)
+        elif c in own:
+            # a date in the member's own phrase that is refused leaves the member's date unknown
+            result.note(c.field, why)
+            return _refuse_all(own, result)
         else:
             result.note(c.field, why)
     return kept
+
+
+def _members_own(toks: Sequence[Tok], frame: Frame, sentence: StatingSentence,
+                 cands: Sequence[Candidate]) -> List[Candidate]:
+    """On a member's edge, the ``when`` candidates written in the member's own phrase (a head token below a
+    see-through participle: "including X in 2018"); empty for any other edge or field."""
+    if not frame.through_member:
+        return []
+    out = []
+    for c in cands:
+        heads = span_heads(toks, (sentence.start + c.start, sentence.start + c.end))
+        if c.field == "when" and heads and any(frame.members & set(_chain(toks, h)) for h in heads):
+            out.append(c)
+    return out
+
+
+def _refuse_all(own: Sequence[Candidate], result: FillResult) -> List[Candidate]:
+    for c in own:
+        result.note(c.field, "member_date_unknown")
+    return []
+
+
+def _alternative_date(text: str, c: Candidate, data: FieldsData) -> bool:
+    """A date joined to another date by an ``alternative_conjunctions`` word ("in 2019 or 2020"): the sentence
+    offers alternatives, so neither is the relationship's date."""
+    alternatives = data.folded_words("alternative_conjunctions")
+    forms = list(data.forms("date_forms")) + list(data.forms("year_form"))
+    after = regex.match(r"\s+([\p{L}]+)\s+", text[c.end:])
+    if after is not None and after.group(1).casefold() in alternatives:
+        at = c.end + after.end()
+        if any(f.pattern.match(text, at) for f in forms):
+            return True
+    before = regex.search(r"\s+([\p{L}]+)\s+$", text[:c.start])
+    if before is not None and before.group(1).casefold() in alternatives:
+        return any(m.end() == before.start() for f in forms for m in f.pattern.finditer(text[:before.start()]))
+    return False
+
+
+def _bounded(text: str, c: Candidate, data: FieldsData) -> Optional[str]:
+    """``amount_limit`` when an ``amount_limits`` phrase is written directly before the amount ("less than $40
+    million", "up to $40 million") or an ``amount_limits_after`` phrase directly after it ("$40 million or more"),
+    ``amount_rate`` when an ``amount_rates`` phrase is written directly after it ("$12 per share"), else ``None``: a
+    bound or a rate is not the relationship's amount."""
+    before = " ".join(text[:c.start].split()).casefold()
+    after = " ".join(text[c.end:].split()).casefold()
+    if any(before == w or before.endswith(" " + w) for w in data.folded_words("amount_limits")):
+        return "amount_limit"
+    if any(regex.match(regex.escape(w) + r"(?![\p{L}\p{N}])", after) for w in data.folded_words("amount_limits_after")):
+        return "amount_limit"
+    if any(regex.match(regex.escape(w) + r"(?![\p{L}\p{N}])", after) for w in data.folded_words("amount_rates")):
+        return "amount_rate"
+    return None
 
 
 def _one_value(cands: Sequence[Candidate], sentence: StatingSentence, result: FillResult) -> List[Candidate]:
@@ -532,7 +731,15 @@ def _tense(toks: Sequence[Tok], frame: Frame, data: FieldsData, grammar: Grammar
     """``(tense, raw span, rule)`` or ``None``; the rule order of the module docstring."""
     def at(i: int) -> Tuple[int, int]:
         return toks[i].start, toks[i].end
+    if frame.through_member:
+        # a member's edge: only the tense its own single date gives (the verb's form is the group's)
+        dated = _tense_by_date(whens, document_date)
+        if dated is None:
+            return None
+        return dated[0], (dated[1].span.char_start, dated[1].span.char_end), "document_date"
     auxiliaries = auxiliaries_of(toks, frame.verb, grammar) if frame.verb is not None else []
+    if frame.verb is not None and _several_times(toks, frame.verb, data, grammar):
+        return None
     if frame.verb is not None:
         future = data.folded_words("future_auxiliaries")
         for i in auxiliaries:
@@ -542,7 +749,8 @@ def _tense(toks: Sequence[Tok], frame: Frame, data: FieldsData, grammar: Grammar
         span = (sentence.start + c.start, sentence.start + c.end)
         if _overlaps(span, sentence.subject) or _overlaps(span, sentence.object):
             continue
-        if attaches(toks, frame, span, grammar, sentence, data.folded_words("relationship_prepositions")) is None:
+        if attaches(toks, frame, span, grammar, sentence, data.folded_words("relationship_prepositions"),
+                    None) is None:
             return "past", span, "past_marker"
     if frame.verb is not None:
         finite_wanted = data.mapping("finite_morphology")
@@ -563,6 +771,55 @@ def _tense(toks: Sequence[Tok], frame: Frame, data: FieldsData, grammar: Grammar
     return None
 
 
+def _verb_time(toks: Sequence[Tok], verb: int, data: FieldsData, grammar: Grammar) -> Optional[str]:
+    """``future`` (a ``future_auxiliaries`` auxiliary), else the tense name (``tense_morphology``) of the finite form
+    of its first auxiliary or itself."""
+    auxiliaries = auxiliaries_of(toks, verb, grammar)
+    if any(toks[i].text.casefold() in data.folded_words("future_auxiliaries") for i in auxiliaries):
+        return "future"
+    finite = next((i for i in auxiliaries + [verb] if _matches(toks[i].morph, data.mapping("finite_morphology"))),
+                  None)
+    if finite is None:
+        return None
+    (feature, by_tense), = data.mapping("tense_morphology").items()
+    return next((name for name, values in by_tense.items() if toks[finite].morph.get(feature) in set(values)), None)
+
+
+def _several_times(toks: Sequence[Tok], verb: int, data: FieldsData, grammar: Grammar) -> bool:
+    """The governing verb shares its complement with conjoined verbs of other times ("who is, was or will be a
+    member of X", "acquired and will integrate X"): the statement covers several times at once, so the verb's form
+    gives no tense. The one mix that decides is a past and a present joined as facts that both hold ("offered and
+    still offers X": it held and holds), not as alternatives (an ``alternative_conjunctions`` word: "is or was"). A
+    conjunct with a complement of its own ("previously offered X and now offers Y") states its own relationship and
+    is not read."""
+    root = verb
+    while toks[root].dep in grammar.conjunct_labels and toks[root].head != root:
+        root = toks[root].head
+    group, todo = {root}, [root]
+    while todo:
+        i = todo.pop()
+        for t in toks:
+            if t.head == i and t.i != i and t.dep in grammar.conjunct_labels and t.pos in grammar.clause_tags:
+                group.add(t.i)
+                todo.append(t.i)
+    if len(group) < 2:
+        return False
+    def bare(i: int) -> bool:
+        # no complement of its own: no noun, verb or preposition below it but the subject the conjuncts share
+        return not any(t.i not in group and t.dep not in grammar.subject_labels
+                       and (t.pos in grammar.noun_tags or t.pos in grammar.verb_tags
+                            or t.dep in grammar.preposition_labels)
+                       for t in toks if t.head == i and t.i != i)
+
+    shared = [i for i in group if i == verb or bare(i)]
+    times = {_verb_time(toks, i, data, grammar) for i in shared} - {None}   # a form with no time adds none
+    if len(shared) < 2 or len(times) < 2:
+        return False
+    alternatives = data.folded_words("alternative_conjunctions")
+    joined_as_facts = not any(t.head in group and t.i not in group and t.text.casefold() in alternatives for t in toks)
+    return not (times == {"past", "present"} and joined_as_facts)
+
+
 def fill(sentence: StatingSentence, toks: Sequence[Tok], *, declared: Mapping[str, bool], data: FieldsData,
          grammar: Grammar, office_titles: Sequence[str] = (), document_date: Optional[str] = None) -> FillResult:
     """The entries of every declared field this sentence states for the relationship (module docstring).
@@ -570,7 +827,7 @@ def fill(sentence: StatingSentence, toks: Sequence[Tok], *, declared: Mapping[st
     result = FillResult()
     if not declared:
         return result
-    frame = frame_of(toks, sentence, grammar)
+    frame = frame_of(toks, sentence, grammar, data.folded_words("membership_participles"))
     if frame is None:
         result.note("*", "no_frame")
         return result

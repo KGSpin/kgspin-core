@@ -35,7 +35,10 @@ REQUIRED_LISTS: Mapping[str, str] = {
     "range_forms": "pattern", "unparsed_date_forms": "pattern",
     "currency_symbols": "map", "currency_codes": "words", "currency_words": "map", "magnitudes": "map",
     "number_form": "pattern", "thousands_separators": "words", "money_forms": "pattern", "approximate_markers": "words",
-    "relationship_prepositions": "words", "future_auxiliaries": "words", "perfect_auxiliaries": "words", "past_markers": "words",
+    "relationship_prepositions": "words", "price_nouns": "words", "price_links": "words", "amount_limits": "words",
+    "amount_limits_after": "words", "amount_rates": "words", "payment_verbs": "words", "membership_participles": "words",
+    "alternative_conjunctions": "words",
+    "future_auxiliaries": "words", "perfect_auxiliaries": "words", "past_markers": "words",
     "tense_morphology": "map", "finite_morphology": "map",
     "version_forms": "pattern",
 }

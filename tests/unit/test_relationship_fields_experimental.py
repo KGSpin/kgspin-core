@@ -25,7 +25,7 @@ from kgspin_core.contract.graph import MENTIONS_KEY, canonical_graph, diff_graph
 from kgspin_core.contract.score import score_graph
 from kgspin_core.relationship_fields import agentic, stamp
 from kgspin_core.relationship_fields.data import FieldsData, FieldsDataRefused
-from kgspin_core.relationship_fields.fillers import Grammar, StatingSentence, Tok, fill
+from kgspin_core.relationship_fields.fillers import Grammar, StatingSentence, Tok, fill, frame_of
 
 # -- the data: a small English subset in the shapes kgspin-blueprint's data file uses ---------------------------------
 
@@ -52,6 +52,14 @@ money_forms: {type: pattern, entries: [
   {key: code_first, pattern: '(?P<code>{code})\s?(?P<number>{number})(?:\s+(?P<magnitude>{magnitude})\b)?'}]}
 approximate_markers: {type: words, entries: [about, approximately]}
 relationship_prepositions: {type: words, entries: [for, at, in, 'on', during, by]}
+price_nouns: {type: words, entries: [consideration, price, deal]}
+price_links: {type: words, entries: ['of']}
+amount_limits: {type: words, entries: [less than, more than, above, below, over, under, up to, at least]}
+amount_limits_after: {type: words, entries: [or more, or less, at most]}
+amount_rates: {type: words, entries: [per, each, a share]}
+payment_verbs: {type: words, entries: [pay, pays, paid, paying]}
+alternative_conjunctions: {type: words, entries: [or, nor]}
+membership_participles: {type: words, entries: [including, comprising]}
 future_auxiliaries: {type: words, entries: [will, shall]}
 perfect_auxiliaries: {type: words, entries: [has, have]}
 past_markers: {type: words, entries: [no longer, formerly, former, previously]}
@@ -64,11 +72,17 @@ version_forms: {type: pattern, entries: [
 
 DATA = FieldsData.of(_DATA, manifest={"name": "test-fields", "version": "0.0.1", "pin": "test"})
 GRAMMAR = Grammar(verb_tags=frozenset({"VERB"}), auxiliary_tags=frozenset({"AUX"}),
-                  noun_tags=frozenset({"NOUN", "PROPN"}), preposition_labels=frozenset({"prep"}))
+                  noun_tags=frozenset({"NOUN", "PROPN"}), preposition_labels=frozenset({"prep"}),
+                  modifier_labels=frozenset({"acl", "prep"}), conjunct_labels=frozenset({"conj"}),
+                  noun_part_labels=frozenset({"compound", "flat", "amod", "nummod", "nmod"}),
+                  subject_labels=frozenset({"nsubj", "nsubjpass"}))
+SEE_THROUGH = frozenset({"including", "comprising"})
 PROMPT = {"instruction": "Answer in JSON.", "answer_shape": {"fields": []}, "rules": ["only this sentence"],
           "field_guide": {f: f"the {f}" for f in ("when", "tense", "version", "amount", "title")}}
 FACTS = SimpleNamespace(dep={"verb_tags": ["VERB"], "auxiliary_tags": ["AUX"], "noun_tags": ["NOUN", "PROPN"],
-                             "preposition": ["prep"]})
+                             "preposition": ["prep"], "clausal_modifier": ["acl"], "conjunct": ["conj"],
+                             "name_part": ["compound", "flat", "amod", "nummod", "nmod"],
+                             "subject": ["nsubj", "nsubjpass"]})
 ALL = {"when": True, "tense": True, "amount": True, "title": True, "version": True}
 FIN_PAST = {"Tense": "Past", "VerbForm": "Fin"}
 FIN_PRES = {"Tense": "Pres", "VerbForm": "Fin"}
@@ -88,6 +102,21 @@ def _parse(text: str, rows: Sequence[Tuple[str, str, str, int, Dict[str, str]]],
 def _span(text: str, words: str, offset: int = 0) -> Tuple[int, int]:
     start = text.index(words)
     return offset + start, offset + start + len(words)
+
+
+def _placed(subject: Optional[Tuple[int, int]], obj: Optional[Tuple[int, int]],
+             quote_end: Optional[int] = None) -> Dict[str, Any]:
+    """An admitted edge's endpoint keys as ``admit`` writes them: ``subject_span`` / ``object_span`` only inside the
+    (cut) quote, and the engine's ``endpoint_provenance`` placing each seat in the full sentence."""
+    def inside(span: Optional[Tuple[int, int]]) -> Optional[List[int]]:
+        return list(span) if span is not None and (quote_end is None or span[1] <= quote_end) else None
+
+    def seat(span: Optional[Tuple[int, int]]) -> Dict[str, Any]:
+        return {"basis": "engine:mention", "span": list(span)} if span is not None else {
+            "basis": "engine:unrecoverable", "span": None}
+
+    return {"subject_span": inside(subject), "object_span": inside(obj),
+            "endpoint_provenance": {"format": 1, "subject": seat(subject), "object": seat(obj)}}
 
 
 def _sentence(text: str, predicate: str, subject: str, obj: str, offset: int = 0) -> StatingSentence:
@@ -306,7 +335,7 @@ def test_a_bundle_that_declares_nothing_returns_its_edges_untouched_with_no_even
     calls: List[Any] = []
     out, mentions = stamp.stamp_admitted(
         rels, bundle=_bundle({"acquired": {}}), services={}, record=ACQ, mark=lambda *a, **_: calls.append(a),
-        parse=lambda text: calls.append(text), facts=None, model_by="m")
+        parse=lambda text: calls.append(text), facts=None, model_by="m", layout=[])
     assert out is rels and mentions is None and calls == []
 
 
@@ -314,7 +343,7 @@ def test_declared_fields_without_field_data_are_refused_by_name():
     facts = FACTS
     with pytest.raises(stamp.FieldsUnavailable, match="relationship-fields-data"):
         stamp.stamp_admitted([], bundle=_bundle({"acquired": {"when": True}}), services={}, record="",
-                             mark=lambda *_, **__: None, parse=lambda _: None, facts=facts, model_by="m")
+                             mark=lambda *_, **__: None, parse=lambda _: None, facts=facts, model_by="m", layout=[])
 
 
 class _Ent(SimpleNamespace):
@@ -341,21 +370,31 @@ class _Doc:
         return iter(self.toks)
 
 
-def _stamp_run(rels, record, docs, *, services, mentions=None, fields=None):
+def _one_sentence(record: str) -> List[stamp.LayoutSentence]:
+    return [stamp.LayoutSentence(index=0, span=(0, len(record)))]
+
+
+def _stamp_run(rels, record, docs, *, services, mentions=None, fields=None, layout=None, reasons=None):
     events: List[Tuple[str, str]] = []
+
+    def mark(mech, outcome, _reason, **k):
+        events.append((mech, outcome))
+        if reasons is not None:
+            reasons.append(k.get("reason_code"))
     facts = FACTS
     out, rec = stamp.stamp_admitted(
         rels, bundle=_bundle(fields or {}, mentions, titles=["director"]), services=services, record=record,
-        mark=lambda mech, outcome, _reason, **_: events.append((mech, outcome)), parse=lambda text: docs[text],
-        facts=facts, model_by="spacy-model@1", sentences=[(0, len(record))], doc_id="scenario:x")
+        mark=mark, parse=lambda text: docs[text], facts=facts, model_by="spacy-model@1",
+        layout=_one_sentence(record) if layout is None else layout, sentences=[(0, len(record))],
+        doc_id="scenario:x")
     return out, rec, events
 
 
 def _admitted_row(text: str) -> Dict[str, Any]:
     return {"subject": "s", "predicate": "acquired", "object": "o", "evidence": text,
             "evidence_offsets": {"char_start": 0, "char_end": len(text)},
-            "subject_span": list(_span(text, "Talbrin Corporation")),
-            "object_span": list(_span(text, "Orvel Corporation")), "decision": {"ledger_event_id": "e1"}}
+            **_placed(_span(text, "Talbrin Corporation"), _span(text, "Orvel Corporation")),
+            "decision": {"ledger_event_id": "e1"}}
 
 
 def test_the_stamp_writes_fields_and_a_mentions_record_that_pass_the_interface():
@@ -383,9 +422,11 @@ def test_a_mentions_record_over_a_cap_is_refused_whole(monkeypatch):
 
 def test_an_edge_whose_sentence_is_not_the_document_text_carries_no_field():
     row = {**_admitted_row(ACQ), "evidence": "Another sentence."}
-    out, _rec, events = _stamp_run([row], ACQ, {ACQ: _Doc(ACQ, ACQ_ROWS)},
+    reasons: List[Any] = []
+    out, _rec, events = _stamp_run([row], ACQ, {ACQ: _Doc(ACQ, ACQ_ROWS)}, reasons=reasons,
                                    services={"relationship_fields_data": DATA}, fields={"acquired": {"when": True}})
     assert "fields" not in out[0] and ("relationship_fields", "no_op") in events
+    assert "fields_sentence_unlocated" in reasons
 
 
 def test_document_date_is_read_at_its_own_precision():
@@ -694,7 +735,7 @@ def test_any_other_refusal_by_the_interface_refuses_the_record_by_name():
         [_admitted_row(ACQ)], bundle=_bundle({}, {"enabled": True, "labels": ["DATE"]}), services={}, record=ACQ,
         mark=lambda mech, outcome, _reason, **k: events.append((mech, outcome, k.get("reason_code"))),
         parse=lambda _: _Doc(ACQ, ACQ_ROWS, ents=[("DATE", "2020")]), facts=FACTS, model_by="m",
-        sentences=[(0, len(ACQ))], doc_id="d" * 300)      # over the interface's id length
+        layout=_one_sentence(ACQ), sentences=[(0, len(ACQ))], doc_id="d" * 300)      # over the interface's id length
     assert rec is None and events == [("mentions_record", "refused", "mentions_invalid")]
 
 
@@ -785,3 +826,509 @@ def test_a_past_verb_form_alone_writes_no_tense_a_marker_or_a_dated_past_does():
     assert _values(undated.entries) == [("when", {"on": "2019"})]
     dated = _fill_parsed("in_2019", "acquired", "Talbrin Corporation", "Orvel Corporation", document_date="2021-06-30")
     assert _values(dated.entries) == [("when", {"on": "2019"}), ("tense", "past")]
+
+
+# -- the stating sentence is the whole layout sentence, never the evidence quote cut at 300 characters ---------------
+
+LONG = ("Talbrin Corporation, which designs, builds, installs and services the control systems, field sensors, data "
+        "loggers, calibration benches, test rigs and maintenance software that operators of water works, power "
+        "stations, rail depots, container ports, quarries and chemical plants in eleven countries rely on to run "
+        "their sites every day of the year, acquired Orvel Corporation on March 3, 2021 for $64 million.")
+
+
+def _edge(text: str, at: int = 0, **extra: Any) -> Dict[str, Any]:
+    return {"subject": "s", "predicate": "acquired", "object": "o", "evidence": text[:300],
+            **_placed(_span(text, "Talbrin Corporation", at), _span(text, "Orvel Corporation", at), quote_end=at + 300),
+            **extra}
+
+
+def test_the_stating_sentence_is_the_whole_layout_sentence_not_the_cut_evidence():
+    record = LONG + " Brassvane Corporation was not party to it."
+    layout = [stamp.LayoutSentence(0, (0, len(LONG))), stamp.LayoutSentence(1, (len(LONG) + 1, len(record)))]
+    sentence, why = stamp.stating_sentence(_edge(LONG), record, layout)
+    assert why == "" and sentence is not None and sentence.text == LONG and len(LONG) > 300
+    # the object is written after the cut: the quote's own object_span is empty, the engine's endpoint record places it
+    assert _edge(LONG)["object_span"] is None
+    assert sentence.object is not None and sentence.object[0] > 300 and record[slice(*sentence.object)] == (
+        "Orvel Corporation")
+
+
+def test_a_quote_cut_on_a_space_and_a_quote_with_other_whitespace_still_find_their_sentence():
+    text = LONG[:299] + " " + LONG[300:]          # the 300th character is a space: the quote ends in one
+    edge = _edge(text)
+    assert edge["evidence"].endswith(" ")
+    sentence, why = stamp.stating_sentence(edge, text, [stamp.LayoutSentence(0, (0, len(text)))])
+    assert why == "" and sentence is not None and sentence.text == text
+    spaced = "Talbrin Corporation  acquired\tOrvel Corporation in 2020."
+    edge = {**_edge(spaced), "evidence": "Talbrin Corporation acquired Orvel Corporation in 2020."}
+    sentence, why = stamp.stating_sentence(edge, spaced, [stamp.LayoutSentence(0, (0, len(spaced)))])
+    assert why == "" and sentence is not None and sentence.text == spaced
+
+
+def test_a_quote_two_sentences_open_is_read_from_the_one_holding_the_endpoints_else_from_none():
+    one = "Talbrin Corporation acquired Orvel Corporation in 2020."
+    record = one + " " + one
+    layout = [stamp.LayoutSentence(0, (0, len(one))), stamp.LayoutSentence(1, (len(one) + 1, len(record)))]
+    second = _edge(one, at=len(one) + 1)
+    sentence, why = stamp.stating_sentence(second, record, layout)
+    assert why == "" and sentence is not None and sentence.start == len(one) + 1
+    no_spans = {**second, **_placed(None, None)}
+    assert stamp.stating_sentence(no_spans, record, layout) == (None, "fields_sentence_ambiguous")
+
+
+def test_a_clause_the_layout_wrote_and_a_quote_no_sentence_opens_give_no_sentence_and_say_why():
+    edge = _edge(ACQ, evidence_is_synthetic_source=True)
+    assert stamp.stating_sentence(edge, ACQ, _one_sentence(ACQ)) == (None, "fields_sentence_synthetic")
+    assert stamp.stating_sentence({**_edge(ACQ), "evidence": "Nothing here."}, ACQ,
+                                  _one_sentence(ACQ)) == (None, "fields_sentence_unlocated")
+    assert stamp.stating_sentence(_edge(ACQ), ACQ, [stamp.LayoutSentence(0, None, True)]) == (
+        None, "fields_sentence_unlocated")
+
+
+def test_an_edge_formed_across_sentences_reads_the_stretch_it_covers_line_break_included():
+    record = "In May 2020, Talbrin Corporation completed the acquisition of\nOrvel Corporation for $15 million."
+    cut = record.index("\n")
+    layout = [stamp.LayoutSentence(0, (0, cut)), stamp.LayoutSentence(1, (cut + 1, len(record)))]
+    edge = _edge(record, sentences_apart=1, sentence_indexes={"subject": 0, "anchor": 0, "object": 1})
+    sentence, why = stamp.stating_sentence(edge, record, layout)
+    assert why == "" and sentence is not None and sentence.text == record
+    # a sentence of the stretch the layout pass wrote, or one the layout does not have: no sentence, said why
+    wrote = [stamp.LayoutSentence(0, (0, cut)), stamp.LayoutSentence(1, None, True)]
+    assert stamp.stating_sentence(edge, record, wrote) == (None, "fields_sentence_synthetic")
+    assert stamp.stating_sentence(edge, record, layout[:1]) == (None, "fields_sentence_unlocated")
+    no_index = {**edge, "sentence_indexes": {"subject": None, "anchor": None, "object": None}}
+    assert stamp.stating_sentence(no_index, record, layout) == (None, "fields_sentence_unlocated")
+
+
+def test_the_one_sentence_the_evidence_opens_must_hold_the_placed_endpoints():
+    one = "Talbrin Corporation acquired Orvel Corporation in 2020."
+    record = one + " Kesh Corporation was not party to it."
+    layout = [stamp.LayoutSentence(0, (0, len(one))), stamp.LayoutSentence(1, (len(one) + 1, len(record)))]
+    elsewhere = {**_edge(one), **_placed(_span(one, "Talbrin Corporation"), _span(record, "Kesh Corporation"))}
+    assert stamp.stating_sentence(elsewhere, record, layout) == (None, "fields_sentence_unlocated")
+
+
+def test_the_layout_sentences_are_in_document_offsets():
+    layout = {"sentences": [{"index": 0, "start": 0, "end": 10}, {"index": 1, "start": 11, "end": 40,
+                                                                    "synthetic": "signature_block"},
+                            {"index": 2, "start": 41, "end": 60}],
+              "inserted_blocks": [[11, 41]]}
+    assert stamp.layout_sentences(layout) == [stamp.LayoutSentence(0, (0, 10)),
+                                              stamp.LayoutSentence(1, None, True),
+                                              stamp.LayoutSentence(2, (11, 30))]
+
+
+def test_the_stamp_reads_the_values_after_the_cut_and_names_why_an_edge_has_no_sentence():
+    rows = [("Talbrin", "PROPN", "compound", 1, {}), ("Corporation", "PROPN", "nsubj", 2, {}),
+            ("acquired", "VERB", "ROOT", 2, FIN_PAST), ("Orvel", "PROPN", "compound", 4, {}),
+            ("Corporation", "PROPN", "dobj", 2, {}), ("on", "ADP", "prep", 2, {}),
+            ("March", "PROPN", "pobj", 5, {}), ("3", "NUM", "nummod", 6, {}), (",", "PUNCT", "punct", 6, {}),
+            ("2021", "NUM", "nummod", 6, {}), ("for", "ADP", "prep", 2, {}), ("$", "SYM", "quantmod", 13, {}),
+            ("64", "NUM", "compound", 13, {}), ("million", "NUM", "pobj", 10, {}), (".", "PUNCT", "punct", 2, {})]
+    # a hand parse of the sentence's main clause, the relative clause left out (it holds no value)
+    doc = _Doc(LONG, rows)
+    reasons: List[Any] = []
+    out, _rec, _events = _stamp_run([_edge(LONG)], LONG, {LONG: doc}, reasons=reasons,
+                                    services={"relationship_fields_data": DATA},
+                                    fields={"acquired": {"when": True, "amount": True}})
+    assert [(f["field"], f["raw"]) for f in out[0]["fields"]] == [("when", "March 3, 2021"),
+                                                                  ("amount", "$64 million")]
+    assert all(f["span"]["char_start"] > 300 for f in out[0]["fields"])
+    unlocated = {**_edge(LONG), "evidence": "A sentence the document does not hold."}
+    out, _rec, _events = _stamp_run([unlocated], LONG, {LONG: doc}, reasons=(reasons := []),
+                                    services={"relationship_fields_data": DATA}, fields={"acquired": {"when": True}})
+    assert "fields" not in out[0] and "fields_sentence_unlocated" in reasons
+    # an endpoint the engine left unplaced: the sentence is read, no frame is found, no value is written
+    unplaced = {**_edge(LONG), **_placed(_span(LONG, "Talbrin Corporation"), None)}
+    out, _rec, _events = _stamp_run([unplaced], LONG, {LONG: doc}, reasons=(reasons := []),
+                                    services={"relationship_fields_data": DATA}, fields={"acquired": {"when": True}})
+    assert "fields" not in out[0]
+
+
+# -- the governing verb is never a participle in a modifier role; a price noun may stand before the amount ----------
+
+MODIFIED = {
+    "excluding": ('Talbrin Corporation acquired the European business of Orvel Corporation, excluding its Asian '
+                  'operations ("Orvel Europe"), in 2019.',
+                  'Talbrin/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+                  'the/DET/det>5 European/ADJ/amod>5 business/NOUN/dobj>2 of/ADP/prep>5 Orvel/PROPN/compound>8 '
+                  'Corporation/PROPN/pobj>6 ,/PUNCT/punct>2 excluding/VERB/prep>2;Tense=Pres;VerbForm=Part '
+                  'its/PRON/poss>13 Asian/ADJ/amod>13 operations/NOUN/pobj>10 (/PUNCT/punct>13 "/PUNCT/punct>17 '
+                  'Orvel/PROPN/compound>17 Europe/PROPN/appos>13 "/PUNCT/punct>13 )/PUNCT/punct>2 ,/PUNCT/punct>2 '
+                  'in/ADP/prep>2 2019/NUM/pobj>21 ./PUNCT/punct>2'),
+    "including": ('Talbrin Corporation acquired several units in 2019, including Orvel Corporation.',
+                  'Talbrin/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+                  'several/ADJ/amod>4 units/NOUN/dobj>2 in/ADP/prep>2 2019/NUM/pobj>5 ,/PUNCT/punct>2 '
+                  'including/VERB/prep>2;Tense=Pres;VerbForm=Part Orvel/PROPN/compound>10 Corporation/PROPN/pobj>8 '
+                  './PUNCT/punct>2'),
+    "declared": ('When, as and if declared by Corvane Corporation, upgrades of the Quellor Suite are offered to every '
+                 'customer.',
+                 'When/SCONJ/advmod>16 ,/PUNCT/punct>16 as/ADP/prep>16 and/CCONJ/cc>2 if/SCONJ/mark>5 '
+                 'declared/VERB/conj>2;Tense=Past;VerbForm=Part by/ADP/agent>5 Corvane/PROPN/compound>8 '
+                 'Corporation/PROPN/pobj>6 ,/PUNCT/punct>16 upgrades/NOUN/nsubjpass>16 of/ADP/prep>10 '
+                 'the/DET/det>14 Quellor/PROPN/compound>14 Suite/PROPN/pobj>11 '
+                 'are/AUX/auxpass>16;Tense=Pres;VerbForm=Fin offered/VERB/ROOT>16;Tense=Past;VerbForm=Part '
+                 'to/ADP/dative>16 every/DET/det>19 customer/NOUN/pobj>17 ./PUNCT/punct>16'),
+    "consideration": ('Talbrin Corporation acquired Orvel Corporation in 2019 for total consideration of EUR 12.5 '
+                      'million.',
+                      'Talbrin/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+                      'Orvel/PROPN/compound>4 Corporation/PROPN/dobj>2 in/ADP/prep>2 2019/NUM/pobj>5 for/ADP/prep>2 '
+                      'total/ADJ/amod>9 consideration/NOUN/pobj>7 of/ADP/prep>9 EUR/PROPN/compound>13 '
+                      '12.5/NUM/compound>13 million/NUM/pobj>10 ./PUNCT/punct>2'),
+    "purchase_price": ('Talbrin Corporation acquired Orvel Corporation for a purchase price of $40 million.',
+                       'Talbrin/PROPN/compound>1 Corporation/PROPN/nsubj>2 '
+                       'acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin Orvel/PROPN/compound>4 Corporation/PROPN/dobj>2 '
+                       'for/ADP/prep>2 a/DET/det>8 purchase/NOUN/compound>8 price/NOUN/pobj>5 of/ADP/prep>8 '
+                       '$/SYM/quantmod>12 40/NUM/compound>12 million/NUM/pobj>9 ./PUNCT/punct>2'),
+    "deal": ('Talbrin Corporation acquired Orvel Corporation in a $40 million deal.',
+             'Talbrin/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+             'Orvel/PROPN/compound>4 Corporation/PROPN/dobj>2 in/ADP/prep>2 a/DET/det>10 $/SYM/quantmod>9 '
+             '40/NUM/compound>9 million/NUM/nummod>10 deal/NOUN/pobj>5 ./PUNCT/punct>2'),
+    "impairment": ('Talbrin Corporation recorded an impairment charge of $8.9 million on Orvel Corporation, which it '
+                   'acquired.',
+                   'Talbrin/PROPN/compound>1 Corporation/PROPN/nsubj>2 recorded/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+                   'an/DET/det>5 impairment/NOUN/compound>5 charge/NOUN/dobj>2 of/ADP/prep>5 $/SYM/quantmod>9 '
+                   '8.9/NUM/compound>9 million/NUM/pobj>6 on/ADP/prep>2 Orvel/PROPN/compound>12 '
+                   'Corporation/PROPN/pobj>10 ,/PUNCT/punct>12 which/PRON/dobj>16 it/PRON/nsubj>16 '
+                   'acquired/VERB/relcl>12;Tense=Past;VerbForm=Fin ./PUNCT/punct>2'),
+}
+
+
+def _fill_modified(key: str, predicate: str, subject: str, obj: str, declared=None):
+    text, spec = MODIFIED[key]
+    return fill(_sentence(text, predicate, subject, obj), _spec(text, spec), data=DATA, grammar=GRAMMAR,
+                declared=declared or {"when": True, "amount": True, "tense": True})
+
+
+def test_a_participle_naming_a_member_is_seen_through_and_any_other_stays_the_governing_verb():
+    text, spec = MODIFIED["including"]
+    toks = _spec(text, spec)
+    frame = frame_of(toks, _sentence(text, "acquired", "Talbrin Corporation", "Orvel Corporation"), GRAMMAR,
+                     SEE_THROUGH)
+    assert frame is not None and toks[frame.verb].text == "acquired"
+    assert _values(_fill_modified("including", "acquired", "Talbrin Corporation", "Orvel Corporation").entries) == [
+        ("when", {"on": "2019"})]
+    # "excluding" is no member word: it stays the governing verb and the year beyond it is not read (known limit)
+    text, spec = MODIFIED["excluding"]
+    toks = _spec(text, spec)
+    frame = frame_of(toks, _sentence(text, "acquired", "Talbrin Corporation", "Orvel Europe"), GRAMMAR, SEE_THROUGH)
+    assert frame is not None and toks[frame.verb].text == "excluding"
+    assert _fill_modified("excluding", "acquired", "Talbrin Corporation", "Orvel Europe").entries == []
+    # nor is "declared": the participle's own form gives no tense
+    assert _fill_modified("declared", "offers", "Corvane Corporation", "Quellor Suite",
+                          declared={"tense": True}).entries == []
+
+
+@pytest.mark.parametrize("key,amount", [("consideration", ("12500000", "EUR")), ("purchase_price", ("40000000", "USD")),
+                                        ("deal", ("40000000", "USD"))])
+def test_an_amount_under_a_price_noun_entered_through_a_relationship_preposition_attaches(key, amount):
+    got = _values(_fill_modified(key, "acquired", "Talbrin Corporation", "Orvel Corporation",
+                                 declared={"amount": True}).entries)
+    assert got == [("amount", {"value": amount[0], "currency": amount[1], "approximate": False})]
+
+
+def test_an_amount_under_any_other_noun_does_not_attach():
+    result = _fill_modified("impairment", "acquired", "Talbrin Corporation", "Orvel Corporation")
+    assert _values(result.entries) == [] and result.notes["amount"] == {"another_noun": 1}
+
+
+# Near misses, as en_core_web_sm 3.8.0 parses them (captured as rows). Each writes only what a careful reader writes
+# for the acquisition, or nothing: a wrong value is worse than none.
+NEAR_MISSES = {
+    "following_expanded": ('Zelmor Corporation expanded in 2020 following its acquisition of Brintak Corporation.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 expanded/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'in/ADP/prep>2 2020/NUM/pobj>3 following/VERB/prep>2;Tense=Pres;VerbForm=Part its/PRON/poss>7 '
+        'acquisition/NOUN/pobj>5 of/ADP/prep>7 Brintak/PROPN/compound>10 Corporation/PROPN/pobj>8 '
+        './PUNCT/punct>2'),
+    "following_guidance": ('Zelmor Corporation raised its guidance in March 2021 following the acquisition of Brintak '
+        'Corporation.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 raised/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'its/PRON/poss>4 guidance/NOUN/dobj>2 in/ADP/prep>2 March/PROPN/pobj>5 2021/NUM/nummod>6 '
+        'following/VERB/prep>2;Tense=Pres;VerbForm=Part the/DET/det>10 acquisition/NOUN/pobj>8 '
+        'of/ADP/prep>10 Brintak/PROPN/compound>13 Corporation/PROPN/pobj>11 ./PUNCT/punct>2'),
+    "following_future": ('Zelmor Corporation will open new plants, following the acquisition of Brintak Corporation '
+        'in 2019.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>3 will/AUX/aux>3;VerbForm=Fin '
+        'open/VERB/ROOT>3;VerbForm=Inf new/ADJ/amod>5 plants/NOUN/dobj>3 ,/PUNCT/punct>3 '
+        'following/VERB/prep>3;Tense=Pres;VerbForm=Part the/DET/det>9 acquisition/NOUN/pobj>7 '
+        'of/ADP/prep>9 Brintak/PROPN/compound>12 Corporation/PROPN/pobj>10 in/ADP/prep>9 2019/NUM/pobj>13 '
+        './PUNCT/punct>3'),
+    "regarding": ('Zelmor Corporation paid $5 million in 2021 regarding Brintak Corporation, which it '
+        'acquired in 2019.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 paid/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        '$/SYM/quantmod>5 5/NUM/compound>5 million/NUM/dobj>2 in/ADP/prep>2 2021/NUM/pobj>6 '
+        'regarding/VERB/prep>2;Tense=Pres;VerbForm=Part Brintak/PROPN/compound>10 '
+        'Corporation/PROPN/pobj>8 ,/PUNCT/punct>10 which/PRON/dobj>14 it/PRON/nsubj>14 '
+        'acquired/VERB/relcl>10;Tense=Past;VerbForm=Fin in/ADP/prep>14 2019/NUM/pobj>15 ./PUNCT/punct>2'),
+    "acquiring": ('Zelmor Corporation agreed in 2018 to a transaction acquiring Brintak Corporation.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 agreed/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'in/ADP/prep>2 2018/NUM/pobj>3 to/ADP/prep>2 a/DET/det>7 transaction/NOUN/pobj>5 '
+        'acquiring/VERB/acl>7;Tense=Pres;VerbForm=Part Brintak/PROPN/compound>10 Corporation/PROPN/dobj>8 '
+        './PUNCT/punct>2'),
+    "including_group_noun": ('Zelmor Corporation reported revenue of $90 million in 2021, including Brintak Corporation, '
+        'which it acquired.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 reported/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'revenue/NOUN/dobj>2 of/ADP/prep>3 $/SYM/quantmod>7 90/NUM/compound>7 million/NUM/pobj>4 '
+        'in/ADP/prep>3 2021/NUM/pobj>8 ,/PUNCT/punct>3 including/VERB/prep>3;Tense=Pres;VerbForm=Part '
+        'Brintak/PROPN/compound>13 Corporation/PROPN/pobj>11 ,/PUNCT/punct>13 which/PRON/dobj>17 '
+        'it/PRON/nsubj>17 acquired/VERB/relcl>13;Tense=Past;VerbForm=Fin ./PUNCT/punct>2'),
+    "including_purchase": ('Zelmor Corporation reorganised in 2022, including the purchase of Brintak Corporation.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 '
+        'reorganised/VERB/ROOT>2;Tense=Past;VerbForm=Fin in/ADP/prep>2 2022/NUM/pobj>3 ,/PUNCT/punct>2 '
+        'including/VERB/prep>2;Tense=Pres;VerbForm=Part the/DET/det>8 purchase/NOUN/pobj>6 of/ADP/prep>8 '
+        'Brintak/PROPN/compound>11 Corporation/PROPN/pobj>9 ./PUNCT/punct>2'),
+    "reduced_relative": ('Brintak Corporation, acquired by Zelmor Corporation in 2019, makes valves.',
+        'Brintak/PROPN/compound>1 Corporation/PROPN/nsubj>10 ,/PUNCT/punct>1 '
+        'acquired/VERB/acl>1;Tense=Past;VerbForm=Part by/ADP/agent>3 Zelmor/PROPN/compound>6 '
+        'Corporation/PROPN/pobj>4 in/ADP/prep>3 2019/NUM/pobj>7 ,/PUNCT/punct>1 '
+        'makes/VERB/ROOT>10;Tense=Pres;VerbForm=Fin valves/NOUN/dobj>10 ./PUNCT/punct>10'),
+    "excluding_member": ('Zelmor Corporation acquired the units of Brintak Corporation in 2019, excluding Tallin '
+        'Corporation.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'the/DET/det>4 units/NOUN/dobj>2 of/ADP/prep>4 Brintak/PROPN/compound>7 Corporation/PROPN/pobj>5 '
+        'in/ADP/prep>2 2019/NUM/pobj>8 ,/PUNCT/punct>2 excluding/VERB/prep>2;Tense=Pres;VerbForm=Part '
+        'Tallin/PROPN/compound>13 Corporation/PROPN/pobj>11 ./PUNCT/punct>2'),
+    "price_well_above": ('Zelmor Corporation acquired Brintak Corporation for a price well above the $40 million '
+        'paid for Tallin Corporation in 2019.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'Brintak/PROPN/compound>4 Corporation/PROPN/dobj>2 for/ADP/prep>2 a/DET/det>7 price/NOUN/pobj>5 '
+        'well/ADV/advmod>9 above/ADP/prep>7 the/DET/det>13 $/SYM/quantmod>13 40/NUM/compound>13 '
+        'million/NUM/pobj>9 paid/VERB/acl>13;Tense=Past;VerbForm=Part for/ADP/prep>14 '
+        'Tallin/PROPN/compound>17 Corporation/PROPN/pobj>15 in/ADP/prep>14 2019/NUM/pobj>18 '
+        './PUNCT/punct>2'),
+    "price_less_than": ('Zelmor Corporation acquired Brintak Corporation for a price of less than $40 million.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'Brintak/PROPN/compound>4 Corporation/PROPN/dobj>2 for/ADP/prep>2 a/DET/det>7 price/NOUN/pobj>5 '
+        'of/ADP/prep>7 less/ADJ/amod>13 than/ADP/quantmod>13 $/SYM/quantmod>13 40/NUM/compound>13 '
+        'million/NUM/pobj>8 ./PUNCT/punct>2'),
+    "price_above": ('Zelmor Corporation acquired Brintak Corporation for a price above $40 million.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'Brintak/PROPN/compound>4 Corporation/PROPN/dobj>2 for/ADP/prep>2 a/DET/det>7 price/NOUN/pobj>5 '
+        'above/ADP/prep>7 $/SYM/quantmod>11 40/NUM/compound>11 million/NUM/pobj>8 ./PUNCT/punct>2'),
+    "deal_up_to": ('Zelmor Corporation acquired Brintak Corporation in a deal worth up to $40 million.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'Brintak/PROPN/compound>4 Corporation/PROPN/dobj>2 in/ADP/prep>2 a/DET/det>7 deal/NOUN/pobj>5 '
+        'worth/ADJ/amod>7 up/ADV/quantmod>13 to/PART/quantmod>13 $/SYM/quantmod>13 40/NUM/compound>13 '
+        'million/NUM/npadvmod>8 ./PUNCT/punct>2'),
+    "per_share": ('Zelmor Corporation acquired Brintak Corporation at a price of $12 per share.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'Brintak/PROPN/compound>4 Corporation/PROPN/dobj>2 at/ADP/prep>2 a/DET/det>7 price/NOUN/pobj>5 '
+        'of/ADP/prep>7 $/SYM/nmod>10 12/NUM/pobj>8 per/ADP/prep>10 share/NOUN/pobj>11 ./PUNCT/punct>2'),
+    "price_per_share": ('Zelmor Corporation acquired Brintak Corporation for a price per share of $40.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'Brintak/PROPN/compound>4 Corporation/PROPN/dobj>2 for/ADP/prep>2 a/DET/det>7 price/NOUN/pobj>5 '
+        'per/ADP/prep>7 share/NOUN/pobj>8 of/ADP/prep>9 $/SYM/nmod>12 40/NUM/pobj>10 ./PUNCT/punct>2'),
+    "less_than": ('Zelmor Corporation acquired Brintak Corporation for less than $40 million.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'Brintak/PROPN/compound>4 Corporation/PROPN/dobj>2 for/ADP/prep>2 less/ADJ/amod>10 '
+        'than/ADP/quantmod>10 $/SYM/quantmod>10 40/NUM/compound>10 million/NUM/pobj>5 ./PUNCT/punct>2'),
+    "twice": ('Zelmor Corporation acquired Brintak Corporation for a price twice the $40 million paid by '
+        'Quorvex Inc.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'Brintak/PROPN/compound>4 Corporation/PROPN/dobj>2 for/ADP/prep>2 a/DET/det>7 price/NOUN/pobj>5 '
+        'twice/DET/predet>12 the/DET/det>12 $/SYM/quantmod>12 40/NUM/compound>12 million/NUM/dobj>2 '
+        'paid/VERB/acl>12;Tense=Past;VerbForm=Part by/ADP/agent>13 Quorvex/PROPN/compound>16 '
+        'Inc./PROPN/pobj>14'),
+    "member_amount": ('Zelmor Corporation acquired several units for $90 million in 2019, including Brintak '
+        'Corporation.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'several/ADJ/amod>4 units/NOUN/dobj>2 for/ADP/prep>2 $/SYM/quantmod>8 90/NUM/compound>8 '
+        'million/NUM/pobj>5 in/ADP/prep>2 2019/NUM/pobj>9 ,/PUNCT/punct>2 '
+        'including/VERB/prep>2;Tense=Pres;VerbForm=Part Brintak/PROPN/compound>14 '
+        'Corporation/PROPN/pobj>12 ./PUNCT/punct>2'),
+    "member_amount_after": ('Zelmor Corporation acquired several units, including Brintak Corporation, for $90 million.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'several/ADJ/amod>4 units/NOUN/dobj>2 ,/PUNCT/punct>4 '
+        'including/VERB/prep>4;Tense=Pres;VerbForm=Part Brintak/PROPN/compound>8 Corporation/PROPN/pobj>6 '
+        ',/PUNCT/punct>4 for/ADP/prep>2 $/SYM/quantmod>13 90/NUM/compound>13 million/NUM/pobj>10 '
+        './PUNCT/punct>2'),
+    "member_since": ('Zelmor Corporation has acquired several units since 2015, including Brintak Corporation.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>3 has/AUX/aux>3;Tense=Pres;VerbForm=Fin '
+        'acquired/VERB/ROOT>3;Tense=Past;VerbForm=Part several/ADJ/amod>5 units/NOUN/dobj>3 '
+        'since/SCONJ/prep>3 2015/NUM/pobj>6 ,/PUNCT/punct>3 '
+        'including/VERB/prep>5;Tense=Pres;VerbForm=Part Brintak/PROPN/compound>11 '
+        'Corporation/PROPN/pobj>9 ./PUNCT/punct>3'),
+    "member_range": ('Zelmor Corporation acquired units from 2015 to 2019, including Brintak Corporation.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'units/NOUN/dobj>2 from/ADP/prep>2 2015/NUM/pobj>4 to/ADP/prep>4 2019/NUM/pobj>6 ,/PUNCT/punct>2 '
+        'including/VERB/prep>2;Tense=Pres;VerbForm=Part Brintak/PROPN/compound>11 '
+        'Corporation/PROPN/pobj>9 ./PUNCT/punct>2'),
+    "member_future": ('Zelmor Corporation will acquire several units in 2025, including Brintak Corporation.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>3 will/AUX/aux>3;VerbForm=Fin '
+        'acquire/VERB/ROOT>3;VerbForm=Inf several/ADJ/amod>5 units/NOUN/dobj>3 in/ADP/prep>3 '
+        '2025/NUM/pobj>6 ,/PUNCT/punct>3 including/VERB/prep>5;Tense=Pres;VerbForm=Part '
+        'Brintak/PROPN/compound>11 Corporation/PROPN/pobj>9 ./PUNCT/punct>3'),
+    "member_year_on_group": ('Zelmor Corporation acquired in 2019 several units, including Brintak Corporation.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'in/ADP/prep>2 2019/NUM/nummod>6 several/ADJ/amod>6 units/NOUN/pobj>3 ,/PUNCT/punct>6 '
+        'including/VERB/prep>6;Tense=Pres;VerbForm=Part Brintak/PROPN/compound>10 '
+        'Corporation/PROPN/pobj>8 ./PUNCT/punct>2'),
+    "limit_after_noun": ('Zelmor Corporation acquired Brintak Corporation for consideration of $40 million or less.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'Brintak/PROPN/compound>4 Corporation/PROPN/dobj>2 for/ADP/prep>2 consideration/NOUN/pobj>5 '
+        'of/ADP/prep>6 $/SYM/quantmod>10 40/NUM/compound>10 million/NUM/pobj>7 or/CCONJ/cc>12 '
+        'less/ADJ/conj>10 ./PUNCT/punct>2'),
+    "limit_after": ('Zelmor Corporation acquired Brintak Corporation for $40 million or more.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'Brintak/PROPN/compound>4 Corporation/PROPN/dobj>2 for/ADP/prep>2 $/SYM/quantmod>8 '
+        '40/NUM/compound>8 million/NUM/pobj>5 or/CCONJ/cc>10 more/ADJ/conj>8 ./PUNCT/punct>2'),
+    "paid": ('Zelmor Corporation paid $40 million for Brintak Corporation.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 paid/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        '$/SYM/quantmod>5 40/NUM/compound>5 million/NUM/dobj>2 for/ADP/prep>2 Brintak/PROPN/compound>8 '
+        'Corporation/PROPN/pobj>6 ./PUNCT/punct>2'),
+    "integrated": ('Zelmor Corporation acquired and integrated Brintak Corporation in 2019.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'and/CCONJ/cc>2 integrated/VERB/conj>2;Tense=Past;VerbForm=Part Brintak/PROPN/compound>6 '
+        'Corporation/PROPN/dobj>4 in/ADP/prep>4 2019/NUM/pobj>7 ./PUNCT/punct>2'),
+    "will_integrate": ('Zelmor Corporation acquired and will integrate Brintak Corporation.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'and/CCONJ/cc>2 will/AUX/aux>5;VerbForm=Fin integrate/VERB/conj>2;VerbForm=Inf '
+        'Brintak/PROPN/compound>7 Corporation/PROPN/dobj>5 ./PUNCT/punct>2'),
+    "still_offers": ('Zelmor Corporation offered and still offers the Quellor Suite.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 offered/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'and/CCONJ/cc>2 still/ADV/advmod>5 offers/VERB/conj>2;Tense=Pres;VerbForm=Fin the/DET/det>8 '
+        'Quellor/PROPN/compound>8 Suite/PROPN/dobj>5 ./PUNCT/punct>2'),
+    "offer_again": ('Zelmor Corporation offered, and will offer again, the Quellor Suite.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 offered/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        ',/PUNCT/punct>2 and/CCONJ/cc>2 will/AUX/aux>6;VerbForm=Fin offer/VERB/conj>2;VerbForm=Inf '
+        'again/ADV/advmod>6 ,/PUNCT/punct>6 the/DET/det>11 Quellor/PROPN/compound>11 Suite/PROPN/dobj>6 '
+        './PUNCT/punct>2'),
+    "member_own_date": ('Zelmor Corporation acquired several units in 2019, including Brintak Corporation in 2018.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'several/ADJ/amod>4 units/NOUN/dobj>2 in/ADP/prep>2 2019/NUM/pobj>5 ,/PUNCT/punct>2 '
+        'including/VERB/prep>2;Tense=Pres;VerbForm=Part Brintak/PROPN/compound>10 '
+        'Corporation/PROPN/pobj>8 in/ADP/prep>10 2018/NUM/pobj>11 ./PUNCT/punct>2'),
+    "member_own_refused": ('Zelmor Corporation acquired several units in 2019, including Brintak Corporation, founded '
+        'in 2015.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'several/ADJ/amod>4 units/NOUN/dobj>2 in/ADP/prep>2 2019/NUM/pobj>5 ,/PUNCT/punct>2 '
+        'including/VERB/prep>2;Tense=Pres;VerbForm=Part Brintak/PROPN/compound>10 '
+        'Corporation/PROPN/pobj>8 ,/PUNCT/punct>10 founded/VERB/acl>10;Tense=Past;VerbForm=Part '
+        'in/ADP/prep>12 2015/NUM/pobj>13 ./PUNCT/punct>2'),
+    "member_alternative": ('Zelmor Corporation acquired several units in 2019 or 2020, including Brintak Corporation.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'several/ADJ/amod>4 units/NOUN/dobj>2 in/ADP/prep>2 2019/NUM/pobj>5 or/CCONJ/cc>6 2020/NUM/conj>6 '
+        ',/PUNCT/punct>2 including/VERB/prep>2;Tense=Pres;VerbForm=Part Brintak/PROPN/compound>12 '
+        'Corporation/PROPN/pobj>10 ./PUNCT/punct>2'),
+    "alternative": ('Zelmor Corporation acquired Brintak Corporation in 2019 or 2020.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 acquired/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        'Brintak/PROPN/compound>4 Corporation/PROPN/dobj>2 in/ADP/prep>2 2019/NUM/pobj>5 or/CCONJ/cc>6 '
+        '2020/NUM/conj>6 ./PUNCT/punct>2'),
+    "paid_in_cash": ('Zelmor Corporation paid $40 million in cash for Brintak Corporation in 2019.',
+        'Zelmor/PROPN/compound>1 Corporation/PROPN/nsubj>2 paid/VERB/ROOT>2;Tense=Past;VerbForm=Fin '
+        '$/SYM/quantmod>5 40/NUM/compound>5 million/NUM/dobj>2 in/ADP/prep>5 cash/NOUN/pobj>6 '
+        'for/ADP/prep>7 Brintak/PROPN/compound>10 Corporation/PROPN/pobj>8 in/ADP/prep>2 2019/NUM/pobj>11 '
+        './PUNCT/punct>2'),
+}
+
+_PAST_2019 = [("tense", "past"), ("when", {"on": "2019"})]
+
+
+@pytest.mark.parametrize("key,obj,expected", [
+    ("following_expanded", "Brintak Corporation", []),          # 2020 is the expansion's year
+    ("following_guidance", "Brintak Corporation", []),          # March 2021 is the guidance's
+    ("following_future", "Brintak Corporation", _PAST_2019),    # "will" is the plants'; the acquisition's year read
+    ("regarding", "Brintak Corporation", []),                   # the payment and its year are not the acquisition's
+    ("acquiring", "Brintak Corporation", []),                   # 2018 dates the agreement
+    ("including_group_noun", "Brintak Corporation", []),        # 2021 and $90 million are the revenue's
+    ("including_purchase", "Brintak Corporation", []),          # the member named is the purchase, not the company
+    ("reduced_relative", "Brintak Corporation", _PAST_2019),    # a reduced relative states the acquisition itself
+    ("excluding_member", "Tallin Corporation", []),             # the company left out: nothing read across it
+    ("excluding_member", "Brintak Corporation", _PAST_2019),
+    ("price_well_above", "Brintak Corporation", []),            # another deal's price and year
+    ("price_less_than", "Brintak Corporation", []),             # a bound
+    ("price_above", "Brintak Corporation", []),
+    ("deal_up_to", "Brintak Corporation", []),
+    ("per_share", "Brintak Corporation", []),                   # a rate
+    ("price_per_share", "Brintak Corporation", []),
+    ("less_than", "Brintak Corporation", []),
+    ("twice", "Brintak Corporation", []),                       # the parser makes the amount the verb's object
+    # a member named through "including": only a single date and the tense it gives; never the group's amount or span
+    ("member_amount", "Brintak Corporation", _PAST_2019),       # $90 million is all the units' price
+    ("member_amount_after", "Brintak Corporation", []),
+    ("member_since", "Brintak Corporation", []),                # the span the units were acquired over
+    ("member_range", "Brintak Corporation", []),
+    ("member_future", "Brintak Corporation", [("tense", "future"), ("when", {"on": "2025"})]),
+    ("member_year_on_group", "Brintak Corporation", []),        # known limit: the parse hangs 2019 on the group noun
+    ("limit_after_noun", "Brintak Corporation", []),            # a bound written after the amount
+    ("limit_after", "Brintak Corporation", []),
+    ("paid", "Brintak Corporation", [("amount", {"value": "40000000", "currency": "USD", "approximate": False})]),
+    ("integrated", "Brintak Corporation", _PAST_2019),          # two past verbs: one time
+    ("will_integrate", "Brintak Corporation", []),              # a past and a future: no tense
+    ("member_own_date", "Brintak Corporation", [("tense", "past"), ("when", {"on": "2018"})]),   # its own date
+    ("member_own_refused", "Brintak Corporation", []),          # a date in its own phrase, refused: unknown
+    ("member_alternative", "Brintak Corporation", []),          # "2019 or 2020": alternatives
+    ("alternative", "Brintak Corporation", []),
+    ("paid_in_cash", "Brintak Corporation", _PAST_2019 + [
+        ("amount", {"value": "40000000", "currency": "USD", "approximate": False})]),  # the amount on the path
+])
+def test_near_misses_write_nothing_wrong(key, obj, expected):
+    text, spec = NEAR_MISSES[key]
+    result = fill(_sentence(text, "acquired", "Zelmor Corporation", obj), _spec(text, spec), data=DATA,
+                  grammar=GRAMMAR, declared={"when": True, "amount": True, "tense": True}, document_date="2024-06-30")
+    assert sorted(_values(result.entries), key=str) == sorted(expected, key=str)
+
+
+SEVERAL_TIMES = ('Dana Quillon is, was or will be a director of Talbrin Corporation.',
+                 'Dana/PROPN/compound>1 Quillon/PROPN/nsubj>2 is/AUX/ROOT>2;Tense=Pres;VerbForm=Fin '
+                 ',/PUNCT/punct>4 was/AUX/ccomp>2;Tense=Past;VerbForm=Fin or/CCONJ/cc>4 '
+                 'will/AUX/aux>7;VerbForm=Fin be/AUX/conj>4;VerbForm=Inf a/DET/det>9 director/NOUN/attr>7 '
+                 'of/ADP/prep>9 Talbrin/PROPN/compound>12 Corporation/PROPN/pobj>10 ./PUNCT/punct>2')
+
+
+@pytest.mark.parametrize("key,expected", [("still_offers", [("tense", "present")]), ("offer_again", [])])
+def test_a_past_and_a_present_joined_as_facts_are_present_any_other_mix_gives_no_tense(key, expected):
+    text, spec = NEAR_MISSES[key]
+    result = fill(_sentence(text, "offers", "Zelmor Corporation", "Quellor Suite"), _spec(text, spec), data=DATA,
+                  grammar=GRAMMAR, declared={"tense": True})
+    assert _values(result.entries) == expected
+
+
+def test_conjoined_verbs_of_several_times_sharing_one_complement_give_no_tense():
+    text, spec = SEVERAL_TIMES
+    result = fill(_sentence(text, "holds_position_at", "Dana Quillon", "Talbrin Corporation"), _spec(text, spec),
+                  data=DATA, grammar=GRAMMAR, declared={"tense": True})
+    assert result.entries == [] and result.notes["tense"] == {"undecided": 1}
+
+
+WAS_OR_IS = ('Dana Quillon was or is a director of Talbrin Corporation.',
+             'Dana/PROPN/compound>1 Quillon/PROPN/nsubj>2 was/AUX/ROOT>2;Tense=Past;VerbForm=Fin or/CCONJ/cc>2 '
+             'is/AUX/conj>2;Tense=Pres;VerbForm=Fin a/DET/det>6 director/NOUN/attr>4 of/ADP/prep>6 '
+             'Talbrin/PROPN/compound>9 Corporation/PROPN/pobj>7 ./PUNCT/punct>2')
+
+
+def test_a_past_and_a_present_offered_as_alternatives_give_no_tense():
+    text, spec = WAS_OR_IS
+    result = fill(_sentence(text, "holds_position_at", "Dana Quillon", "Talbrin Corporation"), _spec(text, spec),
+                  data=DATA, grammar=GRAMMAR, declared={"tense": True})
+    assert result.entries == [] and result.notes["tense"] == {"undecided": 1}
+
+
+# -- the agentic path reads the sentence the deterministic step located (a recorded reply; no model) ----------------
+
+
+def test_the_agentic_request_carries_the_whole_located_sentence(tmp_path):
+    batch = tmp_path / "batch-0"
+    (batch / "in").mkdir(parents=True)
+    (batch / "out").mkdir()
+    (batch / "in" / "d.txt").write_text(LONG, encoding="utf-8")
+    rel = _edge(LONG)
+    (batch / "out" / "d-output.json").write_text(json.dumps({"relationships": [rel]}), encoding="utf-8")
+    event = {"_record": "event", "mechanism": "relationship_fields", "reason_code": "fields_read",
+             "inputs": {"predicate": "acquired", "subject": "s", "object": "o", "sentence_span": [0, len(LONG)],
+                        "reason_code": "fields_read"}}
+    (batch / "out" / "d-ledger.jsonl").write_text(json.dumps(event) + "\n", encoding="utf-8")
+    data = FieldsData.of(_DATA, manifest={"name": "test-fields", "version": "0.0.1", "pin": "test"}, prompt=PROMPT)
+    # an answer written by hand, as a model answers the request: the date stands after the 300th character
+    answer = {"fields": [{"field": "when", "value": {"on": "2021-03-03"}, "raw": "March 3, 2021"}]}
+    produce, seen = _producer(answer)
+    requests, written = agentic.run_outputs(tmp_path, declared={"acquired": {"when": True}}, data=data,
+                                            producer=produce, by="agentic@test")
+    assert seen[0]["sentence"] == LONG and requests[0]["request"]["sentence"] == LONG
+    assert written["d"][0]["fields"][0]["raw"] == "March 3, 2021"
+    assert written["d"][0]["fields"][0]["span"]["char_start"] == LONG.index("March 3, 2021") > 300
+    (batch / "out" / "d-ledger.jsonl").write_text("", encoding="utf-8")       # the run located no sentence
+    produce, seen = _producer(answer)
+    requests, written = agentic.run_outputs(tmp_path, declared={"acquired": {"when": True}}, data=data,
+                                            producer=produce, by="agentic@test")
+    assert requests == [] and seen == [] and written["d"][0]["dropped"] == {"sentence_unlocated": 1}
