@@ -1,0 +1,56 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Brassvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    6,
+    27
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    57,
+    74
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    76,
+    94
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Brassvane Corporation",
+   "predicate": "divested",
+   "object": "Orvik Corporation",
+   "confidence": 0.8277,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Brassvane Corporation",
+   "predicate": "divested",
+   "object": "Pellam Corporation",
+   "confidence": 0.1977,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1,
+   "formation": "seat_pair"
+  }
+ ]
+}

@@ -454,7 +454,8 @@ def all_pairs(cands: Sequence[SeatCandidate], spec: SeatSpec, *, subject_pool: O
     own signals (:data:`PAIR_SIGNALS`); each weighted term is added to BOTH of the pair's seat masses and recorded
     on the pair. ``dominance[seat]``: the declared ``relationships.<REL>.seats.<seat>.dominance_ratio`` — per seat, over
     COORDINATION GROUPS (a group takes the seat whole or not at all), the leading group keeps the seat and a runner-up
-    keeps it only within the ratio (leader / runner-up <= ratio); None or absent = no test on that seat.
+    keeps it only within the ratio (leader / runner-up <= ratio); a kept group's member whose own mass on the seat is
+    not above 0 is dropped (it does not ride its group); None or absent = no test on that seat.
 
     ``undirected`` (the predicate's ``direction: undirected``): dominance runs
     per seat exactly as for a directed predicate — the two seats are the two SIDES ("we compete with X and Y": the
@@ -484,7 +485,9 @@ def all_pairs(cands: Sequence[SeatCandidate], spec: SeatSpec, *, subject_pool: O
             strength[g] = max(strength.get(g, 0.0), saturate(mass[c.key][seat]))
         lead = max(strength.values(), default=0.0)
         keep = {g for g, v in strength.items() if v > 0 and lead / v <= float(ratio)}
-        kept = {c.key for c in members if (c.group if c.group is not None else ("key", c.key)) in keep}
+        # a member rides its kept group only with its own mass on the seat above 0
+        kept = {c.key for c in members if (c.group if c.group is not None else ("key", c.key)) in keep
+                and mass[c.key][seat] > 0}
         dom_rec[seat] = {"ratio": float(ratio), "groups": len(strength), "groups_kept": len(keep),
                          "dropped": sorted(c.key for c in members if c.key not in kept)}
         if seat == SUBJECT:

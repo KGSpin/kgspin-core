@@ -47,6 +47,40 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
   Master rows (`masters`) are not checked.
 - Requires kgspin-interface 0.60.0.
 
+### Experimental: fixes
+
+**Experimental.** This work lives on the `experimental` branch, not on `main`.
+
+- **A name written after "<Name>, " is refused as that name's legal designation only where the parse reads it as
+  an apposition.** The alias step refuses a name ending in a legal form written directly after another name and a
+  comma, because there it is usually the first name's designation ("<Bank>, Federal Savings Corporation, as
+  trustee"). It also refused the subject of a new clause: in lorem passage DT01 ("..., by Brassvane Corporation,
+  Larkspan Corporation said that ...") Larkspan Corporation was never admitted. The refusal now applies only where
+  the sentence parse gives one of the two names a label of the language pack's `dependency_roles.apposition` group,
+  attached to the other name. A new clause's subject and a possessor ("..., Larkspan Corporation's board said") are
+  kept. Where the test cannot be made (no parser installed, or the name before is not found), the refusal applies
+  as before. The lorem bed adds DT02 to DT05 and SP01; the DT01
+  baseline gains Larkspan Corporation.
+- **A noun anchor adds the agent its own reading names to the clause licence.** The clause licence refuses a
+  relation-model proposal whose agent the sentence's own reading does not license. At a noun anchor ("the
+  divestiture of <Y> by <X>") the seat signals licensed no one. So in lorem passage CL01 ("Following the
+  divestiture of Orvik Corporation by Brassvane Corporation, its rival Pellam Corporation has not divested.")
+  Brassvane was licensed only by its position before the verb "has not divested". Pellam, that verb's subject,
+  outweighed it there, and the true proposal `Brassvane divested Orvik` was refused. The licence now also takes the
+  agent that the nominal reading names: the company after one of the language pack's `agent_markers` ("by"), or a
+  possessor. This is the same reading the nominal seating uses, through one call with the same conditions (seats
+  of one shared type, a declared `protagonist_role`, the possessor index, the bundle's
+  `formation.subject_coreference`), and only where the parse tags the anchor a noun. Where that reading names no
+  agent, the licence stays as the seat signals give it. The lorem bed adds CL02 to CL12; the CL01 baseline gains
+  the relationship. Recorded as misses: "No divestiture of <Y> by <X> occurred", "... did not occur", "The proposed
+  divestiture ... was abandoned" and a "by" phrase that may belong to another noun (CL09 to CL12) are now admitted,
+  where the missing licence refused them before. The lorem bundle's `relationships.divested.negation` list has no
+  entry "no".
+- **A coordination-group member rides its group only with its own mass on the seat.** The per-seat dominance test
+  keeps or drops a coordination group whole. A member whose own mass on the seat is not above 0 is now dropped, so
+  no pair is formed with it at confidence 0 (lorem passage SP01). An unwritten filer is not in a group and is
+  unaffected.
+
 ### Clean-up
 
 - The binder program's module docstring no longer names another component's environment setting, and a mechanism

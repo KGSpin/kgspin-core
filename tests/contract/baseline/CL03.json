@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    47,
+    64
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    18
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Pellam Corporation",
+   "predicate": "divested",
+   "object": "Orvik Corporation",
+   "confidence": 0.9061,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

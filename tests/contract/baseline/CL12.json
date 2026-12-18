@@ -1,0 +1,35 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Larkspan Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    54,
+    74
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    33,
+    50
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Larkspan Corporation",
+   "predicate": "divested",
+   "object": "Orvik Corporation",
+   "confidence": 0.9395,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

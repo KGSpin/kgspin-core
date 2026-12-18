@@ -68,10 +68,25 @@ known limit: a name opening a sentence or row with no detected head loses its fi
 lender's name is never admitted (the ordinary word in the same document makes it read as ordinary), so it checks
 nothing about two occurrences. The identity record and the one-key-one-entity check change no output.
 
-Two passages record possible engine defects, scored as misses: DT01 (a full name with its legal form written
-directly after "<Name>, " is vetoed as that name's designation tail even as the subject of a new clause) and CL01
+Two passages recorded possible engine defects, scored as misses: DT01 (a full name with its legal form written
+directly after "<Name>, " was vetoed as that name's designation tail even as the subject of a new clause) and CL01
 (once a third company is admitted as the main clause's subject, the model's true divested edge is refused as
-unlicensed). Every other existing baseline is unchanged.
+unlicensed). Every other existing baseline was unchanged.
+
+Baselines re-recorded with the designation passages (DT02-DT05, SP01) and the noun-anchor licence passages
+(CL02-CL12). Three rules changed:
+- The designation-tail veto now holds only where the sentence parse reads the name as an apposition of the name
+  before it (the pack's `dependency_roles.apposition` labels).
+- A noun anchor's clause licence adds the agent that its nominal reading names (the pack's `agent_markers`, or a
+  possessor).
+- A coordination-group member whose own seat mass is not above 0 no longer rides its group.
+
+That moved two existing baselines: DT01 gains `Larkspan Corporation` (COMPANY), 4/5 to 5/5, and CL01 gains
+`Brassvane Corporation -divested-> Orvik Corporation`, 4/5 to 5/5. In the controls DT02-DT04 the run's record shows
+the designation "Federal Savings Corporation" refused. DT05 keeps a possessor, and SP01 forms no pair at confidence 0.
+CL02 and CL04 license no new company; CL05, CL06, CL07 and CL08 license the true agent. CL03, CL05, CL08 and CL09-CL12
+record known limits as misses (see their notes); CL09-CL12 are admissions that the missing licence used to refuse.
+Every other existing baseline is unchanged.
 
 The coverage check counts behavioural fields only: a schema slot outside the engine (the agentic and reference
 surfaces, the bundle's own record) and a container (a slot whose only content is the slots below it) are in neither

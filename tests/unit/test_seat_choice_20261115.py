@@ -188,6 +188,7 @@ def test_dominance_keeps_a_group_whole_and_a_runner_up_only_within_the_ratio():
     lead.put(SC.SUBJECT, "type", 1.0)
     lead.put(SC.SUBJECT, "role", 1.0)            # strong
     mate.put(SC.SUBJECT, "type", 0.2)            # weak, but in the leader's group
+    mate.put(SC.SUBJECT, "role", 0.1)            # (its own mass above 0: it rides the group)
     rival.put(SC.SUBJECT, "type", 0.6)           # a separate, weaker group: 0.6 + 0.6 * 0.6 = 0.96
     rival.put(SC.SUBJECT, "role", 0.6)
     lead.group = mate.group = ("conj", 1)
@@ -202,6 +203,21 @@ def test_dominance_keeps_a_group_whole_and_a_runner_up_only_within_the_ratio():
     assert rec["dominance"]["subject"]["dropped"] == []                     # within the ratio
     _, rec = SC.all_pairs(cands, _spec(), subject_pool=["c0", "c1", "c2"], object_pool=["o"])
     assert "dominance" not in rec                                           # no ratio declared: no test
+
+
+def test_a_group_member_without_its_own_mass_does_not_ride_the_group():
+    """A kept group's member whose own mass on the seat is not above 0 is dropped; the group stays."""
+    lead, mate = _cands((0, 4), (10, 14))
+    lead.put(SC.SUBJECT, "type", 1.0)
+    lead.put(SC.SUBJECT, "role", 1.0)
+    mate.put(SC.SUBJECT, "position", -1.0)       # its own subject mass is below 0
+    lead.group = mate.group = ("conj", 1)
+    obj = SC.SeatCandidate("o", None, 40, 44)
+    obj.put(SC.OBJECT, "type", 1.0)
+    pairs, rec = SC.all_pairs([lead, mate, obj], _spec(), subject_pool=["c0", "c1"], object_pool=["o"],
+                              dominance={"subject": 1.25})
+    assert rec["dominance"]["subject"]["dropped"] == ["c1"]
+    assert [(p.subject.key, p.object.key) for p in pairs] == [("c0", "o")]
 
 
 # ── item 3 (formula approved c28) ─────────────────────────────────────────────────────────────

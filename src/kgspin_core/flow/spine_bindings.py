@@ -7656,6 +7656,39 @@ def _lead_word_is_name(surface: str, tail_words: int, connectors: frozenset) -> 
     return bool(w) and (w[0].isupper() or w[0].isdigit()) and w.lower() not in connectors
 
 
+def _in_apposition(state: FlowState, start: int, end: int, before: str) -> bool:
+    """Does the sentence parse make the name at ``[start, end)`` of the layout text an apposition of the name
+    written just before it (``before``, closed by a comma), or that name an apposition of it?
+
+    Read from the parse: one span's head token carries a label of the pack's ``dependency_roles.apposition`` group
+    and attaches to a token of the other span. Where the test cannot be made (no layout sentence holds the span, no
+    parser is installed, or the name before is not found in the sentence): True, the caller's reading stands."""
+    layout = state.one("layout_document") or {}
+    sent = next((s for s in layout.get("sentences") or ()
+                 if int(s.get("start", -1)) <= start and end <= int(s.get("end", -1))), None)
+    if sent is None:
+        return True
+    s0, stext = int(sent["start"]), str(sent["text"])
+    doc = _seat_parse(stext)
+    if doc is None:
+        return True
+    words = [re.escape(t) for t in before.split()]
+    prev = re.search(r"(?<![\w])" + r"\s+".join(words) + r"\s*,\s*$", stext[:start - s0], re.IGNORECASE) \
+        if words else None
+    if prev is None:
+        return True
+    p0, p1 = prev.start(), prev.start() + len(prev.group(0).rstrip().rstrip(",").rstrip())
+    from kgspin_core.execution._seat_choice import _head
+    appos = _parser_facts("spine_bindings: designation tail").dep["apposition"]
+
+    def _attached(a0: int, a1: int, b0: int, b1: int) -> bool:
+        h = _head(doc, a0, a1)
+        return h is not None and h.dep_ in appos and b0 <= h.head.idx < b1
+
+    t0, t1 = start - s0, end - s0
+    return _attached(t0, t1, p0, p1) or _attached(p0, p1, t0, t1)
+
+
 def _fold_ws(text: str) -> str:
     """Lower case, every whitespace run one space: how a name reads across a line break."""
     return " ".join(text.lower().split())
@@ -7684,9 +7717,12 @@ def _register_truncated_surfaces(state: FlowState, step: CompiledStep,
       * **designation tail** — it ends in a declared legal form and follows
         ``<candidate>, `` directly, closing that name: the name before the
         comma is not itself a list member, and what follows is not a list's
-        next member or its connector -> refused (hard veto); the name before
-        the comma keeps the seat. Only under a pack that declares its list
-        connectors: without them ", and <Name>" cannot be read as a list.
+        next member or its connector, and the sentence parse reads it as that
+        name's apposition (``dependency_roles.apposition``, attached to the
+        name or the name to it; "<A>, <B> said ..." and "<A>, <B>'s board"
+        are not; no parse: the text's reading stands) -> refused (hard veto); the name before the comma keeps the seat. Only
+        under a pack that declares its list connectors: without them ", and
+        <Name>" cannot be read as a list.
 
     A single occurrence written alone keeps the candidate. The protagonist is
     never judged here.
@@ -7740,7 +7776,10 @@ def _register_truncated_surfaces(state: FlowState, step: CompiledStep,
                     y = max(named, key=lambda o: (len(folded[o.object_id]), o.object_id))
                     # the name before the comma is not itself a list member
                     # ("<A>, <B>, <Tail>.") — a list's last item is not a designation
-                    if not lead[:-len(folded[y.object_id].rstrip(","))].rstrip().endswith(","):
+                    # and the parse reads it as that name's apposition: a designation is one,
+                    # while "<A>, <B> said ..." or "<A>, <B>'s board ..." is not
+                    if not lead[:-len(folded[y.object_id].rstrip(","))].rstrip().endswith(",") \
+                            and _in_apposition(state, m.start(), m.end(), str(y.attributes.get("surface") or "")):
                         tails[identity_of(y)] = y
                         continue
             alone = True
@@ -15124,6 +15163,30 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
     for _o in state.get("entity_candidate"):
         if _o.attributes.get(IDENTITY_REFUSED):
             _pos_index[_normalize(str(_o.attributes.get("surface", "")))] = None
+    def _nominal_of(predicate: str, sent_: Mapping[str, Any], trig_rel_: int, end_rel_: int) -> Any:
+        """THE nominal reading of a trigger (``_nominal_seats``), or None where the trigger is not read as a
+        nominal: only on a predicate whose two seats share a type and that declares a ``protagonist_role``, and only
+        where the parse tags the trigger's first token a noun. Read by the nominal seating below and by the clause
+        licence (``_trigger_pairs``), so the two cannot drift into two rules."""
+        seats_ = _rel_seats(bundle, predicate)
+        role_ = seats_.get("protagonist_role")
+        st_, ot_ = set(seats_["subject_types"]), set(seats_["object_types"])
+        if not (st_ & ot_) or role_ not in ("subject", "object"):
+            return None
+        at_, pt_ = (st_, ot_) if role_ == "subject" else (ot_, st_)
+        text_ = str(sent_.get("text", ""))
+        nom_ = _nominal_seats(
+            text_, (trig_rel_, end_rel_), occurrences_all(sent_),
+            agent_fits=lambda o_: settled_in(o_, at_), patient_fits=lambda o_: settled_in(o_, pt_),
+            same=lambda a_, b_: identity_of(a_) == identity_of(b_),
+            function_words=_nom_function_words, agent_markers=_nom_agent_markers,
+            resolve=lambda t_: _pos_index.get(_normalize(t_)),
+            empty_agent_on_of_patient=(role_ == "subject" and _clause_licence_on(bundle, predicate)[0]
+                                       and _formation_enabled(bundle, predicate, "subject_coreference")))
+        if nom_ is not None and not _is_nominal_trigger(parse_sentence(text_), trig_rel_, end_rel_):
+            return None
+        return nom_
+
     if not _nom_agent_markers and hits:
         _once(state, "nominal_seating:agent_markers_absent", lambda: _mark(
             state, step, NOMINAL_SEATING, "no_op",
@@ -15416,6 +15479,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                 window=_win,
                 bundle=bundle, decl=_seat_decl(bundle, hit.predicate), pos_cache=_trig_pos_cache,
                 licence_arming=(_clause_licence_on(bundle, hit.predicate)[1] if _k_on else None),
+                nominal_of=_nominal_of,
                 filer=(protagonist if protagonist is not None and protagonist_fits(subj_types) else None),
                 prior={"bundle": bundle, "basis": BASIS_DECLARED_ANCHOR, "markers_out": markers,
                        "detail": {"trigger_token": (getattr(hit, "declared_token", "")
@@ -15909,21 +15973,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
         # ("NMS's Chief Executive Officer", "the Johnson & Johnson Chairman").
         _agent_types = subj_types if _role == "subject" else obj_types
         _patient_types = obj_types if _role == "subject" else subj_types
-        _nom = None if not (subj_types & obj_types) or _role not in ("subject", "object") \
-            else _nominal_seats(
-                str(sent.get("text", "")), (trig_rel, obj_after_rel), occurrences_all(sent),
-                agent_fits=lambda o_: settled_in(o_, _agent_types),
-                patient_fits=lambda o_: settled_in(o_, _patient_types),
-                same=lambda a_, b_: identity_of(a_) == identity_of(b_),
-                function_words=_nom_function_words, agent_markers=_nom_agent_markers,
-                resolve=lambda t_: _pos_index.get(_normalize(t_)),
-                empty_agent_on_of_patient=(_role == "subject"
-                                           and _clause_licence_on(bundle, hit.predicate)[0]
-                                           and _formation_enabled(bundle, hit.predicate,
-                                                                  "subject_coreference")))
-        if _nom is not None and not _is_nominal_trigger(
-                parse_sentence(str(sent.get("text", ""))), trig_rel, obj_after_rel):
-            _nom = None
+        _nom = _nominal_of(hit.predicate, sent, trig_rel, obj_after_rel)
         if _nom is not None:
             _s0 = int(sent["start"])
             _filled = None
@@ -25494,6 +25544,7 @@ def _trigger_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predicate
                    occurrences: Sequence[Tuple[int, TypedObject]], self_ref_hits: Mapping[Tuple[int, str], str],
                    negatives: Optional[Mapping[Tuple[int, str], Sequence[str]]] = None,
                    licence_arming: Optional[str] = None, filer: Optional[TypedObject] = None,
+                   nominal_of: Optional[Callable[..., Any]] = None,
                    prior: Optional[Mapping[str, Any]] = None, cue_start: int, cue_end: int, parse: Any, canonical: Mapping[str, TypedObject],
                    seats: Mapping[str, Any], subj_types: set, obj_types: set,
                    by_triple: Dict[Tuple[str, str, str], Dict[str, Any]], rels: List[Dict[str, Any]],
@@ -25575,6 +25626,12 @@ def _trigger_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predicate
         licensed = sorted({identity_of(c.obj) for c in cands
                            if c.key in sp and c.key not in dropped and c.obj is not None
                            and mass[c.key][SC.SUBJECT] > 0})
+        # A NOUN cue's nominal reading (the one the nominal seating reads) ADDS the agent it names - a possessor, or
+        # the phrase the pack's `agent_markers` introduce ("the divestiture of Y by X"); where it names none, the seat
+        # signals' licence stands as it is
+        if nominal_of is not None:
+            licensed = _licence_with_nominal(
+                licensed, nominal_of(predicate, sent, cue_start - int(sent["start"]), cue_end - int(sent["start"])))
         _mark(state, step, CLAUSE_LICENCE, "applied" if licensed else "no_op",
               f"{predicate!r} on sentence {sent['index']}: the seat signals license {licensed or 'no subject'} "
               f"as the agent (positive subject mass)",
@@ -25701,6 +25758,14 @@ def _as_written(text: str, s0: int, pos: int, folded: Optional[str]) -> Optional
         return None
     at = int(pos) - int(s0)
     return text[at:at + len(str(folded))] or str(folded)
+
+
+def _licence_with_nominal(licensed: Sequence[str], nominal: Any) -> List[str]:
+    """The clause licence of one hit with its nominal reading (``_nominal_seats``, or None): the agent the reading
+    names (``nominal.agent``) is added; a reading that names no agent, or no reading, leaves the licence as it is."""
+    if nominal is None or getattr(nominal, "agent", None) is None:
+        return sorted(licensed)
+    return sorted(set(licensed) | {identity_of(nominal.agent[2])})
 
 
 def _seat_candidates(occurrences: Sequence[Tuple[int, TypedObject]], *, canonical: Mapping[str, TypedObject],
