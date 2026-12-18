@@ -1279,6 +1279,9 @@ _TABLE: Tuple[Capability, ...] = (
             # One record per admitted entity: its identity key, its mentions and the sources of its counted votes;
             # two admitted entities on one identity key are refused as an engine defect
             "identity_record",
+            # EXPERIMENTAL: the relationship fields each admitted edge's stating sentence states, and the mentions
+            # record when the bundle switches it on; neither decides an edge
+            "relationship_fields", "mentions_record",
             # The caller's
             # evidence_policy over a verdict-carrying edge the D7 evidence check fails.
             "evidence_policy",
@@ -1491,6 +1494,7 @@ _TABLE: Tuple[Capability, ...] = (
     ),
     Capability(
         name="bind_relationships",
+        parses=True,
         mechanisms=(
             # Under the collapse order this step only SEATS; what it no longer makes is ledgered
             "collapse_order",
@@ -1796,6 +1800,7 @@ _TABLE: Tuple[Capability, ...] = (
     ),
     Capability(
         name="extract_relationships_hmodule",
+        parses=True,
         mechanisms=(
             "relation_model_enrichment", "rel_endpoint_binding",
             "endpoint_type_binding", "nli_entailment",
@@ -1902,6 +1907,7 @@ _TABLE: Tuple[Capability, ...] = (
     ),
     Capability(
         name="extract_relationships_trigger",
+        parses=True,
         mechanisms=(
             # Under the collapse order this step only SEATS; what it no longer makes is ledgered
             "collapse_order",
@@ -2393,6 +2399,7 @@ def _collapse_order_capabilities(table: Tuple[Capability, ...]) -> Tuple[Capabil
     kw, anc = by["evidence_keywords"], by["evidence_anchors"]
     discover = Capability(
         name="discover_relationship_candidates",
+        parses=True,
         mechanisms=tuple(sorted(set(trig.mechanisms) | set(bind.mechanisms) | {"collapse_order"}
                                 | set(kw.mechanisms) | set(anc.mechanisms)
                                 | (set(snap.mechanisms) - {"mention_projection"}))),

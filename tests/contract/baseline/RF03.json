@@ -1,0 +1,58 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Orvel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    29,
+    46
+   ]
+  },
+  {
+   "name": "Talbrin Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Talbrin Corporation",
+   "predicate": "acquired",
+   "object": "Orvel Corporation",
+   "confidence": 0.9937,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "when",
+     "value": {
+      "on": "2020"
+     },
+     "raw": "2020",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.1.0"
+    },
+    {
+     "field": "amount",
+     "value": {
+      "value": "40000000",
+      "currency": "USD",
+      "approximate": true
+     },
+     "raw": "about $40 million",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.1.0"
+    }
+   ]
+  }
+ ]
+}

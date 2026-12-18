@@ -1,0 +1,41 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Talbrin Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  }
+ ],
+ "relationships": [],
+ "mentions": [
+  {
+   "label": "MONEY",
+   "text": "$5 million",
+   "span": [
+    40,
+    50
+   ]
+  },
+  {
+   "label": "DATE",
+   "text": "March 3, 2022",
+   "span": [
+    54,
+    67
+   ]
+  },
+  {
+   "label": "PERCENT",
+   "text": "4 percent",
+   "span": [
+    72,
+    81
+   ]
+  }
+ ]
+}

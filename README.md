@@ -282,6 +282,10 @@ Binding extracted names to master records runs after extraction, in the binder p
 (`python -m kgspin_core.master_binding`). It can also grow the master list from what documents say: see
 [docs/master-growth.md](docs/master-growth.md), which includes how to bring your own candidate source.
 
+On the `experimental` branch a relationship can also carry the dates, tense, versions, amounts and titles its
+sentence states, and a run can keep a record of labelled mentions: see
+[docs/relationship-fields.md](docs/relationship-fields.md).
+
 ## Tests
 
 After the "Develop" setup above (`uv sync --extra dev`, then `uv pip install -e packaging/kgspin --no-deps`):

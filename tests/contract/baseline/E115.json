@@ -42,7 +42,16 @@
    "sources": [
     "model_proposal"
    ],
-   "support": 1
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "is",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.1.0"
+    }
+   ]
   }
  ]
 }

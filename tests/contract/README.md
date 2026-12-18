@@ -88,6 +88,19 @@ CL02 and CL04 license no new company; CL05, CL06, CL07 and CL08 license the true
 record known limits as misses (see their notes); CL09-CL12 are admissions that the missing licence used to refuse.
 Every other existing baseline is unchanged.
 
+Experimental: relationship fields and the mentions record (blueprint schema 6.3.49). The lorem bundle declares
+fields on `holds_position_at`, `acquired`, `divested` and `offers` and leaves the mentions record off; MR01 runs on
+the bed's variant `variants/mentions-record`, which switches it on. A variant is an overlay holding only the keys
+that differ; the runner merges it onto `lorem.yaml` (maps merge key by key; any other value, a list included,
+replaces), compiles the result with the blueprint checkout's own compiler into its work folder, and runs the passages
+that name it (`passage.json` `bundle_variant`) in their own batch. No compiled variant is committed. A passage may
+also give its document date (`passage.json` `document_date`), handed to the extractor, and is batched by it. A
+baseline graph now carries each edge's `fields` and the passage's `mentions` (both only when present), and an ideal
+may grade them. With the bundle stripped of every field,
+the 102 existing passages give 0 baseline differences. With the bundle as shipped, 9 of them move, and only by added
+field entries: no entity, edge, confidence or mention changes, and the score on them is unchanged (339/395). The bed
+adds RF01-RF33, MR01 and CL13; RF06, RF18 and RF29 record known limits as misses.
+
 The coverage check counts behavioural fields only: a schema slot outside the engine (the agentic and reference
 surfaces, the bundle's own record) and a container (a slot whose only content is the slots below it) are in neither
 count. For each behavioural field it checks three things: a lorem passage tagged at the field (the bed manifest), a

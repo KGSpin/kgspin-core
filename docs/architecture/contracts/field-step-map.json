@@ -258,10 +258,10 @@
     ]
   ],
   "stats": {
-    "keys": 74,
-    "on_flow_sites": 270,
+    "keys": 76,
+    "on_flow_sites": 272,
     "sites_by_mode": {
-      "value": 193,
+      "value": 195,
       "iteration": 70,
       "cells": 4,
       "keys": 3
@@ -949,6 +949,25 @@
           "seam": "kgspin_core.flow.spine_bindings:register_doc_aliases",
           "steps": [
             "register_doc_aliases"
+          ],
+          "mode": "value"
+        }
+      ]
+    },
+    "mentions_record": {
+      "schema_paths": [
+        "mentions_record.enabled",
+        "mentions_record.labels"
+      ],
+      "placement_sources": [],
+      "steps": [
+        "admit"
+      ],
+      "sites": [
+        {
+          "seam": "kgspin_core.relationship_fields.declared:mentions_settings",
+          "steps": [
+            "admit"
           ],
           "mode": "value"
         }
@@ -3499,6 +3518,28 @@
       "sites": [
         {
           "seam": "kgspin_core.execution._precision_levers:exclusions_from_bundle",
+          "steps": [
+            "admit"
+          ],
+          "mode": "value"
+        }
+      ]
+    },
+    "relationships.<REL>.fields": {
+      "schema_paths": [
+        "relationships.<REL_NAME>.fields.when",
+        "relationships.<REL_NAME>.fields.tense",
+        "relationships.<REL_NAME>.fields.version",
+        "relationships.<REL_NAME>.fields.amount",
+        "relationships.<REL_NAME>.fields.title"
+      ],
+      "placement_sources": [],
+      "steps": [
+        "admit"
+      ],
+      "sites": [
+        {
+          "seam": "kgspin_core.relationship_fields.declared:declared_fields",
           "steps": [
             "admit"
           ],

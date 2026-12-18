@@ -215,6 +215,11 @@ class Capability:
     #: It is not bookkeeping: ordering validity reads it. An attribute a
     #: consumer requires is available only if an earlier step declares it here.
     mutates: Tuple[str, ...] = ()
+    #: Does this capability's own rule read the sentence parse of the run's ``syntax`` model? A flow that holds such a
+    #: step parses; one that holds none (the agentic flows) does not. A later reader that needs the parse only as a
+    #: by-product (the relationship fields and the mentions record, EXPERIMENTAL) runs only in a flow that parses, so
+    #: it never loads a parser a flow would not otherwise load.
+    parses: bool = False
     #: R10 -- the mechanism events this capability may emit into the signal
     #: ledger.  A capability that evaluates a gate, an ordering, a suppression,
     #: a registration or a tie-break MUST declare at least one; the executor

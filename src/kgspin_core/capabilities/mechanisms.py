@@ -231,6 +231,19 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "pass inserted), mentions (the first ten, in document offsets) and sources (family, source_id, type of every vote its "
            "verdict counted). Two admitted entities on one identity key are an engine defect: the run is refused "
            "with both named, never emitted."),
+        _m("relationship_fields",
+           "EXPERIMENTAL (schema 6.3.49). At `admit`, after every admission decision: the relationship fields "
+           "(`relationships.<REL>.fields`: when, tense, version, amount, title) each admitted edge's stating sentence "
+           "states, read by one rule per field from the run's field data (`--relationship-fields-data`), the bundle's "
+           "`office_titles` and the sentence parse. One `applied` / `no_op` event per edge of a predicate that "
+           "declares fields (declared, written, the readers' notes, the producer), `no_op` with reason_code "
+           "`fields_sentence_unlocated` for an edge with no located sentence, and one summary. Decides no edge: a "
+           "bundle that declares no field emits no event.", requires_pack_block="office_titles"),
+        _m("mentions_record",
+           "EXPERIMENTAL (schema 6.3.49). At `admit`, when the bundle switches `mentions_record` on: the document's "
+           "mentions record (every span the syntax model labels with a kept label, and the governing verb of every "
+           "sentence that carries an admitted edge). `applied` with the counts; `refused` with reason_code "
+           "`mentions_over_cap` when the record is over an interface cap (refused whole, never cut; none written)."),
         _m("surface_strip",
            "A suffix stripped, consuming its separator with boundary collapse. The legal part of "
            "every strip set, and every legal-form reader (signature blocks, the identity fold, surface cuts, the "

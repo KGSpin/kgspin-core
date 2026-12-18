@@ -7720,9 +7720,10 @@ def _register_truncated_surfaces(state: FlowState, step: CompiledStep,
         next member or its connector, and the sentence parse reads it as that
         name's apposition (``dependency_roles.apposition``, attached to the
         name or the name to it; "<A>, <B> said ..." and "<A>, <B>'s board"
-        are not; no parse: the text's reading stands) -> refused (hard veto); the name before the comma keeps the seat. Only
-        under a pack that declares its list connectors: without them ", and
-        <Name>" cannot be read as a list.
+        are not; no parse: the text's reading stands) -> refused (hard
+        veto); the name before the comma keeps the seat. Only under a pack
+        that declares its list connectors: without them ", and <Name>"
+        cannot be read as a list.
 
     A single occurrence written alone keeps the candidate. The protagonist is
     never judged here.
@@ -25629,14 +25630,22 @@ def _trigger_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predicate
         # A NOUN cue's nominal reading (the one the nominal seating reads) ADDS the agent it names - a possessor, or
         # the phrase the pack's `agent_markers` introduce ("the divestiture of Y by X"); where it names none, the seat
         # signals' licence stands as it is
+        by_signals = licensed
         if nominal_of is not None:
             licensed = _licence_with_nominal(
                 licensed, nominal_of(predicate, sent, cue_start - int(sent["start"]), cue_end - int(sent["start"])))
+        # Each licensed agent is recorded with its own reason: the seat signals (positive subject mass), or the noun
+        # cue's nominal reading, which names an agent the signals did not license
+        by_nominal = sorted(set(licensed) - set(by_signals))
         _mark(state, step, CLAUSE_LICENCE, "applied" if licensed else "no_op",
-              f"{predicate!r} on sentence {sent['index']}: the seat signals license {licensed or 'no subject'} "
-              f"as the agent (positive subject mass)",
+              f"{predicate!r} on sentence {sent['index']}: the seat signals license {by_signals or 'no subject'} "
+              f"as the agent (positive subject mass)"
+              + (f"; the noun cue's nominal reading adds {by_nominal} as the agent it names" if by_nominal else ""),
               predicate=predicate, sentence_index=sent["index"], licensed=licensed, arming=licence_arming,
-              basis="seat_signals_positive_subject_mass", reason_code=CLAUSE_LICENCE_READ)
+              licensed_by_seat_signals=by_signals, licensed_by_nominal_agent=by_nominal,
+              basis=("seat_signals_positive_subject_mass" if not by_nominal
+                     else "seat_signals_positive_subject_mass+nominal_agent"),
+              reason_code=CLAUSE_LICENCE_READ)
     return _emit_seat_pairs(state, step, predicate=predicate, sent=sent, pairs=pairs, record=record, site="trigger",
                             canonical=canonical, seats=seats, by_triple=by_triple, rels=rels, module="trigger",
                             formation="seat_pair", evidence_source=SOURCE_ANCHOR, producer=_RP.PRODUCER_ANCHOR,
@@ -30694,6 +30703,12 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     admitted_rels = _stamp_document_spans(state, entities=admitted, rels=admitted_rels)
     # === ONE IDENTITY KEY, ONE ENTITY, ONE TYPE VERDICT ==========================
     _record_identities(state, step, admitted)
+    # === RELATIONSHIP FIELDS AND THE MENTIONS RECORD (experimental) ===============
+    # Read off what was admitted, in document offsets; decides nothing. Nothing declared: the edges are returned as
+    # they are (kgspin_core/relationship_fields/stamp.py)
+    from kgspin_core.relationship_fields.stamp import at_admit
+    admitted_rels = at_admit(state, ctx, _bundle(ctx), admitted, admitted_rels,
+                             mark=lambda *a, **k: _mark(state, step, *a, **k))
     return _emit(admitted_entity=state.put("admitted_entity", admitted),
                  admitted_relationship=state.put("admitted_relationship", admitted_rels))
 

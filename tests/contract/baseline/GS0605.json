@@ -30,7 +30,16 @@
     "cue_claim",
     "model_proposal"
    ],
-   "support": 2
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "includes",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.1.0"
+    }
+   ]
   }
  ]
 }

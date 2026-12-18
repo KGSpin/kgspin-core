@@ -21,6 +21,11 @@ rules it implements:
   (whitespace aside); otherwise ``unlocated``. The writer never searches the text.
 * **Scope** (D5): everything admitted, as extracted. A display or admit filter is the consumer's or
   ingest's (an admit setting is an ingest filter).
+* **Relationship fields** (EXPERIMENTAL, schema 6.3.49): an admitted row's ``fields`` (its stating sentence's
+  entries) become its assertion's ``typed_metadata`` (``assertion_fields_container``), and the fact's
+  ``typed_metadata`` is the roll-up of its assertions (``build_fact_rollup``), never written on its own. A row
+  without fields adds nothing, so a bundle that declares none writes exactly what it wrote before. The document's
+  date, when the caller knows it, is each fact's ``document_time``.
 
 The chunk map is :func:`~kgspin_core.execution.store_chunk_map.store_chunk_map` of the same text.
 """
@@ -36,6 +41,8 @@ from kgspin_interface.hashing import sha256_hex
 from kgspin_interface.ingest import (INGEST_CONTRACT_VERSION, BindingRecord, DecisionRecord,
                                      ExtractDocument)
 from kgspin_interface.provenance import ProvenanceTriple
+from kgspin_interface.relationship_fields import (RelationshipFieldEntry, assertion_fields_container,
+                                                  build_fact_rollup)
 from kgspin_interface.source_links import LinkDecision
 
 from kgspin_core.execution._agentic_helpers import EVIDENCE_VALIDATION_KEY
@@ -182,14 +189,25 @@ def _assertions(rows: Sequence[Mapping[str, Any]], doc_id: str, text: str,
     D3/D4 rule as ``provenance``, its confidence and its decision event. Lead row first, so ``assertions[0]`` is
     ``provenance``. The fact is the identity; each row is an assertion, and none is dropped."""
     return tuple(FactAssertion(provenance=_evidence(row, doc_id, text, digest), confidence=_confidence(row),
-                               ledger_event_id=(row.get("decision") or {}).get("ledger_event_id") or None)
+                               ledger_event_id=(row.get("decision") or {}).get("ledger_event_id") or None,
+                               **_fields_of(row))
                  for row in rows)
+
+
+def _fields_of(row: Mapping[str, Any]) -> Dict[str, Any]:
+    """``{"typed_metadata": <container>}`` for a row whose stating sentence carries fields, else ``{}``."""
+    entries = row.get("fields")
+    if not entries:
+        return {}
+    return {"typed_metadata": assertion_fields_container(
+        str(row.get("predicate") or ""), (RelationshipFieldEntry.model_validate(e) for e in entries))}
 
 
 def extract_document(state: Any, *, doc_id: str, text: str, triple: Optional[ProvenanceTriple],
                      flow: Any, bundle: Any, max_chars: int,
                      bindings: Optional[Mapping[str, BindingRecord]] = None,
-                     master_version: Optional[str] = None) -> ExtractDocument:
+                     master_version: Optional[str] = None,
+                     document_time: Optional[str] = None) -> ExtractDocument:
     """The :class:`~kgspin_interface.ingest.ExtractDocument` of one finished run.
 
     ``state`` is the run's ``FlowState``; ``text`` the prepared input text the run read (every span
@@ -201,6 +219,9 @@ def extract_document(state: Any, *, doc_id: str, text: str, triple: Optional[Pro
     ``master_version``: the run's master snapshot id, the SAME service value
     the master-binding service carries onto each ``MasterBinding.master_version`` (interface D2);
     ``None`` = the run read no versioned master, and the field is omitted.
+
+    ``document_time``: the document's own date (ISO 8601) when the caller knows it, written on every fact; ``None``
+    leaves the field absent, as before.
     """
     from kgspin_core.flow.spine_bindings import _normalize
 
@@ -231,12 +252,16 @@ def extract_document(state: Any, *, doc_id: str, text: str, triple: Optional[Pro
             (r.get("decision") or {}).get("ledger_event_id") or "")))
         lead = rows[0]
         s, p, o = ends[fid]
+        assertions = _assertions(rows, doc_id, text, digest)
+        rollup = build_fact_rollup(p, assertions)
         relationships.append(RelationshipDetail(
             rel_id=fid, subject_id=s, predicate=p, object_id=o,
             provenance=_evidence(lead, doc_id, text, digest),
             confidence=_confidence(lead),
             rule_provenance=_rule_provenance(lead.get("rule_provenance")),
-            assertions=_assertions(rows, doc_id, text, digest)))
+            assertions=assertions,
+            **({"typed_metadata": rollup} if rollup is not None else {}),
+            **({"document_time": document_time} if document_time else {})))
         for row in rows:
             decision = row.get("decision")
             if decision:

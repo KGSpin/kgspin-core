@@ -28,6 +28,8 @@ KNOWN_GAPS = Path("tests/contract/field-coverage-known-gaps.json")
 BASELINE = Path("tests/contract/baseline")
 #: the ordinary-word lexicon kgspin-blueprint ships (WordNet 3.0); the lorem check's default when none is given
 BLUEPRINT_LEXICON = Path("references/lexicon/wordnet-3.0")
+#: the relationship-field data kgspin-blueprint ships (experimental); the lorem check's default when none is given
+BLUEPRINT_FIELDS_DATA = Path("references/lexicon/relationship-fields-en-0.1.0")
 
 
 def _blueprint(arg: str | None, core_root: Path) -> Path:
@@ -43,6 +45,14 @@ def _ordinary_lexicon(arg: Path | None, blueprint_root: Path) -> Path | None:
     if arg:
         return Path(arg)
     shipped = Path(blueprint_root) / BLUEPRINT_LEXICON
+    return shipped if (shipped / "manifest.json").is_file() else None
+
+
+def _fields_data(arg: Path | None, blueprint_root: Path) -> Path | None:
+    """The relationship-field data given, else the blueprint checkout's own copy when it has one, else None."""
+    if arg:
+        return Path(arg)
+    shipped = Path(blueprint_root) / BLUEPRINT_FIELDS_DATA
     return shipped if (shipped / "manifest.json").is_file() else None
 
 
@@ -94,7 +104,8 @@ def cmd_lorem(a) -> int:
     res = run_lorem(bed, core_root=core, baseline_dir=core / a.baseline, work_dir=work, record=a.record,
                     allow_download=a.allow_model_download, only=a.only or None,
                     extra_env={"PYTHONPATH": a.engine_src} if a.engine_src else None,
-                    ordinary_lexicon=_ordinary_lexicon(a.ordinary_lexicon, bed.blueprint_root))
+                    ordinary_lexicon=_ordinary_lexicon(a.ordinary_lexicon, bed.blueprint_root),
+                    relationship_fields_data=_fields_data(a.relationship_fields_data, bed.blueprint_root))
     if a.coverage:
         cov = check_coverage(blueprint_root=bed.blueprint_root, core_root=core,
                              known_gaps=load_known_gaps(core / KNOWN_GAPS))
@@ -143,6 +154,9 @@ def main(argv=None) -> int:
                     help="the lexicon directory the extractor's --ordinary-lexicon takes (default "
                          "$KGSPIN_ORDINARY_LEXICON, else the blueprint's references/lexicon/wordnet-3.0); the lorem "
                          "bundle is refused without one")
+    lo.add_argument("--relationship-fields-data", type=Path, default=None,
+                    help="the relationship-field data directory the extractor's --relationship-fields-data takes "
+                         "(default: the blueprint's references/lexicon/relationship-fields-en-0.1.0, when present)")
     lo.add_argument("--engine-src", default=None,
                     help="put this engine source folder first on the extractor's PYTHONPATH (replay on another engine "
                          "tree given as --core-root; the runner itself stays this one)")

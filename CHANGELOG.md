@@ -47,6 +47,61 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
   Master rows (`masters`) are not checked.
 - Requires kgspin-interface 0.60.0.
 
+### Relationship fields and the mentions record
+
+**Experimental.** This work lives on the `experimental` branch, not on `main`: it is not stable, its formats and
+behaviour may change without notice, and it is proven together with the other features on this branch before any of it
+is merged to `main`. It depends on the `experimental` branch of kgspin-interface, pinned by commit.
+
+- **Admitted relationships carry the fields their bundle declares** (schema 6.3.49 `relationships.<REL>.fields`:
+  `when`, `tense`, `version`, `amount`, `title`). Deterministic readers read each edge's stating sentence and write
+  entries `{field, value, raw, span, status, by, experimental}` under the edge's `fields`; nothing is written for a
+  field the sentence does not state, and a value the interface's shapes refuse is kept `unparsed` with its text. One
+  rule per field, every candidate found before any is kept (see `docs/relationship-fields.md`). The words,
+  patterns, the thousands separator, the morphology feature name and the agentic request text are data, handed to
+  the extractor as `--relationship-fields-data <dir>` (sha256-pinned manifest; a bundle that declares fields is
+  refused without it); `title` reads the bundle's `office_titles`. `--document-date` gives
+  the document's date, which a tense read only from dates needs: without it none is written.
+- **The store document carries them.** `extract_document` writes each row's entries as its assertion's
+  `typed_metadata` and the fact's roll-up (`build_fact_rollup`) as the fact's; it takes `document_time` and writes
+  it on every fact.
+- **The mentions record.** A bundle that switches on `mentions_record` gets one record per document
+  (`<doc>-mentions.json`, the interface's `MentionsRecord`): the syntax model's spans with the kept labels, and the
+  governing verb of every sentence that states an admitted edge. A record over an interface cap is refused whole
+  (`mentions_over_cap`), never cut.
+- **An agentic hook** (`kgspin_core.relationship_fields.agentic`): the request for one sentence, the parsing and
+  checks of a producer's answer into the same entries (`by` names the producer), and an entry point that runs it
+  over a lorem run. It calls no model unless a backend is named.
+- **A wrong value is worse than none.** A value attaches only when it reaches the relationship's frame without passing
+  another verb, auxiliary or noun, not at an endpoint's own token (except the object's through a preposition), and
+  with no other verb between it and the governing verb; a value reached through a preposition counts only when the
+  preposition is one of the data's `relationship_prepositions` ("with $3 billion in assets" gives no amount). Two
+  or more distinct values of one field on one edge write none (noted `ambiguous` in the run record). A title hanging
+  from an endpoint is not the edge's. A past marker
+  ("former", "formerly", "previously", "no longer") applies only within its own conjunct.
+- **Tense is the relationship's state at the document's date.** A past verb form alone writes none ("joined" begins
+  a role that holds); past comes from a past marker in the relationship's own clause or from its dates against the
+  document date. Telling an event relationship from a state relationship needs a bundle fact that does not exist yet.
+- **A title written directly before a name** ("Chairman A of B") is the edge's title when the relationship has no
+  verb between the two names.
+- **Only in a flow that parses.** Both read the flow's own parse: a new `Capability.parses` marks the capabilities
+  whose rule reads it. In a flow with none (the agentic flows) declared fields are skipped with a recorded reason, and
+  a bundle that switches the mentions record on is refused by name (`MentionsUnavailable`).
+- **The mentions record never crashes a document.** Every interface cap is checked, and a record over one, or one the
+  interface refuses for any other reason, is refused whole with a named reason (`mentions_over_cap`,
+  `mentions_invalid`).
+- `relationship_fields` and `mentions_record` are declared in the mechanism registry. A bundle that declares no field
+  and leaves the record off gets exactly the output it got before: the 102 lorem passages give 0 differences.
+- The engine-contract runner passes the blueprint's field data, grades ideal `fields` on relationship rows and ideal
+  `mentions`, and shows both in its diffs. "No other field" on an ideal edge is not earned when the edge is missing.
+  A passage may name a bed variant (`bundle_variant`): an overlay on the lorem bundle's source (maps merge, any
+  other value replaces), compiled by the blueprint's compiler into the run's work folder, run in its own batch; and
+  a document date (`document_date`), handed to the extractor. The lorem bundle leaves the mentions record off; MR01
+  runs on the variant that switches it on. The lorem bed adds RF01 to RF33 and MR01; RF06, RF18 and RF29
+  record the known limits (one stating sentence per relationship; two objects of one verb whose dates the parse
+  hangs on the verb, so neither gets one; a past marker the bundle's negation list also holds drops the edge).
+- Requires kgspin-interface `experimental` 39bd29e9 and kgspin-blueprint `experimental` 8bb43004 (schema 6.3.49).
+
 ### Experimental: fixes
 
 **Experimental.** This work lives on the `experimental` branch, not on `main`.
@@ -80,6 +135,10 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
   keeps or drops a coordination group whole. A member whose own mass on the seat is not above 0 is now dropped, so
   no pair is formed with it at confidence 0 (lorem passage SP01). An unwritten filer is not in a group and is
   unaffected.
+- **The clause-licence event names the nominal agent as its own reason.** When the noun anchor's reading adds an
+  agent to the licence, the event now records it apart from the seat signals' licence (`licensed_by_seat_signals`,
+  `licensed_by_nominal_agent`, basis `seat_signals_positive_subject_mass+nominal_agent`).
+- The lorem bed adds CL13 ("A, B and C acquired D"): a list on the subject side, where each member keeps its edge.
 
 ### Clean-up
 

@@ -11,6 +11,11 @@ differ in the last bits of a float and that is not a change of behaviour.
 :func:`diff_graphs` compares two canonical graphs exactly and lists every difference: an entity or relationship
 added or removed, and a type or a rounded confidence that moved. Any difference is shown; whether it is accepted is
 the reviewer's decision, recorded by re-recording the baseline.
+
+EXPERIMENTAL (schema 6.3.49). A relationship whose stating sentence carries relationship fields keeps them as
+``fields`` (``field``, ``value`` when parsed, ``raw``, ``status``, ``by``, in the interface's order); a run that wrote a
+mentions record keeps its labelled mentions as the graph's ``mentions`` (``label``, ``text``, ``span``). Both keys are
+present only when non-empty, so a graph without either is byte-identical to one recorded before them.
 """
 
 from __future__ import annotations
@@ -20,6 +25,26 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 GRAPH_FORMAT = "kgspin-contract-graph/1"
 CONFIDENCE_DP = 4
+#: the key the runner puts a passage's mentions record under, beside its extractor output (experimental)
+MENTIONS_KEY = "_mentions_record"
+
+
+def _fields(rel: Dict[str, Any]) -> List[Dict[str, Any]]:
+    out = []
+    for e in rel.get("fields") or ():
+        if isinstance(e, dict):
+            out.append({k: e[k] for k in ("field", "value", "raw", "status", "by") if k in e})
+    return out
+
+
+def _mentions(output: Dict[str, Any]) -> List[Dict[str, Any]]:
+    rec = output.get(MENTIONS_KEY) or {}
+    out = []
+    for m in rec.get("mentions") or ():
+        span = m.get("span") or {}
+        out.append({"label": m.get("label"), "text": m.get("text"),
+                    "span": [span.get("char_start"), span.get("char_end")]})
+    return out
 
 
 def _r(x: Any) -> Optional[float]:
@@ -91,10 +116,15 @@ def canonical_graph(output: Dict[str, Any]) -> Dict[str, Any]:
             row["support"] = r["support"]
         if r.get("formation"):
             row["formation"] = str(r["formation"])
+        if _fields(r):
+            row["fields"] = _fields(r)
         rels.append(row)
     entities.sort(key=lambda e: (e["name"], str(e["type"]), e["confidence"] if e["confidence"] is not None else -1))
     rels.sort(key=lambda r: (r["subject"], r["predicate"], r["object"], r["confidence"] if r["confidence"] is not None else -1))
-    return {"format": GRAPH_FORMAT, "entities": entities, "relationships": rels}
+    graph = {"format": GRAPH_FORMAT, "entities": entities, "relationships": rels}
+    if _mentions(output):
+        graph["mentions"] = _mentions(output)
+    return graph
 
 
 @dataclass
@@ -105,6 +135,8 @@ class GraphDiff:
     added_relationships: List[Dict[str, Any]] = field(default_factory=list)
     removed_relationships: List[Dict[str, Any]] = field(default_factory=list)
     changed_relationships: List[Tuple[Dict[str, Any], Dict[str, Any]]] = field(default_factory=list)
+    added_mentions: List[Dict[str, Any]] = field(default_factory=list)
+    removed_mentions: List[Dict[str, Any]] = field(default_factory=list)
 
     @property
     def empty(self) -> bool:
@@ -115,13 +147,20 @@ class GraphDiff:
 
     def lines(self) -> List[str]:
         def e(x): return f"{x['name']} ({x['type']}, span {x.get('span')}, {x['confidence']})"
-        def r(x): return f"{x['subject']} -{x['predicate']}-> {x['object']} ({x['confidence']}, {','.join(x.get('sources') or [])})"
+        def r(x):
+            fields = "; ".join(f"{f['field']}={f.get('value', f.get('raw'))!s}" for f in x.get("fields") or ())
+            return (f"{x['subject']} -{x['predicate']}-> {x['object']} ({x['confidence']}, "
+                    f"{','.join(x.get('sources') or [])})" + (f" [{fields}]" if fields else ""))
+
+        def m(x): return f"{x['label']} {x['text']!r} {x['span']}"
         out = [f"+ entity {e(x)}" for x in self.added_entities]
         out += [f"- entity {e(x)}" for x in self.removed_entities]
         out += [f"~ entity {e(a)} -> {e(b)}" for a, b in self.changed_entities]
         out += [f"+ relationship {r(x)}" for x in self.added_relationships]
         out += [f"- relationship {r(x)}" for x in self.removed_relationships]
         out += [f"~ relationship {r(a)} -> {r(b)}" for a, b in self.changed_relationships]
+        out += [f"+ mention {m(x)}" for x in self.added_mentions]
+        out += [f"- mention {m(x)}" for x in self.removed_mentions]
         return out
 
     def as_dict(self) -> Dict[str, Any]:
@@ -153,4 +192,7 @@ def diff_graphs(baseline: Dict[str, Any], current: Dict[str, Any]) -> GraphDiff:
     d.added_relationships, d.removed_relationships, d.changed_relationships = _pair(
         baseline.get("relationships") or [], current.get("relationships") or [],
         key=lambda r: (r["subject"], r["predicate"], r["object"]))
+    d.added_mentions, d.removed_mentions, _same = _pair(
+        baseline.get("mentions") or [], current.get("mentions") or [],
+        key=lambda m: (m["label"], m["text"], tuple(m["span"])))
     return d

@@ -109,7 +109,7 @@ default-groups = ["spacy-model"]
 # against local sibling checkouts, install it editable into the venv (`uv pip install -e ../kgspin-interface`).
 # experimental branch: kgspin-interface pinned by full sha to the commit on its `experimental` branch that carries
 # 0.60.0 (a fixed commit, not the branch head; move it on purpose)
-kgspin-interface = { git = "https://github.com/kgspin/kgspin-interface", rev = "39cc13fcaab3829b1fe5b229951eca5d17f99357" }
+kgspin-interface = { git = "https://github.com/kgspin/kgspin-interface", rev = "39bd29e9a1ec7b4d8bfa02e4f02e984938f26746" }
 kgspin-errors = { git = "https://github.com/kgspin/kgspin-errors", tag = "v0.1.1" }
 
 # No `allow-direct-references`: a direct URL or git reference in [project] metadata now fails the build, as PyPI

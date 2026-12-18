@@ -36,7 +36,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kgspin/kgspin-interface
-          ref: 39cc13fcaab3829b1fe5b229951eca5d17f99357  # the experimental-branch commit uv.lock pins
+          ref: 39bd29e9a1ec7b4d8bfa02e4f02e984938f26746  # the experimental-branch commit uv.lock pins
           path: kgspin-interface
           persist-credentials: false
 
@@ -94,7 +94,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kgspin/kgspin-interface
-          ref: 39cc13fcaab3829b1fe5b229951eca5d17f99357  # the experimental-branch commit uv.lock pins
+          ref: 39bd29e9a1ec7b4d8bfa02e4f02e984938f26746  # the experimental-branch commit uv.lock pins
           path: kgspin-interface
           persist-credentials: false
 
@@ -162,7 +162,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kgspin/kgspin-interface
-          ref: 39cc13fcaab3829b1fe5b229951eca5d17f99357  # the experimental-branch commit uv.lock pins
+          ref: 39bd29e9a1ec7b4d8bfa02e4f02e984938f26746  # the experimental-branch commit uv.lock pins
           path: kgspin-interface
           persist-credentials: false
 
@@ -233,7 +233,7 @@ jobs:
           # so pip finds every pin already satisfied, the job does not depend on what PyPI holds, and the run does not
           # change when a newer sibling is published.
           "$V/pip" install "kgspin-errors @ git+https://github.com/kgspin/kgspin-errors@v0.1.1" \
-                           "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@39cc13fcaab3829b1fe5b229951eca5d17f99357" \
+                           "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@39bd29e9a1ec7b4d8bfa02e4f02e984938f26746" \
                            "kgspin-blueprint @ git+https://github.com/kgspin/kgspin-blueprint@6e015a81157ea0238bb00aae6f0319645c976d38" \
                            "kgspin-loom @ git+https://github.com/kgspin/kgspin-loom@788f486a70d5f2996484da38c4551cb8523f2932"
           "$V/pip" install --find-links "$RUNNER_TEMP/wheels" "kgspin[loom]==$(python -c 'import tomllib;print(tomllib.load(open("packaging/kgspin/pyproject.toml","rb"))["project"]["version"])')"
@@ -326,7 +326,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kgspin/kgspin-interface
-          ref: 39cc13fcaab3829b1fe5b229951eca5d17f99357  # the experimental-branch commit uv.lock pins
+          ref: 39bd29e9a1ec7b4d8bfa02e4f02e984938f26746  # the experimental-branch commit uv.lock pins
           path: kgspin-interface
           persist-credentials: false
 

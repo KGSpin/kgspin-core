@@ -30,7 +30,16 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 2
+   "support": 2,
+   "fields": [
+    {
+     "field": "title",
+     "value": "chief financial officer",
+     "raw": "chief financial officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.1.0"
+    }
+   ]
   },
   {
    "subject": "Orvik Corporation",

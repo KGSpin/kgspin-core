@@ -1,0 +1,55 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Brassvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    25,
+    46
+   ]
+  },
+  {
+   "name": "Dana Quillon",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    9,
+    21
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Brassvane Corporation",
+   "predicate": "bound_leader",
+   "object": "Dana Quillon",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Dana Quillon",
+   "predicate": "holds_position_at",
+   "object": "Brassvane Corporation",
+   "confidence": 0.9918,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "title",
+     "value": "Chairman",
+     "raw": "Chairman",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.1.0"
+    }
+   ]
+  }
+ ]
+}

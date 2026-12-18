@@ -1,0 +1,58 @@
+{
+ "format": "kgspin-contract-graph/1",
+ "entities": [
+  {
+   "name": "Brassvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    21
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    31,
+    48
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Brassvane Corporation",
+   "predicate": "divested",
+   "object": "Orvik Corporation",
+   "confidence": 0.983,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "when",
+     "value": {
+      "on": "2022"
+     },
+     "raw": "2022",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.1.0"
+    },
+    {
+     "field": "amount",
+     "value": {
+      "value": "12500000",
+      "currency": "EUR",
+      "approximate": false
+     },
+     "raw": "EUR 12.5 million",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.1.0"
+    }
+   ]
+  }
+ ]
+}

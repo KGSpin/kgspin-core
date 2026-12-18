@@ -41,7 +41,23 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 4
+   "support": 4,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.1.0"
+    },
+    {
+     "field": "title",
+     "value": "chief executive officer",
+     "raw": "chief executive officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.1.0"
+    }
+   ]
   }
  ]
 }

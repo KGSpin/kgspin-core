@@ -24,8 +24,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-from .bed import LoremBed, Passage, flow_name_of, sha256_file
-from .graph import CONFIDENCE_DP, GRAPH_FORMAT, canonical_graph, diff_graphs
+from .bed import BedError, LoremBed, Passage, flow_name_of, merge_overlay, sha256_file
+from .graph import CONFIDENCE_DP, GRAPH_FORMAT, MENTIONS_KEY, canonical_graph, diff_graphs
 from .report import ContractReport, PassageRow
 from .score import score_graph
 
@@ -83,35 +83,64 @@ def lexicon_identity(root: Optional[Path]) -> Optional[str]:
         return f"unreadable: {root}"
 
 
-def _batches(passages: Sequence[Passage]) -> Dict[Optional[str], List[Passage]]:
-    out: Dict[Optional[str], List[Passage]] = {}
+def _batches(passages: Sequence[Passage]) -> Dict[tuple, List[Passage]]:
+    """Passages by (main entity, bundle variant, document date): one extractor run per batch."""
+    out: Dict[tuple, List[Passage]] = {}
     for p in passages:
-        out.setdefault(p.main_entity, []).append(p)
+        out.setdefault((p.main_entity or "", p.bundle_variant or "", p.document_date or ""), []).append(p)
     return out
+
+
+def variant_bundle(bed: LoremBed, name: str, work: Path, *, python: str) -> Path:
+    """Compile a bed variant (EXPERIMENTAL) into ``work``: ``lorem.yaml`` with the variant's overlay merged on
+    (:func:`~.bed.merge_overlay`), compiled by the blueprint checkout's own compiler. Nothing is written to the bed."""
+    import yaml
+    source = merge_overlay(yaml.safe_load(bed.instance.read_text(encoding="utf-8")),
+                           yaml.safe_load(bed.variant(name).read_text(encoding="utf-8")) or {})
+    folder = work / "variants"
+    folder.mkdir(parents=True, exist_ok=True)
+    instance, compiled = folder / f"{name}.yaml", folder / f"{name}.compiled.json"
+    instance.write_text(yaml.safe_dump(source, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    root = bed.blueprint_root
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(root / "src"), str(root)]))
+    proc = subprocess.run([python, "-m", "kgspin_blueprint", "compile", "--instance", str(instance), "--output",
+                           str(compiled)], cwd=str(root), env=env, capture_output=True, text=True)
+    if proc.returncode != 0 or not compiled.is_file():
+        raise BedError(f"bed variant {name!r} did not compile: {(proc.stderr or proc.stdout)[-800:]}")
+    return compiled
 
 
 def _extract(bed: LoremBed, core_root: Path, passages: Sequence[Passage], work: Path, *, python: str,
              allow_download: bool, timeout_s: int, extra_env: Optional[Dict[str, str]] = None,
              bundle: Optional[Path] = None, flow: Optional[Path] = None,
-             ordinary_lexicon: Optional[Path] = None) -> Dict[str, Any]:
-    """Run the extractor over the passages, batched by main entity. Returns {pid: output dict | error string}."""
+             ordinary_lexicon: Optional[Path] = None,
+             relationship_fields_data: Optional[Path] = None) -> Dict[str, Any]:
+    """Run the extractor over the passages, batched by main entity, bundle variant and document date (a ``bundle``
+    given here replaces the bed's bundle and its variants alike). Returns {pid: output dict | error string}."""
     extractor = core_root / "scripts/spec/run_extract.py"
     results: Dict[str, Any] = {}
     env = dict(os.environ, KGSPIN_INFERENCE_BACKEND="torch-cpu", PYTHONHASHSEED="0", TOKENIZERS_PARALLELISM="false",
                **(extra_env or {}))
-    for i, (main_entity, group) in enumerate(sorted(_batches(passages).items(), key=lambda kv: kv[0] or "")):
+    variants = {v: variant_bundle(bed, v, work, python=python)
+                for v in sorted({p.bundle_variant for p in passages if p.bundle_variant}) if not bundle}
+    for i, ((main_entity, variant, document_date), group) in enumerate(sorted(_batches(passages).items())):
         batch, out = work / f"batch-{i}" / "in", work / f"batch-{i}" / "out"
         batch.mkdir(parents=True, exist_ok=True)
         out.mkdir(parents=True, exist_ok=True)
         for p in group:
             (batch / f"{p.id}.txt").write_text(p.text, encoding="utf-8")
         flow_path = Path(flow or bed.flow)
-        argv = [python, str(extractor), "--scenario-dir", str(batch), "--native", str(bundle or bed.compiled),
+        native = bundle or (variants[variant] if variant else bed.compiled)
+        argv = [python, str(extractor), "--scenario-dir", str(batch), "--native", str(native),
                 "--flow", flow_name_of(flow_path), "--flow-dir", str(flow_path.parent), "--genre", str(bed.genre),
                 "--master-data", str(bed.master_data), "--out", str(out)]
         argv += ["--main-entity", main_entity] if main_entity else ["--no-protagonist"]
         if ordinary_lexicon:
             argv += ["--ordinary-lexicon", str(ordinary_lexicon)]
+        if relationship_fields_data:
+            argv += ["--relationship-fields-data", str(relationship_fields_data)]
+        if document_date:
+            argv += ["--document-date", document_date]
         if allow_download:
             argv.append("--allow-model-download")
         log = work / f"batch-{i}" / "run.log"
@@ -130,6 +159,9 @@ def _extract(bed: LoremBed, core_root: Path, passages: Sequence[Passage], work: 
             if f.is_file():
                 try:
                     results[p.id] = json.loads(f.read_text(encoding="utf-8"))
+                    mentions = out / f"{p.id}-mentions.json"
+                    if mentions.is_file():   # the experimental mentions record, its own file
+                        results[p.id][MENTIONS_KEY] = json.loads(mentions.read_text(encoding="utf-8"))
                     continue
                 except ValueError as exc:
                     results[p.id] = f"unreadable output: {exc}"
@@ -151,7 +183,8 @@ def run_lorem(bed: LoremBed, *, core_root: Path, baseline_dir: Path, work_dir: P
               python: Optional[str] = None, allow_download: bool = False, timeout_s: int = 3600,
               only: Optional[Sequence[str]] = None, extra_env: Optional[Dict[str, str]] = None,
               bundle: Optional[Path] = None, flow: Optional[Path] = None,
-              ordinary_lexicon: Optional[Path] = None) -> RunResult:
+              ordinary_lexicon: Optional[Path] = None,
+              relationship_fields_data: Optional[Path] = None) -> RunResult:
     """Extract the bed's passages on the core tree at ``core_root`` and build the report.
 
     ``record=True`` writes the run's graphs as the new baselines (and ``meta.json``) after the report is built, so
@@ -162,8 +195,9 @@ def run_lorem(bed: LoremBed, *, core_root: Path, baseline_dir: Path, work_dir: P
     engine tree's ``src`` first, to replay the passages on that engine with this runner). ``bundle`` and ``flow``
     replace the bed's compiled bundle and flow for this run, so another tool can run the same passages on another
     bundle or flow and read the result through the same report (its baselines are then its own, never
-    ``tests/contract/baseline``). ``ordinary_lexicon`` is the lexicon directory the extractor's
-    ``--ordinary-lexicon`` takes; a bundle that declares ``embedded_master_factors.tail_common_penalty`` (the lorem
+    ``tests/contract/baseline``). ``relationship_fields_data`` is the extractor's ``--relationship-fields-data``
+    (experimental; the lorem bundle declares relationship fields, so a run without it is refused), its pin recorded
+    like the lexicon's. ``ordinary_lexicon`` is the lexicon directory the extractor's ``--ordinary-lexicon`` takes; a bundle that declares ``embedded_master_factors.tail_common_penalty`` (the lorem
     bundle does) is refused without one, and its pin is recorded in the header and the baseline meta."""
     core_root, baseline_dir, work_dir = Path(core_root).resolve(), Path(baseline_dir), Path(work_dir)
     if work_dir.exists():
@@ -173,7 +207,8 @@ def run_lorem(bed: LoremBed, *, core_root: Path, baseline_dir: Path, work_dir: P
     t0 = time.time()
     outputs = _extract(bed, core_root, passages, work_dir, python=python or sys.executable,
                        allow_download=allow_download, timeout_s=timeout_s, extra_env=extra_env,
-                       bundle=bundle, flow=flow, ordinary_lexicon=ordinary_lexicon)
+                       bundle=bundle, flow=flow, ordinary_lexicon=ordinary_lexicon,
+                       relationship_fields_data=relationship_fields_data)
     elapsed = round(time.time() - t0, 1)
     baselines = load_baselines(baseline_dir)
     rows: List[PassageRow] = []
@@ -212,7 +247,9 @@ def run_lorem(bed: LoremBed, *, core_root: Path, baseline_dir: Path, work_dir: P
               "bundle": used_bundle.name, "bundle_sha256": sha256_file(used_bundle),
               "flow": flow_name_of(used_flow),
               "inputs": bed.digests(), "confidence_dp": CONFIDENCE_DP, "baseline": meta, "elapsed_s": elapsed,
-              "python": sys.version.split()[0], "ordinary_lexicon": lexicon_identity(ordinary_lexicon)}
+              "python": sys.version.split()[0], "ordinary_lexicon": lexicon_identity(ordinary_lexicon),
+              **({"relationship_fields_data": lexicon_identity(relationship_fields_data)}
+                 if relationship_fields_data else {})}
     report = ContractReport(header=header, rows=rows)
     crashed = [r.passage for r in rows if r.status == "crashed"]
     if record and not crashed:
@@ -226,5 +263,7 @@ def run_lorem(bed: LoremBed, *, core_root: Path, baseline_dir: Path, work_dir: P
             "format": GRAPH_FORMAT, "engine": header["engine"], "blueprint": header["blueprint"],
             "bundle_sha256": header["bundle_sha256"], "flow": header["flow"], "inputs": header["inputs"],
             "confidence_dp": CONFIDENCE_DP, "ordinary_lexicon": header["ordinary_lexicon"],
+            **({"relationship_fields_data": header["relationship_fields_data"]}
+               if "relationship_fields_data" in header else {}),
             "passages": len(graphs)}, indent=1) + "\n", encoding="utf-8")
     return RunResult(report=report, graphs=graphs, out_dir=work_dir, recorded=bool(record and not crashed))

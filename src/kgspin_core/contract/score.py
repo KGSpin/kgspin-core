@@ -7,6 +7,11 @@ An ideal graph states facts, and the score is how many of them the graph satisfi
 * each ``absent_entities`` name: no admitted entity with that name;
 * each ``absent_relationships`` row: no such relationship;
 * ``no_other_relationships: true``: one fact, the graph has no relationship beyond the ``relationships`` rows.
+* EXPERIMENTAL, a ``relationships`` row's ``fields`` list: each item is one fact, the relationship's fields (over
+  every graph row of that relationship, as the fact's roll-up reads them) hold it: ``{field, value}`` for a parsed
+  value, ``{field, status: "unparsed", raw}`` for one kept as written; and one more fact, they hold nothing else
+  (``fields: []`` says the relationship carries no field). A row without ``fields`` grades none.
+* EXPERIMENTAL, ``mentions``: each ``{label, text}`` is one fact, the run's mentions record lists that mention.
 
 Names match after :func:`norm_name` (case, spacing, a leading "the", and the ™ ® © ℠ marks are ignored); an
 ideal row may list other accepted spellings under ``also``. The score never fails a run by itself; it is reported
@@ -15,6 +20,7 @@ before and after a change, with every missed fact listed, and the reviewer decid
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -76,6 +82,23 @@ def _rel_hit(row: Dict[str, Any], rels: Set[Tuple[str, str, str]], alias: Dict[s
     return any((s, row["predicate"], o) in rels for s in subj for o in obj)
 
 
+def _field_key(item: Dict[str, Any]) -> Tuple[str, str]:
+    if item.get("status") == "unparsed":
+        return str(item["field"]), "unparsed:" + str(item.get("raw"))
+    return str(item["field"]), json.dumps(item.get("value"), sort_keys=True)
+
+
+def _rel_fields(row: Dict[str, Any], graph: Dict[str, Any], alias: Dict[str, Set[str]]) -> Set[Tuple[str, str]]:
+    subj = alias.get(norm_name(row["subject"]), {norm_name(row["subject"])})
+    obj = alias.get(norm_name(row["object"]), {norm_name(row["object"])})
+    out: Set[Tuple[str, str]] = set()
+    for r in graph.get("relationships") or ():
+        if (norm_name(r.get("subject")) in subj and str(r.get("predicate")) == row["predicate"]
+                and norm_name(r.get("object")) in obj):
+            out |= {_field_key(f) for f in r.get("fields") or ()}
+    return out
+
+
 def score_graph(graph: Dict[str, Any], ideal: Dict[str, Any]) -> Score:
     """Score a canonical graph (:func:`kgspin_core.contract.graph.canonical_graph`) against an ideal graph."""
     ents, rels, alias = _ent_index(graph), _rel_set(graph), _alias_of(ideal)
@@ -93,7 +116,21 @@ def score_graph(graph: Dict[str, Any], ideal: Dict[str, Any]) -> Score:
         types: Set[str] = set().union(*(ents.get(n, set()) for n in _names(e)))
         tally(e["type"] in types, f"entity {e['name']} ({e['type']})" + (f": found as {sorted(types)}" if types else ": not found"))
     for r in ideal.get("relationships") or ():
-        tally(_rel_hit(r, rels, alias), f"relationship {r['subject']} -{r['predicate']}-> {r['object']}: not found")
+        present = _rel_hit(r, rels, alias)
+        tally(present, f"relationship {r['subject']} -{r['predicate']}-> {r['object']}: not found")
+        if "fields" in r:
+            got = _rel_fields(r, graph, alias)
+            want = [_field_key(f) for f in r["fields"]]
+            edge = f"{r['subject']} -{r['predicate']}-> {r['object']}"
+            for key in want:
+                tally(key in got, f"field {key[0]}={key[1]} on {edge}: not written")
+            extra = sorted(got - set(want))
+            # an edge that is not there writes no wrong field, and does not earn the fact either
+            tally(present and not extra, f"no other field on {edge}: "
+                  + ("; ".join(f"{f}={v}" for f, v in extra) if present else "the edge is missing"))
+    found = {(m.get("label"), m.get("text")) for m in graph.get("mentions") or ()}
+    for m in ideal.get("mentions") or ():
+        tally((m["label"], m["text"]) in found, f"mention {m['label']} {m['text']!r}: not in the mentions record")
     for name in ideal.get("absent_entities") or ():
         tally(norm_name(name) not in ents, f"absent entity {name}: admitted")
     for r in ideal.get("absent_relationships") or ():

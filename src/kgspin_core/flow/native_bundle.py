@@ -1149,6 +1149,25 @@ class RelationshipView(_View):
         return {"defaults": dict(base), "override": dict(over)}
 
     @property
+    @derived_view(source=("relationships.<REL>.fields",))
+    def fields(self) -> Dict[str, bool]:
+        """EXPERIMENTAL (schema 6.3.49) — the relationship fields this predicate may carry
+        (``relationships.<REL>.fields``): field name -> its experimental marker, as the compiler copies it from the
+        schema (``{experimental: <marker>}`` per field set true). ``{}`` when the predicate declares none. Read by
+        :mod:`kgspin_core.relationship_fields`, which writes them; no edge decision reads them."""
+        block = self._spec().get("fields") or {}
+        if not isinstance(block, Mapping):
+            raise self._b._refuse(f"relationships.{self._name}.fields is not a mapping of field entries")
+        out: Dict[str, bool] = {}
+        for name, entry in block.items():
+            marker = (entry or {}).get("experimental") if isinstance(entry, Mapping) else None
+            if not isinstance(marker, bool):
+                raise self._b._refuse(f"relationships.{self._name}.fields.{name} has no boolean `experimental` "
+                                      "marker; recompile at schema 6.3.49")
+            out[str(name)] = marker
+        return out
+
+    @property
     @derived_view(source=("relationship_defaults.seat_choice", "relationships.<REL>.seat_choice"))
     def sentence_window(self) -> Dict[str, int]:
         """The predicate's sentence window per producer (``execution/_seat_choice.sentence_window``): the defaults
@@ -2078,6 +2097,22 @@ class NativeBundle:
                 fix="Drop `gliner_label_aliases` (fold the wording into `model_label`) "
                     "or use `legacy_union`, and recompile.")
         return labels
+
+    @property
+    @derived_view(source=("mentions_record",))
+    def mentions_record(self) -> Dict[str, Any]:
+        """EXPERIMENTAL (schema 6.3.49) — the mentions record switch, ``{enabled, labels}``, verbatim; ``{}`` when
+        absent (off). Read by :mod:`kgspin_core.relationship_fields`; the record it switches on is never graph data."""
+        block = self._d.get("mentions_record") or {}
+        if not isinstance(block, Mapping):
+            raise self._refuse("mentions_record is not a mapping")
+        return dict(block)
+
+    @property
+    def experimental_fields(self) -> Tuple[str, ...]:
+        """The compiled listing of the experimental slots the bundle writes (schema 6.3.49), ``()`` when it writes
+        none. A record of the bundle, read by no extraction rule."""
+        return tuple(str(f) for f in self._d.get("experimental_fields") or ())
 
     @property
     @derived_view(source=("relation_model",))

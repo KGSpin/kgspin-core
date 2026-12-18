@@ -280,7 +280,9 @@ LIST_FIELDS: Mapping[str, ListField] = {f.field: f for f in (
     _field("office_titles", WORDS,
            _r("_declared_role_titles", _DECORATIONS, "G14 G15", optional=True),
            # the adjacency requirement tells an anchor entry's list by its value (compile.anchor_lists)
-           _r("_adjacency_requirements", _ANCHOR_EVIDENCE, "T1", optional=True)),
+           _r("_adjacency_requirements", _ANCHOR_EVIDENCE, "T1", optional=True),
+           # EXPERIMENTAL: the `title` field's reader, only when a predicate declares `title` (schema 6.3.49)
+           _r("relationship_fields", ("admit",), "", conditional=True)),
     _field("agent_markers", WORDS,
            _r("extract_relationships_trigger", ("extract_relationships_trigger",), "G20")),
     _field("copulas", WORDS,

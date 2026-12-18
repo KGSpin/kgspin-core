@@ -1,0 +1,626 @@
+"""The deterministic relationship-field readers (EXPERIMENTAL): one stating sentence in, field entries out.
+
+Each reader first finds every candidate in the sentence (all discovery before any selection), then keeps the
+candidates that belong to the relationship. No reader calls a model; the sentence parse is the run's pinned
+``syntax`` model's, already loaded. Every list and pattern is data (:class:`~.data.FieldsData`, the bundle's
+``office_titles``, the pack's parser facts); no word is written here.
+
+THE RELATIONSHIP'S FRAME. The tokens on the dependency path between the subject's and the object's head tokens
+(the head of a span is its token whose parent lies outside it). The edge's cue is not read: the path alone says which
+words relate the two ("the divestiture of Y by X" runs through its noun). The frame's **governing verb** is the
+deepest token of the frame tagged as a verb or an auxiliary (the pack's ``dependency_roles.verb_tags`` /
+``auxiliary_tags``); a frame with none is a nominal statement ("X, director of Y"). An **auxiliary** of the governing
+verb is a child of it tagged as an auxiliary that has no dependent of its own (a tagged child with dependents heads a
+clause of its own: "..., and the manual is due").
+
+THE ATTACHMENT RULE (one rule, read by ``when``, ``amount`` and the tense markers). A span belongs to the
+relationship when every head token of it reaches the frame by its parents, and:
+
+1. the walk passes no verb, auxiliary or noun outside the span (the pack's ``verb_tags``, ``auxiliary_tags``,
+   ``noun_tags``): a value in another clause ("which was founded in 1998") or under another noun ("after its merger
+   in 2019", "a $3 billion company") is not the relationship's;
+2. a preposition the walk enters the frame through (a token of the pack's ``dependency_roles.preposition`` outside
+   the span) is one of the data's ``relationship_prepositions`` (those that introduce a deal's price or date: "for",
+   "in", ...): "A acquired B, with $3 billion in assets" gives no amount;
+3. the frame token it reaches is not an endpoint's own token, except the object's when the walk enters it through
+   such a preposition (the parser hangs "for EUR 12.5 million" on the verb or on the object alike): a value that
+   modifies the subject ("A, with $3 billion in revenue, acquired B") or modifies an endpoint through an apposition
+   is the endpoint's, not the relationship's;
+4. with a governing verb, the frame path from the token it reaches to that verb holds no other verb or auxiliary:
+   every other verb on the subject-to-object path is a clause boundary ("A said in 2020 that it acquired B").
+
+A WRONG VALUE IS WORSE THAN NONE. When two or more distinct values of one field attach to one edge, none is written
+and the run record notes the field ``ambiguous`` (the interface has no status for it). A value is tied to its own
+conjunct only through the parse; where the parser hangs every conjunct's date on the one verb ("acquired X in 2019
+and Y in 2021"), nothing ties them, and both edges are left without a date.
+
+ONE RULE PER FIELD.
+
+* ``when``: a date, a range or an open range (``fields.yaml`` ``range_forms``, ``date_forms``; a year on its own only
+  after a ``year_leads`` word) or a time with no calendar value (``unparsed_date_forms``, written ``unparsed``) that
+  attaches.
+* ``amount``: a money amount (``money_forms``: a currency symbol, code or word and a number with an optional
+  ``magnitudes`` word) that attaches; ``approximate`` when an ``approximate_markers`` word is written directly before it
+  (the raw text then starts at that word).
+* ``title``: an ``office_titles`` entry of the bundle written in the sentence (longest first) whose head token is a
+  frame token that is not an endpoint's, or a direct child of one, outside both endpoints' spans ("A, chief executive
+  officer of B, joined C" gives C's edge no title: the title hangs from the subject); or, in a frame with no verb,
+  one written directly before an endpoint's name that it modifies ("Chairman A of B").
+* ``version``: a ``version_forms`` match inside an endpoint's span or separated from it by whitespace only. A number
+  alone is never a version.
+* ``tense`` is the state of the relationship at the document's date. First rule that decides: an auxiliary of the
+  governing verb in ``future_auxiliaries`` (future); a ``past_markers`` phrase that attaches, so only within its own
+  conjunct ("previously offered X and now offers Y" marks X only) (past); a present finite verb form (the morphology
+  feature ``tense_morphology`` names, on the first auxiliary of the governing verb, else the verb itself, when
+  ``finite_morphology`` marks it finite), except a present-tense ``perfect_auxiliaries`` auxiliary, which leaves the
+  tense open ("has served" may still hold) (present); else the relationship's own parsed ``when`` against the
+  document's date (before it: past; after it: future; containing it: present). A past verb form alone decides
+  nothing: "A joined B" begins a role that holds. No document date, or dates that disagree or touch the document
+  date only at a coarser precision: no entry. Telling an event relationship ("acquired", over once it happened) from
+  a state relationship ("holds a position", which holds until it ends) needs a bundle fact that does not exist yet,
+  so an event with a past date is read as past like a state that ended.
+
+A rule that cannot decide writes no entry. A value the interface refuses is kept as written (``unparsed``).
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+from typing import Any, Dict, FrozenSet, Iterable, List, Mapping, Optional, Sequence, Tuple
+
+import regex
+
+from kgspin_interface.relationship_fields import RelationshipFieldEntry
+
+from kgspin_core.relationship_fields.data import FieldsData
+
+__all__ = ["Tok", "Grammar", "StatingSentence", "Frame", "FillResult", "tokens_of", "frame_of", "fill",
+           "auxiliaries_of", "attaches", "span_heads"]
+
+Span = Tuple[int, int]
+_PREV_WORD = regex.compile(r"([\p{L}\p{N}']+)\s+$")
+
+
+@dataclass(frozen=True)
+class Tok:
+    """One parsed token in document offsets: its index in the sentence, its parent's index (itself at the root), its
+    coarse tag, its dependency label and its morphology features."""
+    i: int
+    start: int
+    end: int
+    text: str
+    pos: str
+    dep: str
+    head: int
+    morph: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Grammar:
+    """The pack's parser facts the frame reads (``ner_models.dependency_roles``)."""
+    verb_tags: FrozenSet[str]
+    auxiliary_tags: FrozenSet[str]
+    noun_tags: FrozenSet[str]
+    preposition_labels: FrozenSet[str]
+
+    @property
+    def clause_tags(self) -> FrozenSet[str]:
+        return self.verb_tags | self.auxiliary_tags
+
+
+@dataclass(frozen=True)
+class StatingSentence:
+    """One admitted relationship's stating sentence: its text, where it starts in the document, and the spans of the
+    subject and the object in document offsets (``None`` when the edge carries none)."""
+    predicate: str
+    text: str
+    start: int
+    subject: Optional[Span]
+    object: Optional[Span]
+
+    @property
+    def end(self) -> int:
+        return self.start + len(self.text)
+
+
+def tokens_of(doc: Any, offset: int) -> Tuple[Tok, ...]:
+    """The :class:`Tok` view of a spaCy ``Doc`` parsed from text that starts at document offset ``offset``."""
+    out = []
+    for t in doc:
+        morph = {}
+        for feat in str(t.morph).split("|") if str(t.morph) else ():
+            name, _, value = feat.partition("=")
+            morph[name] = value
+        out.append(Tok(i=t.i, start=offset + t.idx, end=offset + t.idx + len(t.text), text=t.text, pos=t.pos_,
+                       dep=t.dep_, head=t.head.i, morph=morph))
+    return tuple(out)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The frame
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+def _chain(toks: Sequence[Tok], i: int) -> List[int]:
+    """``i`` and its ancestors up to the root."""
+    out, seen = [i], {i}
+    while toks[out[-1]].head != out[-1] and toks[out[-1]].head not in seen:
+        out.append(toks[out[-1]].head)
+        seen.add(out[-1])
+    return out
+
+
+def _depth(toks: Sequence[Tok], i: int) -> int:
+    return len(_chain(toks, i)) - 1
+
+
+def span_heads(toks: Sequence[Tok], span: Span) -> List[int]:
+    """The head tokens of a span: its tokens whose parent lies outside it (or that are the root)."""
+    inside = [t.i for t in toks if t.start < span[1] and t.end > span[0]]
+    members = set(inside)
+    return [i for i in inside if toks[i].head == i or toks[i].head not in members]
+
+
+def _span_root(toks: Sequence[Tok], span: Optional[Span]) -> Optional[int]:
+    if span is None:
+        return None
+    heads = span_heads(toks, span)
+    return min(heads, key=lambda i: (_depth(toks, i), i)) if heads else None
+
+
+def _path(toks: Sequence[Tok], a: int, b: int) -> List[int]:
+    ca, cb = _chain(toks, a), _chain(toks, b)
+    common = set(cb)
+    lca = next((x for x in ca if x in common), None)
+    if lca is None:
+        return []
+    return ca[:ca.index(lca) + 1] + cb[:cb.index(lca)]
+
+
+@dataclass(frozen=True)
+class Frame:
+    """The relationship's frame (module docstring): its tokens, and its governing verb (``None``: nominal)."""
+    tokens: FrozenSet[int]
+    verb: Optional[int]
+
+
+def frame_of(toks: Sequence[Tok], sentence: StatingSentence, grammar: Grammar) -> Optional[Frame]:
+    """The frame, or ``None`` when an endpoint is not in the parsed sentence or the two are not connected."""
+    s, o = _span_root(toks, sentence.subject), _span_root(toks, sentence.object)
+    if s is None or o is None:
+        return None
+    path = _path(toks, s, o)
+    if not path:
+        return None
+    members = set(path)
+    verbs = [i for i in members if toks[i].pos in grammar.clause_tags]
+    verb = max(verbs, key=lambda i: (_depth(toks, i), -i)) if verbs else None
+    return Frame(tokens=frozenset(members), verb=verb)
+
+
+def auxiliaries_of(toks: Sequence[Tok], verb: int, grammar: Grammar) -> List[int]:
+    """The governing verb's auxiliaries, in text order (module docstring)."""
+    parents = {t.head for t in toks if t.head != t.i}
+    return sorted(t.i for t in toks if t.head == verb and t.i != verb and t.pos in grammar.auxiliary_tags
+                  and t.i not in parents)
+
+
+def _tokens_in(toks: Sequence[Tok], span: Optional[Span]) -> FrozenSet[int]:
+    if span is None:
+        return frozenset()
+    return frozenset(t.i for t in toks if t.start < span[1] and t.end > span[0])
+
+
+def attaches(toks: Sequence[Tok], frame: Frame, span: Span, grammar: Grammar, sentence: StatingSentence,
+             prepositions: FrozenSet[str]) -> Optional[str]:
+    """``None`` when the span belongs to the relationship (the attachment rule of the module docstring), else the
+    reason it does not: ``another_clause``, ``another_noun``, ``another_preposition``, ``endpoint_modifier`` or
+    ``unconnected``. ``prepositions``: the data's ``relationship_prepositions``, case-folded."""
+    heads = span_heads(toks, span)
+    if not heads:
+        return "unconnected"
+    inside = _tokens_in(toks, span)
+    subject, obj = _tokens_in(toks, sentence.subject), _tokens_in(toks, sentence.object)
+    for h in heads:
+        t, prev = h, None
+        while t not in frame.tokens:
+            if t not in inside:
+                if toks[t].pos in grammar.clause_tags:
+                    return "another_clause"
+                if toks[t].pos in grammar.noun_tags:
+                    return "another_noun"
+            if toks[t].head == t:
+                return "unconnected"
+            prev, t = t, toks[t].head
+        through_preposition = (prev is not None and prev not in inside
+                               and toks[prev].dep in grammar.preposition_labels)
+        if through_preposition and toks[prev].text.casefold() not in prepositions:
+            return "another_preposition"
+        if t in subject or t in obj:
+            if not (t in obj and t not in subject and through_preposition):
+                return "endpoint_modifier"
+        if frame.verb is not None and t != frame.verb:
+            if any(i != frame.verb and toks[i].pos in grammar.clause_tags for i in _path(toks, t, frame.verb)):
+                return "another_clause"
+    return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Discovery
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Found:
+    """One candidate: its span in the sentence (sentence offsets), the form that found it and its match."""
+    start: int
+    end: int
+    form: str
+    match: Any
+
+
+def _scan(text: str, forms: Iterable[Any], taken: List[Span]) -> List[Found]:
+    """Every match of every form, then the leftmost-longest non-overlapping set (earlier form on a tie), outside the
+    spans already taken. All candidates are listed before any is chosen."""
+    order = list(forms)
+    hits = [(m.start(), -(m.end() - m.start()), k, f.key, m)
+            for k, f in enumerate(order) for m in f.pattern.finditer(text, overlapped=True)
+            if m.end() > m.start()]
+    out: List[Found] = []
+    for start, neg_len, _k, key, m in sorted(hits, key=lambda h: (h[0], h[1], h[2])):
+        end = start - neg_len
+        if any(start < b and end > a for a, b in taken):
+            continue
+        taken.append((start, end))
+        out.append(Found(start=start, end=end, form=key, match=m))
+    return out
+
+
+def _partial_date(groups: Mapping[str, Optional[str]], prefix: str, months: Mapping[str, Any]) -> Optional[str]:
+    def g(name: str) -> Optional[str]:
+        return groups.get(prefix + name)
+    year = g("year")
+    if not year:
+        return None
+    month: Optional[int] = None
+    if g("month"):
+        month = int(months[str(g("month")).casefold().rstrip(".")])
+    elif g("month_number"):
+        month = int(str(g("month_number")))
+    day = int(str(g("day"))) if g("day") else None
+    if month is None:
+        return f"{int(year):04d}"
+    if day is None:
+        return f"{int(year):04d}-{month:02d}"
+    return f"{int(year):04d}-{month:02d}-{day:02d}"
+
+
+def _groups(m: Any) -> Dict[str, Optional[str]]:
+    """Named groups that matched (a name repeated across alternatives keeps the one that matched)."""
+    out: Dict[str, Optional[str]] = {}
+    for name in m.re.groupindex:
+        value = m.group(name)
+        if value is not None:
+            out[name] = value
+    return out
+
+
+@dataclass(frozen=True)
+class Candidate:
+    field: str
+    start: int            # sentence offsets
+    end: int
+    value: Any            # None: unparsed
+    form: str
+
+
+def discover_when(text: str, data: FieldsData) -> List[Candidate]:
+    months = data.folded_mapping("months")
+    taken: List[Span] = []
+    out: List[Candidate] = []
+    for f in _scan(text, data.forms("range_forms"), taken):
+        g = _groups(f.match)
+        value: Dict[str, str] = {}
+        for slot in ("start", "end", "on"):
+            d = _partial_date(g, slot + "_", months)
+            if d:
+                value[slot] = d
+        out.append(Candidate("when", f.start, f.end, value or None, f.form))
+    for f in _scan(text, data.forms("date_forms"), taken):
+        d = _partial_date(_groups(f.match), "", months)
+        out.append(Candidate("when", f.start, f.end, {"on": d} if d else None, f.form))
+    leads = data.folded_words("year_leads")
+    for f in [f for f in _scan(text, data.forms("year_form"), [])
+              if not any(f.start < b and f.end > a for a, b in taken)]:
+        prev = _PREV_WORD.search(text[:f.start])
+        if prev is None or prev.group(1).casefold() not in leads:
+            continue
+        taken.append((f.start, f.end))
+        out.append(Candidate("when", f.start, f.end, {"on": _partial_date(_groups(f.match), "", months)}, f.form))
+    for f in _scan(text, data.forms("unparsed_date_forms"), taken):
+        out.append(Candidate("when", f.start, f.end, None, f.form))
+    return sorted(out, key=lambda c: (c.start, c.end))
+
+
+def _decimal_text(number: str, exponent: int, separators: Sequence[str]) -> Optional[str]:
+    for sep in separators:
+        number = number.replace(sep, "")
+    try:
+        d = Decimal(number).scaleb(exponent)
+    except InvalidOperation:
+        return None
+    text = format(d.normalize(), "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text
+
+
+def discover_amount(text: str, data: FieldsData) -> List[Candidate]:
+    symbols, words = data.mapping("currency_symbols"), data.folded_mapping("currency_words")
+    codes = {c.casefold(): c for c in data.words("currency_codes")}
+    magnitudes = data.folded_mapping("magnitudes")
+    markers = data.folded_words("approximate_markers")
+    out: List[Candidate] = []
+    for f in _scan(text, data.forms("money_forms"), []):
+        g = _groups(f.match)
+        if g.get("symbol"):
+            currency = symbols.get(g["symbol"])
+        elif g.get("code"):
+            currency = codes.get(g["code"].casefold())
+        else:
+            currency = words.get(str(g.get("word") or "").casefold())
+        exponent = int(magnitudes.get(str(g.get("magnitude") or "").casefold(), 0))
+        value = _decimal_text(str(g.get("number") or ""), exponent, data.words("thousands_separators"))
+        if not currency or value is None:
+            continue
+        start = f.start
+        prev = _PREV_WORD.search(text[:f.start])
+        approximate = prev is not None and prev.group(1).casefold() in markers
+        if approximate:
+            start = prev.start(1)
+        out.append(Candidate("amount", start, f.end,
+                             {"value": value, "currency": currency, "approximate": approximate}, f.form))
+    return out
+
+
+def discover_phrases(text: str, phrases: Sequence[str], fld: str) -> List[Candidate]:
+    """Every written phrase of a word list (whole words, case-insensitive, longest first), as written."""
+    forms = [_Literal(t) for t in sorted({t for t in phrases if t.strip()}, key=lambda t: (-len(t), t))]
+    return [Candidate(fld, f.start, f.end, text[f.start:f.end], f.form) for f in _scan(text, forms, [])]
+
+
+def discover_titles(text: str, titles: Sequence[str]) -> List[Candidate]:
+    return discover_phrases(text, titles, "title")
+
+
+@dataclass(frozen=True)
+class _Literal:
+    """A title written as a word list entry, matched as a whole phrase, case-insensitive."""
+    text: str
+
+    @property
+    def key(self) -> str:
+        return self.text
+
+    @property
+    def pattern(self) -> Any:
+        return regex.compile(r"(?<![\p{L}\p{N}])" + regex.escape(self.text) + r"(?![\p{L}\p{N}])", regex.IGNORECASE)
+
+
+def discover_versions(text: str, data: FieldsData) -> List[Candidate]:
+    out = []
+    for f in _scan(text, data.forms("version_forms"), []):
+        g = _groups(f.match)
+        value = g.get("value") or text[f.start:f.end]
+        out.append(Candidate("version", f.start, f.end, value, f.form))
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Selection and the entries
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+@dataclass
+class FillResult:
+    """The entries one sentence carries for one relationship, and what each reader found and refused."""
+    entries: List[RelationshipFieldEntry] = field(default_factory=list)
+    notes: Dict[str, Dict[str, int]] = field(default_factory=dict)
+
+    def note(self, fld: str, what: str, n: int = 1) -> None:
+        self.notes.setdefault(fld, {})
+        self.notes[fld][what] = self.notes[fld].get(what, 0) + n
+
+
+def _overlaps(a: Span, b: Optional[Span]) -> bool:
+    return b is not None and a[0] < b[1] and a[1] > b[0]
+
+
+def _entry(result: FillResult, sentence: StatingSentence, c: Candidate, *, by: str, experimental: bool,
+           raw_span: Optional[Span] = None) -> Optional[RelationshipFieldEntry]:
+    a, b = raw_span or (sentence.start + c.start, sentence.start + c.end)
+    raw = sentence.text[a - sentence.start:b - sentence.start]
+    try:
+        entry = RelationshipFieldEntry.model_validate({
+            "field": c.field, "value": c.value, "raw": raw, "span": {"char_start": a, "char_end": b},
+            "status": "parsed" if c.value is not None else "unparsed", "by": by, "experimental": experimental})
+    except ValueError:
+        if c.value is None:
+            result.note(c.field, "refused_by_interface")
+            return None
+        # a value the interface refuses (a calendar error, a range that ends before it starts) is kept as written
+        return _entry(result, sentence, Candidate(c.field, c.start, c.end, None, c.form), by=by,
+                      experimental=experimental, raw_span=raw_span)
+    result.entries.append(entry)
+    result.note(c.field, "written")
+    return entry
+
+
+def _attached(toks: Sequence[Tok], frame: Frame, sentence: StatingSentence, cands: Sequence[Candidate],
+              grammar: Grammar, data: FieldsData, result: FillResult) -> List[Candidate]:
+    kept = []
+    for c in cands:
+        span = (sentence.start + c.start, sentence.start + c.end)
+        if _overlaps(span, sentence.subject) or _overlaps(span, sentence.object):
+            result.note(c.field, "inside_an_endpoint")
+            continue
+        why = attaches(toks, frame, span, grammar, sentence, data.folded_words("relationship_prepositions"))
+        if why is None:
+            kept.append(c)
+        else:
+            result.note(c.field, why)
+    return kept
+
+
+def _one_value(cands: Sequence[Candidate], sentence: StatingSentence, result: FillResult) -> List[Candidate]:
+    """The candidates of one field that attach, or none when they give two or more distinct values (module
+    docstring: a wrong value is worse than none)."""
+    keys = {json.dumps(c.value, sort_keys=True) if c.value is not None
+            else "raw:" + sentence.text[c.start:c.end] for c in cands}
+    if len(keys) > 1:
+        for c in cands:
+            result.note(c.field, "ambiguous")
+        return []
+    return list(cands)[:1]
+
+
+def _bounds(value: Mapping[str, str]) -> Tuple[Optional[str], Optional[str]]:
+    if "on" in value:
+        return value["on"], value["on"]
+    return value.get("start"), value.get("end")
+
+
+def _cmp(date: str, document_date: str) -> int:
+    """-1 / 0 / 1: ``date`` before, at (at its own precision, or the document's when that is coarser), after."""
+    n = min(len(date), len(document_date))
+    a, b = date[:n], document_date[:n]
+    return (a > b) - (a < b)
+
+
+def _tense_by_date(whens: Sequence[RelationshipFieldEntry], document_date: Optional[str]
+                   ) -> Optional[Tuple[str, RelationshipFieldEntry]]:
+    if not document_date:
+        return None
+    verdicts = set()
+    for w in whens:
+        if w.value is None:
+            continue
+        lo, hi = _bounds(w.value.model_dump(mode="json"))
+        if hi is not None and _cmp(hi, document_date) < 0:
+            verdicts.add("past")
+        elif lo is not None and _cmp(lo, document_date) > 0:
+            verdicts.add("future")
+        elif (lo is None or _cmp(lo, document_date) < 0) and (hi is None or _cmp(hi, document_date) > 0):
+            verdicts.add("present")
+        else:
+            verdicts.add(None)
+    parsed = [w for w in whens if w.value is not None]
+    if len(verdicts) != 1 or None in verdicts or not parsed:
+        return None
+    return verdicts.pop(), parsed[0]
+
+
+def _matches(morph: Mapping[str, str], wanted: Mapping[str, Sequence[str]]) -> bool:
+    return all(morph.get(name) in set(values) for name, values in wanted.items())
+
+
+def _tense(toks: Sequence[Tok], frame: Frame, data: FieldsData, grammar: Grammar, sentence: StatingSentence,
+           whens: Sequence[RelationshipFieldEntry], document_date: Optional[str]
+           ) -> Optional[Tuple[str, Tuple[int, int], str]]:
+    """``(tense, raw span, rule)`` or ``None``; the rule order of the module docstring."""
+    def at(i: int) -> Tuple[int, int]:
+        return toks[i].start, toks[i].end
+    auxiliaries = auxiliaries_of(toks, frame.verb, grammar) if frame.verb is not None else []
+    if frame.verb is not None:
+        future = data.folded_words("future_auxiliaries")
+        for i in auxiliaries:
+            if toks[i].text.casefold() in future:
+                return "future", at(i), "future_auxiliary"
+    for c in discover_phrases(sentence.text, data.words("past_markers"), "tense"):
+        span = (sentence.start + c.start, sentence.start + c.end)
+        if _overlaps(span, sentence.subject) or _overlaps(span, sentence.object):
+            continue
+        if attaches(toks, frame, span, grammar, sentence, data.folded_words("relationship_prepositions")) is None:
+            return "past", span, "past_marker"
+    if frame.verb is not None:
+        finite_wanted = data.mapping("finite_morphology")
+        finite = next((i for i in auxiliaries + [frame.verb] if _matches(toks[i].morph, finite_wanted)), None)
+        if finite is not None:
+            (feature, by_tense), = data.mapping("tense_morphology").items()
+            tense = next((name for name, values in by_tense.items()
+                          if toks[finite].morph.get(feature) in set(values)), None)
+            perfect = data.folded_words("perfect_auxiliaries")
+            # a past verb form alone says the statement was made of a past event, not that the relationship has
+            # ended ("joined" begins a role that holds): it writes no tense; past comes from a marker or the dates
+            if tense == "present" and toks[finite].text.casefold() not in perfect:
+                return tense, at(finite), "finite_verb"
+    dated = _tense_by_date(whens, document_date)
+    if dated is not None:
+        w = dated[1]
+        return dated[0], (w.span.char_start, w.span.char_end), "document_date"
+    return None
+
+
+def fill(sentence: StatingSentence, toks: Sequence[Tok], *, declared: Mapping[str, bool], data: FieldsData,
+         grammar: Grammar, office_titles: Sequence[str] = (), document_date: Optional[str] = None) -> FillResult:
+    """The entries of every declared field this sentence states for the relationship (module docstring).
+    ``declared``: field -> its experimental marker, as the compiled bundle declares it for the predicate."""
+    result = FillResult()
+    if not declared:
+        return result
+    frame = frame_of(toks, sentence, grammar)
+    if frame is None:
+        result.note("*", "no_frame")
+        return result
+    by = data.producer
+    text = sentence.text
+    found: Dict[str, List[Candidate]] = {}
+    if "when" in declared:
+        found["when"] = _attached(toks, frame, sentence, discover_when(text, data), grammar, data, result)
+    if "amount" in declared:
+        found["amount"] = _attached(toks, frame, sentence, discover_amount(text, data), grammar, data, result)
+    if "title" in declared:
+        ends = _tokens_in(toks, sentence.subject) | _tokens_in(toks, sentence.object)
+        own = frame.tokens - ends
+        found["title"] = []
+        for c in discover_titles(text, office_titles):
+            span = (sentence.start + c.start, sentence.start + c.end)
+            heads = span_heads(toks, span)
+            if _overlaps(span, sentence.subject) or _overlaps(span, sentence.object):
+                result.note("title", "inside_an_endpoint")
+            elif heads and all(i in own or toks[i].head in own for i in heads):
+                found["title"].append(c)
+            elif heads and frame.verb is None and any(
+                    e is not None and not text[span[1] - sentence.start:e[0] - sentence.start].strip()
+                    and e[0] >= span[1] and all(toks[i].head in _tokens_in(toks, e) for i in heads)
+                    for e in (sentence.subject, sentence.object)):
+                found["title"].append(c)   # written right before a name it modifies, no verb between the names
+            else:
+                result.note("title", "outside_the_frame")
+    if "version" in declared:
+        found["version"] = []
+        for c in discover_versions(text, data):
+            span = (sentence.start + c.start, sentence.start + c.end)
+            if any(e is not None and (_overlaps(span, e) or not text[min(span[1], e[1]) - sentence.start:
+                                                                     max(span[0], e[0]) - sentence.start].strip())
+                   for e in (sentence.subject, sentence.object)):
+                found["version"].append(c)
+            else:
+                result.note("version", "not_beside_an_endpoint")
+    for fld, cands in found.items():   # every candidate found and kept or refused; only then are values chosen
+        for c in _one_value(cands, sentence, result):
+            _entry(result, sentence, c, by=by, experimental=declared[fld])
+    if "tense" in declared:
+        whens = [e for e in result.entries if e.field == "when"]
+        decided = _tense(toks, frame, data, grammar, sentence, whens, document_date)
+        if decided is None:
+            result.note("tense", "undecided")
+        else:
+            tense, (a, b), rule = decided
+            result.note("tense", "rule:" + rule)
+            _entry(result, sentence, Candidate("tense", a - sentence.start, b - sentence.start, tense, rule),
+                   by=by, experimental=declared["tense"])
+    result.entries.sort(key=RelationshipFieldEntry.sort_key)
+    return result

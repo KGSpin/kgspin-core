@@ -605,6 +605,33 @@ def _ordinary_lexicon_service(args, bundle) -> tuple:
     return {SERVICE_KEY: lex}, None
 
 
+def _relationship_fields_service(args, bundle) -> tuple:
+    """``({'relationship_fields_data': data} | {}, refusal line | None)`` (EXPERIMENTAL, schema 6.3.49).
+
+    Bound only when a predicate of the artifact declares relationship fields: an artifact without them runs with the
+    services unchanged, whatever ``--relationship-fields-data`` says. Declared and no data = refused before the first
+    document (core ships no word list and never reads a declared field as empty)."""
+    from kgspin_core.relationship_fields import FieldsData, FieldsDataRefused, declared_fields
+    from kgspin_core.relationship_fields.data import SERVICE_KEY
+    declared = declared_fields(bundle)
+    services = {}
+    if args.document_date:
+        services["document_time"] = args.document_date
+    if not declared:
+        if args.relationship_fields_data is not None:
+            print("[run] relationship_fields_data: given, not read (the artifact declares no relationship field)")
+        return services, None
+    if args.relationship_fields_data is None:
+        return services, ("REFUSED: relationship_fields_data_unavailable: the artifact declares relationship fields "
+                          f"({sorted(declared)}) and no --relationship-fields-data was given")
+    try:
+        data = FieldsData.load(args.relationship_fields_data)
+    except FieldsDataRefused as exc:
+        return services, f"REFUSED: relationship_fields_data_refused: {exc}"
+    print(f"[run] relationship_fields_data: {data.pin()} ({args.relationship_fields_data})")
+    return {**services, SERVICE_KEY: data}, None
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--doc", default=None,
@@ -662,6 +689,15 @@ def main(argv):
                          "manifest.json + per-POS lemma/exception files, sha256-verified; the "
                          "lexicon alias.common is computed with). Required when the artifact "
                          "declares embedded_master_factors.tail_common_penalty; ignored otherwise")
+    ap.add_argument("--relationship-fields-data", type=Path, default=None,
+                    help="EXPERIMENTAL: the relationship-field data (a directory with manifest.json + fields.yaml, "
+                         "sha256-verified). Required when a predicate of the artifact declares relationship fields; "
+                         "ignored otherwise")
+    ap.add_argument("--document-date", default=None,
+                    help="EXPERIMENTAL: the document's own date (ISO 8601). A tense read only from a date needs it; "
+                         "without it no such tense is written. Read by the field readers only: this program "
+                         "writes no store document (a caller of execution.extract_document passes its own "
+                         "document_time)")
     ap.add_argument("--out", type=Path, default=None,
                     help="output folder (default: ./kgspin-out; <data root>/kgspin-core/<namespace>/outputs when "
                          "a data root is set)")
@@ -1142,6 +1178,12 @@ def _load_run_context(args, run_services: Dict[str, Any], replay_backend: Any):
     if lex_refusal:
         print(lex_refusal, file=sys.stderr)
         return 2
+    # the relationship-field data, refused BY NAME before the first document (experimental)
+    field_services, fields_refusal = _relationship_fields_service(args, bundle)
+    if fields_refusal:
+        print(fields_refusal, file=sys.stderr)
+        return 2
+    lexicon_services = {**lexicon_services, **field_services}
 
     # PREFLIGHT: every model this flow needs must be resolvable from the
     # local hub cache BEFORE the first document. A sweep that would otherwise
@@ -1496,6 +1538,10 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
             self_reference=bundle.protagonist.self_reference or ())
         registrant_absent = f"{doc_id}:{output['run_refused']['reason_code']}"
     (args.out / f"{stem}-output.json").write_text(json.dumps(output, indent=1, allow_nan=False))
+    # EXPERIMENTAL: the mentions record, its own file (never part of the graph), only when the bundle switches it on
+    if getattr(state, "mentions_record", None) is not None:
+        (args.out / f"{stem}-mentions.json").write_text(
+            json.dumps(state.mentions_record, indent=1, allow_nan=False, ensure_ascii=False))
     for kind in args.dump_kind:
         rows = list(state.get(kind)) if state.has(kind) else []
         (args.out / f"{stem}-{kind}.json").write_text(json.dumps(rows, indent=1, default=str))

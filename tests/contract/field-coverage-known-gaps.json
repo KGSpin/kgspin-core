@@ -1,7 +1,7 @@
 {
  "format": "kgspin-contract-known-gaps/2",
  "about": "The behavioural fields of the schema of record that the field-coverage check does not count as tagged by a passage and read on the flow, each accepted by review with its class and a true reason; a `not_a_lever` entry also names the `basis` the check verifies against the schema. Containers and fields outside the engine are not listed: they are in neither count. An entry on a field the bed manifest tags names the tagged passages in `overrides` and says why each tag grades nothing. The check fails on any other field with no passage, read site or path, and on an entry that what it can verify contradicts (an entry for a field that now passes all three must be removed). Shrink the real gaps; grow this list only with a reviewer's acceptance.",
- "schema_version": "6.3.48",
+ "schema_version": "6.3.49",
  "flow": "lorem_deep",
  "classes": {
   "not_a_lever": "no passage could exercise it (a version tag, a retired key, prose, a pin, an invariant with one legal value, a field read only outside extraction)",
@@ -150,6 +150,70 @@
    "class": "not_a_lever",
    "basis": "deployment_pin",
    "reason": "A URI naming the master-data snapshot to load: a deployment pointer, not a value a passage could vary. The records it loads are tested through the master_data evidence weight (E144)."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth/admission/min_documents": {
+   "class": "bundle_unset",
+   "reason": "The lorem bundle does not set this value (`master_growth`, experimental, schema 6.3.49)."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth/admission/min_genres": {
+   "class": "bundle_unset",
+   "reason": "The lorem bundle does not set this value (`master_growth`, experimental, schema 6.3.49)."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth/admission/min_same_maker_documents": {
+   "class": "bundle_unset",
+   "reason": "The lorem bundle does not set this value (`master_growth`, experimental, schema 6.3.49)."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth/match/blend_weight": {
+   "class": "bundle_unset",
+   "reason": "The lorem bundle does not set this value (`master_growth`, experimental, schema 6.3.49)."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth/match/maker_must_agree": {
+   "class": "no_passage",
+   "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth/match/ranking": {
+   "class": "bundle_unset",
+   "reason": "The lorem bundle does not set this value (`master_growth`, experimental, schema 6.3.49)."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth/match/threshold": {
+   "class": "no_passage",
+   "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth/mode": {
+   "class": "no_passage",
+   "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth_by_genre/<GENRE_ID>/admission/min_documents": {
+   "class": "no_passage",
+   "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth_by_genre/<GENRE_ID>/admission/min_genres": {
+   "class": "no_passage",
+   "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth_by_genre/<GENRE_ID>/admission/min_same_maker_documents": {
+   "class": "no_passage",
+   "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth_by_genre/<GENRE_ID>/match/blend_weight": {
+   "class": "no_passage",
+   "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth_by_genre/<GENRE_ID>/match/maker_must_agree": {
+   "class": "no_passage",
+   "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth_by_genre/<GENRE_ID>/match/ranking": {
+   "class": "no_passage",
+   "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth_by_genre/<GENRE_ID>/match/threshold": {
+   "class": "no_passage",
+   "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth_by_genre/<GENRE_ID>/mode": {
+   "class": "no_passage",
+   "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
   },
   "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/stoplist": {
    "class": "exercised_not_asserted",
