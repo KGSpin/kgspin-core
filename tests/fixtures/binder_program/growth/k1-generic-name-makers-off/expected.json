@@ -1,0 +1,137 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "exact_alias",
+      "mention": null,
+      "source": "growth",
+      "value": "Cloud Platform"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "grown:037188a95cccbf21ebc48dbc597abff4a83897eb44eca284b886246fad6daae9",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "growth grow: exact_alias (ranking core; seq 1); evidence_absent:mentions",
+    "rule": "exact_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [
+     {
+      "edit_similarity_ppm": 1000000,
+      "master_id": "grown:037188a95cccbf21ebc48dbc597abff4a83897eb44eca284b886246fad6daae9",
+      "matched_name": "Cloud Platform",
+      "origin": "grown",
+      "score_ppm": 1000000,
+      "search_rank": 1,
+      "source_metrics": null,
+      "source_score_ppm": null,
+      "token_overlap_ppm": 1000000,
+      "used_ppm": 1000000
+     },
+     {
+      "edit_similarity_ppm": 700000,
+      "master_id": "grown:49ff025942ad7e375e33bce27b2451452765ead985f5e400ec6c08670b79a7d5",
+      "matched_name": "Lorem Cloud Platform",
+      "origin": "grown",
+      "score_ppm": 683333,
+      "search_rank": 2,
+      "source_metrics": null,
+      "source_score_ppm": null,
+      "token_overlap_ppm": 666666,
+      "used_ppm": 683333
+     }
+    ],
+    "decision_id": "1b7340695e50cfddefb547a94af1e8b92abb31185595543699f8dff3f7e8f485",
+    "doc_id": "lorem-growth-k1-generic-name-makers-off",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [
+     "aa:0008"
+    ],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Cloud Platform",
+    "op": null,
+    "ranking_used": "core",
+    "reason": "exact_alias",
+    "resulting_id": "grown:037188a95cccbf21ebc48dbc597abff4a83897eb44eca284b886246fad6daae9",
+    "seq": 1,
+    "settings_hash": "8dedcf6d9a3a6485004353ffc22af3221f36cb39fba31b6660e8561ade0324d2",
+    "state": "bound",
+    "step": "exact_alias",
+    "tests": [],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "376538f29f21ee01"
+  },
+  "org-ipsum": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "name",
+      "mention": null,
+      "source": "alias",
+      "value": "Ipsum Inc"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "aa:0008",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "exact_alias: one master named by 1 surface(s); evidence_absent:mentions",
+    "rule": "exact_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "ledger_event_id": "a9d89c6051da418f"
+  }
+ },
+ "doc_id": "lorem-growth-k1-generic-name-makers-off",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [],
+  "observations": [
+   {
+    "decision_id": "1b7340695e50cfddefb547a94af1e8b92abb31185595543699f8dff3f7e8f485",
+    "makers": [
+     "aa:0008"
+    ],
+    "master_id": "grown:037188a95cccbf21ebc48dbc597abff4a83897eb44eca284b886246fad6daae9",
+    "seq": 1
+   }
+  ],
+  "settings_source": "file:53d8ac47a3e342ba4993b55a367cf2a695f627d2c1cf8c8ddd44fa13a75f2ce5",
+  "writes": []
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

@@ -1,0 +1,80 @@
+{
+ "entities": [
+  [
+   "org-ipsum",
+   "ORG",
+   "Ipsum Inc"
+  ],
+  [
+   "g1",
+   "GADGET",
+   "Cloud Platform"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": null,
+   "held": false,
+   "observed": false,
+   "op": null,
+   "reason": "maker_conflict",
+   "state": "unmastered:no_match",
+   "step": "none"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [
+  [
+   "org-ipsum",
+   "makes",
+   "g1"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Lorem Cloud Platform",
+     "grown": "Lorem Cloud Platform",
+     "makers": [
+      "aa:0007"
+     ],
+     "search_hits": 1,
+     "search_score_ppm": 666666
+    },
+    {
+     "canonical_name": "Cloud Platform",
+     "grown": "Cloud Platform",
+     "makers": [
+      "aa:0007"
+     ],
+     "search_hits": 1,
+     "search_score_ppm": 1000000
+    }
+   ]
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": true,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "A generic category name ('Cloud Platform') made by Ipsum. Lorem has a grown 'Lorem Cloud Platform' and a grown 'Cloud Platform' of its own. With makers required to agree, neither is eligible: the identical name exists under another maker, so the name is left unbound (maker_conflict) and no second master of that name is made."
+}

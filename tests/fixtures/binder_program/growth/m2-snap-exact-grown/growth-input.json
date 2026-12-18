@@ -1,0 +1,35 @@
+{
+ "doc_id": "lorem-growth-m2-snap-exact-grown",
+ "entities": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Vexor Hub",
+     "entity_type": "GADGET",
+     "makers": [
+      "aa:0007"
+     ],
+     "master_id": "grown:f63d63fbe039ac788a6c1871e12374d3637b12573d9f85123e58b966f7c9ae0c",
+     "origin": "grown",
+     "search_hits": 1,
+     "search_rank": 1,
+     "search_score_ppm": 500000,
+     "type_family": "PRODUCT"
+    }
+   ],
+   "doc_id": "lorem-growth-m2-snap-exact-grown",
+   "entity_id": "g1",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "VEXOR HUB",
+   "type_family": "PRODUCT"
+  }
+ },
+ "format": "kgspin-core-growth-input/1",
+ "genre": "news_article"
+}

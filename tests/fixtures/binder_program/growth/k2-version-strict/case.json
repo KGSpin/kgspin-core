@@ -1,0 +1,71 @@
+{
+ "entities": [
+  [
+   "org-lorem",
+   "ORG",
+   "Lorem Corp."
+  ],
+  [
+   "g1",
+   "GADGET",
+   "Vexor 7"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": "grown:Vexor 7",
+   "held": false,
+   "observed": false,
+   "op": "master.create",
+   "reason": "admitted",
+   "state": "bound",
+   "step": "admitted"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [
+  [
+   "org-lorem",
+   "makes",
+   "g1"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Vexor 6",
+     "grown": "Vexor 6",
+     "makers": [
+      "aa:0007"
+     ],
+     "search_hits": 1,
+     "search_score_ppm": 333333
+    }
+   ]
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": true,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "The same pair at a 0.85 threshold: the two names share one word of three, so they do not fold and 'Vexor 7' becomes a master of its own (a stated limit of a strict threshold)."
+}

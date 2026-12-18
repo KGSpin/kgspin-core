@@ -1,0 +1,63 @@
+{
+ "doc_id": "lorem-growth-k2-fold-threshold-cost",
+ "entities": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Orbix X10",
+     "entity_type": "GADGET",
+     "makers": [
+      "aa:0007"
+     ],
+     "master_id": "grown:5b8088c0f175279974f24947159c8e0075d884e4ee1de8bb1fc07fa4c909c795",
+     "origin": "grown",
+     "search_hits": 1,
+     "search_rank": 1,
+     "search_score_ppm": 333333,
+     "type_family": "PRODUCT"
+    }
+   ],
+   "doc_id": "lorem-growth-k2-fold-threshold-cost",
+   "entity_id": "g1",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "Orbix X1",
+   "type_family": "PRODUCT"
+  },
+  "g2": {
+   "candidates": [
+    {
+     "canonical_name": "Lorem Cloud Platform",
+     "entity_type": "GADGET",
+     "makers": [
+      "aa:0007"
+     ],
+     "master_id": "grown:49ff025942ad7e375e33bce27b2451452765ead985f5e400ec6c08670b79a7d5",
+     "origin": "grown",
+     "search_hits": 1,
+     "search_rank": 1,
+     "search_score_ppm": 666666,
+     "type_family": "PRODUCT"
+    }
+   ],
+   "doc_id": "lorem-growth-k2-fold-threshold-cost",
+   "entity_id": "g2",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "Cloud Platform",
+   "type_family": "PRODUCT"
+  }
+ },
+ "format": "kgspin-core-growth-input/1",
+ "genre": "news_article"
+}

@@ -1,0 +1,108 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "exact_alias",
+      "mention": null,
+      "source": "growth",
+      "value": "Kestrel Pad"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "grown:f70329cfb9e6fb791e37b5b9f95f19d9394043222a67eed125e38e4af3d844b6",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "growth grow: exact_alias (ranking core; seq 1); evidence_absent:mentions",
+    "rule": "exact_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [
+     {
+      "edit_similarity_ppm": 1000000,
+      "master_id": "grown:f70329cfb9e6fb791e37b5b9f95f19d9394043222a67eed125e38e4af3d844b6",
+      "matched_name": "Kestrel Pad",
+      "origin": "grown",
+      "score_ppm": 1000000,
+      "search_rank": 3,
+      "source_metrics": null,
+      "source_score_ppm": null,
+      "token_overlap_ppm": 1000000,
+      "used_ppm": 1000000
+     },
+     {
+      "edit_similarity_ppm": 687500,
+      "master_id": "pp:0008",
+      "matched_name": "Kestrel Pad Case",
+      "origin": "snapshot",
+      "score_ppm": 677083,
+      "search_rank": 1,
+      "source_metrics": null,
+      "source_score_ppm": null,
+      "token_overlap_ppm": 666666,
+      "used_ppm": 677083
+     },
+     {
+      "edit_similarity_ppm": 647058,
+      "master_id": "pp:0009",
+      "matched_name": "Kestrel Pad Stand",
+      "origin": "snapshot",
+      "score_ppm": 656862,
+      "search_rank": 2,
+      "source_metrics": null,
+      "source_score_ppm": null,
+      "token_overlap_ppm": 666666,
+      "used_ppm": 656862
+     }
+    ],
+    "decision_id": "8b52fff3120bccda9560fe1bc8bb8d9fff46388f9c9de478aa1bfa4b71ceba95",
+    "doc_id": "lorem-growth-s7-exact-past-the-cut",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Kestrel Pad",
+    "op": null,
+    "ranking_used": "core",
+    "reason": "exact_alias",
+    "resulting_id": "grown:f70329cfb9e6fb791e37b5b9f95f19d9394043222a67eed125e38e4af3d844b6",
+    "seq": 1,
+    "settings_hash": "8dedcf6d9a3a6485004353ffc22af3221f36cb39fba31b6660e8561ade0324d2",
+    "state": "bound",
+    "step": "exact_alias",
+    "tests": [],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "d6867a7690667011"
+  }
+ },
+ "doc_id": "lorem-growth-s7-exact-past-the-cut",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [],
+  "observations": [],
+  "settings_source": "file:53d8ac47a3e342ba4993b55a367cf2a695f627d2c1cf8c8ddd44fa13a75f2ce5",
+  "writes": []
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

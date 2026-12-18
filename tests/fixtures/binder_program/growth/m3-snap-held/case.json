@@ -1,0 +1,64 @@
+{
+ "entities": [
+  [
+   "org-lorem",
+   "ORG",
+   "Lorem Corp."
+  ],
+  [
+   "g1",
+   "GADGET",
+   "Kestrel Pad"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": null,
+   "held": true,
+   "observed": false,
+   "op": null,
+   "reason": "admission_held",
+   "state": "unmastered:no_match",
+   "step": "none"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [
+  [
+   "org-lorem",
+   "makes",
+   "g1"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Kestrel Tablet",
+     "makers": [],
+     "master_id": "pp:0002",
+     "search_hits": 1,
+     "search_score_ppm": 333333
+    }
+   ]
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "snap_only"
+    }
+   }
+  }
+ },
+ "why": "snap_only with nothing to bind to: the name takes part in a relationship, so it is held as evidence for a later document (admission_held, recording the hold test); nothing is created."
+}

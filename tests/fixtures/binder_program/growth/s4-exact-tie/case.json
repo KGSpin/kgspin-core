@@ -1,0 +1,68 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Zentra Loop"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": null,
+   "held": false,
+   "observed": false,
+   "op": null,
+   "reason": "ambiguous_tie",
+   "state": "ambiguous",
+   "step": "none"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Zentra Loop",
+     "makers": [],
+     "master_id": "pp:0003",
+     "search_hits": 1,
+     "search_score_ppm": 1000000
+    },
+    {
+     "aliases": [
+      "zentra loop"
+     ],
+     "canonical_name": "Other Label",
+     "makers": [],
+     "master_id": "pp:0005",
+     "search_hits": 0,
+     "search_score_ppm": 0
+    }
+   ]
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "Two masters both carrying the name exactly: ambiguous, never a guess."
+}

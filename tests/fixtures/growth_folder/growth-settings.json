@@ -1,0 +1,19 @@
+{
+ "format": "kgspin-growth-settings/1",
+ "types": {
+  "GADGET": {
+   "master_growth": {
+    "mode": "grow",
+    "match": {
+     "threshold": 0.85,
+     "maker_must_agree": false
+    },
+    "admission": {
+     "min_documents": 2,
+     "min_genres": 1,
+     "min_same_maker_documents": 0
+    }
+   }
+  }
+ }
+}

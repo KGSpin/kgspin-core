@@ -1,0 +1,70 @@
+{
+ "entities": [
+  [
+   "org-lorem",
+   "ORG",
+   "Lorem Corp."
+  ],
+  [
+   "g1",
+   "GADGET",
+   "Zentra Loop"
+  ]
+ ],
+ "genre": "sec_filing",
+ "ideal": {
+  "g1": {
+   "bound_to": "grown:Zentra Loop",
+   "held": false,
+   "observed": false,
+   "op": "master.create",
+   "reason": "admitted",
+   "state": "bound",
+   "step": "admitted"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [
+  [
+   "org-lorem",
+   "makes",
+   "g1"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": [],
+   "held": {
+    "documents": 1,
+    "genres": [
+     "news_article"
+    ],
+    "maker_documents": {
+     "aa:0008": 1
+    }
+   }
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 2,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "The consensus profile (two documents, no maker test) admits the same name with the wrong maker recorded: a stated cost of that profile."
+}

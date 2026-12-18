@@ -1,0 +1,108 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "fuzzy_alias",
+      "mention": null,
+      "source": "growth",
+      "value": "Orbix Tablet Device"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "pp:0010",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "growth grow: fuzzy_alias (ranking source; seq 1); evidence_absent:mentions",
+    "rule": "fuzzy_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [
+     {
+      "edit_similarity_ppm": 473684,
+      "master_id": "pp:0010",
+      "matched_name": "Orbix Tablet Device",
+      "origin": "snapshot",
+      "score_ppm": 361842,
+      "search_rank": 2,
+      "source_metrics": null,
+      "source_score_ppm": 950000,
+      "token_overlap_ppm": 250000,
+      "used_ppm": 950000
+     },
+     {
+      "edit_similarity_ppm": 600000,
+      "master_id": "pp:0011",
+      "matched_name": "Orbix Tab Stand",
+      "origin": "snapshot",
+      "score_ppm": 633333,
+      "search_rank": 1,
+      "source_metrics": null,
+      "source_score_ppm": 200000,
+      "token_overlap_ppm": 666666,
+      "used_ppm": 200000
+     }
+    ],
+    "decision_id": "871da0b50ed35df42b87fcc99f8b63e9b7c2a87bbe18d3ef9d97170037159542",
+    "doc_id": "lorem-growth-n1-source-binds",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Orbix Tab",
+    "op": "alias.grow",
+    "ranking_used": "source",
+    "reason": "fuzzy_alias",
+    "resulting_id": "pp:0010",
+    "seq": 1,
+    "settings_hash": "28a6f9830d33338f6439029fb14e8ef57941bb57c6a6aba4699ae828c4334110",
+    "state": "bound",
+    "step": "fuzzy_alias",
+    "tests": [],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "79ab24f6c9b4e9a9"
+  }
+ },
+ "doc_id": "lorem-growth-n1-source-binds",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [],
+  "observations": [],
+  "settings_source": "file:e6baac80ef022f3ff4be463db8d37b72bf51726ce9bca1e4aeff13aac2b39dbe",
+  "writes": [
+   {
+    "authority": "pp",
+    "decision_id": "871da0b50ed35df42b87fcc99f8b63e9b7c2a87bbe18d3ef9d97170037159542",
+    "entity_type": "GADGET",
+    "makers": [],
+    "master_id": "pp:0010",
+    "name": "Orbix Tab",
+    "op": "alias.grow",
+    "seq": 1,
+    "type_family": "PRODUCT"
+   }
+  ]
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

@@ -1,0 +1,136 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "admitted",
+      "mention": null,
+      "source": "growth",
+      "value": "Zentra Loop"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "grown:d068a1f3d251f413ac574b8fa3b23049880c55c0c1c742e1293d497b520d209e",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "growth grow: admitted (ranking core; seq 1); evidence_absent:mentions",
+    "rule": "grown_entity",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [],
+    "decision_id": "ef2f3256ea39a3c6a2685e1f6ce079f000581e02da16cdd9083bdf929fb6fe1f",
+    "doc_id": "lorem-growth-k3-wrong-maker-consensus",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "sec_filing",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Zentra Loop",
+    "op": "master.create",
+    "ranking_used": "core",
+    "reason": "admitted",
+    "resulting_id": "grown:d068a1f3d251f413ac574b8fa3b23049880c55c0c1c742e1293d497b520d209e",
+    "seq": 1,
+    "settings_hash": "09528930862d3965f33b9931caff5fb46f495fea90f965ee6a297de7ebbe3096",
+    "state": "bound",
+    "step": "admitted",
+    "tests": [
+     {
+      "observed": 2,
+      "passed": true,
+      "required": 2,
+      "test": "min_documents"
+     },
+     {
+      "observed": 2,
+      "passed": true,
+      "required": 1,
+      "test": "min_genres"
+     },
+     {
+      "observed": 1,
+      "passed": true,
+      "required": 0,
+      "test": "min_same_maker_documents"
+     }
+    ],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "3406ae119000647e"
+  },
+  "org-lorem": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "name",
+      "mention": null,
+      "source": "alias",
+      "value": "Lorem Corp."
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "aa:0007",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "exact_alias: one master named by 1 surface(s); evidence_absent:mentions",
+    "rule": "exact_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "ledger_event_id": "a049f97f178e874a"
+  }
+ },
+ "doc_id": "lorem-growth-k3-wrong-maker-consensus",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [],
+  "observations": [],
+  "settings_source": "file:110b0f955ea86fd72a13733485edd4d9d8039a84db18c6fe654e0a6b0df6bacf",
+  "writes": [
+   {
+    "authority": "grown",
+    "decision_id": "ef2f3256ea39a3c6a2685e1f6ce079f000581e02da16cdd9083bdf929fb6fe1f",
+    "entity_type": "GADGET",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_id": "grown:d068a1f3d251f413ac574b8fa3b23049880c55c0c1c742e1293d497b520d209e",
+    "name": "Zentra Loop",
+    "op": "master.create",
+    "seq": 1,
+    "type_family": "PRODUCT"
+   }
+  ]
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

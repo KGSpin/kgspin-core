@@ -1,0 +1,136 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "admitted",
+      "mention": null,
+      "source": "growth",
+      "value": "Kestrel Pad"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "grown:f70329cfb9e6fb791e37b5b9f95f19d9394043222a67eed125e38e4af3d844b6",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "growth grow: admitted (ranking core; seq 1); evidence_absent:mentions",
+    "rule": "grown_entity",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [],
+    "decision_id": "b0d8932479553e467013184d03bdcb9b86bd8a7b5304a1c87ab21cbb95613d6e",
+    "doc_id": "lorem-growth-a5-all-three",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Kestrel Pad",
+    "op": "master.create",
+    "ranking_used": "core",
+    "reason": "admitted",
+    "resulting_id": "grown:f70329cfb9e6fb791e37b5b9f95f19d9394043222a67eed125e38e4af3d844b6",
+    "seq": 1,
+    "settings_hash": "cae5a2c1de51ce440c568ede1f307d443504fe808757cfc0719df321eb80e575",
+    "state": "bound",
+    "step": "admitted",
+    "tests": [
+     {
+      "observed": 3,
+      "passed": true,
+      "required": 3,
+      "test": "min_documents"
+     },
+     {
+      "observed": 2,
+      "passed": true,
+      "required": 2,
+      "test": "min_genres"
+     },
+     {
+      "observed": 2,
+      "passed": true,
+      "required": 2,
+      "test": "min_same_maker_documents"
+     }
+    ],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "531d1da1c5482b03"
+  },
+  "org-lorem": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "name",
+      "mention": null,
+      "source": "alias",
+      "value": "Lorem Corp."
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "aa:0007",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "exact_alias: one master named by 1 surface(s); evidence_absent:mentions",
+    "rule": "exact_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "ledger_event_id": "8cffbd27481885f6"
+  }
+ },
+ "doc_id": "lorem-growth-a5-all-three",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [],
+  "observations": [],
+  "settings_source": "file:58d6305e6407ca60a45fe527e337743784eed6385239fac8813054bac342a8a6",
+  "writes": [
+   {
+    "authority": "grown",
+    "decision_id": "b0d8932479553e467013184d03bdcb9b86bd8a7b5304a1c87ab21cbb95613d6e",
+    "entity_type": "GADGET",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_id": "grown:f70329cfb9e6fb791e37b5b9f95f19d9394043222a67eed125e38e4af3d844b6",
+    "name": "Kestrel Pad",
+    "op": "master.create",
+    "seq": 1,
+    "type_family": "PRODUCT"
+   }
+  ]
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

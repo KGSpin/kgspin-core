@@ -1,0 +1,103 @@
+{
+ "entities": [
+  [
+   "org-lorem",
+   "ORG",
+   "Lorem Corp."
+  ],
+  [
+   "g1",
+   "GADGET",
+   "Orbix X1"
+  ],
+  [
+   "g2",
+   "GADGET",
+   "Cloud Platform"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": "grown:Orbix X10",
+   "held": false,
+   "observed": true,
+   "op": "alias.grow",
+   "reason": "fuzzy_alias",
+   "state": "bound",
+   "step": "fuzzy_alias"
+  },
+  "g2": {
+   "bound_to": "grown:Lorem Cloud Platform",
+   "held": false,
+   "observed": true,
+   "op": "alias.grow",
+   "reason": "fuzzy_alias",
+   "state": "bound",
+   "step": "fuzzy_alias"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [
+  [
+   "org-lorem",
+   "makes",
+   "g1"
+  ],
+  [
+   "org-lorem",
+   "makes",
+   "g2"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Orbix X10",
+     "grown": "Orbix X10",
+     "makers": [
+      "aa:0007"
+     ],
+     "search_hits": 1,
+     "search_score_ppm": 333333
+    }
+   ]
+  },
+  "g2": {
+   "candidates": [
+    {
+     "canonical_name": "Lorem Cloud Platform",
+     "grown": "Lorem Cloud Platform",
+     "makers": [
+      "aa:0007"
+     ],
+     "search_hits": 1,
+     "search_score_ppm": 666666
+    }
+   ]
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": true,
+      "threshold": 0.55
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "The cost of a threshold low enough to fold versions (0.55): a different model 'Orbix X1' folds into a grown 'Orbix X10' (one shared word of three, one edit in nine: about 0.61), and a generic two-word name 'Cloud Platform' folds into a grown 'Lorem Cloud Platform' (about 0.68). Both are grown as aliases of the wrong master."
+}

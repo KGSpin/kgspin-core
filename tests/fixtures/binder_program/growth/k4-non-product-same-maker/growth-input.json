@@ -1,0 +1,38 @@
+{
+ "doc_id": "lorem-growth-k4-non-product-same-maker",
+ "entities": {
+  "g1": {
+   "candidates": [],
+   "doc_id": "lorem-growth-k4-non-product-same-maker",
+   "entity_id": "g1",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "held": {
+    "documents": 2,
+    "genres": [
+     "news_article"
+    ],
+    "maker_documents": [
+     {
+      "documents": 1,
+      "maker_id": "aa:0008"
+     },
+     {
+      "documents": 1,
+      "maker_id": "aa:0010"
+     }
+    ],
+    "would_be_id": "grown:a5fd5efa5d1be637e64b34ba440b4ad7fe016ac9ed1c1df1d423da4c43d6016e"
+   },
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "Ministry of Lorem",
+   "type_family": "PRODUCT"
+  }
+ },
+ "format": "kgspin-core-growth-input/1",
+ "genre": "news_article"
+}

@@ -1,0 +1,106 @@
+{
+ "documents": [
+  {
+   "doc_id": "lorem-folder-03",
+   "entities": [
+    [
+     "g1",
+     "GADGET",
+     "KESTREL PAD"
+    ]
+   ],
+   "genre": "news_article",
+   "relationships": []
+  },
+  {
+   "doc_id": "lorem-folder-02",
+   "entities": [
+    [
+     "g1",
+     "GADGET",
+     "Kestrel Pad"
+    ],
+    [
+     "org-lorem",
+     "ORG",
+     "Lorem Corp."
+    ]
+   ],
+   "genre": "sec_filing",
+   "relationships": [
+    [
+     "org-lorem",
+     "makes",
+     "g1"
+    ]
+   ]
+  },
+  {
+   "doc_id": "lorem-folder-01",
+   "entities": [
+    [
+     "g1",
+     "GADGET",
+     "Kestrel Pad"
+    ],
+    [
+     "org-lorem",
+     "ORG",
+     "Lorem Corp."
+    ]
+   ],
+   "genre": "news_article",
+   "relationships": [
+    [
+     "org-lorem",
+     "makes",
+     "g1"
+    ]
+   ]
+  }
+ ],
+ "ideal": {
+  "lorem-folder-01": {
+   "g1": {
+    "bound_to": null,
+    "reason": "admission_held",
+    "step": "none"
+   }
+  },
+  "lorem-folder-02": {
+   "g1": {
+    "bound_to": "grown:Kestrel Pad",
+    "reason": "admitted",
+    "step": "admitted"
+   }
+  },
+  "lorem-folder-03": {
+   "g1": {
+    "bound_to": "grown:Kestrel Pad",
+    "reason": "exact_alias",
+    "step": "exact_alias"
+   }
+  }
+ },
+ "order_as_given": false,
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 2,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "The same reversed manifest without --order-as-given: documents load sorted by id, so the result is the folder example's: held, admitted, then bound by name."
+}

@@ -199,3 +199,10 @@ def _ambient_relation_model_backend(request, monkeypatch):
 
     monkeypatch.setattr(relation_model, "BUILDERS", {**relation_model.BUILDERS, "relex": _not_loaded_in_tests})
     yield
+
+
+def pytest_addoption(parser):
+    """``--record-binder-baselines``: re-record the binder program's growth case outputs
+    (``tests/fixtures/binder_program/growth/<case>/``); see ``tests/contract/README.md``."""
+    parser.addoption("--record-binder-baselines", action="store_true", default=False,
+                     help="re-record the binder growth case files instead of comparing them")

@@ -1,0 +1,33 @@
+{
+ "doc_id": "lorem-growth-s1-exact-case",
+ "entities": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Zentra Loop",
+     "entity_type": "GADGET",
+     "makers": [],
+     "master_id": "pp:0003",
+     "origin": "snapshot",
+     "search_hits": 1,
+     "search_rank": 1,
+     "search_score_ppm": 1000000,
+     "type_family": "PRODUCT"
+    }
+   ],
+   "doc_id": "lorem-growth-s1-exact-case",
+   "entity_id": "g1",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "zentra loop",
+   "type_family": "PRODUCT"
+  }
+ },
+ "format": "kgspin-core-growth-input/1",
+ "genre": "news_article"
+}

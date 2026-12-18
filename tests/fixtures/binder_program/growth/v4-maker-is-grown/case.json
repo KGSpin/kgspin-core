@@ -1,0 +1,76 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Kestrel Suite"
+  ],
+  [
+   "g2",
+   "GADGET",
+   "Kestrel Pad"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": "grown:Kestrel Suite",
+   "held": false,
+   "observed": false,
+   "op": "master.create",
+   "reason": "admitted",
+   "state": "bound",
+   "step": "admitted"
+  },
+  "g2": {
+   "bound_to": "grown:Kestrel Pad",
+   "held": false,
+   "observed": false,
+   "op": "master.create",
+   "reason": "admitted",
+   "state": "bound",
+   "step": "admitted"
+  }
+ },
+ "makers": {
+  "g2": []
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [
+  [
+   "g2",
+   "part_of",
+   "g1"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": []
+  },
+  "g2": {
+   "candidates": []
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "A maker that has no master on the ladder is unknown, even when growth creates a master for it in the same document: the suite is created, and the pad records no maker."
+}

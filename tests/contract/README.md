@@ -116,3 +116,19 @@ lexicon (a WordNet 3.0 directory in the format `kgspin_core.execution._ordinary_
 word list: by default the check reads the one kgspin-blueprint ships at `references/lexicon/wordnet-3.0/`, in the
 blueprint checkout it tests against; `--ordinary-lexicon DIR` or `$KGSPIN_ORDINARY_LEXICON` names another. Without one
 every passage is refused and reported as crashed. The baselines record the lexicon's pin in `baseline/meta.json`.
+
+## Binder baselines
+
+The binder program (`python -m kgspin_core.master_binding`) has its own recorded outputs under
+`tests/fixtures/binder_program/`, run by `tests/unit`:
+
+- `expected-output-lorem.json`: the program's output on the lorem extract with no growth. Every field but
+  `binder_fingerprint` (which names the program format, `growth=off` and the settings) must stay the same.
+- `growth/<case>/`: one folder per growth mechanism. `case.json` is written by hand: the invented document, the
+  candidates, the settings and the ideal outcome per name, as a careful reader states it. `extract.json`,
+  `growth-input.json` and `growth-settings.json` are built from it, and `expected.json` is the program's recorded
+  output. A case fails when the output differs from either the ideal or the recording.
+
+After a change meant to move an output, re-record with
+`pytest tests/unit/test_master_growth_lorem.py --record-binder-baselines`, check that every case still meets its
+ideal, and say in the change's description which recordings moved and why.

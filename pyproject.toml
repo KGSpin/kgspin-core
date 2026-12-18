@@ -6,8 +6,9 @@ requires-python = ">=3.11"
 authors = [{ name = "Pireno, LLC", email = "info@kgspin.pro" }]
 urls = { Homepage = "https://github.com/kgspin/kgspin-core", Issues = "https://github.com/kgspin/kgspin-core/issues" }
 dependencies = [
-    # >=0.59.0: the decision records, master-binding carriers and fact assertions core builds and emits.
-    "kgspin-interface>=0.59.0",
+    # >=0.60.0: the decision records, master-binding carriers and fact assertions core builds and emits, and the
+    # master growth and candidate source contracts.
+    "kgspin-interface>=0.60.0",
     "kgspin-errors>=0.1.0",
     "pydantic>=2.0",
     "pydantic-settings>=2.2",
@@ -106,7 +107,8 @@ default-groups = ["spacy-model"]
 # The sibling packages from their public repositories at their release tags, so `uv lock` / `uv sync` work from a
 # clone with no sibling checkouts beside it (and a project that installs core from git can lock it). To develop
 # against local sibling checkouts, install it editable into the venv (`uv pip install -e ../kgspin-interface`).
-kgspin-interface = { git = "https://github.com/kgspin/kgspin-interface", tag = "v0.59.1" }
+# experimental branch: kgspin-interface pinned to the head of its `experimental` branch by full commit sha
+kgspin-interface = { git = "https://github.com/kgspin/kgspin-interface", rev = "39cc13fcaab3829b1fe5b229951eca5d17f99357" }
 kgspin-errors = { git = "https://github.com/kgspin/kgspin-errors", tag = "v0.1.1" }
 
 # No `allow-direct-references`: a direct URL or git reference in [project] metadata now fails the build, as PyPI

@@ -1,0 +1,29 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Vexor Hub"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {},
+ "no_decision": [
+  "g1"
+ ],
+ "refusal": null,
+ "relationships": [],
+ "score_scale": null,
+ "sets": {},
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "mode": "off"
+    }
+   }
+  }
+ },
+ "why": "Growth is off for the type: the entity keeps the ladder's result (its type declares no authority, so out of coverage) and gets no growth decision; the growth input offers nothing."
+}

@@ -1,0 +1,58 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Vexor Hub-Pro"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": "grown:Vexor Hub Pro",
+   "held": false,
+   "observed": false,
+   "op": "alias.grow",
+   "reason": "fuzzy_alias",
+   "state": "bound",
+   "step": "fuzzy_alias"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Vexor Hub Pro",
+     "grown": "Vexor Hub Pro",
+     "makers": [],
+     "search_hits": 1,
+     "search_score_ppm": 1000000
+    }
+   ]
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "A close variant of a grown master: the alias write carries the grown authority."
+}

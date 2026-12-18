@@ -1,8 +1,28 @@
 {
- "_note": "The compiled-artifact half the binder program reads with --artifact (relationships.<REL>.hierarchy and direction), written in the compiled shape for this fixture's synthetic predicates; it says what the snapshot's declaration says",
+ "_note": "The compiled-artifact half the binder program reads with --artifact (relationships.<REL>.hierarchy and direction, and the type tiers in ontology.children_by_parent that give a growing type its family), written in the compiled shape for this fixture's synthetic predicates and types; it says what the snapshot's declaration says",
  "relationships": {
-  "makes": {"direction": "directed", "hierarchy": {"parent_seat": "subject"}},
-  "part_of": {"direction": "directed", "hierarchy": {"parent_seat": "object"}},
-  "uses": {"direction": "directed"}
+  "makes": {
+   "direction": "directed",
+   "hierarchy": {
+    "parent_seat": "subject"
+   }
+  },
+  "part_of": {
+   "direction": "directed",
+   "hierarchy": {
+    "parent_seat": "object"
+   }
+  },
+  "uses": {
+   "direction": "directed"
+  }
+ },
+ "ontology": {
+  "children_by_parent": {
+   "PRODUCT": [
+    "GADGET",
+    "WORK"
+   ]
+  }
  }
 }

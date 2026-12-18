@@ -1,0 +1,65 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Vexor Hub-Pro"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": null,
+   "held": false,
+   "observed": false,
+   "op": null,
+   "reason": "ambiguous_tie",
+   "state": "ambiguous",
+   "step": "none"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Vexor Hub Pro",
+     "makers": [],
+     "master_id": "pp:0001",
+     "search_hits": 1,
+     "search_score_ppm": 1000000
+    },
+    {
+     "canonical_name": "Vexor Hub Pro",
+     "makers": [],
+     "master_id": "pp:0004",
+     "search_hits": 1,
+     "search_score_ppm": 1000000
+    }
+   ]
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "Two masters spelled the same, both one edit from the name: neither can be preferred, so the name is ambiguous and nothing is written."
+}

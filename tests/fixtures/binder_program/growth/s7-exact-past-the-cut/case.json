@@ -1,0 +1,72 @@
+{
+ "entities": [
+  [
+   "g1",
+   "GADGET",
+   "Kestrel Pad"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": "grown:Kestrel Pad",
+   "held": false,
+   "observed": false,
+   "op": null,
+   "reason": "exact_alias",
+   "state": "bound",
+   "step": "exact_alias"
+  }
+ },
+ "no_decision": [],
+ "refusal": null,
+ "relationships": [],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": [
+    {
+     "canonical_name": "Kestrel Pad Case",
+     "makers": [],
+     "master_id": "pp:0008",
+     "search_hits": 3,
+     "search_score_ppm": 900000
+    },
+    {
+     "canonical_name": "Kestrel Pad Stand",
+     "makers": [],
+     "master_id": "pp:0009",
+     "search_hits": 3,
+     "search_score_ppm": 900000
+    },
+    {
+     "canonical_name": "Kestrel Pad",
+     "grown": "Kestrel Pad",
+     "makers": [],
+     "search_hits": 0,
+     "search_score_ppm": 0
+    }
+   ]
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "An illustration of a source property, not a decision rule: a source must offer the master with the name's own spelling however low its search score (here 0, below better-scoring masters, where a search that cut by score would have lost it). Offered, it binds exactly."
+}

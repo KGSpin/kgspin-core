@@ -1,0 +1,35 @@
+{
+ "doc_id": "lorem-growth-k1-two-makers-no-master",
+ "entities": {
+  "g1": {
+   "candidates": [],
+   "doc_id": "lorem-growth-k1-two-makers-no-master",
+   "entity_id": "g1",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "Cloud Platform",
+   "type_family": "PRODUCT"
+  },
+  "g2": {
+   "candidates": [],
+   "doc_id": "lorem-growth-k1-two-makers-no-master",
+   "entity_id": "g2",
+   "entity_type": "GADGET",
+   "format_version": 2,
+   "master_before": {
+    "growth_log_head": "abababababababababababababababababababababababababababababababab",
+    "growth_log_position": 3,
+    "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+   },
+   "name": "Cloud Platform",
+   "type_family": "PRODUCT"
+  }
+ },
+ "format": "kgspin-core-growth-input/1",
+ "genre": "news_article"
+}

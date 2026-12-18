@@ -1,0 +1,232 @@
+{
+ "binder_fingerprint": "<binder_fingerprint: checked apart>",
+ "bindings": {
+  "g1": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "fuzzy_alias",
+      "mention": null,
+      "source": "growth",
+      "value": "Orbix X10"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "grown:5b8088c0f175279974f24947159c8e0075d884e4ee1de8bb1fc07fa4c909c795",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "growth grow: fuzzy_alias (ranking core; seq 1); evidence_absent:mentions",
+    "rule": "fuzzy_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [
+     {
+      "edit_similarity_ppm": 888888,
+      "master_id": "grown:5b8088c0f175279974f24947159c8e0075d884e4ee1de8bb1fc07fa4c909c795",
+      "matched_name": "Orbix X10",
+      "origin": "grown",
+      "score_ppm": 611110,
+      "search_rank": 1,
+      "source_metrics": null,
+      "source_score_ppm": null,
+      "token_overlap_ppm": 333333,
+      "used_ppm": 611110
+     }
+    ],
+    "decision_id": "0a2c83a58db2a0cbc9299e56fbb612294e40aec1879f91aa5c081893a490d818",
+    "doc_id": "lorem-growth-k2-fold-threshold-cost",
+    "entity_id": "g1",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Orbix X1",
+    "op": "alias.grow",
+    "ranking_used": "core",
+    "reason": "fuzzy_alias",
+    "resulting_id": "grown:5b8088c0f175279974f24947159c8e0075d884e4ee1de8bb1fc07fa4c909c795",
+    "seq": 1,
+    "settings_hash": "18d704a4a91bba213d5753da48e81fe8ff95d98d1c6fa9a44c97825e7fbbf489",
+    "state": "bound",
+    "step": "fuzzy_alias",
+    "tests": [],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "2fb82e5b2b627eb6"
+  },
+  "g2": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "fuzzy_alias",
+      "mention": null,
+      "source": "growth",
+      "value": "Lorem Cloud Platform"
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "grown:49ff025942ad7e375e33bce27b2451452765ead985f5e400ec6c08670b79a7d5",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "growth grow: fuzzy_alias (ranking core; seq 2); evidence_absent:mentions",
+    "rule": "fuzzy_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "growth_decision": {
+    "candidates": [
+     {
+      "edit_similarity_ppm": 700000,
+      "master_id": "grown:49ff025942ad7e375e33bce27b2451452765ead985f5e400ec6c08670b79a7d5",
+      "matched_name": "Lorem Cloud Platform",
+      "origin": "grown",
+      "score_ppm": 683333,
+      "search_rank": 1,
+      "source_metrics": null,
+      "source_score_ppm": null,
+      "token_overlap_ppm": 666666,
+      "used_ppm": 683333
+     }
+    ],
+    "decision_id": "cfef144642a1c7626e459575012244dd8b4589be8ed450be798faca0dd80e2d3",
+    "doc_id": "lorem-growth-k2-fold-threshold-cost",
+    "entity_id": "g2",
+    "entity_type": "GADGET",
+    "format_version": 2,
+    "genre": "news_article",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_before": {
+     "growth_log_head": "abababababababababababababababababababababababababababababababab",
+     "growth_log_position": 3,
+     "snapshot_id": "7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    "mode": "grow",
+    "name": "Cloud Platform",
+    "op": "alias.grow",
+    "ranking_used": "core",
+    "reason": "fuzzy_alias",
+    "resulting_id": "grown:49ff025942ad7e375e33bce27b2451452765ead985f5e400ec6c08670b79a7d5",
+    "seq": 2,
+    "settings_hash": "18d704a4a91bba213d5753da48e81fe8ff95d98d1c6fa9a44c97825e7fbbf489",
+    "state": "bound",
+    "step": "fuzzy_alias",
+    "tests": [],
+    "type_family": "PRODUCT"
+   },
+   "ledger_event_id": "ec88af0cc8c73e5b"
+  },
+  "org-lorem": {
+   "binding": {
+    "binding_evidence": [
+     {
+      "key_kind": "name",
+      "mention": null,
+      "source": "alias",
+      "value": "Lorem Corp."
+     }
+    ],
+    "candidates_on_refusal": [],
+    "coverage_condition": null,
+    "coverage_version": "kgspin.blueprint.masterdata-binding-service/1#v1@sha256-b19dd39463f27f602320a4b29da339b639a5b7d9289f2b693e4cace2cfa60890",
+    "evidence_absent": [
+     "mentions"
+    ],
+    "format_version": 1,
+    "master_id": "aa:0007",
+    "master_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "policy_version": "lorem-rules-v1",
+    "provisional": null,
+    "reason": "exact_alias: one master named by 1 surface(s); evidence_absent:mentions",
+    "rule": "exact_alias",
+    "snapshot_version": "7777777777777777777777777777777777777777777777777777777777777777",
+    "state": "bound"
+   },
+   "char_end": null,
+   "char_start": null,
+   "ledger_event_id": "b514e9d056477bc6"
+  }
+ },
+ "doc_id": "lorem-growth-k2-fold-threshold-cost",
+ "growth": {
+  "format": "kgspin-core-growth-output/1",
+  "held": [],
+  "observations": [
+   {
+    "decision_id": "0a2c83a58db2a0cbc9299e56fbb612294e40aec1879f91aa5c081893a490d818",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_id": "grown:5b8088c0f175279974f24947159c8e0075d884e4ee1de8bb1fc07fa4c909c795",
+    "seq": 1
+   },
+   {
+    "decision_id": "cfef144642a1c7626e459575012244dd8b4589be8ed450be798faca0dd80e2d3",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_id": "grown:49ff025942ad7e375e33bce27b2451452765ead985f5e400ec6c08670b79a7d5",
+    "seq": 2
+   }
+  ],
+  "settings_source": "file:57bded32821dfabb4742e2cc9576b8b3a2fde177fc06b87418a7add08f3db336",
+  "writes": [
+   {
+    "authority": "grown",
+    "decision_id": "0a2c83a58db2a0cbc9299e56fbb612294e40aec1879f91aa5c081893a490d818",
+    "entity_type": "GADGET",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_id": "grown:5b8088c0f175279974f24947159c8e0075d884e4ee1de8bb1fc07fa4c909c795",
+    "name": "Orbix X1",
+    "op": "alias.grow",
+    "seq": 1,
+    "type_family": "PRODUCT"
+   },
+   {
+    "authority": "grown",
+    "decision_id": "cfef144642a1c7626e459575012244dd8b4589be8ed450be798faca0dd80e2d3",
+    "entity_type": "GADGET",
+    "makers": [
+     "aa:0007"
+    ],
+    "master_id": "grown:49ff025942ad7e375e33bce27b2451452765ead985f5e400ec6c08670b79a7d5",
+    "name": "Cloud Platform",
+    "op": "alias.grow",
+    "seq": 2,
+    "type_family": "PRODUCT"
+   }
+  ]
+ },
+ "master_version": "7777777777777777777777777777777777777777777777777777777777777777"
+}

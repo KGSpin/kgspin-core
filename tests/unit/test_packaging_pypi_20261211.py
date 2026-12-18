@@ -6,6 +6,8 @@ only through .git/info/exclude (local tool state, private notes).
 """
 from __future__ import annotations
 
+import re
+
 import tomllib
 from pathlib import Path
 
@@ -57,7 +59,9 @@ def test_sibling_sources_are_public_git_tags_not_local_paths():
     for name, src in sources.items():
         assert "path" not in src, f"{name}: a path source needs a sibling checkout to lock"
         assert src["git"] == f"https://github.com/kgspin/{name}", name
-        assert src.get("tag", "").startswith("v"), f"{name}: pin a release tag"
+        # a release tag, or (on the experimental branch) a full commit sha: never a branch or a short ref
+        pinned = src.get("tag", "").startswith("v") or re.fullmatch(r"[0-9a-f]{40}", src.get("rev", ""))
+        assert pinned, f"{name}: pin a release tag or a full commit sha"
     lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
     assert "editable = \"../" not in lock and "path = \"../" not in lock
 

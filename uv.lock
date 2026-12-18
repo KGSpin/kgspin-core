@@ -991,7 +991,7 @@ requires-dist = [
     { name = "google-genai", marker = "extra == 'gemini'", specifier = ">=1.0" },
     { name = "huggingface-hub", specifier = ">=0.36,<1.0" },
     { name = "kgspin-errors", git = "https://github.com/kgspin/kgspin-errors?tag=v0.1.1" },
-    { name = "kgspin-interface", git = "https://github.com/kgspin/kgspin-interface?tag=v0.59.1" },
+    { name = "kgspin-interface", git = "https://github.com/kgspin/kgspin-interface?rev=39cc13fcaab3829b1fe5b229951eca5d17f99357" },
     { name = "mistralai", marker = "extra == 'all'", specifier = ">=2.0" },
     { name = "mistralai", marker = "extra == 'mistral'", specifier = ">=2.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
@@ -1030,8 +1030,8 @@ source = { git = "https://github.com/kgspin/kgspin-errors?tag=v0.1.1#aa0d4bce9a0
 
 [[package]]
 name = "kgspin-interface"
-version = "0.59.1"
-source = { git = "https://github.com/kgspin/kgspin-interface?tag=v0.59.1#674570d8af55d0942ea147d3c98250d353e1aa8b" }
+version = "0.60.0"
+source = { git = "https://github.com/kgspin/kgspin-interface?rev=39cc13fcaab3829b1fe5b229951eca5d17f99357#39cc13fcaab3829b1fe5b229951eca5d17f99357" }
 dependencies = [
     { name = "pydantic" },
 ]

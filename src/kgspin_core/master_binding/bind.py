@@ -2,9 +2,15 @@
 
 ONE pure function with three callers:
 the persist/load stage, the rebind tool and the migration bind phase B0. It is in no
-flow, adds no step, never retypes, never mints or originates a master, and never reads
-prose: it reads the extract output (the kg-dict shape plus the §1.4 export fields) and
-the master-binding service, and nothing else. The same inputs give the same bytes.
+flow, adds no step, never retypes and never reads prose: it reads the extract output (the
+kg-dict shape plus the §1.4 export fields) and the master-binding service, and nothing
+else. The same inputs give the same bytes.
+
+It decides growth for the types a growth plan grows (``growth=``, see
+:mod:`kgspin_core.master_binding.grow`): after the ladder, each due entity is bound to an
+existing master, bound as a variant, given a new master's id by the interface's grown-id
+rule, held, or left unbound. It never writes a master: the decisions and the output block
+are returned for a candidate source to store. Without a growth plan every byte is as before.
 
 THE DECISION, per admitted entity (§1.2):
 
@@ -21,6 +27,7 @@ THE DECISION, per admitted entity (§1.2):
    document to name the master by a full alias or one of its locations.
 4. **Rung (iii), normalized name** — both sides peeled of the SAFE suffix tier only.
 5. Otherwise ``unmastered:no_match``.
+6. Under a growth plan, the growth step decides the due entities (``grow.py``).
 
 A rung that names more than one master is ``ambiguous``: a ``tie`` when one surface
 named several, a ``cannot_link`` when two surfaces of one entity named different masters
@@ -82,7 +89,9 @@ BIND_RULE_VERSION = "bind-master-v1"
 #: Where a bind input came from (§4.1). ``store_rows`` cannot recover per-document spellings.
 INPUT_TIERS = ("extract", "kg_json", "store_rows")
 
-_RUNGS = ("identity_key", "exact_alias", "normalized_name")
+#: the rules, in the order a merged entity's representative is chosen: the curated rungs, then
+#: the growth step's two rules of its own
+_RUNGS = ("identity_key", "exact_alias", "normalized_name", "fuzzy_alias", "grown_entity")
 _EXPORT_FIELDS = ("structured_fields", "identifier_matches", "declared_attributes")
 #: what a binding decision reads, named as service fields (the payload's ``reads``)
 _SERVICE_READS = ("master_binding.policy_version", "master_binding.coverage_version",
@@ -109,6 +118,9 @@ class BindResult:
     #: and ``as_dict`` keeps its four pinned keys; the binder program
     #: (``python -m kgspin_core.master_binding``) writes the records beside them.
     suppression_records: List[Dict[str, Any]] = field(default_factory=list)
+    #: the growth step's outcome (``grow.GrowthOutcome``) when a growth plan was given, else
+    #: ``None``. OUTSIDE ``as_dict``, like the suppression records.
+    growth: Optional[Any] = None
 
     def as_dict(self) -> Dict[str, Any]:
         return {"document": self.document, "id_map": self.id_map,
@@ -488,28 +500,10 @@ def _discriminator(b: _Binder, e: _Entity, key_of: Callable[[str, Set[str]], str
 # ---------------------------------------------------------------------- the function
 
 
-def bind_master(document: Mapping[str, Any], service: Optional[MasterBindingService], *,
-                undirected: Iterable[str] = ()) -> BindResult:
-    """Bind one extract's admitted entities to master records. Pure; see the module doc.
-
-    ``document`` is the per-document extract in the kg-dict shape: ``doc_id``,
-    ``entities`` (``id``, ``text``, ``entity_type``, optional ``mentions``,
-    ``protagonist.identity``, ``evidence.span``), ``relationships`` (``subject`` /
-    ``object`` as ids or ``{"id": ...}`` stubs, ``predicate``), and the §1.4 export
-    fields when the extract recorded them. ``input_tier`` names a legacy source.
-    ``undirected`` names the predicates the artifact declares undirected.
-    """
-    if service is None:
-        raise MasterBindingUnavailable(
-            "bind_master was called with no master-binding service; a run that cannot load "
-            "the service fails loud and never persists unbound")
-    if not isinstance(document, Mapping):
-        raise TypeError(f"document is a mapping; got {type(document).__name__}")
-    doc = copy.deepcopy(dict(document))
-    b = _Binder(doc, service, undirected)
-    decisions = {e.index: b.decide(e) for e in b.entities}
-
-    final: Dict[str, str] = {}
+def _final_ids(b: _Binder, decisions: Mapping[int, _Decision]
+               ) -> Dict[str, Tuple[str, Optional[ProvisionalKey], str]]:
+    """Every entity's final id (its master id, else its provisional id), from ONE fresh memo
+    over ``decisions``: ``{key: (id, provisional key, note)}``."""
     memo: Dict[str, Tuple[str, Optional[ProvisionalKey], str]] = {}
     by_key = {e.key: e for e in b.entities}
 
@@ -531,7 +525,77 @@ def bind_master(document: Mapping[str, Any], service: Optional[MasterBindingServ
         return memo[key][0]
 
     for e in b.entities:
-        final[e.key] = key_of(e.key, set())
+        key_of(e.key, set())
+    return memo
+
+
+def _grow(b: _Binder, service: MasterBindingService, decisions: Dict[int, _Decision],
+          growth: Any) -> Any:
+    """Run the growth step over the ladder's decisions; replaces the due entities' decisions
+    in ``decisions`` and returns the step's outcome."""
+    from kgspin_core.master_binding.grow import GrowthEntity, decide_growth
+
+    # MI1: the makers' ids are their LADDER-TIME ids, from a memo over the ladder decisions
+    # only; growth never changes a maker id inside the call. A maker the ladder left with a
+    # provisional id (no provisional key = bound to a master) is UNKNOWN: that id is scoped to
+    # this document, so it could never agree with, or be counted with, another document's.
+    ladder = _final_ids(b, decisions)
+    makers: Dict[str, Tuple[str, ...]] = {}
+    for e in b.entities:
+        ids = {ladder[parent][0] for _pred, parent, _ev in b.child_of.get(e.key, ())
+               if parent in ladder and ladder[parent][1] is None}
+        makers[e.key] = tuple(sorted(i for i in ids if i))
+    relationships: Counter = Counter()
+    for r in b.rels:
+        ends = {_endpoint_id(r.get("subject")), _endpoint_id(r.get("object"))}
+        for end in ends:
+            if end:
+                relationships[end] += 1
+    entities = [GrowthEntity(index=e.index, key=e.key, entity_type=e.entity_type, name=e.text,
+                             ladder_state=decisions[e.index].state,
+                             covered=bool(service.coverage_of(e.entity_type).authorities))
+                for e in b.entities]
+
+    def final_ids(bindings: Mapping[int, Mapping[str, Any]]) -> Dict[str, str]:
+        trial = {**decisions, **{i: _Decision(**f) for i, f in bindings.items()}}
+        return {k: v[0] for k, v in _final_ids(b, trial).items()}
+
+    outcome = decide_growth(doc_id=b.doc_id, genre=growth.growth_input.genre, entities=entities,
+                            makers=makers, relationships=dict(relationships),
+                            snapshot_id=service.master_version, plan=growth,
+                            final_ids=final_ids)
+    for i, f in outcome.bindings.items():
+        decisions[i] = _Decision(**f)
+    return outcome
+
+
+def bind_master(document: Mapping[str, Any], service: Optional[MasterBindingService], *,
+                undirected: Iterable[str] = (), growth: Optional[Any] = None) -> BindResult:
+    """Bind one extract's admitted entities to master records. Pure; see the module doc.
+
+    ``document`` is the per-document extract in the kg-dict shape: ``doc_id``,
+    ``entities`` (``id``, ``text``, ``entity_type``, optional ``mentions``,
+    ``protagonist.identity``, ``evidence.span``), ``relationships`` (``subject`` /
+    ``object`` as ids or ``{"id": ...}`` stubs, ``predicate``), and the §1.4 export
+    fields when the extract recorded them. ``input_tier`` names a legacy source.
+    ``undirected`` names the predicates the artifact declares undirected. ``growth`` (a
+    :class:`~kgspin_core.master_binding.growth_settings.GrowthPlan`) runs the growth step
+    after the ladder; ``None`` runs none.
+    """
+    if service is None:
+        raise MasterBindingUnavailable(
+            "bind_master was called with no master-binding service; a run that cannot load "
+            "the service fails loud and never persists unbound")
+    if not isinstance(document, Mapping):
+        raise TypeError(f"document is a mapping; got {type(document).__name__}")
+    doc = copy.deepcopy(dict(document))
+    b = _Binder(doc, service, undirected)
+    decisions = {e.index: b.decide(e) for e in b.entities}
+    outcome = _grow(b, service, decisions, growth) if growth is not None else None
+
+    # the final ids from a fresh memo over the (grown) decisions
+    memo = _final_ids(b, decisions)
+    final: Dict[str, str] = {e.key: memo[e.key][0] for e in b.entities}
 
     from kgspin_core.execution._rule_provenance import (
         decision_payload,
@@ -609,10 +673,17 @@ def bind_master(document: Mapping[str, Any], service: Optional[MasterBindingServ
         rep["mentions"] = [m.model_dump(mode="json", exclude_none=True) for m in mentions]
         if len(members) > 1 or new_id != e.old_id:
             rep["bound_from"] = [b.entities[i].key for i in members]
+        grown_name = (outcome.display_names.get(str(mb.master_id))
+                      if outcome is not None and mb.state == BOUND and master is None else None)
+        if grown_name is not None:
+            # a master the growth step bound to or created: its id is '<authority>:<local id>'
+            rep["authority"], rep["local_id"] = str(mb.master_id).split(":", 1)
         if master is not None:
             rep["text"] = master.shown_name
             if master.legal_name:
                 rep["legal_name"] = master.legal_name
+        elif grown_name is not None:
+            rep["text"] = grown_name
         else:
             counts = Counter(m.surface for m in mentions) or Counter([e.text])
             first: Dict[str, int] = {}
@@ -700,6 +771,7 @@ def bind_master(document: Mapping[str, Any], service: Optional[MasterBindingServ
         "non_identity_ids": sum(1 for k, v in id_map.items() if k != v),
         "entities_without_unique_id": b.keyless,
         "uncorroborated_hierarchy_edges": b.uncorroborated_hierarchy,
+        **(outcome.summary if outcome is not None else {}),
     }
     records: List[Dict[str, Any]] = []
     if dedupe_items:
@@ -712,4 +784,4 @@ def bind_master(document: Mapping[str, Any], service: Optional[MasterBindingServ
                       "edge is collapsed into it",
             "inputs": {"bind_rule_version": BIND_RULE_VERSION, "items": dedupe_items}})
     return BindResult(document=doc, id_map=id_map, decisions=events, summary=summary,
-                      suppression_records=records)
+                      suppression_records=records, growth=outcome)

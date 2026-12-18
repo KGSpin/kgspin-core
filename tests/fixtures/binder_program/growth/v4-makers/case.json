@@ -1,0 +1,88 @@
+{
+ "entities": [
+  [
+   "org-lorem",
+   "ORG",
+   "Lorem Corp."
+  ],
+  [
+   "org-nova",
+   "ORG",
+   "Nova Works"
+  ],
+  [
+   "g1",
+   "GADGET",
+   "Kestrel Pad"
+  ],
+  [
+   "w1",
+   "WORK",
+   "Orbix Manual"
+  ]
+ ],
+ "genre": "news_article",
+ "ideal": {
+  "g1": {
+   "bound_to": "grown:Kestrel Pad",
+   "held": false,
+   "observed": false,
+   "op": "master.create",
+   "reason": "admitted",
+   "state": "bound",
+   "step": "admitted"
+  }
+ },
+ "makers": {
+  "g1": [
+   "aa:0007"
+  ]
+ },
+ "no_decision": [
+  "w1"
+ ],
+ "refusal": null,
+ "relationships": [
+  [
+   "org-lorem",
+   "makes",
+   "g1"
+  ],
+  [
+   "g1",
+   "part_of",
+   "org-nova"
+  ],
+  [
+   "g1",
+   "uses",
+   "w1"
+  ]
+ ],
+ "score_scale": null,
+ "sets": {
+  "g1": {
+   "candidates": []
+  }
+ },
+ "settings": {
+  "format": "kgspin-growth-settings/1",
+  "types": {
+   "GADGET": {
+    "master_growth": {
+     "admission": {
+      "min_documents": 1,
+      "min_genres": 1,
+      "min_same_maker_documents": 0
+     },
+     "match": {
+      "maker_must_agree": false,
+      "threshold": 0.85
+     },
+     "mode": "grow"
+    }
+   }
+  }
+ },
+ "why": "Makers come from hierarchy edges only: Lorem makes it (parent at the subject seat) and it is part of Nova Works (parent at the object seat); a plain 'uses' edge names no maker. Nova Works has no master, so it is an unknown maker (its provisional id belongs to this document only) and is not recorded: admitted with Lorem as its one maker."
+}
