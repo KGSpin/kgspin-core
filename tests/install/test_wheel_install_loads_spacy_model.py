@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from typing import Optional
 
 import pytest
 
@@ -60,15 +61,28 @@ def _lock_pins() -> dict:
             "sha256": model["wheels"][0]["hash"].split(":", 1)[1], "spacy": pkgs["spacy"]["version"]}
 
 
-def _light_specs() -> list:
-    deps = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+def _light_specs(pyproject: Optional[dict] = None) -> list:
+    """The install specs of the loader's dependencies, from the engine's pyproject. A sibling that
+    ``[tool.uv.sources]`` pins to a git commit (``rev``, not a release ``tag``) is not on PyPI at the version the
+    requirement names, so it installs from that git url at that full sha (a direct reference); every other
+    dependency installs by its version spec, as it does with a tag pin."""
+    if pyproject is None:
+        pyproject = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))
+    deps = pyproject["project"]["dependencies"]
+    sources = pyproject.get("tool", {}).get("uv", {}).get("sources", {})
     want = []
     for d in deps:
         name = d.split(";")[0].strip()
         base = name.split("[")[0]
         for op in ("==", ">=", "<=", "~=", "<", ">", "!="):
             base = base.split(op)[0]
-        if base.strip().lower() in LIGHT_DEPS:
+        base = base.strip()
+        if base.lower() not in LIGHT_DEPS:
+            continue
+        source = sources.get(base, {})
+        if source.get("rev") and not source.get("tag"):
+            want.append(f"{base} @ git+{source['git']}@{source['rev']}")
+        else:
             want.append(name)
     return want
 
