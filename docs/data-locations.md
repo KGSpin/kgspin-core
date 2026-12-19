@@ -130,7 +130,9 @@ The JSON form has the same fields, in the same order (`data_root`, `data_root_so
   git checkout, then `~/.config/kgspin/core.yaml` (`$XDG_CONFIG_HOME/kgspin/core.yaml`). When none exists, the first
   run copies the template into `./config.yaml`, as before. A `config.yaml` found this way that is plainly not
   kgspin's (none of its top-level keys is a kgspin setting, or it is not a YAML mapping) is skipped with a warning;
-  if it sits where the first-run copy would go, the template's defaults are used and nothing is written.
+  if it sits where the first-run copy would go, the template's defaults are used and nothing is written. Only the
+  `kgspin` command reads `config.yaml`; the extraction runner (`scripts/spec/run_extract.py`) and the quickstart do
+  not, and no setting in it reaches an extraction.
 
 ## Models
 
