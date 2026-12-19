@@ -1,0 +1,4 @@
+# The kgspin-blueprint commit whose references/beds/lorem/, references/lexicon/ and references/schemas/ the
+# wiring check reads (CI checks kgspin/kgspin-blueprint out at this ref). Bump it in the pull request that
+# re-records the baselines the new bed moves. One line, a full 40-character commit sha.
+01c6558db8e804b0cf530848ce5ff7c7b2e74931

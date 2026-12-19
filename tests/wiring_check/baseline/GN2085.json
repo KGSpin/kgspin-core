@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Sarnet",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    6
+   ]
+  }
+ ],
+ "relationships": []
+}

@@ -292,16 +292,16 @@ After the "Develop" setup above (`uv sync --extra dev`, then `uv pip install -e 
 .venv/bin/python -m pytest tests/unit -q
 ```
 
-## Engine-contract tests
+## Wiring check
 
-`python -m kgspin_core.contract coverage` checks, statically, that every schema field the engine reads either has a
+`python -m kgspin_core.wiring_check coverage` checks, statically, that every schema field the engine reads either has a
 test passage tagged at it, a read site in core and a call path from a flow step to that read site, or is on the
-accepted list (`tests/contract/field-coverage-known-gaps.json`) with a class and a reason; it does not check that a
-fact of a passage's ideal graph depends on the field. `python -m kgspin_core.contract lorem --allow-model-download`
+accepted list (`tests/wiring_check/field-coverage-known-gaps.json`) with a class and a reason; it does not check that a
+fact of a passage's ideal graph depends on the field. `python -m kgspin_core.wiring_check lorem --allow-model-download`
 (the flag lets it fetch the models it needs from Hugging Face) extracts each of the
 test passages of kgspin-blueprint's lorem bed (a made-up domain, for engine testing, not for use) and compares the
-graph with the baseline recorded in `tests/contract/baseline/` and with the passage's ideal graph. CI runs both
-against the blueprint commit `tests/contract/blueprint.pin` names. See `tests/contract/README.md`.
+graph with the baseline recorded in `tests/wiring_check/baseline/` and with the passage's ideal graph. CI runs both
+against the blueprint commit `tests/wiring_check/blueprint.pin` names. See `tests/wiring_check/README.md`.
 
 ## Known limitations
 

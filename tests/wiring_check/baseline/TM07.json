@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "2000® Index",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    6,
+    17
+   ]
+  }
+ ],
+ "relationships": []
+}

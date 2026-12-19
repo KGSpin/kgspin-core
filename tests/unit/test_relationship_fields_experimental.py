@@ -21,11 +21,11 @@ from kgspin_interface.relationship_fields import (
     REL_FIELDS_SCHEMA_REF, assertion_fields_container, build_fact_rollup, check_assertion_fields,
     check_declared_fields, check_fact_fields, check_mentions_text, load_mentions_record)
 
-from kgspin_core.contract.graph import MENTIONS_KEY, canonical_graph, diff_graphs
-from kgspin_core.contract.score import score_graph
 from kgspin_core.relationship_fields import agentic, stamp
 from kgspin_core.relationship_fields.data import FieldsData, FieldsDataRefused
 from kgspin_core.relationship_fields.fillers import Grammar, StatingSentence, Tok, fill, frame_of
+from kgspin_core.wiring_check.graph import MENTIONS_KEY, canonical_graph, diff_graphs
+from kgspin_core.wiring_check.score import score_graph
 
 # -- the data: a small English subset in the shapes kgspin-blueprint's data file uses ---------------------------------
 
@@ -546,7 +546,7 @@ def test_field_data_is_refused_when_it_does_not_match_its_manifest(tmp_path):
         FieldsData.of({k: v for k, v in _DATA.items() if k != "months"})
 
 
-# -- the contract graph and score ----------------------------------------------------------------------------------
+# -- the wiring-check graph and score ------------------------------------------------------------------------
 
 
 def _output(fields=None, mentions=None) -> Dict[str, Any]:
@@ -801,7 +801,7 @@ def test_the_agentic_request_text_is_data():
 
 
 def test_a_bed_variant_is_an_overlay_maps_merge_and_any_other_value_replaces():
-    from kgspin_core.contract.bed import merge_overlay
+    from kgspin_core.wiring_check.bed import merge_overlay
     base = {"mentions_record": {"enabled": False, "labels": ["DATE", "MONEY"]}, "other": {"x": 1}}
     merged = merge_overlay(base, {"mentions_record": {"enabled": True, "labels": ["DATE"]}})
     assert merged == {"mentions_record": {"enabled": True, "labels": ["DATE"]}, "other": {"x": 1}}

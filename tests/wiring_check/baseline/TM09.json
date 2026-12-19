@@ -1,0 +1,33 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Kelvar Dolor® Index",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    72,
+    91
+   ]
+  },
+  {
+   "name": "Larkspan Dirve® Index",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    40,
+    61
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    10,
+    27
+   ]
+  }
+ ],
+ "relationships": []
+}

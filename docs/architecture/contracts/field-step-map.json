@@ -2,7 +2,7 @@
   "artifact": "kgspin-core-field-step-map",
   "schema_version": "1.0.0",
   "source_repo": "kgspin-core",
-  "generator": "maintained by hand; no script in this repository regenerates it. kgspin_core.contract's coverage check holds its capability handlers and seams to the code.",
+  "generator": "maintained by hand; no script in this repository regenerates it. kgspin_core.wiring_check's coverage check holds its capability handlers and seams to the code.",
   "source_registry": "docs/architecture/contracts/bundle-flag-read-sites.json",
   "purpose": "FLEET-ADR-106 phase 1: which flow STEP reads each bundle field, so a bundle change is applied by replay from the latest state-export cut no changed field is read before (kgspin_core.replay.apply), else rerun from the earliest reading step.",
   "contract": "A site's steps are the capabilities whose handler closure (static call-graph walk) contains the reading function; over-approximate through name-fallback edges (safe), under-approximate through passed values (closed by SERVICE_MEDIATED_READS). mode=value: any change under the key touches the site; mode=iteration: a container iterated at a function that reads one of its descendant keys \u2014 touched only by an added or removed child; mode=cells: the declared CELL_NARROWINGS cells only. placement_sources: sources a view reads only for a type's placement (structural deltas only; a structural delta is a full rerun). An on-flow read site with no step is a violation (tests/architecture/test_field_step_map_adr106_20261012.py).",

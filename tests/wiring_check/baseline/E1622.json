@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Arvex Co",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    82,
+    90
+   ]
+  },
+  {
+   "name": "SpinCo",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    6
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Arvex Co",
+   "predicate": "competes_with",
+   "object": "SpinCo",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

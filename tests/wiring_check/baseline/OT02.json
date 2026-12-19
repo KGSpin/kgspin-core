@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Velloran Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    20
+   ]
+  }
+ ],
+ "relationships": []
+}

@@ -1,0 +1,56 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Ilsa Varrow",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    11
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    89,
+    106
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Ilsa Varrow",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "title",
+     "value": "chief financial officer",
+     "raw": "chief financial officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "bound_leader",
+   "object": "Ilsa Varrow",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Pellmar Ventures",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    16
+   ]
+  }
+ ],
+ "relationships": []
+}

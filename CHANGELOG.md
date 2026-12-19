@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Renamed
+
+- **The engine-contract tests are now the wiring check.** One rename, with no aliases left behind:
+  - module `kgspin_core.contract` -> `kgspin_core.wiring_check`, and its class `ContractReport` -> `WiringReport`;
+  - command `python -m kgspin_core.contract coverage|lorem` -> `python -m kgspin_core.wiring_check coverage|lorem`;
+  - folder `tests/contract/` -> `tests/wiring_check/` (its README, `blueprint.pin`, `field-coverage-known-gaps.json`
+    and `baseline/`), and `tests/unit/test_contract_modules.py` -> `tests/unit/test_wiring_check_modules.py`;
+  - CI job `engine-contract` -> `wiring-check`, and its artifact `engine-contract-reports` -> `wiring-check-reports`;
+  - format ids `kgspin-contract-graph/1` -> `kgspin-wiring-graph/1` (every baseline file and `meta.json`, no other
+    change to them), `kgspin-contract-report` -> `kgspin-wiring-report`, and `kgspin-contract-known-gaps/2` ->
+    `kgspin-wiring-known-gaps/2`.
+- The wiring check's accepted list is now refused when it is missing or not format `kgspin-wiring-known-gaps/2`
+  (it was read as empty), and unit tests hold the shipped accepted list, baselines and blueprint pin to the paths
+  and format ids the commands and CI read.
+
 ### Master growth
 
 **Experimental.** This work lives on the `experimental` branch, not on `main`: it is not stable, its formats and
@@ -142,7 +157,7 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
   `mentions_invalid`).
 - `relationship_fields` and `mentions_record` are declared in the mechanism registry. A bundle that declares no field
   and leaves the record off gets exactly the output it got before: the 102 lorem passages give 0 differences.
-- The engine-contract runner passes the blueprint's field data, grades ideal `fields` on relationship rows and ideal
+- The wiring-check runner passes the blueprint's field data, grades ideal `fields` on relationship rows and ideal
   `mentions`, and shows both in its diffs. "No other field" on an ideal edge is not earned when the edge is missing.
   A passage may name a bed variant (`bundle_variant`): an overlay on the lorem bundle's source (maps merge, any
   other value replaces), compiled by the blueprint's compiler into the run's work folder, run in its own batch; and
@@ -151,8 +166,8 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
   known limits (two objects of one verb whose dates the parse hangs on the verb, so neither gets one; a past marker
   the bundle's negation list also holds drops the edge).
 - Requires kgspin-interface `experimental` 62bf42f6 and kgspin-blueprint `experimental` at the commit
-  `tests/contract/blueprint.pin` names (schema 6.3.49, lorem ideal format 2).
-- **Lorem gold is tied to its passages.** The engine-contract reader reads ideal graphs of format
+  `tests/wiring_check/blueprint.pin` names (schema 6.3.49, lorem ideal format 2).
+- **Lorem gold is tied to its passages.** The wiring-check reader reads ideal graphs of format
   `kgspin-lorem-ideal/2` only: every item (entity, relationship, absent entity, absent relationship, mention, and
   `no_other_relationships`) names the passages it is read from (`passages`), and an item with no passage, naming a
   passage twice, or naming one outside its graded unit is refused (`BedError`). A passage is graded alone, so every

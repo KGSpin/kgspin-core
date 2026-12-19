@@ -1,0 +1,35 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Norvane Labs, Inc.",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    47,
+    65
+   ]
+  },
+  {
+   "name": "SpinCo",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    6
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Norvane Labs, Inc.",
+   "predicate": "competes_with",
+   "object": "SpinCo",
+   "confidence": 0.3,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1
+  }
+ ]
+}

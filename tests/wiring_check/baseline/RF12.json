@@ -1,0 +1,62 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Corvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Quellor Suite",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    31,
+    44
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Corvane Corporation",
+   "predicate": "bound_offering",
+   "object": "Quellor Suite",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "bind"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Corvane Corporation",
+   "predicate": "offers",
+   "object": "Quellor Suite",
+   "confidence": 0.9492,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "offers",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "version",
+     "value": "3.2",
+     "raw": "version 3.2",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

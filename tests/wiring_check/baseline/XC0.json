@@ -1,0 +1,75 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    32,
+    49
+   ]
+  },
+  {
+   "name": "Quintar Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    59,
+    78
+   ]
+  },
+  {
+   "name": "Tessaly Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "acquired",
+   "object": "Quintar Corporation",
+   "confidence": 0.9793,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Quintar Corporation",
+   "predicate": "is_subsidiary_of",
+   "object": "Tessaly Corporation",
+   "confidence": 0.5823,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Tessaly Corporation",
+   "predicate": "divested",
+   "object": "Orvik Corporation",
+   "confidence": 0.6275,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1,
+   "formation": "seat_pair"
+  },
+  {
+   "subject": "Tessaly Corporation",
+   "predicate": "divested",
+   "object": "Quintar Corporation",
+   "confidence": 0.8879,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

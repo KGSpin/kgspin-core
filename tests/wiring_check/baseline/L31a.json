@@ -1,0 +1,72 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "CRO",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    53,
+    56
+   ]
+  },
+  {
+   "name": "SpinCo",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    39,
+    45
+   ]
+  },
+  {
+   "name": "Wren Oyelaran",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    200,
+    213
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "SpinCo",
+   "predicate": "bound_leader",
+   "object": "Wren Oyelaran",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Wren Oyelaran",
+   "predicate": "holds_position_at",
+   "object": "SpinCo",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 4,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "Chief Executive Officer",
+     "raw": "Chief Executive Officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

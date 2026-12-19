@@ -1,0 +1,65 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Kesh Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    60,
+    76
+   ]
+  },
+  {
+   "name": "Orvel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    29,
+    46
+   ]
+  },
+  {
+   "name": "Talbrin Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Kesh Corporation",
+   "predicate": "is_subsidiary_of",
+   "object": "Orvel Corporation",
+   "confidence": 0.9375,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Orvel Corporation",
+   "predicate": "divested",
+   "object": "Kesh Corporation",
+   "confidence": 0.829,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Talbrin Corporation",
+   "predicate": "acquired",
+   "object": "Orvel Corporation",
+   "confidence": 0.9974,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

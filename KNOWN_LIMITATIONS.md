@@ -90,8 +90,10 @@ These are known and documented, not fixed, in this release.
 
 - **Partial test suite.** This repository carries the tests that run on synthetic data only. Tests that need real
   documents, tuned domain bundles or evaluation data are not included, so some modules have no direct test here.
-- **Engine-contract tests need data that is not here.** The engine-contract tests are run with data that is not in
-  this repository, so they cannot be re-run from this tree.
+- **The wiring check needs a kgspin-blueprint checkout.** Its passages, lorem bundle and schema are not in this
+  repository: both commands read a kgspin-blueprint checkout at the commit `tests/wiring_check/blueprint.pin` names.
+  The lorem run also needs the spaCy pipeline the main README installs and the entity and relation models from
+  Hugging Face (`--allow-model-download` fetches the ones not in the local cache). See `tests/wiring_check/README.md`.
 - **One extraction runner.** Extraction runs through `scripts/spec/run_extract.py` (shipped in the wheel as
   `kgspin_core/_scripts/run_extract.py`); there is no `kgspin extract` command and no extraction function exported
   by the installed package. `--doc` with no `--path` names a pinned test document that is not in this repository: pass

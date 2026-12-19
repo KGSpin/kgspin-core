@@ -255,11 +255,11 @@ jobs:
             exit 1
           fi
 
-  # The engine-contract tests (kgspin_core.contract): the lorem bed comes from kgspin-blueprint at the commit
-  # tests/contract/blueprint.pin names, the baselines from tests/contract/baseline/. They fail by themselves only on a
-  # crash, a missing test or a field with no passage, read site or path; a baseline difference or a lower ideal-graph
+  # The wiring check (kgspin_core.wiring_check): the lorem bed comes from kgspin-blueprint at the commit
+  # tests/wiring_check/blueprint.pin names, the baselines from tests/wiring_check/baseline/. It fails by itself only on
+  # a crash, a missing test or a field with no passage, read site or path; a baseline difference or a lower ideal-graph
   # score is printed for the reviewer, who decides.
-  engine-contract:
+  wiring-check:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -274,9 +274,9 @@ jobs:
       - name: Read the blueprint pin
         id: pin
         run: |
-          ref="$(grep -v '^#' kgspin-core/tests/contract/blueprint.pin | tr -d '[:space:]')"
+          ref="$(grep -v '^#' kgspin-core/tests/wiring_check/blueprint.pin | tr -d '[:space:]')"
           if ! printf '%s' "$ref" | grep -Eq '^[0-9a-f]{40}$'; then
-            echo "::error file=tests/contract/blueprint.pin::tests/contract/blueprint.pin is '$ref', not a kgspin-blueprint commit sha. Set it to the blueprint commit that holds references/beds/lorem/ and re-record tests/contract/baseline/ (see tests/contract/README.md)."
+            echo "::error file=tests/wiring_check/blueprint.pin::tests/wiring_check/blueprint.pin is '$ref', not a kgspin-blueprint commit sha. Set it to the blueprint commit that holds references/beds/lorem/ and re-record tests/wiring_check/baseline/ (see tests/wiring_check/README.md)."
             exit 1
           fi
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
@@ -314,7 +314,7 @@ jobs:
 
       - name: Field coverage (static)
         working-directory: kgspin-core
-        run: .venv/bin/python -m kgspin_core.contract --blueprint ../kgspin-blueprint coverage --json coverage.json
+        run: .venv/bin/python -m kgspin_core.wiring_check --blueprint ../kgspin-blueprint coverage --json coverage.json
 
       - name: Cache the entity and relation models
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -333,7 +333,7 @@ jobs:
       - name: Lorem passages against the baselines
         working-directory: kgspin-core
         run: >-
-          .venv/bin/python -m kgspin_core.contract --blueprint ../kgspin-blueprint lorem --coverage
+          .venv/bin/python -m kgspin_core.wiring_check --blueprint ../kgspin-blueprint lorem --coverage
           --allow-model-download --json lorem-report.json --markdown lorem-report.md
 
       - name: Lorem report
@@ -345,7 +345,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: engine-contract-reports
+          name: wiring-check-reports
           path: |
             kgspin-core/coverage.json
             kgspin-core/lorem-report.json

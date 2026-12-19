@@ -1,0 +1,24 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "2000® Index",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    24,
+    35
+   ]
+  },
+  {
+   "name": "Velloran Ipsum® Index",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    52,
+    73
+   ]
+  }
+ ],
+ "relationships": []
+}

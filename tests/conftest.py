@@ -203,6 +203,6 @@ def _ambient_relation_model_backend(request, monkeypatch):
 
 def pytest_addoption(parser):
     """``--record-binder-baselines``: re-record the binder program's growth case outputs
-    (``tests/fixtures/binder_program/growth/<case>/``); see ``tests/contract/README.md``."""
+    (``tests/fixtures/binder_program/growth/<case>/``); see ``tests/wiring_check/README.md``."""
     parser.addoption("--record-binder-baselines", action="store_true", default=False,
                      help="re-record the binder growth case files instead of comparing them")

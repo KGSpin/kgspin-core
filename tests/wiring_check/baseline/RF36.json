@@ -1,0 +1,58 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    62,
+    79
+   ]
+  },
+  {
+   "name": "Talbrin Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    13,
+    32
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Talbrin Corporation",
+   "predicate": "acquired",
+   "object": "Orvel Corporation",
+   "confidence": 0.2289,
+   "sources": [
+    "anchor"
+   ],
+   "support": 2,
+   "formation": "seat_pair",
+   "fields": [
+    {
+     "field": "when",
+     "value": {
+      "on": "2020-05"
+     },
+     "raw": "May 2020",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "amount",
+     "value": {
+      "value": "15000000",
+      "currency": "USD",
+      "approximate": false
+     },
+     "raw": "$15 million",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

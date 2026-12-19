@@ -8,7 +8,7 @@ invented for the case and are not any bundle's values. Each case is checked two 
   maker observation is returned), written from a careful reading of the rules, not from engine output;
 - against its recorded bytes (``expected.json``), so any change to the program's output shows in review.
 
-Re-record after a meant change (and say why in ``tests/contract/README.md``):
+Re-record after a meant change (and say why in ``tests/wiring_check/README.md``):
 ``pytest tests/unit/test_master_growth_lorem.py --record-binder-baselines``.
 """
 
