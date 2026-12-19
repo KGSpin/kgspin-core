@@ -20,9 +20,7 @@ When no overrides are passed, the agent falls back to its ctor-set
 backend (preserving backwards compatibility). When overrides are
 passed, the factory produces a fresh backend for that call —
 concurrent call sites (map-reduce workers, dockerized per-document
-agents) each get isolated backend instances. Legacy fleet_aliases is
-still honoured at the stage-runner layer (with DeprecationWarning),
-not here.
+agents) each get isolated backend instances.
 """
 
 from __future__ import annotations

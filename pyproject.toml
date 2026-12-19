@@ -10,7 +10,6 @@ dependencies = [
     # master growth and candidate source contracts.
     "kgspin-interface>=0.60.0",
     "pydantic>=2.0",
-    "pydantic-settings>=2.2",
     "pyyaml>=6.0",
     "spacy>=3.7",
     "sentence-transformers>=2.0",
@@ -121,8 +120,6 @@ packages = ["src/kgspin_core"]
 # wheel can run an extraction (`python -m` cannot reach it: it is a script, not a module). The `kgspin` meta package
 # calls it at this path.
 "scripts/spec/run_extract.py" = "kgspin_core/_scripts/run_extract.py"
-# config.yaml's first-run template; config.resolve_template_path() falls back to it when there is no repo root
-"config.template.yaml" = "kgspin_core/config.template.yaml"
 
 [tool.hatch.build.targets.sdist]
 # An allowlist, not the default "everything git does not ignore": files hidden only by .git/info/exclude (local
@@ -144,7 +141,6 @@ only-include = [
     "CODE_OF_CONDUCT.md",
     "LICENSE",
     "NOTICE",
-    "config.template.yaml",
 ]
 
 [tool.pytest.ini_options]

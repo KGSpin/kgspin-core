@@ -259,46 +259,6 @@ def _configure_logging(verbose: bool, quiet: bool) -> None:
     )
 
 
-def _bootstrap_config() -> int | None:
-    """Run the config bootstrap for every non-help CLI invocation.
-
-    Returns a non-zero exit code on first-run / validation failure so
-    ``main`` can propagate it; returns ``None`` on success. Side effect:
-    when successful, legacy structural env vars are populated from
-    ``config.yaml`` so existing env-reading call sites keep working
-    during the alpha compatibility window.
-    """
-    import yaml
-    from pydantic import ValidationError
-
-    from kgspin_core.config import (
-        ConfigBootstrapError,
-        apply_settings_to_env,
-        load_settings,
-    )
-
-    try:
-        settings = load_settings()
-    except ConfigBootstrapError as exc:
-        print(exc.message, file=sys.stderr)
-        return 1
-    except ValidationError as exc:
-        print(
-            "config.yaml failed validation. Fix the following field(s) and re-run:",
-            file=sys.stderr,
-        )
-        for err in exc.errors():
-            loc = ".".join(str(p) for p in err.get("loc", ()))
-            print(f"  - {loc}: {err.get('msg')}", file=sys.stderr)
-        return 1
-    except (ValueError, OSError, yaml.YAMLError) as exc:
-        print(f"config.yaml cannot be used: {exc}", file=sys.stderr)
-        return 1
-
-    apply_settings_to_env(settings)
-    return None
-
-
 def _resolve_data_root(args: argparse.Namespace):
     """Resolve the data root, report it on stderr, pass it to child processes and point the model libraries' caches
     under it when it was set explicitly. Runs before any model library is imported. Returns the resolution, or an
@@ -330,18 +290,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     if isinstance(res, int):
         return res
     if args.command == "config":
-        # read-only: no first-run config.yaml copy
         from .config_show import cmd_config_show
         return cmd_config_show(args, res)
-
-    # First-run bootstrap: copy template → config.yaml if missing,
-    # load settings, bridge them to the legacy structural env vars the
-    # rest of the codebase still reads. Runs after argparse so
-    # ``kgspin --help`` / ``kgspin --version`` (handled by argparse via
-    # SystemExit) don't trigger bootstrap.
-    bootstrap_rc = _bootstrap_config()
-    if bootstrap_rc is not None:
-        return bootstrap_rc
 
     # Defer the commands import so ``kgspin --help`` and ``kgspin --version``
     # don't trigger spacy / sentence-transformers imports.

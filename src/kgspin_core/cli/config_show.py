@@ -1,7 +1,7 @@
 """``kgspin config show [--json]``: where kgspin reads settings from and writes to, and why.
 
-Read-only: it resolves every location and prints it; it creates no folder and no ``config.yaml``, and imports no
-model library.
+Read-only: it resolves every location and prints it; it creates no folder and no file, and imports no model
+library.
 """
 from __future__ import annotations
 
@@ -19,7 +19,6 @@ PATH_OVERRIDES = (
     "KGSPIN_CACHE_ROOT_DEFAULT",
     "KGSPIN_ONNX_CACHE",
     "KGSPIN_EXTRACT_SLOT_DIR",
-    "KGSPIN_CORE_CONFIG",
 )
 
 
@@ -35,7 +34,6 @@ def _entry(path: Any, override: str | None = None, note: str | None = None) -> d
 def build_record(res=None) -> dict[str, Any]:
     """The full ``config show`` record: the resolution, every path, the exceptions and the library caches."""
     from kgspin_core import data_root
-    from kgspin_core.config import resolve_config_path
     from kgspin_core.execution import _candidate_trace, _diagnostic_logger
     from kgspin_core.plugin_fetcher import _default_cache_dir
     from kgspin_core.storage import cache_roots
@@ -72,7 +70,6 @@ def build_record(res=None) -> dict[str, Any]:
         "extract_slot_pool": _entry(extract_slots._dir_path(), extract_slots.ENV_DIR,
                                     "one pool per machine: does not follow the data root"),
         "quickstart_outputs": _entry("./kgspin-quickstart-out", None, "in the working folder; --out moves it"),
-        "config_file": _entry(resolve_config_path(), "KGSPIN_CORE_CONFIG"),
     }
     record["library_caches"] = data_root.library_cache_report(res=r)
     record["warnings"] = list(r.warnings)

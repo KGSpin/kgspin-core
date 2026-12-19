@@ -31,8 +31,7 @@ def world(tmp_path, monkeypatch, no_library_cache_env):
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
     for v in ("KGSPIN_PLUGIN_CACHE_DIR", "KGSPIN_CANDIDATE_TRACE_PATH", "KGSPIN_FANOUT_DIAGNOSTIC_PATH",
-              "KGSPIN_CACHE_ROOT_DEFAULT", "KGSPIN_ONNX_CACHE", "KGSPIN_EXTRACT_SLOT_DIR", "KGSPIN_CORE_CONFIG",
-              "KGSPIN_ADMIN_URL"):
+              "KGSPIN_CACHE_ROOT_DEFAULT", "KGSPIN_ONNX_CACHE", "KGSPIN_EXTRACT_SLOT_DIR", "KGSPIN_ADMIN_URL"):
         monkeypatch.delenv(v, raising=False)
     monkeypatch.chdir(work)
     dr.reset_cache()
@@ -172,20 +171,6 @@ def test_a_plugin_cache_variable_turns_the_old_place_off(world, monkeypatch):
     assert admin.calls == 1
 
 
-def test_config_yaml_plugins_cache_dir_still_wins(world, monkeypatch):
-    from kgspin_core.config import apply_settings_to_env, load_settings
-    cfg = world["tmp"] / "c.yaml"
-    cfg.write_text(f"plugins:\n  cache_dir: {world['tmp'] / 'from-config'}\n")
-    monkeypatch.delenv("KGSPIN_PLUGIN_CACHE_DIR", raising=False)
-    saved = dict(os.environ)
-    try:
-        apply_settings_to_env(load_settings(config_path=cfg))
-        assert _fetcher().cache_dir == world["tmp"] / "from-config"
-    finally:
-        os.environ.clear()
-        os.environ.update(saved)
-
-
 # ── A3 / A4 traces ───────────────────────────────────────────────────────────
 
 TRACES = [
@@ -275,55 +260,6 @@ def test_the_slot_pool_stays_put_with_a_data_root(rooted, monkeypatch):
     assert extract_slots.slot_dir() == rooted["tmp"] / "slots"
     assert extract_slots.max_concurrent() <= extract_slots.RULE_MAX == 2
     assert not rooted["root"].exists()
-
-
-# ── A8 config.yaml ───────────────────────────────────────────────────────────
-
-def test_with_no_config_anywhere_the_template_is_copied_into_the_working_folder_as_before(world, capsys):
-    from kgspin_core.config import load_settings, resolve_config_path
-    assert resolve_config_path() == world["work"] / "config.yaml"
-    load_settings()
-    assert (world["work"] / "config.yaml").is_file()
-    assert sorted(p.name for p in world["home"].iterdir()) == []
-
-
-def test_config_lookup_order(world, monkeypatch, tmp_path):
-    import subprocess
-
-    from kgspin_core.config import resolve_config_path
-    repo = tmp_path / "repo"
-    (repo / "sub").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-    monkeypatch.chdir(repo / "sub")
-    user = world["home"] / ".config" / "kgspin" / "core.yaml"
-    user.parent.mkdir(parents=True)
-    user.write_text("{}\n")
-    assert resolve_config_path() == user
-    top = repo / "config.yaml"
-    top.write_text("{}\n")
-    top.chmod(0o644)
-    assert resolve_config_path() == top
-    here = repo / "sub" / "config.yaml"
-    here.write_text("{}\n")
-    assert resolve_config_path() == here
-    monkeypatch.setenv("KGSPIN_CORE_CONFIG", str(tmp_path / "named.yaml"))
-    assert resolve_config_path() == tmp_path / "named.yaml"
-    assert resolve_config_path(tmp_path / "explicit.yaml") == tmp_path / "explicit.yaml"
-
-
-def test_a_committed_config_yaml_at_the_worktree_top_is_skipped(world, monkeypatch, tmp_path):
-    import subprocess
-
-    from kgspin_core.config import resolve_config_path
-    repo = tmp_path / "repo"
-    (repo / "sub").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-    top = repo / "config.yaml"
-    top.write_text("plugins:\n  cache_dir: /somewhere\n")
-    top.chmod(0o644)
-    subprocess.run(["git", "add", "config.yaml"], cwd=repo, check=True)
-    monkeypatch.chdir(repo / "sub")
-    assert resolve_config_path() == repo / "sub" / "config.yaml"
 
 
 # ── A9 runner, A10 quickstart ────────────────────────────────────────────────

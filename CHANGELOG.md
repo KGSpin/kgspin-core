@@ -214,6 +214,23 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
 - CI, the README, CONTRIBUTING and the `kgspin` package notes no longer check out, install or mention kgspin-errors.
   A test fails if the source imports it or a pyproject names it.
 
+### Experimental: removed
+
+**Experimental.** This work lives on the `experimental` branch, not on `main`.
+
+- **`config.yaml` is removed, with its template, the first-run copy and the `KGSPIN_CORE_CONFIG` lookup.** No
+  setting in it reached an extraction: the extraction runner, the quickstart and the agentic flows never read it, and
+  a `kgspin` command only copied its values into environment variables whose readers have the same defaults. `kgspin`
+  commands no longer create or read the file, and `kgspin config show` has no `config_file` row. These environment
+  variables work as before when you set them, and no longer print a deprecation note: `KGSPIN_PLUGIN_CACHE_DIR`,
+  `KGEN_LLM_BACKEND`, each provider's model variable (`ANTHROPIC_MODEL`, `GEMINI_MODEL`, `MISTRAL_MODEL`,
+  `NEXA_MODEL`, `OLLAMA_MODEL`, `OPENAI_MODEL`), `OLLAMA_BASE_URL` and `NEXA_BASE_URL`. `KGSPIN_PRIMARY_BACKEND`,
+  `KGSPIN_FALLBACK_BACKEND` and `KGSPIN_FAST_BACKEND` are removed with the module that read them
+  (`kgspin_core.agents.fleet_aliases`), because nothing called that module. Also removed: the `KGSPIN_ENV=prod`
+  warning about default models, `default_models_from_settings`, the uncalled helpers of `kgspin_core.config`
+  (`schema_archive_dir`, `dev_mode_enabled`, `entity_lists_path`), and the `pydantic-settings` dependency.
+  `KGEN_DEV_MODE`, `KGEN_ENTITY_LISTS_PATH` and `KGSPIN_SCHEMA_ARCHIVE_DIR` had no reader and still have none.
+
 ### Clean-up
 
 - The binder program's module docstring no longer names another component's environment setting, and a mechanism

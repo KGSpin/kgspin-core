@@ -32,8 +32,6 @@ ALLOWED: dict[tuple[str, str], str] = {
         "documented user-facing default: the quickstart writes to ./kgspin-quickstart-out",
     ("src/kgspin_core/cli/config_show.py", "working-folder-output"):
         "reports the two working-folder defaults above; writes nothing",
-    ("src/kgspin_core/config.py", "home-folder"):
-        "reads the user-wide config file (~/.config/kgspin/core.yaml); writes nothing there",
 }
 
 RULES = ("old-cache-folder", "working-folder-output", "fixed-temp-name", "home-folder")

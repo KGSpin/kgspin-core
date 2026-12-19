@@ -25,7 +25,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 MODEL = "en-core-web-sm"
 #: what the loader imports, by distribution name; the version specs are read from the engine's own pyproject
-LIGHT_DEPS = ("kgspin-interface", "pydantic", "pydantic-settings", "pyyaml", "numpy", "requests")
+LIGHT_DEPS = ("kgspin-interface", "pydantic", "pyyaml", "numpy", "requests")
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("KGSPIN_WHEEL_INSTALL_TEST") != "1" or shutil.which("uv") is None,

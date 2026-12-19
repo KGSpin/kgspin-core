@@ -9,8 +9,8 @@ Resolution precedence (``get()``):
 1. ``alias`` — via admin-registry resolution (preferred).
    Requires either an injected ``resolver`` or a pre-fetched record.
 2. ``provider`` + ``model`` — direct vendor/model pair (escape hatch).
-3. ``provider`` alone — legacy path, falls back to the vendor's config
-   default model + emits DeprecationWarning.
+3. ``provider`` alone — legacy path, falls back to the vendor's default
+   model (its ``*_MODEL`` env var, else built in) + emits DeprecationWarning.
 4. ``alias`` AND ``provider``/``model`` — ValueError (ambiguous).
 5. neither — ValueError (no null contract).
 
@@ -85,8 +85,6 @@ class DefaultBackendFactory:
                 ``resolver`` for the given ``alias``.
             default_model_for_provider: Map ``provider -> default_model``
                 used only by the legacy ``provider``-alone path.
-                Typically built from ``CoreSettings.llm`` at CLI
-                bootstrap.
             **opts: Forwarded to the vendor backend constructor
                 (``base_url``, etc.).
 
@@ -207,10 +205,10 @@ def _build_legacy_provider_only(
 ) -> ModelBackend:
     """Legacy path: provider supplied without model.
 
-    Falls back to the vendor's config default (``CoreSettings.llm.<vendor>.model``)
-    when available; otherwise lets the backend's env/hardcoded fallback
-    handle it. Either way, emit a DeprecationWarning so call sites
-    migrate to alias-based resolution.
+    Uses the caller's ``default_model_for_provider`` entry when there is
+    one; otherwise lets the backend's env/hardcoded fallback handle it.
+    Either way, emit a DeprecationWarning so call sites migrate to
+    alias-based resolution.
     """
     msg = (
         f"BackendFactory.get(provider={provider!r}) without `model` uses "
@@ -230,29 +228,6 @@ def _build_legacy_provider_only(
     )
 
 
-def default_models_from_settings(settings: Any) -> dict[str, str]:
-    """Extract the per-vendor default model map from ``CoreSettings``.
-
-    Pulls from the per-vendor ``llm.<vendor>.model`` fields of the
-    settings. Skips vendors whose submodel does not carry a ``model``
-    field (``fleet_aliases``, ``default_backend``). Missing vendor
-    blocks silently skip — they default to backend's internal env +
-    hardcoded fallback.
-    """
-    llm = getattr(settings, "llm", None)
-    if llm is None:
-        return {}
-    out: dict[str, str] = {}
-    for vendor in ("anthropic", "gemini", "ollama", "openai", "mistral", "nexa"):
-        submodel = getattr(llm, vendor, None)
-        if submodel is None:
-            continue
-        model = getattr(submodel, "model", None)
-        if model:
-            out[vendor] = model
-    return out
-
-
 # Protocol conformance check — DefaultBackendFactory must satisfy
 # `BackendFactory`. This is a cheap typing check; structural
 # conformance is verified by tests.
@@ -262,5 +237,4 @@ _: BackendFactory = DefaultBackendFactory
 __all__ = [
     "BackendFactoryError",
     "DefaultBackendFactory",
-    "default_models_from_settings",
 ]

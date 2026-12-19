@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import json
 from typing import Any
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -28,7 +27,6 @@ from kgspin_interface.llm_alias import _NotFoundSentinel
 from kgspin_core.agents.backend_factory import (
     BackendFactoryError,
     DefaultBackendFactory,
-    default_models_from_settings,
 )
 
 
@@ -231,25 +229,3 @@ class TestFactoryWithResolver:
         r = LLMAliasResolver(admin_url="http://admin:9090", http_get=fake_get)
         with pytest.raises(AliasNotFoundError):
             DefaultBackendFactory.get(alias="missing", resolver=r)
-
-
-# -----------------------------------------------------------------------------
-# default_models_from_settings helper
-# -----------------------------------------------------------------------------
-
-
-class TestDefaultModelsFromSettings:
-    def test_extracts_per_vendor_models(self):
-        """Pulls ``llm.<vendor>.model`` out of a ``CoreSettings``-shaped object."""
-        from kgspin_core.config import CoreSettings
-
-        settings = CoreSettings()
-        m = default_models_from_settings(settings)
-        # Pydantic defaults: each vendor submodel has a ``model`` field.
-        assert "gemini" in m
-        assert "anthropic" in m
-        assert m["gemini"] == "gemini-2.5-flash"
-
-    def test_missing_llm_returns_empty(self):
-        obj = MagicMock(spec=[])
-        assert default_models_from_settings(obj) == {}

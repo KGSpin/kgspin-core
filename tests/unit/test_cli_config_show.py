@@ -18,7 +18,6 @@ def world(tmp_path, monkeypatch):
     work.mkdir()
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
-    monkeypatch.delenv("KGSPIN_CORE_CONFIG", raising=False)
     for v in ("HF_HOME", "SENTENCE_TRANSFORMERS_HOME", "TORCH_HOME", "FASTEMBED_CACHE_PATH"):
         monkeypatch.delenv(v, raising=False)
     monkeypatch.chdir(work)
@@ -51,6 +50,15 @@ def test_config_show_writes_nothing(world, capsys):
         assert word in text
 
 
+def test_config_show_needs_no_settings_file_and_creates_none(world, capsys):
+    """There is no settings file: with none anywhere the command answers, names none and writes nothing."""
+    assert not (world["work"] / "config.yaml").exists() and not (world["home"] / ".config").exists()
+    assert main(["config", "show", "--json"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert "config_file" not in out["exceptions"]
+    assert list(world["work"].iterdir()) == [] and list(world["home"].iterdir()) == []
+
+
 def test_flags_beat_the_environment_and_overrides_are_named(world, monkeypatch, capsys):
     monkeypatch.setenv(dr.ENV_ROOT, str(world["tmp"] / "env-root"))
     monkeypatch.setenv("KGSPIN_ONNX_CACHE", str(world["tmp"] / "onnx"))
@@ -79,7 +87,6 @@ def test_an_unusable_root_is_refused_with_its_source(world, capsys):
 def test_every_command_prints_the_resolution_line(world, monkeypatch, capsys):
     from kgspin_core.cli import commands
     monkeypatch.setattr(commands, "cmd_backends", lambda args: 0)
-    monkeypatch.setenv("KGSPIN_CORE_CONFIG", str(world["tmp"] / "cfg.yaml"))
     assert main(["backends"]) == 0
     assert f"kgspin data-root: {world['home'] / 'kgspin-data'} (default) namespace: main (default)" \
         in capsys.readouterr().err

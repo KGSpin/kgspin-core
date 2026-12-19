@@ -17,7 +17,7 @@ venv/
 .coverage
 htmlcov/
 
-# Local configuration: created from config.template.yaml on the first run; may hold local paths
+# Local configuration file left by older versions; may hold local paths
 config.yaml
 # Local data-root settings for one checkout (see docs/data-locations.md); never committed
 .kgspin.local.toml

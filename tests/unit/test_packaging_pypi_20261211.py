@@ -34,8 +34,7 @@ def test_uv_sync_still_installs_the_pinned_spacy_model():
 
 def test_the_wheel_ships_the_extraction_runner():
     fi = PYPROJECT["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
-    assert fi == {"scripts/spec/run_extract.py": "kgspin_core/_scripts/run_extract.py",
-                  "config.template.yaml": "kgspin_core/config.template.yaml"}
+    assert fi == {"scripts/spec/run_extract.py": "kgspin_core/_scripts/run_extract.py"}
     for src in fi:
         assert (ROOT / src).is_file(), src
 

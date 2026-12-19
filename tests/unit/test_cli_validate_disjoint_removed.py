@@ -6,7 +6,6 @@ a current bundle it scanned no field and reported success. Neither the command n
 from __future__ import annotations
 
 import importlib.util
-import shutil
 
 import pytest
 
@@ -15,12 +14,7 @@ from kgspin_core.cli.main import _build_parser, main
 
 
 @pytest.fixture(autouse=True)
-def _config(tmp_path, monkeypatch):
-    from kgspin_core.config import CONFIG_PATH_ENV, resolve_template_path
-
-    config = tmp_path / "config.yaml"
-    shutil.copy(resolve_template_path(), config)
-    monkeypatch.setenv(CONFIG_PATH_ENV, str(config))
+def _data_root(tmp_path, monkeypatch):
     monkeypatch.setenv("KGSPIN_DATA_ROOT", str(tmp_path / "data-root"))
 
 

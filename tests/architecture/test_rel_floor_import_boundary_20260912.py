@@ -45,7 +45,6 @@ REL_FORMATION = (
 FORBIDDEN_MODULES = {
     "yaml",
     "kgspin_core.flow.bundle_loader",
-    "kgspin_core.config",
 }
 
 #: The one legal door, named so the failure message can point at it.

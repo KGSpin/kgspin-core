@@ -48,8 +48,7 @@ from. So:
 - a folder named in a config file must lie outside every git repository;
 - `.kgspin.local.toml` is read only at the top of the git checkout you run in (never above it, never outside a
   repository), and is ignored, with a warning, when git tracks it, when another user owns it, or when group or others
-  can write it. A `config.yaml` at the top of a checkout is treated the same way, also when you run from the top of
-  the checkout;
+  can write it;
 - the plugin and trace folders are created owner-only (0700, trace files 0600) and a folder that is a link or belongs
   to someone else is refused, wherever the data folder came from. These checks need a disk that records ownership: on
   a volume mounted with ownership disabled every file appears to be yours and the checks cannot protect anything;
@@ -90,7 +89,6 @@ paths:
 exceptions:
   extract_slot_pool: /home/you/.cache/kgspin-extract-slots  (one pool per machine: does not follow the data root)
   quickstart_outputs: ./kgspin-quickstart-out  (in the working folder; --out moves it)
-  config_file: /home/you/project/config.yaml
 overrides_in_effect: none
 library_caches:
   HF_HOME: not set (the library's own default)
@@ -107,14 +105,13 @@ The JSON form has the same fields, in the same order (`data_root`, `data_root_so
 
 | Variable | Location it sets | Default without it |
 |---|---|---|
-| `KGSPIN_PLUGIN_CACHE_DIR` (or `plugins.cache_dir` in `config.yaml`) | fetched plugins | `<data folder>/shared/cache/plugins` |
+| `KGSPIN_PLUGIN_CACHE_DIR` | fetched plugins | `<data folder>/shared/cache/plugins` |
 | `KGSPIN_CACHE_ROOT_<NAME>` | one named cache (any `file://` or `s3://` URI) | `<data folder>/shared/cache/<name>` |
 | `KGSPIN_CACHE_ROOT_DEFAULT` | every named cache | `<data folder>/shared/cache` |
 | `KGSPIN_ONNX_CACHE` | ONNX exports of the entity model | `<data folder>/shared/models/onnx` |
 | `KGSPIN_CANDIDATE_TRACE_PATH` | candidate trace file | `<data folder>/kgspin-core/<namespace>/logs/traces/` |
 | `KGSPIN_FANOUT_DIAGNOSTIC_PATH` | fan-out diagnostic trace file | `<data folder>/kgspin-core/<namespace>/logs/traces/` |
 | `KGSPIN_EXTRACT_SLOT_DIR` | the extract-slot pool | `~/.cache/kgspin-extract-slots` (see below) |
-| `KGSPIN_CORE_CONFIG` | `config.yaml` | see "config.yaml" |
 
 ## What does not follow the data folder
 
@@ -126,11 +123,6 @@ The JSON form has the same fields, in the same order (`data_root`, `data_root_so
   whatever data folder it was given. The folders it creates (`~/.cache` when missing, the pool and its `queue/`) are
   readable by you alone (0700), whatever the umask; a pool folder that already exists is left as it is (one set up
   with `KGSPIN_EXTRACT_SLOT_DIR` to be shared stays shared).
-- **`config.yaml`** is looked up as: `KGSPIN_CORE_CONFIG`, then `./config.yaml`, then `config.yaml` at the top of the
-  git checkout, then `~/.config/kgspin/core.yaml` (`$XDG_CONFIG_HOME/kgspin/core.yaml`). When none exists, the first
-  run copies the template into `./config.yaml`, as before. A `config.yaml` found this way that is plainly not
-  kgspin's (none of its top-level keys is a kgspin setting, or it is not a YAML mapping) is skipped with a warning;
-  if it sits where the first-run copy would go, the template's defaults are used and nothing is written.
 
 ## Models
 
@@ -177,7 +169,7 @@ and the old folder is left where it is.
 | `./kgspin-out` (runner) | unchanged; `<data folder>/kgspin-core/<namespace>/outputs` when you set a data folder |
 | `./kgspin-quickstart-out` | unchanged |
 | model library caches (`~/.cache/huggingface`, ...) | unchanged; `<data folder>/shared/models/...` when you set a data folder |
-| `./config.yaml` (and the first-run copy) | unchanged; also read from the checkout top and `~/.config/kgspin/core.yaml` |
+| `./config.yaml` (and the first-run copy) | removed: no command creates or reads it |
 
 **To keep the old places**, set:
 

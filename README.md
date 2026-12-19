@@ -206,8 +206,8 @@ The `agentic_*` flows call an LLM through one of three providers, chosen per run
 
 Name the model with `--model`; without it the provider's built-in default is used, so pass it. For OpenRouter,
 `--upstream <provider slug>` pins one upstream with fallbacks off; without it the run is recorded as not reproducible.
-With no `--provider`, the first key found in the order above is used. Keys are read from environment variables only,
-never from `config.yaml`. A run whose provider has no key, has no client package, or is not one of these three is
+With no `--provider`, the first key found in the order above is used. Keys are read from environment variables only. A
+run whose provider has no key, has no client package, or is not one of these three is
 refused before it starts (exit 2), with one line naming the variable or the extra to install. `KGSPIN_AGENTIC_TIMEOUT_S` and `KGSPIN_AGENTIC_MAX_RETRIES` bound each call. Your use of a
 provider is under that provider's terms, and the document text you extract is sent to it.
 
@@ -260,9 +260,8 @@ how to move existing data yourself, are in [docs/data-locations.md](docs/data-lo
 
 ## Configuration
 
-Structural settings live in `config.yaml`, created from `config.template.yaml` on the first `kgspin` run (override the
-path with `KGSPIN_CORE_CONFIG`; a `config.yaml` at the top of your git checkout or `~/.config/kgspin/core.yaml` is also
-read when the working folder has none). Model substrate: `KGSPIN_INFERENCE_BACKEND` = `torch-cpu` (default), `torch-mps` or
+kgspin-core has no settings file of its own: a run is set by its flags, its bundle and environment variables; only
+the data folder and namespace (above) can also come from a file. Model substrate: `KGSPIN_INFERENCE_BACKEND` = `torch-cpu` (default), `torch-mps` or
 `onnx-int8`. At most `KGSPIN_EXTRACT_MAX_CONCURRENT` (default 2) extractions run at once per machine.
 
 ## Command-line interface
