@@ -28,6 +28,7 @@ from kgspin_interface.plugin import (
     DocumentPlugin,
     FlowIdentity,
     NormalizationPlugin,
+    PreprocessingError,
     SievePlugin,
     SynthesisPlugin,
 )
@@ -211,7 +212,6 @@ def apply_document_preprocess_hooks(
     # This is a pipeline-boundary surface, not a
     # per-plugin permissive-skip case. Re-raise so the orchestrator
     # halts the document instead of delivering raw contaminated text.
-    from kgspin_errors import PreprocessingError
 
     current: bytes = raw_content
     last_text: str | None = None

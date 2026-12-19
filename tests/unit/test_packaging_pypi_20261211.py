@@ -55,7 +55,7 @@ def test_the_sdist_is_an_allowlist_without_local_only_files():
 def test_sibling_sources_are_public_git_tags_not_local_paths():
     """A clone with no sibling checkouts beside it (or a project that installs core from git) must still lock."""
     sources = PYPROJECT["tool"]["uv"]["sources"]
-    assert set(sources) == {"kgspin-interface", "kgspin-errors"}
+    assert set(sources) == {"kgspin-interface"}
     for name, src in sources.items():
         assert "path" not in src, f"{name}: a path source needs a sibling checkout to lock"
         assert src["git"] == f"https://github.com/kgspin/{name}", name

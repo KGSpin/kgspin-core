@@ -24,19 +24,11 @@ jobs:
           path: kgspin-core
           persist-credentials: false
 
-      - name: Check out kgspin-errors
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: kgspin/kgspin-errors
-          ref: v0.1.1                     # the tag uv.lock pins
-          path: kgspin-errors
-          persist-credentials: false
-
       - name: Check out kgspin-interface
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kgspin/kgspin-interface
-          ref: 39bd29e9a1ec7b4d8bfa02e4f02e984938f26746  # the experimental-branch commit uv.lock pins
+          ref: 62bf42f6263c8f46913d9cb32618a6dc061b3afc  # the experimental-branch commit uv.lock pins
           path: kgspin-interface
           persist-credentials: false
 
@@ -50,7 +42,7 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
           .venv/bin/pip install "$TORCH_SPEC" --index-url https://download.pytorch.org/whl/cpu
-          .venv/bin/pip install -e ../kgspin-errors -e ../kgspin-interface -e ".[dev]"
+          .venv/bin/pip install -e ../kgspin-interface -e ".[dev]"
           # en_core_web_sm is a uv dependency group, not a [project] dependency (PyPI refuses URL references);
           # pip installs it from the same pinned URL that uv.lock hashes
           .venv/bin/pip install "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
@@ -82,19 +74,11 @@ jobs:
           path: kgspin-core
           persist-credentials: false
 
-      - name: Check out kgspin-errors
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: kgspin/kgspin-errors
-          ref: v0.1.1                     # the tag uv.lock pins
-          path: kgspin-errors
-          persist-credentials: false
-
       - name: Check out kgspin-interface
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kgspin/kgspin-interface
-          ref: 39bd29e9a1ec7b4d8bfa02e4f02e984938f26746  # the experimental-branch commit uv.lock pins
+          ref: 62bf42f6263c8f46913d9cb32618a6dc061b3afc  # the experimental-branch commit uv.lock pins
           path: kgspin-interface
           persist-credentials: false
 
@@ -108,7 +92,7 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
           .venv/bin/pip install "$TORCH_SPEC" --index-url https://download.pytorch.org/whl/cpu
-          .venv/bin/pip install -e ../kgspin-errors -e ../kgspin-interface -e ".[dev]"
+          .venv/bin/pip install -e ../kgspin-interface -e ".[dev]"
           # en_core_web_sm is a uv dependency group, not a [project] dependency (PyPI refuses URL references);
           # pip installs it from the same pinned URL that uv.lock hashes
           .venv/bin/pip install "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
@@ -150,19 +134,11 @@ jobs:
           path: kgspin-core
           persist-credentials: false
 
-      - name: Check out kgspin-errors
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: kgspin/kgspin-errors
-          ref: v0.1.1                     # the tag uv.lock pins
-          path: kgspin-errors
-          persist-credentials: false
-
       - name: Check out kgspin-interface
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kgspin/kgspin-interface
-          ref: 39bd29e9a1ec7b4d8bfa02e4f02e984938f26746  # the experimental-branch commit uv.lock pins
+          ref: 62bf42f6263c8f46913d9cb32618a6dc061b3afc  # the experimental-branch commit uv.lock pins
           path: kgspin-interface
           persist-credentials: false
 
@@ -176,7 +152,7 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
           .venv/bin/pip install "$TORCH_SPEC" --index-url https://download.pytorch.org/whl/cpu
-          .venv/bin/pip install -e ../kgspin-errors -e ../kgspin-interface -e ".[dev]"
+          .venv/bin/pip install -e ../kgspin-interface -e ".[dev]"
           # en_core_web_sm is a uv dependency group, not a [project] dependency (PyPI refuses URL references);
           # pip installs it from the same pinned URL that uv.lock hashes
           .venv/bin/pip install "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"
@@ -228,12 +204,11 @@ jobs:
           V="$RUNNER_TEMP/venv/bin"
           "$V/pip" install --upgrade pip
           "$V/pip" install "$TORCH_SPEC" --index-url https://download.pytorch.org/whl/cpu
-          # This job installs the four sibling packages kgspin and kgspin[loom] pin from their public repositories,
+          # This job installs the three sibling packages kgspin and kgspin[loom] pin from their public repositories,
           # at fixed tags and commits (kgspin-blueprint at the commit of its v0.2.2 release, the version kgspin pins),
           # so pip finds every pin already satisfied, the job does not depend on what PyPI holds, and the run does not
           # change when a newer sibling is published.
-          "$V/pip" install "kgspin-errors @ git+https://github.com/kgspin/kgspin-errors@v0.1.1" \
-                           "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@39bd29e9a1ec7b4d8bfa02e4f02e984938f26746" \
+          "$V/pip" install "kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@62bf42f6263c8f46913d9cb32618a6dc061b3afc" \
                            "kgspin-blueprint @ git+https://github.com/kgspin/kgspin-blueprint@6e015a81157ea0238bb00aae6f0319645c976d38" \
                            "kgspin-loom @ git+https://github.com/kgspin/kgspin-loom@788f486a70d5f2996484da38c4551cb8523f2932"
           "$V/pip" install --find-links "$RUNNER_TEMP/wheels" "kgspin[loom]==$(python -c 'import tomllib;print(tomllib.load(open("packaging/kgspin/pyproject.toml","rb"))["project"]["version"])')"
@@ -314,19 +289,11 @@ jobs:
           path: kgspin-blueprint
           persist-credentials: false
 
-      - name: Check out kgspin-errors
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: kgspin/kgspin-errors
-          ref: v0.1.1                     # the tag uv.lock pins
-          path: kgspin-errors
-          persist-credentials: false
-
       - name: Check out kgspin-interface
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kgspin/kgspin-interface
-          ref: 39bd29e9a1ec7b4d8bfa02e4f02e984938f26746  # the experimental-branch commit uv.lock pins
+          ref: 62bf42f6263c8f46913d9cb32618a6dc061b3afc  # the experimental-branch commit uv.lock pins
           path: kgspin-interface
           persist-credentials: false
 
@@ -340,7 +307,7 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
           .venv/bin/pip install "$TORCH_SPEC" --index-url https://download.pytorch.org/whl/cpu
-          .venv/bin/pip install -e ../kgspin-errors -e ../kgspin-interface -e ".[dev]"
+          .venv/bin/pip install -e ../kgspin-interface -e ".[dev]"
           # en_core_web_sm is a uv dependency group, not a [project] dependency (PyPI refuses URL references);
           # pip installs it from the same pinned URL that uv.lock hashes
           .venv/bin/pip install "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85"

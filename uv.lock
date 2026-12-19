@@ -921,7 +921,6 @@ dependencies = [
     { name = "beautifulsoup4" },
     { name = "gliner", extra = ["onnx"] },
     { name = "huggingface-hub" },
-    { name = "kgspin-errors" },
     { name = "kgspin-interface" },
     { name = "networkx" },
     { name = "numpy" },
@@ -990,8 +989,7 @@ requires-dist = [
     { name = "google-genai", marker = "extra == 'all'", specifier = ">=1.0" },
     { name = "google-genai", marker = "extra == 'gemini'", specifier = ">=1.0" },
     { name = "huggingface-hub", specifier = ">=0.36,<1.0" },
-    { name = "kgspin-errors", git = "https://github.com/kgspin/kgspin-errors?tag=v0.1.1" },
-    { name = "kgspin-interface", git = "https://github.com/kgspin/kgspin-interface?rev=39bd29e9a1ec7b4d8bfa02e4f02e984938f26746" },
+    { name = "kgspin-interface", git = "https://github.com/kgspin/kgspin-interface?rev=62bf42f6263c8f46913d9cb32618a6dc061b3afc" },
     { name = "mistralai", marker = "extra == 'all'", specifier = ">=2.0" },
     { name = "mistralai", marker = "extra == 'mistral'", specifier = ">=2.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
@@ -1024,14 +1022,9 @@ provides-extras = ["anthropic", "gemini", "local", "openai", "mistral", "s3", "o
 spacy-model = [{ name = "en-core-web-sm", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }]
 
 [[package]]
-name = "kgspin-errors"
-version = "0.1.1"
-source = { git = "https://github.com/kgspin/kgspin-errors?tag=v0.1.1#aa0d4bce9a0d83f92c33afa8232f29d940f4911f" }
-
-[[package]]
 name = "kgspin-interface"
 version = "0.60.0"
-source = { git = "https://github.com/kgspin/kgspin-interface?rev=39bd29e9a1ec7b4d8bfa02e4f02e984938f26746#39bd29e9a1ec7b4d8bfa02e4f02e984938f26746" }
+source = { git = "https://github.com/kgspin/kgspin-interface?rev=62bf42f6263c8f46913d9cb32618a6dc061b3afc#62bf42f6263c8f46913d9cb32618a6dc061b3afc" }
 dependencies = [
     { name = "pydantic" },
 ]

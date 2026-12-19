@@ -144,3 +144,20 @@ def test_document_plugin_returning_non_str_is_counted_as_failure(
         )
     assert result == "hello"
     assert plugin_failure_count("bad_return", "preprocess_document") == 1
+
+
+def test_preprocessing_error_from_the_interface_stops_the_document() -> None:
+    """A plugin that raises ``kgspin_interface.PreprocessingError`` is not skipped: the error reaches the caller."""
+    from kgspin_interface.plugin import DocumentPlugin, PreprocessingError
+
+    class Refuser(DocumentPlugin):
+        name = "refuser"
+        version = "1.0.0"
+
+        def preprocess_document(self, raw_content: bytes, context) -> str:  # noqa: ARG002
+            raise PreprocessingError("cannot strip markup", context={"stage": "parse"})
+
+    with pytest.raises(PreprocessingError) as exc_info:
+        apply_document_preprocess_hooks([wrap(Refuser())], b"<p>x", make_plugin_context())
+    assert exc_info.value.context == {"stage": "parse"}
+    assert plugin_failure_count("refuser", "preprocess_document") == 0

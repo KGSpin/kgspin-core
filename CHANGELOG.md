@@ -150,7 +150,7 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
   runs on the variant that switches it on. The lorem bed adds RF01 to RF33 and MR01; RF18 and RF29 record the
   known limits (two objects of one verb whose dates the parse hangs on the verb, so neither gets one; a past marker
   the bundle's negation list also holds drops the edge).
-- Requires kgspin-interface `experimental` 39bd29e9 and kgspin-blueprint `experimental` at the commit
+- Requires kgspin-interface `experimental` 62bf42f6 and kgspin-blueprint `experimental` at the commit
   `tests/contract/blueprint.pin` names (schema 6.3.49, lorem ideal format 2).
 - **Lorem gold is tied to its passages.** The engine-contract reader reads ideal graphs of format
   `kgspin-lorem-ideal/2` only: every item (entity, relationship, absent entity, absent relationship, mention, and
@@ -202,6 +202,17 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
   agent to the licence, the event now records it apart from the seat signals' licence (`licensed_by_seat_signals`,
   `licensed_by_nominal_agent`, basis `seat_signals_positive_subject_mass+nominal_agent`).
 - The lorem bed adds CL13 ("A, B and C acquired D"): a list on the subject side, where each member keeps its edge.
+
+### kgspin-errors removed
+
+- kgspin-core no longer depends on kgspin-errors, which is retired. `PreprocessingError`, which a document plugin
+  raises to stop a document it cannot transform without corrupting it, is now `kgspin_interface.PreprocessingError`;
+  the engine catches that class. The object-store errors (`ObjectStoreError` and its subclasses) are based on
+  `Exception` instead of `KGSpinError`; their message, `context` and rendering are unchanged.
+- For plugin authors: a plugin must raise `kgspin_interface.PreprocessingError`. One that raises the retired package's
+  class is treated as any other plugin failure: the plugin is skipped and the document continues with the previous text.
+- CI, the README, CONTRIBUTING and the `kgspin` package notes no longer check out, install or mention kgspin-errors.
+  A test fails if the source imports it or a pyproject names it.
 
 ### Clean-up
 

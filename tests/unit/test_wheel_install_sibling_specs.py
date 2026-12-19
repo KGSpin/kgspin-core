@@ -23,24 +23,20 @@ def _module():
 
 
 def _pyproject(source):
-    return {"project": {"dependencies": ["kgspin-interface>=0.60.0", "kgspin-errors>=0.1.0", "pydantic>=2",
-                                         "torch>=2.11"]},
-            "tool": {"uv": {"sources": {
-                "kgspin-interface": source,
-                "kgspin-errors": {"git": "https://github.com/kgspin/kgspin-errors", "tag": "v0.1.1"}}}}}
+    return {"project": {"dependencies": ["kgspin-interface>=0.60.0", "pydantic>=2", "torch>=2.11"]},
+            "tool": {"uv": {"sources": {"kgspin-interface": source}}}}
 
 
 def test_a_tag_pin_installs_by_version():
     specs = _module()._light_specs(_pyproject({"git": "https://github.com/kgspin/kgspin-interface",
                                                "tag": "v0.60.0"}))
-    assert specs == ["kgspin-interface>=0.60.0", "kgspin-errors>=0.1.0", "pydantic>=2"]
+    assert specs == ["kgspin-interface>=0.60.0", "pydantic>=2"]
 
 
 def test_a_commit_pin_installs_from_git_at_that_sha():
     sha = "0123456789abcdef0123456789abcdef01234567"
     specs = _module()._light_specs(_pyproject({"git": "https://github.com/kgspin/kgspin-interface", "rev": sha}))
-    assert specs == [f"kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@{sha}",
-                     "kgspin-errors>=0.1.0", "pydantic>=2"]
+    assert specs == [f"kgspin-interface @ git+https://github.com/kgspin/kgspin-interface@{sha}", "pydantic>=2"]
 
 
 def test_this_checkout_specs_follow_its_own_pins():

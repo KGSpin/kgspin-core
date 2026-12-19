@@ -35,7 +35,7 @@ pip install kgspin
 kgspin-quickstart --allow-model-download
 ```
 
-`pip install kgspin` installs this engine (`kgspin-core`) with `kgspin-interface` and `kgspin-errors`,
+`pip install kgspin` installs this engine (`kgspin-core`) with the packages it depends on,
 [kgspin-blueprint](https://github.com/kgspin/kgspin-blueprint) (the bundle schema, language packs, genres, flows,
 example bundles, linter and compiler) and a bundled example. `pip install "kgspin[loom]"` adds
 [kgspin-loom](https://github.com/kgspin/kgspin-loom), which joins per-document graphs into one graph.
@@ -103,9 +103,8 @@ otherwise (see [docs/data-locations.md](docs/data-locations.md), "Models").
 To work on the engine itself, install from the public repositories. You need Python 3.11 or newer,
 [uv](https://docs.astral.sh/uv/) and git.
 
-kgspin-core depends on two sibling packages, kgspin-errors and kgspin-interface. `uv sync` installs them from their
-public repositories at their release tags (`[tool.uv.sources]`, pinned by commit in `uv.lock`), so no sibling checkout
-is needed:
+kgspin-core depends on one sibling package, kgspin-interface. `uv sync` installs it from its public repository
+(`[tool.uv.sources]`, pinned by commit in `uv.lock`), so no sibling checkout is needed:
 
 ```bash
 mkdir kgspin && cd kgspin

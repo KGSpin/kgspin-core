@@ -9,7 +9,6 @@ dependencies = [
     # >=0.60.0: the decision records, master-binding carriers and fact assertions core builds and emits, and the
     # master growth and candidate source contracts.
     "kgspin-interface>=0.60.0",
-    "kgspin-errors>=0.1.0",
     "pydantic>=2.0",
     "pydantic-settings>=2.2",
     "pyyaml>=6.0",
@@ -104,13 +103,12 @@ build-backend = "hatchling.build"
 default-groups = ["spacy-model"]
 
 [tool.uv.sources]
-# The sibling packages from their public repositories at their release tags, so `uv lock` / `uv sync` work from a
+# The sibling package from its public repository, so `uv lock` / `uv sync` work from a
 # clone with no sibling checkouts beside it (and a project that installs core from git can lock it). To develop
 # against local sibling checkouts, install it editable into the venv (`uv pip install -e ../kgspin-interface`).
 # experimental branch: kgspin-interface pinned by full sha to the commit on its `experimental` branch that carries
 # 0.60.0 (a fixed commit, not the branch head; move it on purpose)
-kgspin-interface = { git = "https://github.com/kgspin/kgspin-interface", rev = "39bd29e9a1ec7b4d8bfa02e4f02e984938f26746" }
-kgspin-errors = { git = "https://github.com/kgspin/kgspin-errors", tag = "v0.1.1" }
+kgspin-interface = { git = "https://github.com/kgspin/kgspin-interface", rev = "62bf42f6263c8f46913d9cb32618a6dc061b3afc" }
 
 # No `allow-direct-references`: a direct URL or git reference in [project] metadata now fails the build, as PyPI
 # would refuse the upload.
