@@ -1327,10 +1327,9 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "apply to an undirected predicate: both orders are one edge. Directed "
            "predicates are untouched."),
         # `selectivity_term` STOOD HERE and is REMOVED. It was declared on no
-        # capability and emitted nowhere: the term it named lives in `execution/automata_coalescence.py`
-        # (F12, `execution/_selectivity.py`), which no v6.3 flow imports, so an emitter there would
-        # never run. A name with no producer is a name a probe can go green against; it returns with a producer
-        # if the coalescence scorer is ever wired into a flow.
+        # capability and emitted nowhere: the term it named lived in a coalescence scorer no v6.3 flow
+        # imported (since removed, docs/removed-modules.md), so an emitter there would never have run.
+        # A name with no producer is a name a probe can go green against.
         _m("declared_input",
            "A step CONSUMED a declared value and names it: the flow's "
            "own `policy_key` (`chunk_text.max_chars`, "

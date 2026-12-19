@@ -245,6 +245,11 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
   warning about default models, `default_models_from_settings`, the uncalled helpers of `kgspin_core.config`
   (`schema_archive_dir`, `dev_mode_enabled`, `entity_lists_path`), and the `pydantic-settings` dependency.
   `KGEN_DEV_MODE`, `KGEN_ENTITY_LISTS_PATH` and `KGSPIN_SCHEMA_ARCHIVE_DIR` had no reader and still have none.
+- **19 unused modules are removed from the engine, with their own tests.** Nothing imported them: most are pieces of
+  the extractor that came before flows, and the engine now does their job another way. Each is still in `v0.3.3`.
+  `docs/removed-modules.md` lists every one, what it was for, why it went, and how to read it from the tag. The
+  environment variables only they read (`KGSPIN_LOIRPS_DUMP`, `KGSPIN_BUNDLE_VALIDATOR_STRICT`,
+  `KGSPIN_DIAG_SEGMENTATION`, `KGSPIN_DIAG_RELATIONSHIP_RULE`, `KGSPIN_DIAG_DISCOVERY_FUNNEL`) had no reader and still have none.
 
 ### Clean-up
 

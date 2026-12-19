@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 
 from kgspin_core import capabilities as reg
-from kgspin_core.capabilities import adornments, compositions, decorators, leashes
+from kgspin_core.capabilities import adornments, decorators, leashes
 from kgspin_core.capabilities import evidence_families as fam
 from kgspin_core.capabilities import vocabularies as vocab
 from kgspin_core.capabilities._types import ContractKind, KnobType
@@ -375,47 +375,6 @@ def test_r8_a_negation_cue_always_has_a_reach():
 def test_r8_reserved_surface_replace_is_refused_with_its_reason():
     with pytest.raises(adornments.AnchorEntryError, match="RESERVED"):
         adornments.validate_entry("anchors", {"tokens": "Inc.", "surface": "replace"})
-
-
-# --- R9 ---------------------------------------------------------------------
-
-
-def test_r9_the_similarity_ignore_set_went_with_its_owner():
-    """R9 declares ``similarity_ignore_set``, owned by
-    ``evidence_fingerprint_similarity``.
-
-    removed that capability, and a
-    composition whose owner does not exist is a default nothing can apply —
-    so the composition went with it. Asserted as a refusal rather than
-    deleted, so R9's list and the registry are reconciled in one place.
-    """
-    with pytest.raises(ValueError, match="unknown composition"):
-        compositions.resolve_composition("similarity_ignore_set")
-
-
-def test_r9_cross_chunk_barred_set_is_the_f3_ruling():
-    """F3 (2026-08-29) resolved R9's broken composition.
-
-    As written, R9 composed the barred-set from ``office_titles + class_nouns +
-    anaphora_tokens``; two of those stopped existing the same day.  The decision is
-    ``office_titles`` ONLY -- "the set grows via demonstrated leakage, never
-    pre-seeded" -- and the single ref is the decision, not a shortcut.
-    """
-    composition = compositions.resolve_composition("cross_chunk_barred_set")
-    assert composition.refs == ("linguistic/vocabulary/office_titles",)
-    assert not composition.blocked
-    assert "office_titles ref ONLY" in composition.provenance
-
-
-def test_r9_composition_refs_are_grammatical_full_path_uris():
-    """F8 normalised refs to full section paths; both compositions comply."""
-    from kgspin_core.capabilities.uri import parse_uri
-
-    for composition in compositions.COMPOSITIONS.values():
-        for ref in composition.refs:
-            uri = parse_uri(ref)
-            assert uri.artifact == "linguistic"
-            assert len(uri.path) >= 2, f"{ref} elides its section (F8)"
 
 
 # --- F11: the closed spaCy parent vocabulary --------------------------------

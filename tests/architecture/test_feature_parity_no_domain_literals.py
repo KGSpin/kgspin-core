@@ -90,7 +90,6 @@ ROW_MODULES = {
     "F9 endpoint types": ("flow/spine_bindings.py::_promotable",
                           "flow/spine_bindings.py::bind_relationships"),
     "F11 relation_kind": ("flow/native_bundle.py",),
-    "F12 selectivity": ("execution/_selectivity.py",),
     "F13 genre": ("flow/native_genre.py",),
     "F14 ledger 1.3": ("provenance/ledger_contract.py",),
 }
@@ -335,10 +334,12 @@ def test_every_spec_row_that_wires_something_is_in_the_row_map():
     three introduce no vocabulary, no type and no threshold — F5 renders a
     shape the genre declares, F10 emits markers from lists the artifact
     carries, F15 layers a type the artifact states. There is nothing for this
-    gate to scan, and an empty entry would read as coverage.
+    gate to scan, and an empty entry would read as coverage. F12 (the selectivity
+    term) is gone: it fed a coalescence scorer no flow ran, and both modules were
+    removed from the engine (docs/removed-modules.md).
     """
     wired = {"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10",
-             "F11", "F12", "F13", "F14", "F15"}
+             "F11", "F13", "F14", "F15"}
     scanned = {row.split()[0] for row in ROW_MODULES}
     no_vocabulary = {"F5", "F10", "F15"}
     assert scanned | no_vocabulary == wired, (

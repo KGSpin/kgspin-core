@@ -14,7 +14,7 @@ Five schema delegations point here.  What each requirement lives in:
     R6  named vocabularies for enum fields      vocabularies.py
     R7  pinned leash semantics                  leashes.py
     R8  adornment DEFAULTS per sugar            adornments.py
-    R9  mechanism compositions                  compositions.py
+    R9  mechanism compositions                  (none declared; see docs/removed-modules.md)
     R10 mechanism EVENTS per capability         mechanisms.py + registry.py
 
 The registry holds CONTRACTS, never content.  It names pack lists by A3 URI and

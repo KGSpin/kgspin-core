@@ -17,7 +17,6 @@ from tests._adr110 import pack_blocks
 
 #: R1: the anchor stopwords are the pack's function_words block, whole
 STOPWORDS = frozenset(w.lower() for w in pack_blocks("function_words")["function_words"])
-from kgspin_core.execution.types import SieveCandidate
 from kgspin_core.execution._fan_out_types import SlugCandidate
 from _native_bundle_double import native_bundle  # noqa: E402  (a real bundle over YAML-shaped content)
 
@@ -28,23 +27,6 @@ from _native_bundle_double import native_bundle  # noqa: E402  (a real bundle ov
 
 # TestProperNounBattery REMOVED: ``looks_like_proper_noun`` / ``is_proper_noun_by_ratio`` are deleted (vocabulary
 # review rule 5): no caller in core or the fleet.
-
-
-class TestProperNounGateWiring:
-    """RCA-1 root condition: the gate exists and works when enabled —
-    but every active bundle compiles precision_pass={} so it is OFF."""
-
-    @staticmethod
-    def _candidate(subject="covered outpatient drugs"):
-        return SieveCandidate(
-            subject_text=subject, subject_type="COMMERCIAL_OFFERING",
-            predicate="offers", object_text="Johnson & Johnson",
-            object_type="COMPANY", confidence=0.8,
-            evidence_sentence="x", chunk_id="c1", sentence_idx=0,
-            source_path="discovery",
-        )
-
-
 
 
 # ---------------------------------------------------------------------------

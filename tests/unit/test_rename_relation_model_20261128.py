@@ -14,7 +14,6 @@ import pytest
 from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.capabilities.mechanisms import MECHANISMS
 from kgspin_core.execution import _rule_provenance as rp
-from kgspin_core.execution.rejection_codes import RejectionCode
 from kgspin_core.flow.compiler import RENAMED_STEPS, FlowCompileError, compile_flow_file
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -58,10 +57,7 @@ def test_the_fan_out_source_label_is_relation_model():
     assert 'source="relation_model",' in text and 'source="glirel"' not in text
 
 
-def test_reason_codes_and_view_names_are_renamed():
-    values = {c.value for c in RejectionCode}
-    assert {"relation_model_predict_failed", "relation_model_returned_empty"} <= values
-    assert not {v for v in values if v.startswith("glirel_")}
+def test_view_names_are_renamed():
     from kgspin_core.flow.native_bundle import NativeBundle
     assert hasattr(NativeBundle, "relation_model_labels") and not hasattr(NativeBundle, "glirel_labels")
 

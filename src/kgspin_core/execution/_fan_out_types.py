@@ -8,15 +8,12 @@ are REMOVED with the orphaned ``_score_triples`` / ``_fan_out_slugs`` path; the
 fan-out caps live on the flow policy (``birth_slugs.policy.top_k``,
 ``bind_relationships.policy.confidence_floor``).
 
-This is a leaf module — no dependencies on other execution modules
-beyond .types.SieveCandidate.
+This is a leaf module — no dependencies on other execution modules.
 
 NOTE: ``SlugCandidate`` (below) is the legacy registry-keyed
 slug record. The cross-phase coalescence invariant uses ``SlugSpan``
-(see ``_slug_span.py``) as the universal entity-attached slug record.
-``SlugCandidate`` is due to retire; until
-then it remains the model the legacy in-fan-out coalescer
-(``slugs/merger.py:_coalesce_overlapping_slugs``) operates on.
+(see ``_slug_span.py``) as the universal entity-attached slug record,
+which carries ``SlugCandidate`` records as its audit trail.
 """
 
 from __future__ import annotations

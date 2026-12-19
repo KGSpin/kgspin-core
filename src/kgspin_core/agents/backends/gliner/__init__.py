@@ -63,7 +63,7 @@ class GLiNERBackend(BaseModelBackend):
         # GLiNER
         # is zero-shot — the label vocabulary IS the schema contract.
         # Either explicit `labels=...` (test/agent paths) or a `bundle`
-        # to derive from (production CLI / state_dump paths). Construction
+        # to derive from (the production CLI path). Construction
         # with neither raises ValueError — no silent fallback to the
         # legacy ``["PERSON", "ORGANIZATION", ...]`` hardcoded list.
         # The canonical→alias

@@ -54,7 +54,7 @@ def test_create_backend_forwards_abbreviations_to_gliner(_stub_gliner_tool):
 def test_create_backend_gliner_default_is_empty(_stub_gliner_tool):
     """Documents the default: a bundle-less `create_backend('gliner')`
     call (not the production path) yields empty frozensets — the
-    production path (cli/commands.py, state_dump.py) always passes the
+    production path (cli/commands.py) always passes the
     bundle-sourced sets."""
     be = create_backend("gliner", labels=_TEST_LABELS)
     assert be._dotless_abbreviations == frozenset()

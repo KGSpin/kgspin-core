@@ -85,29 +85,6 @@ def test_proto_entity_offsets_are_optional_adr051_addendum() -> None:
         ProtoEntity(span="Apple", char_start=0, char_end=5, some_new_source={"x": 1})  # type: ignore[call-arg]
 
 
-def test_offsetless_protos_get_their_own_singleton_clusters() -> None:
-    """An offset-less proto has no span to overlap with, so it can never co-cluster BY SPAN.
-
-    Critically, two offset-less protos must NOT merge with each other just because both offsets
-    are ``None`` — that would silently fuse two distinct entities (``None == None``).
-    """
-    from kgspin_core.execution.entity_detection.span_reconciliation import reconcile_spans
-
-    a = ProtoEntity(span="Apple Inc.")          # offset-less (main-entity hub)
-    b = ProtoEntity(span="the company")         # offset-less (deictic fallback)
-    c = ProtoEntity(span="Merck", char_start=10, char_end=15)
-    d = ProtoEntity(span="Merck", char_start=10, char_end=15)  # exact dup of c -> merges
-
-    clusters = reconcile_spans([a, b, c, d])
-    sizes = sorted(len(cl.members) for cl in clusters)
-    assert sizes == [1, 1, 2], (
-        f"expected the 2 offset-less protos to be singletons and the 2 exact-range protos to "
-        f"merge; got cluster sizes {sizes}"
-    )
-    offsetless = [cl for cl in clusters if len(cl.members) == 1]
-    assert {cl.members[0].span for cl in offsetless} == {"Apple Inc.", "the company"}
-
-
 def test_proto_entity_hints_compose() -> None:
     """Per-source hints are optional and independent."""
     proto = ProtoEntity(

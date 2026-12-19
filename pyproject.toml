@@ -177,7 +177,6 @@ module = [
     "kgspin_core.agents.backends",
     "kgspin_core.cli.main",
     "kgspin_core.cli.utils",
-    "kgspin_core.execution.automata_coalescence",
     "kgspin_core.execution.embeddings",
     "kgspin_core.execution.h_module",
     "kgspin_core.models.lineage",
