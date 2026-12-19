@@ -315,3 +315,6 @@ Please do not open a public issue. Follow `SECURITY.md`, or write to security@kg
 
 Copyright 2026 Pireno, LLC. Licensed under the Apache License, Version 2.0; see `LICENSE`. Third-party notices are in
 `NOTICE`. Model weights are not part of this distribution and are under their own licences (above).
+
+This project is built with AI-assisted development, using an
+[agentic workflow template](https://github.com/apireno/agent-workflow-template).
