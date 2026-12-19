@@ -1,7 +1,7 @@
 """Preprocessor pipeline.
 
 Single source of truth for the preprocessor chain. Every caller
-(``DocumentParser.parse``, the tuning harness's ``prepare_document``, the lorem
+(a file reader, the tuning harness's ``prepare_document``, the lorem
 runner's plugin-bearing cell) constructs a ``PreprocessorPipeline`` from the
 GENRE's declared chain via :func:`build_pipeline_from_genre` (or from specs
 it holds via :func:`build_pipeline_from_specs`) and applies it via

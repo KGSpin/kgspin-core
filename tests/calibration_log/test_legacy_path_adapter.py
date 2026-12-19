@@ -17,6 +17,7 @@ populations are real; neither is a proxy for the other; nothing pools them.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -29,7 +30,35 @@ from kgspin_core.calibration_log import (
 )
 from kgspin_core.algebra import Calibrator, EvidenceMarker, MarkerArray, observe
 from kgspin_core.capabilities.contracts import ObservationPolicy
-from kgspin_core.execution.credibility import DEFAULT_CREDIBILITY_WEIGHTS, TechniqueVote
+
+#: Stand-ins for the legacy pool's vote and credibility matrix (those modules were removed
+#: from the engine); the sink reads both by attribute only.
+
+
+@dataclass(frozen=True)
+class TechniqueVote:
+    """A technique's vote, in the shape the legacy sink reads (duck-typed)."""
+
+    technique: str
+    type_name: str
+    raw_signal: float = 1.0
+
+
+@dataclass(frozen=True)
+class _Cell:
+    weight: float
+
+
+class _CredibilityMatrix:
+    """A scalar weight per technique, in the shape the legacy sink reads."""
+
+    _WEIGHT = {"keyword": 0.9, "gliner": 0.6, "semantic_anchor": 0.8}
+
+    def cell_for(self, technique: str, type_name: str) -> _Cell:  # noqa: ARG002
+        return _Cell(self._WEIGHT[technique])
+
+
+CREDIBILITY = _CredibilityMatrix()
 
 POLICY = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
 
@@ -92,7 +121,7 @@ def test_an_unmapped_technique_is_refused_not_defaulted():
 
 def test_the_legacy_pool_produces_one_row_per_vote(tmp_path):
     rows = tap(tmp_path).record_legacy_pool(
-        doc_id="jnj-1", votes=votes(), credibility=DEFAULT_CREDIBILITY_WEIGHTS,
+        doc_id="jnj-1", votes=votes(), credibility=CREDIBILITY,
         type_scores={"COMPANY": 0.7, "PERSON": 0.3}, policy=POLICY,
         surface="Acme Corp.", span=(0, 10),
     )
@@ -103,19 +132,19 @@ def test_rows_carry_the_raw_signal_before_the_credibility_weight(tmp_path):
     """The DS chain needs the RAW score; the weighted product is recorded beside
     it as what the legacy pool actually used."""
     rows = tap(tmp_path).record_legacy_pool(
-        doc_id="d", votes=votes(), credibility=DEFAULT_CREDIBILITY_WEIGHTS,
+        doc_id="d", votes=votes(), credibility=CREDIBILITY,
         type_scores={"COMPANY": 0.7}, policy=POLICY,
     )
     gliner = next(r for r in rows if r.source_id == "gliner")
     assert gliner.raw_score == 0.83
-    cell = DEFAULT_CREDIBILITY_WEIGHTS.cell_for("gliner", "COMPANY")
+    cell = CREDIBILITY.cell_for("gliner", "COMPANY")
     assert gliner.calibrated_value_used == pytest.approx(cell.weight * 0.83)
     assert gliner.raw_score != gliner.calibrated_value_used
 
 
 def test_every_row_is_stamped_legacy(tmp_path):
     rows = tap(tmp_path).record_legacy_pool(
-        doc_id="d", votes=votes(), credibility=DEFAULT_CREDIBILITY_WEIGHTS,
+        doc_id="d", votes=votes(), credibility=CREDIBILITY,
         type_scores={"COMPANY": 0.7}, policy=POLICY,
     )
     assert all(r.legacy_path for r in rows)
@@ -126,7 +155,7 @@ def test_the_credibility_matrix_reports_itself_as_a_one_bin_scalar(tmp_path):
     """It IS a scalar per (technique, type) — the same thin-data fallback the
     v6.3 path declares, so it declares it the same way."""
     rows = tap(tmp_path).record_legacy_pool(
-        doc_id="d", votes=votes(), credibility=DEFAULT_CREDIBILITY_WEIGHTS,
+        doc_id="d", votes=votes(), credibility=CREDIBILITY,
         type_scores={"COMPANY": 0.7}, policy=POLICY,
     )
     assert all(r.calibration_basis == "scalar_one_bin" for r in rows)
@@ -136,7 +165,7 @@ def test_the_credibility_matrix_reports_itself_as_a_one_bin_scalar(tmp_path):
 
 def test_marker_won_is_relative_to_the_pool_top(tmp_path):
     rows = tap(tmp_path).record_legacy_pool(
-        doc_id="d", votes=votes(), credibility=DEFAULT_CREDIBILITY_WEIGHTS,
+        doc_id="d", votes=votes(), credibility=CREDIBILITY,
         type_scores={"COMPANY": 0.7, "PERSON": 0.3}, policy=POLICY,
     )
     won = {r.source_id: r.marker_won for r in rows}
@@ -151,7 +180,7 @@ def test_a_modern_row_and_a_legacy_row_are_distinguishable(tmp_path):
     from kgspin_core.algebra import Calibrator, EvidenceMarker, MarkerArray, observe
 
     legacy = tap(tmp_path).record_legacy_pool(
-        doc_id="d", votes=votes(), credibility=DEFAULT_CREDIBILITY_WEIGHTS,
+        doc_id="d", votes=votes(), credibility=CREDIBILITY,
         type_scores={"COMPANY": 0.7}, policy=POLICY,
     )[0]
 
@@ -188,7 +217,7 @@ def test_the_production_sink_is_built_from_config_not_by_a_caller(tmp_path):
     )
     assert sink is not None
     sink(
-        votes=votes(), credibility=DEFAULT_CREDIBILITY_WEIGHTS,
+        votes=votes(), credibility=CREDIBILITY,
         type_scores={"COMPANY": 0.7}, surface="Acme Corp.", span=(0, 10),
     )
     rows = sink.tap.rows
@@ -207,7 +236,7 @@ def test_the_legacy_policy_vector_does_not_fake_a_policy_it_lacks(tmp_path):
         CalibrationLogConfig(output_path=tmp_path / "c.jsonl"),
         run_id="r", schedule_id="legacy@fan_out",
     )
-    sink(votes=votes(), credibility=DEFAULT_CREDIBILITY_WEIGHTS,
+    sink(votes=votes(), credibility=CREDIBILITY,
          type_scores={"COMPANY": 0.7})
     inputs = sink.tap.rows[0].policy_inputs
     assert inputs["dominance_test"] == "argmax", "not one of the v6.3 tests"

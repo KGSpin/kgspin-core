@@ -278,7 +278,9 @@ no extraction function exported by the installed package.
 
 Binding extracted names to master records runs after extraction, in the binder program
 (`python -m kgspin_core.master_binding`). It can also grow the master list from what documents say: see
-[docs/master-growth.md](docs/master-growth.md), which includes how to bring your own candidate source.
+[docs/master-growth.md](docs/master-growth.md). Core does not master entities itself: any master-data service
+plugs in through one hook, a candidate source, from Python or with `--source <module>:<factory>`; see
+[docs/master-data-hook.md](docs/master-data-hook.md).
 
 On the `experimental` branch a relationship can also carry the dates, tense, versions, amounts and titles its
 sentence states, and a run can keep a record of labelled mentions: see

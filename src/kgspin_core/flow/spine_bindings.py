@@ -1140,10 +1140,10 @@ def preprocess_layout(state: FlowState, step: CompiledStep, ctx: RunContext):
 # toggles to those names (bundle ``sections.<name>.features``). The engine can
 # stamp only what it recognises STRUCTURALLY: signature blocks (execution/
 # signature_blocks), key-value blocks (execution/metadata_kv_blocks, when the
-# bundle carries templates), and the legacy DocumentParser heading census
-# (markdown headers; all-caps lines of >10 chars and >=2 words that are not a
-# name run). Table and heading_index shapes have no plain-text recogniser and
-# are reported as unrecognised in the census rather than guessed.
+# bundle carries templates), and the heading census (markdown headers; all-caps
+# lines of >10 chars and >=2 words that are not a name run). Table and
+# heading_index shapes have no plain-text recogniser and are reported as
+# unrecognised in the census rather than guessed.
 #
 # ``section_id`` stays "default": it is the IDENTITY scope of the ratified
 # ``normalized_surface_and_section`` rule, and switching it per section would
@@ -1424,7 +1424,7 @@ def _stamp_sections(state: FlowState, step: CompiledStep, ctx: RunContext,
             for sent in sentences:
                 if sent["start"] <= offset - 1 < sent["end"]:
                     shape_at[sent["index"]] = "key_value_block"
-    # 2. the legacy heading census (DocumentParser._parse_text_fallback rule),
+    # 2. the heading census (the removed document parser's plain-text rule),
     #    and — when the genre declares heading_patterns — the section a
     #    heading OPENS. The genre's
     #    regexes are evaluated against the TEXT LINE a sentence sits on, not

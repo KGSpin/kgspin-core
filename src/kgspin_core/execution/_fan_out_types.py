@@ -100,13 +100,6 @@ class SlugCandidate:
     spacy_ner_type: Optional[str] = None
     recall_tier: str = "CORE"
     anchor_signal: Optional[str] = None
-    # The type-resolution provenance the collapse rule produced for this slug
-    # (``_score_entity_type`` signals, incl. ``typing_source:vote:<TYPE>@<score>`` entries
-    # when a typing_sources bundle is active). Retained so an UNATTACHED-MENTION record can carry
-    # the affirmation that justified retyping — OPTIONAL: a baseline extraction (no typing_sources)
-    # leaves this empty and the emitted record carries no provenance. Transient scoring detail,
-    # never serialized on its own; a new field with an empty default is byte-neutral.
-    type_signals: List[str] = field(default_factory=list)
 
     @property
     def normalized_text(self) -> str:

@@ -41,6 +41,11 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
   (`source_lookup_only`). `kgspin_core.master_sources.InMemoryCandidateStore` is the in-memory reference source,
   and `python -m kgspin_core.growth_folder` runs growth over a folder of extracts with it. Its `apply` takes an
   optional `expected_state` and refuses an output decided against a state that is no longer current.
+- **The binder program can ask a candidate source directly**: `python -m kgspin_core.master_binding --source
+  <module>:<factory> --genre <genre id>` imports the module, calls the factory, and asks the object it returns for
+  the candidates, as `bind_with_source` does, instead of reading a `--growth` file. The growth block names the
+  source. The program still stores nothing. `kgspin_core.master_binding.plan_from_source` builds the same plan in
+  Python without binding or storing. See `docs/master-data-hook.md`.
 - **The binder program's output format is `kgspin-core-binder/4`.** The fingerprint adds `growth=on|off` and the
   growth settings' hash. Without `--growth` every other field is unchanged.
 - **BREAKING: unknown keys are refused, with or without growth.** The binder's snapshot declaration and every level
@@ -250,6 +255,20 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
   `docs/removed-modules.md` lists every one, what it was for, why it went, and how to read it from the tag. The
   environment variables only they read (`KGSPIN_LOIRPS_DUMP`, `KGSPIN_BUNDLE_VALIDATOR_STRICT`,
   `KGSPIN_DIAG_SEGMENTATION`, `KGSPIN_DIAG_RELATIONSHIP_RULE`, `KGSPIN_DIAG_DISCOVERY_FUNNEL`) had no reader and still have none.
+- **16 more unused modules are removed, with their own tests**, each listed in `docs/removed-modules.md`:
+  - the entity-mastering cascade in `kgspin_core.resolver` (candidate retrieval, a judge-model interface, a
+    personal-data scrubber, calibrated thresholds). The engine does not master entities: it binds names to master
+    records a caller supplies, and any master-data service plugs in through the candidate source hook
+    (`docs/master-data-hook.md`);
+  - the old typing pool and its policy (`execution.credibility`, `execution.type_resolution`,
+    `execution.typing_policy`), replaced by the flow's `observe_type` step;
+  - `execution.document_parser` (Docling HTML and PDF parsing; files go through `kgspin_core.preprocessing`),
+    `execution.entity_detection` (the old detection types), `execution._tight_window_coalescence`,
+    `execution._drop_ledger`, `execution.pipeline_resolver` (`execution.pipeline_resolver_ref` stays) and
+    `logging_config` (an unused `TRACE` level).
+
+  `KGSPIN_DIAG_DROP_LEDGER` had no other reader and now has none. The `docling` type-check exemption is gone with
+  its only importer. The preprocessing parity tests now drive the file entry point `pipeline.run_on_path`.
 
 ### Clean-up
 

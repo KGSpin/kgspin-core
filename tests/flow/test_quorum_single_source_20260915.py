@@ -1,14 +1,14 @@
 """B5 — ONE source for the quorum.
 
 `typing_policy.Q_MIN = 2` and the flow step's `observe_type.policy.quorum_min_families: 1`
-looked like two answers to one question. They are not: `Q_MIN` belongs to the legacy
-`QuorumConsensusPolicy` (typing_policy -> type_resolution -> discovery_typing ->
-the legacy entity_detection rules), and nothing on the v6.3 flow path imports that
-chain. The flow policy is the only value the quorum gate reads, and the observation
+once looked like two answers to one question. `Q_MIN` belonged to the legacy
+`QuorumConsensusPolicy` (typing_policy -> type_resolution -> discovery_typing), which
+nothing on the v6.3 flow path imported, and that chain has since been removed from the
+engine. The flow policy is the only value the quorum gate reads, and the observation
 contract REQUIRES it inline — there is no default for a constant to become.
 
-Both halves are pinned here, so the two can never again be one import away from
-disagreeing at runtime.
+Both halves stay pinned here: the flow path imports none of the legacy module names, and
+the contract has no default quorum.
 """
 
 from __future__ import annotations

@@ -214,8 +214,6 @@ module = [
     "torch.*",
     "transformers",
     "transformers.*",
-    "docling",
-    "docling.*",
     "bs4",
     "yaml",
     "pytest",

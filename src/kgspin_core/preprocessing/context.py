@@ -1,7 +1,7 @@
 """Single :class:`PluginContext` factory for the preprocessing path.
 
 Every caller that hands a context to ``PreprocessorPipeline.run_on_*`` —
-``DocumentParser.parse(...)``, the lorem conformance runner's plugin-bearing
+a file reader, the lorem conformance runner's plugin-bearing
 cell (``scripts/spec/run_extract.py --preprocessors``) and the tuning workflow's
 ``prepare_document`` — builds it with :func:`build_preprocessor_context`.
 Centralising the constructor forecloses on subtle

@@ -35,7 +35,7 @@ from kgspin_core.master_binding.service import (
     hierarchy_of,
     undirected_of,
 )
-from kgspin_core.master_binding.with_source import BoundWithSource, bind_with_source
+from kgspin_core.master_binding.with_source import BoundWithSource, bind_with_source, plan_from_source
 
 __all__ = [
     "BIND_RULE_VERSION",
@@ -60,6 +60,7 @@ __all__ = [
     "growth_plan",
     "hierarchy_of",
     "identifier_shapes_of",
+    "plan_from_source",
     "resolve_settings",
     "undirected_of",
 ]

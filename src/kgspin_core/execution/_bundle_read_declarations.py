@@ -260,10 +260,10 @@ CONSUMPTION_STATUSES = (
 #: satisfied only by the legacy one. Deleting the legacy roots did not break
 #: their routing; it removed the second answer that was standing in for it.
 #:
-#: Worked example, checkable: `credibility_weights` read at
-#: `execution/credibility.py:resolve_credibility` was `["discovery","fan_out"]`
-#: at 8ec2aab and is `[]` now. `credibility.py` was NOT deleted. What was
-#: deleted is every caller that reached it from a family root.
+#: Worked example: `credibility_weights`, read by the old credibility pool's
+#: bundle reader, was reachable from `["discovery","fan_out"]` before the legacy
+#: deletion and from nothing after it. The pool itself outlived its callers for a
+#: while and has since been removed (docs/removed-modules.md).
 #:
 #: SO THE HONEST STATEMENT IS: these keys were never demonstrably read by the
 #: engine we ship, and the instrument could not say so while the legacy walk
@@ -343,8 +343,8 @@ OFF_PATH_KEYS_BASELINE = (
     # _model_proposal_seat_gate`, the family rule) reads the artifact's
     # `children_by_parent` families on every discovery flow, so the key is
     # pipeline-reachable and the ratchet reported the entry stale. The finding
-    # the entry carried — the convergence scorer has no production caller
-    # (SPEC F12) — is unchanged and is not closed by this read.
+    # the entry carried — the convergence scorer has no production caller —
+    # is unchanged and is not closed by this read.
     # `dotted_abbreviations` LEFT this list: its only off-path read site
     # (`linguistic_preprocessor._text_to_sentences`) is deleted with the module,
     # and the on-path read (`spine_bindings.preprocess_layout`, served by

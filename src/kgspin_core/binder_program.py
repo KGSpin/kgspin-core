@@ -14,8 +14,8 @@ WIRE CONTRACT — exactly what a calling ingest adapter consumes::
 
     python -m kgspin_core.master_binding --extract-json <extract.json> --snapshot <snapshot dir>
         --artifact <compiled bundle.json> [--undirected <predicate> ...]
-        [--growth <growth-input.json> --growth-settings <growth-settings.json>
-         --genre-of-record <genre id> ...]
+        [--growth <growth-input.json> | --source <module>:<factory> --genre <genre id>]
+        [--growth-settings <growth-settings.json> --genre-of-record <genre id> ...]
 
 * ``--growth`` (master growth): one growth input, format ``kgspin-core-growth-input/1``
   (``kgspin_interface.master_growth.GrowthInput``): the document's ``doc_id``, its ``genre`` (a
@@ -24,6 +24,12 @@ WIRE CONTRACT — exactly what a calling ingest adapter consumes::
   keyed by entity id. The binder decides every DUE entity (offered, and left
   ``unmastered:no_match`` by the ladder, or out of coverage because its type declares no
   authority); see :mod:`kgspin_core.master_binding.grow`.
+* ``--source <module>:<factory>`` with ``--genre`` (instead of ``--growth``): the program imports
+  ``<module>``, calls ``<factory>()`` with no arguments, and asks the object it returns (any
+  candidate source, :mod:`kgspin_interface.candidate_source`) for the candidates, exactly as
+  :func:`~kgspin_core.master_binding.bind_with_source` does; ``--genre`` is the document's genre
+  of record. The growth block then names the source (``source``). The program stores nothing,
+  for a level 2 source too: the caller applies the printed growth block.
 * ``--growth-settings``: the interim settings file, format ``kgspin-growth-settings/1``
   (``{"format", "types": {<TYPE>: {"master_growth", "master_growth_by_genre"}}}``), resolved by
   the interface's ``resolve_master_growth``. Required with ``--growth`` while the bundle
@@ -87,6 +93,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib
 import json
 import re
 import sys
@@ -96,7 +103,8 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 __all__ = ["PROGRAM_FORMAT", "SERVICE_FILE", "SNAPSHOT_FILE", "MAX_INPUT_BYTES", "EXIT_OK",
            "EXIT_BINDER_ERROR", "DECLARATION_SCHEMA", "BinderRefused", "canonical_bytes",
            "binder_fingerprint", "kg_dict", "compose_service_mapping", "load_snapshot_service",
-           "ingest_bindings", "program_output", "main", "DECLARATION_KEYS", "read_growth_plan"]
+           "ingest_bindings", "program_output", "main", "DECLARATION_KEYS", "read_growth_plan",
+           "load_source", "read_source_plan"]
 
 PROGRAM_FORMAT = "kgspin-core-binder/4"
 SERVICE_FILE = "binding-service.json"
@@ -421,6 +429,70 @@ def read_growth_plan(growth_path: Path, settings_path: Optional[Path], compiled:
     return growth_plan(growth_input, settings, compiled, settings_source=f"file:{settings_sha}"), settings_sha
 
 
+def _source_failed(spec: str, what: str, exc: Exception) -> BinderRefused:
+    """A failure of the ``--source`` code itself, as the program's one-line refusal."""
+    from kgspin_core.surface.refusal import record_swallow
+
+    record_swallow(f"binder_program.source.{what}", exc)
+    return BinderRefused("source", spec, f"source: {spec!r} {what} failed: "
+                         f"{type(exc).__name__}: {str(exc)[:500]}")
+
+
+def load_source(spec: str) -> Any:
+    """``<module>:<factory>`` -> ``factory()``: the candidate source ``--source`` names.
+
+    Any failure of the named code (the import, the factory, or an object that is not a
+    ``CandidateLookup``) is refused as ``source_refused``, never a traceback."""
+    from kgspin_interface.candidate_source import CandidateLookup
+    from kgspin_interface.master_growth import GrowthRefused
+
+    module, _, attr = spec.partition(":")
+    if not module or not attr:
+        raise BinderRefused("source", spec, f"source: {spec!r} is not <module>:<factory>")
+    try:
+        factory = getattr(importlib.import_module(module), attr)
+    except (ImportError, AttributeError) as exc:
+        raise BinderRefused("source", spec, f"source: {spec!r} cannot be loaded: {exc}") from None
+    except (BinderRefused, GrowthRefused):
+        raise
+    except Exception as exc:  # noqa: BLE001 - the named module's own code; refused by name
+        raise _source_failed(spec, "import", exc) from None
+    if not callable(factory):
+        raise BinderRefused("source", spec, f"source: {spec!r} is not a callable factory "
+                            f"({type(factory).__name__})")
+    try:
+        obj = factory()
+    except (BinderRefused, GrowthRefused):
+        raise
+    except Exception as exc:  # noqa: BLE001 - the factory's own code; refused by name
+        raise _source_failed(spec, "factory", exc) from None
+    if not isinstance(obj, CandidateLookup):
+        raise BinderRefused("source", spec, f"source: {spec!r} returned {type(obj).__name__}, "
+                            "not a candidate source (describe and lookup)")
+    return obj
+
+
+def read_source_plan(spec: str, genre: str, settings_path: Path, document: Any, service: Any,
+                     compiled: Mapping[str, Any], genres_of_record: Sequence[str]) -> Tuple[Any, str]:
+    """``(GrowthPlan, settings file sha256)`` with the candidates asked of the ``--source`` object."""
+    from kgspin_core.master_binding import plan_from_source
+
+    from kgspin_interface.master_growth import GrowthRefused
+
+    settings_sha = _sha256(settings_path)
+    settings = _read_json(settings_path, "settings")
+    source = load_source(spec)
+    try:
+        plan = plan_from_source(kg_dict(document), service, compiled, settings, genre, source,
+                                genres_of_record=genres_of_record,
+                                settings_source=f"file:{settings_sha}")[0]
+    except (BinderRefused, GrowthRefused):
+        raise
+    except Exception as exc:  # noqa: BLE001 - the source's own code (describe, lookup, ...); refused by name
+        raise _source_failed(spec, "asking the source", exc) from None
+    return plan, settings_sha
+
+
 def _fail(name: str, path: Optional[str], message: str) -> int:
     sys.stderr.write(json.dumps({"error": name, "exit": EXIT_BINDER_ERROR, "file": path,
                                  "message": message}, sort_keys=True) + "\n")
@@ -439,15 +511,26 @@ def main(argv: Optional[List[str]] = None) -> int:
                         help="a predicate the artifact declares undirected (repeatable; must equal the artifact's)")
     parser.add_argument("--growth", default=None,
                         help="the growth input (kgspin-core-growth-input/1): run the growth step")
+    parser.add_argument("--source", default=None, help="<module>:<factory>: a candidate source to ask for "
+                        "the candidates instead of a --growth file (kgspin_interface.candidate_source). "
+                        "It runs the named module's code with your permissions: name only code you trust. "
+                        "Only the command line chooses it; nothing in a document, bundle or settings file can")
+    parser.add_argument("--genre", default=None, help="the document's genre of record (with --source)")
     parser.add_argument("--growth-settings", default=None,
-                        help="the interim growth settings file (kgspin-growth-settings/1); needs --growth")
+                        help="the interim growth settings file (kgspin-growth-settings/1); needs --growth or --source")
     parser.add_argument("--genre-of-record", action="append", default=None,
-                        help="a genre id of record (repeatable; required with --growth)")
+                        help="a genre id of record (repeatable; required with --growth or --source)")
     args = parser.parse_args(argv)
-    if args.growth_settings is not None and args.growth is None:
-        parser.error("--growth-settings needs --growth")
-    if args.growth is not None and not args.genre_of_record:
-        parser.error("--growth needs the genre ids of record (--genre-of-record, repeatable)")
+    if args.source is not None and args.growth is not None:
+        parser.error("--source and --growth both give the candidates; give one")
+    if args.source is not None and (args.genre is None or args.growth_settings is None):
+        parser.error("--source needs --genre and --growth-settings")
+    if args.genre is not None and args.source is None:
+        parser.error("--genre needs --source (a --growth file names its own genre)")
+    if args.growth_settings is not None and args.growth is None and args.source is None:
+        parser.error("--growth-settings needs --growth or --source")
+    if (args.growth is not None or args.source is not None) and not args.genre_of_record:
+        parser.error("growth needs the genre ids of record (--genre-of-record, repeatable)")
     from kgspin_interface.ingest import ExtractDocument
     from kgspin_interface.master_growth import GrowthRefused
 
@@ -475,16 +558,19 @@ def main(argv: Optional[List[str]] = None) -> int:
                                                if args.growth_settings else None, compiled,
                                                args.genre_of_record)
                               if args.growth is not None else (None, None))
+        if args.source is not None:
+            plan, settings_sha = read_source_plan(args.source, args.genre, Path(args.growth_settings),
+                                                  document, service, compiled, args.genre_of_record)
     except BinderRefused as exc:
         return _fail(f"{exc.name}_refused", exc.path, str(exc))
     except GrowthRefused as exc:
-        return _fail(exc.reason, args.growth_settings if exc.reason == "settings_refused" else args.growth,
-                     str(exc))
+        return _fail(exc.reason, args.growth_settings if exc.reason == "settings_refused"
+                     else args.growth or args.source, str(exc))
     try:
         data = canonical_bytes(program_output(document, service, sid, undirected=undirected, growth=plan,
                                               settings_sha256=settings_sha))
     except GrowthRefused as exc:
-        return _fail(exc.reason, args.growth, str(exc))
+        return _fail(exc.reason, args.growth or args.source, str(exc))
     except Exception as exc:  # noqa: BLE001 - the program's contract: a bind failure is exit 1, named
         from kgspin_core.surface.refusal import record_swallow
         record_swallow("binder_program.main.bind_master", exc)

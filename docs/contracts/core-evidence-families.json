@@ -385,9 +385,9 @@
         "execution/typing_policy.py::Q_MIN",
         "observe_type.policy.quorum_min_families"
       ],
-      "finding": "`Q_MIN = 2` belongs to the legacy QuorumConsensusPolicy chain, which the v6.3 flow path never imports.",
+      "finding": "`Q_MIN = 2` belonged to the legacy QuorumConsensusPolicy chain, which the v6.3 flow path never imported; that chain (`execution/typing_policy.py`, `execution/type_resolution.py`) has since been removed.",
       "item": "B5",
-      "resolution": "The flow policy is the one source: required inline by `validate_observation_policy`, no default. Q_MIN is annotated legacy-only and the import closure is pinned.",
+      "resolution": "The flow policy is the one source: required inline by `validate_observation_policy`, no default. Q_MIN was removed with the legacy chain; the import closure stays pinned.",
       "tests": [
         "tests/flow/test_quorum_single_source_20260915.py"
       ]

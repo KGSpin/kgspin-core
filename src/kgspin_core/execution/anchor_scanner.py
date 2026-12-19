@@ -415,7 +415,7 @@ def _scan_for_anchors(
         sent_idx = sent["index"]
         chunk_id = sent.get("chunk_id", "")
         char_offset = sent.get("char_offset", 0)
-        #  Section context from DocumentParser
+        #  Section context from the document's section map
         _sec_id = sent.get("section_id", "default")
         _sec_title = sent.get("section_title", "")
 

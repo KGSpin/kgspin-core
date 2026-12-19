@@ -300,7 +300,6 @@ def test_defer_one_edge_per_adr099_key():
 
 def test_family_is_registered_scoreless_with_a_resolving_read_site():
     from kgspin_core.capabilities.evidence_families import EVIDENCE_FAMILIES
-    from kgspin_core.execution.typing_policy import family_of
     spec = EVIDENCE_FAMILIES["embedded_master"]
     assert spec.scored is False and spec.default_weight is None
     assert set(spec.emitted_by_steps) == {"coalesce_slugs", "detect_entities"}
@@ -308,7 +307,6 @@ def test_family_is_registered_scoreless_with_a_resolving_read_site():
     import importlib
     mod = importlib.import_module(module.replace("/", ".").removesuffix(".py"))
     assert callable(getattr(mod, symbol))
-    assert family_of("embedded_master") == "embedded_master"
 
 
 def test_family_cell_is_refused_when_absent_and_scales_the_raw_signal():

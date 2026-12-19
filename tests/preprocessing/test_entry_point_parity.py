@@ -1,24 +1,16 @@
-"""Task 3 + Task 5 parity tests for the preprocessing entry points.
+"""Parity tests for the preprocessing entry points.
 
-Asserts that the file entry point
-(``DocumentParser.parse(file_path, pipeline=..., context=...)``, which runs
-``pipeline.run_on_path``) and the bytes entry point
-(``pipeline.run_on_bytes``, the path the tuner's ``prepare_document`` and the
-lorem runner's plugin-bearing cell take):
+Asserts that the file entry point (``pipeline.run_on_path``) and the bytes
+entry point (``pipeline.run_on_bytes``, the path a tuning harness and the
+lorem runner take):
 
 (i) produce **byte-identical** preprocessor output for the same source
     document and the same bundle, and
-(ii) hand the plugin a ``PluginContext`` whose fields are equal modulo
-    ``chunk_id`` (the only field that is legitimately
+(ii) hand the plugin the same raw bytes and a ``PluginContext`` whose fields
+    are equal modulo ``chunk_id`` (the only field that is legitimately
     extraction-instance-specific).
 
 These together are the core of the parity invariant.
-
-the inference entry point these tests used to drive,
-``KnowledgeGraphExtractor._dispatch_document_hooks``, was deleted with the
-legacy extractor path (e7a4f06), and the recorder read the pre-cutover
-``bundle_version`` / ``bundle_domain`` fields. Both tests are re-pointed at the
-surviving entry points and record the post-cutover fields (``flow``).
 """
 
 from __future__ import annotations
@@ -26,7 +18,6 @@ from __future__ import annotations
 import hashlib
 import textwrap
 
-from kgspin_core.execution.document_parser import DocumentParser
 from kgspin_core.preprocessing import (
     build_preprocessor_context,
 )
@@ -84,9 +75,7 @@ def test_byte_identical_output_across_entry_points(cache, upper_plugin, tmp_path
         document_metadata={"mime_type": "text/html", "source_url": "http://x"},
     )
 
-    # File path: DocumentParser.parse delegates to pipeline.run_on_path under
-    # the hood. We compare the post-pipeline text rather than the post-docling
-    # parsed doc — the parity invariant lives at the preprocessor boundary.
+    # File path. The parity invariant lives at the preprocessor boundary.
     train_text = pipeline.run_on_path(src, context)
 
     # Bytes path: same chain, same context, run on bytes.
@@ -96,9 +85,9 @@ def test_byte_identical_output_across_entry_points(cache, upper_plugin, tmp_path
     assert train_text == "HELLO WORLD"
 
 
-def test_document_parser_entry_uses_pipeline(cache, tmp_path):
-    """``DocumentParser.parse`` must route through ``PreprocessorPipeline``
-    and hand the plugin the identical raw bytes the bytes path hands it."""
+def test_file_entry_hands_the_plugin_the_same_bytes(cache, tmp_path):
+    """``pipeline.run_on_path`` hands the plugin the identical raw bytes the
+    bytes path hands it."""
     spec, log = _hash_recording_plugin(cache)
     bundle = FakeBundle(preprocessors=[spec])
     pipeline = build_from_holder(bundle, cache.fetcher())
@@ -112,7 +101,7 @@ def test_document_parser_entry_uses_pipeline(cache, tmp_path):
         artifact=bundle, main_entity="ACME", source_document="fixture.txt",
         document_metadata=metadata,
     )
-    DocumentParser().parse(src, pipeline=pipeline, context=parse_ctx)
+    pipeline.run_on_path(src, parse_ctx)
 
     bytes_ctx = build_preprocessor_context(
         artifact=bundle, main_entity="ACME", source_document="fixture.txt",
@@ -131,8 +120,7 @@ def test_document_parser_entry_uses_pipeline(cache, tmp_path):
 
 def test_pluginscontext_field_equality_across_entry_points(cache, tmp_path):
     """Both entry points hand the plugin a ``PluginContext`` whose fields
-    (modulo ``chunk_id``) are equal — the closure of the VP Eng BLOCKER
-    on context divergence — and whose flow identity is the artifact's."""
+    (modulo ``chunk_id``) are equal, and whose flow identity is the artifact's."""
     spec, log = _hash_recording_plugin(
         cache, name="ctx_recorder", version="1.0.0",
     )
@@ -145,9 +133,9 @@ def test_pluginscontext_field_equality_across_entry_points(cache, tmp_path):
     src.write_bytes(payload)
 
     pipeline = build_from_holder(bundle, cache.fetcher())
-    DocumentParser().parse(
-        src, pipeline=pipeline,
-        context=build_preprocessor_context(
+    pipeline.run_on_path(
+        src,
+        build_preprocessor_context(
             artifact=bundle, main_entity="ACME", source_document="src",
             document_metadata=metadata,
         ),

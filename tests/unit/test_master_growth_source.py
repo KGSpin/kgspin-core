@@ -9,6 +9,8 @@
 - one document through ``bind_with_source`` equals the binder program on the same growth input, apart from
   the ``source`` name the program does not know;
 - the folder program twice over the example folder gives the same bytes.
+- the binder program asks a source named with ``--source <module>:<factory>``, and refuses one it cannot
+  load.
 """
 
 from __future__ import annotations
@@ -336,3 +338,112 @@ def test_bind_with_source_calls_a_plain_apply_without_the_state():
     assert bind_with_source(_document("Kestrel Pad"), SERVICE, COMPILED, _settings("grow"), "news_article", plain,
                             genres_of_record=GENRES_OF_RECORD).applied
     assert len(calls) == 1
+
+
+# --- the binder program's --source <module>:<factory> -------------------------------------------
+
+
+def program_source_factory():
+    """The factory the program tests below name with ``--source``."""
+    return LookupOnly(_store())
+
+
+def _source_argv(tmp_path, *extra):
+    extract = extract_of({"entities": [["g1", "GADGET", "kestrel tablet"], ["g2", "GADGET", "Vexor Hub-Pro"]],
+                          "relationships": []}, "lorem-source-01")
+    (tmp_path / "extract.json").write_text(json.dumps(extract))
+    (tmp_path / "growth-settings.json").write_text(json.dumps(_settings("snap_only")))
+    argv = ["--extract-json", str(tmp_path / "extract.json"), "--snapshot", str(SNAPSHOT),
+            "--artifact", str(ARTIFACT), "--growth-settings", str(tmp_path / "growth-settings.json"), *extra]
+    for genre in GENRES_OF_RECORD:
+        argv += ["--genre-of-record", genre]
+    return argv
+
+
+def test_the_program_asks_the_source_its_command_line_names(tmp_path):
+    bound = bind_with_source(_document("kestrel tablet", "Vexor Hub-Pro"), SERVICE, COMPILED,
+                             _settings("snap_only"), "news_article", program_source_factory(),
+                             genres_of_record=GENRES_OF_RECORD)
+    code, out, err = run_program(_source_argv(
+        tmp_path, "--source", f"{__name__}:program_source_factory", "--genre", "news_article"))
+    assert code == 0, err
+    program = json.loads(out)
+    assert program["growth"]["source"] == "in-memory-reference" and program["growth"]["writes"] == []
+    decided = {d.entity_id: d.model_dump(mode="json") for d in bound.result.growth.decisions.values()}
+    assert {r["growth_decision"]["entity_id"]: r["growth_decision"]
+            for r in program["bindings"].values() if "growth_decision" in r} == decided
+    assert decided["g1"]["resulting_id"] == "pp:0002"
+
+
+@pytest.mark.parametrize("spec", ["no_factory_named", "no_such_module_here:make",
+                                  f"{__name__}:no_such_factory"])
+def test_a_source_that_cannot_be_loaded_is_refused_by_name(spec, tmp_path):
+    code, out, err = run_program(_source_argv(tmp_path, "--source", spec, "--genre", "news_article"))
+    assert (code, out) == (1, b"")
+    assert json.loads(err.decode().strip().splitlines()[-1])["error"] == "source_refused"
+
+
+@pytest.mark.parametrize("extra", [["--source", "m:f"], ["--genre", "news_article"],
+                                   ["--source", "m:f", "--genre", "news_article", "--growth", "g.json"]])
+def test_source_genre_and_growth_must_come_in_their_pairs(extra, tmp_path):
+    assert run_program(_source_argv(tmp_path, *extra))[0] == 2
+
+
+def test_bind_with_source_applies_for_a_store_whose_state_is_none_with_nothing_offered():
+    calls = []
+
+    class NoState(InMemoryCandidateStore):
+        def state(self):
+            return None
+
+        def apply(self, output, *, expected_state=None):
+            calls.append((output.source, expected_state))
+
+    bound = bind_with_source(_document(), SERVICE, COMPILED, _settings("grow"), "news_article",
+                             NoState(MASTERS, snapshot_id=SNAPSHOT_ID), genres_of_record=GENRES_OF_RECORD)
+    assert bound.applied and calls == [("in-memory-reference", None)]
+
+
+# --- a source whose own code fails: one JSON refusal line, never a traceback ------------------
+
+
+def raising_factory():
+    raise RuntimeError("factory broke")
+
+
+not_callable_factory = 42
+
+
+def not_a_source_factory():
+    return object()
+
+
+class _LookupRaises(LookupOnly):
+    def lookup(self, *args, **kwargs):  # noqa: ARG002 - fails before reading them
+        raise KeyError("lookup broke")
+
+
+def lookup_raises_factory():
+    return _LookupRaises(_store())
+
+
+def _assert_source_refused(tmp_path, spec):
+    code, out, err = run_program(_source_argv(tmp_path, "--source", spec, "--genre", "news_article"))
+    assert (code, out) == (1, b"")
+    last = json.loads(err.decode().strip().splitlines()[-1])
+    assert last["error"] == "source_refused" and last["file"] == spec and spec in last["message"]
+    return last
+
+
+@pytest.mark.parametrize("factory", ["raising_factory", "not_callable_factory", "not_a_source_factory",
+                                     "lookup_raises_factory"])
+def test_a_source_whose_code_fails_is_refused_by_name(factory, tmp_path):
+    _assert_source_refused(tmp_path, f"{__name__}:{factory}")
+
+
+def test_a_source_module_that_raises_while_loading_is_refused_by_name(tmp_path, monkeypatch):
+    folder = tmp_path / "mods"
+    folder.mkdir()
+    (folder / "growth_source_raises_on_import.py").write_text('raise ValueError("module broke")\n')
+    monkeypatch.syspath_prepend(str(folder))
+    _assert_source_refused(tmp_path, "growth_source_raises_on_import:make")

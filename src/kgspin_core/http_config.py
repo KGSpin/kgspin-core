@@ -1,8 +1,8 @@
 """HTTP client configuration — single source of truth.
 
 Wave-A (2026-04-22) — the audit flagged ``_HTTP_TIMEOUT_SECONDS = 30.0``
-duplicated across four modules (``plugin_fetcher``, ``registry_client``,
-``pointers``, ``execution.pipeline_resolver``). This module
+duplicated across several modules (``plugin_fetcher``, ``registry_client``,
+``pointers``). This module
 canonicalizes the value and exposes an env override.
 
 Usage::

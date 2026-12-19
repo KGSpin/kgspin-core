@@ -86,7 +86,8 @@ more than six decimal places, or a blend weight without `blend` ranking is refus
 ## Running it
 
 The binder program takes the candidates as a file (`--growth`, format `kgspin-core-growth-input/1`): for each name
-to decide, the candidates a source found and the evidence it holds. From Python, `bind_with_source` asks a source
+to decide, the candidates a source found and the evidence it holds. Or it asks a source itself:
+`--source <module>:<factory> --genre <genre id>` (see [master-data-hook.md](master-data-hook.md)). From Python, `bind_with_source` asks a source
 directly:
 
 ```python
@@ -101,6 +102,8 @@ bound.result.growth.output   # the writes, held rows and maker observations
 in-memory reference source; `tests/fixtures/growth_folder/` is a small example.
 
 ## Bring your own source
+
+[master-data-hook.md](master-data-hook.md) has a complete example, run from Python and from the command line.
 
 A candidate source is any object that follows the protocols in `kgspin_interface.candidate_source`:
 

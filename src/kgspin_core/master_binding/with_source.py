@@ -39,7 +39,7 @@ from __future__ import annotations
 import inspect
 from collections import Counter
 from dataclasses import dataclass
-from typing import Any, Collection, Dict, Iterable, Mapping, Optional
+from typing import Any, Collection, Dict, Iterable, Mapping, Optional, Tuple
 
 from kgspin_interface.candidate_source import CandidateSourceInfo, CandidateStore
 from kgspin_interface.hashing import sha256_hex
@@ -53,10 +53,10 @@ from kgspin_interface.master_growth import (
 )
 
 from kgspin_core.master_binding.bind import BindResult, bind_master
-from kgspin_core.master_binding.growth_settings import growth_plan, resolve_settings
+from kgspin_core.master_binding.growth_settings import GrowthPlan, growth_plan, resolve_settings
 from kgspin_core.master_binding.service import MasterBindingService
 
-__all__ = ["BoundWithSource", "bind_with_source"]
+__all__ = ["BoundWithSource", "bind_with_source", "plan_from_source"]
 
 
 @dataclass(frozen=True)
@@ -85,18 +85,17 @@ def _refuse_invalid(what: str, exc: Exception) -> GrowthRefused:
     return GrowthRefused("growth_refused", f"{what}: {str(exc).splitlines()[0]}")
 
 
-def bind_with_source(document: Mapping[str, Any], service: MasterBindingService,
+def plan_from_source(document: Mapping[str, Any], service: MasterBindingService,
                      compiled: Mapping[str, Any], settings_file: Mapping[str, Any],
                      genre: Optional[str], source: Any, *, genres_of_record: Collection[str],
-                     undirected: Iterable[str] = (),
-                     settings_source: Optional[str] = None) -> BoundWithSource:
-    """Bind one document (``bind_master``'s kg-dict) with growth fed by ``source``.
+                     settings_source: Optional[str] = None
+                     ) -> Tuple[GrowthPlan, GrowthInput, CandidateSourceInfo, Optional[MasterStateRef], bool]:
+    """The growth plan of one document, its candidates asked of ``source``; stores nothing.
 
-    ``compiled`` is the compiled artifact (type families, hierarchy); ``settings_file`` the
-    parsed interim settings file; ``genre`` the document's genre id of record;
-    ``genres_of_record`` every genre id of record. ``settings_source``: ``file:`` + the SHA-256
-    of the settings file's bytes when the caller read a file (default ``file:`` + the SHA-256
-    of the mapping's canonical JSON; see the module docstring)."""
+    Returns the plan, the growth input it carries, what the source said it is, the state read
+    before the lookups for a level 2 source (``None`` for a level 1 source; a level 2 source's
+    ``state()`` may itself return ``None``), and whether the source is a level 2 store. The
+    arguments are :func:`bind_with_source`'s."""
     info = source.describe()
     if not isinstance(info, CandidateSourceInfo):
         raise GrowthRefused("growth_refused", "describe() must return a CandidateSourceInfo")
@@ -149,6 +148,24 @@ def bind_with_source(document: Mapping[str, Any], service: MasterBindingService,
         raise _refuse_invalid("growth input", exc) from None
     plan = growth_plan(growth_input, settings, compiled, settings_source=plan_source,
                        source=info.name)
+    return plan, growth_input, info, (before if is_store else None), is_store
+
+
+def bind_with_source(document: Mapping[str, Any], service: MasterBindingService,
+                     compiled: Mapping[str, Any], settings_file: Mapping[str, Any],
+                     genre: Optional[str], source: Any, *, genres_of_record: Collection[str],
+                     undirected: Iterable[str] = (),
+                     settings_source: Optional[str] = None) -> BoundWithSource:
+    """Bind one document (``bind_master``'s kg-dict) with growth fed by ``source``.
+
+    ``compiled`` is the compiled artifact (type families, hierarchy); ``settings_file`` the
+    parsed interim settings file; ``genre`` the document's genre id of record;
+    ``genres_of_record`` every genre id of record. ``settings_source``: ``file:`` + the SHA-256
+    of the settings file's bytes when the caller read a file (default ``file:`` + the SHA-256
+    of the mapping's canonical JSON; see the module docstring)."""
+    plan, growth_input, info, before, is_store = plan_from_source(
+        document, service, compiled, settings_file, genre, source,
+        genres_of_record=genres_of_record, settings_source=settings_source)
     result = bind_master(document, service, undirected=undirected, growth=plan)
     if is_store:
         if source.state() != before:
