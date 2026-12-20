@@ -309,7 +309,7 @@ def test_the_cast_is_nothing_when_no_floor_is_declared():
     assert not [m for o in (subj, obj) for m in o.markers.live() if m.family == "seat_prior"]
 
 
-@pytest.mark.parametrize("raw", [0.4, {"subject": 1.5}, {"subject": True}, {"seat": 0.1}])
+@pytest.mark.parametrize("raw", [0.4, {"subject": -0.1}, {"subject": True}, {"seat": 0.1}])
 def test_a_malformed_floor_is_refused(raw):
     with pytest.raises(Exception):
         _ = _artifact(seat_prior_seeding_floor=raw).relationships.get(

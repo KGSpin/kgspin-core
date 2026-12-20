@@ -228,6 +228,17 @@ class TypeView(_View):
 
     @property
     @derived_view(source=("ontology.<TYPE>.keywords",))
+    def keywords_sensitive(self) -> frozenset:
+        """The keyword tokens whose entry declares ``case: sensitive`` (compared as written, on both sides).
+        Every other keyword token folds case, unless it is positional."""
+        out = set()
+        for entry in self._spec().get("keywords") or ():
+            if isinstance(entry, dict) and entry.get("case") == "sensitive":
+                out.update(str(t) for t in _entry_tokens(entry))
+        return frozenset(out)
+
+    @property
+    @derived_view(source=("ontology.<TYPE>.keywords",))
     def keywords_match(self) -> Dict[str, str]:
         """``{token: match}`` for the keyword entries that declare ``match`` (the schema's
         ``word_boundary`` default, ``exact``, ``compositional``). A token no entry adorns reads the default."""
@@ -716,11 +727,12 @@ class RelationshipView(_View):
 
     @property
     def seat_prior_seeding_floor(self) -> Optional[Dict[str, float]]:
-        """TYP-3 (schema 6.3.28) — ``{subject: <0–1>, object: <0–1>}``, each key
-        optional, or ``None``.
+        """Schema 6.3.28: ``{subject: <mass>, object: <mass>}``, each key
+        optional, or ``None``; each value a finite number >= 0, with no upper bound.
 
-        The minimum AGREEING mass of a seat's type (each family's strongest vote,
-        mass-only votes excluded — the quantity the type verdict settles on)
+        The minimum SUMMED AGREEING mass of a seat's type (each family's strongest
+        vote, summed over the agreeing families, mass-only votes excluded — the
+        quantity the type verdict settles on, which can exceed 1)
         a candidate must already carry to take that seat (and so
         to receive the seat's prior). A MISSING key is today's
         guard for that seat (any positive mass); ``0.0`` admits every candidate in
@@ -736,7 +748,7 @@ class RelationshipView(_View):
         if not isinstance(raw, Mapping):
             raise self._b._refuse(
                 f"{where} is {type(raw).__name__}, not a map",
-                "The field is a per-seat map {subject: <0-1>, object: <0-1>} "
+                "The field is a per-seat map {subject: <mass>, object: <mass>} "
                 "(schema 6.3.28); a scalar form does not exist.")
         out: Dict[str, float] = {}
         for seat, value in raw.items():
@@ -748,10 +760,10 @@ class RelationshipView(_View):
             if value is None:
                 continue
             if (isinstance(value, bool) or not isinstance(value, (int, float))
-                    or not math.isfinite(value) or not 0.0 <= float(value) <= 1.0):
+                    or not math.isfinite(value) or float(value) < 0.0):
                 raise self._b._refuse(
                     f"{where}.{seat} is {value!r}",
-                    "A floor is a mass in [0, 1].")
+                    "A floor is a summed agreeing mass: a finite number >= 0 (it can exceed 1).")
             out[str(seat)] = float(value)
         return out
 

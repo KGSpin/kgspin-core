@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Fixed
+
+- **A keyword's `case` is read.** A keyword entry declaring `case: sensitive` now captures only where its token is
+  written exactly as declared, in the name and in an appositive after it; before, it folded case like `insensitive`.
+  `insensitive` (the default) and `positional` are unchanged.
+- **A relationship's `seat_prior_seeding_floor` can exceed 1.** The floor is compared with the mass the agreeing
+  families add up to, which can be above 1, so the loader now takes any finite number of 0 or more, as the bundle
+  schema states; it refused values above 1.
+- **Two ledger messages name what decided.** A seat that casts no relationship typing vote no longer blames the
+  parse when no candidate on that side carried evidence for a type the seat admits (the parse is named only when it
+  ran on candidates and wrote the role empty). An object seated by its role with no seat prior no longer reads "no
+  prior weight declared" when a weight is declared: it says no prior was cast on that candidate. Messages only.
+- **A declared reason code is always written.** A ledger event whose site declares a `reason_code` now always
+  carries it; before, the code was left out whenever the message text held no digit, so rewording a message could
+  drop it. Events that lacked a code for that reason now have one; nothing else in the ledger changes.
+
 ### Renamed
 
 - **The engine-contract tests are now the wiring check.** One rename, with no aliases left behind:

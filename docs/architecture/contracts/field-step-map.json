@@ -258,10 +258,10 @@
     ]
   ],
   "stats": {
-    "keys": 76,
-    "on_flow_sites": 272,
+    "keys": 77,
+    "on_flow_sites": 273,
     "sites_by_mode": {
-      "value": 195,
+      "value": 196,
       "iteration": 70,
       "cells": 4,
       "keys": 3
@@ -1735,6 +1735,50 @@
       ]
     },
     "ontology.<TYPE>.keywords_positional": {
+      "schema_paths": [
+        "ontology.<TYPE>.keywords"
+      ],
+      "placement_sources": [],
+      "steps": [
+        "admit",
+        "bind_relationships",
+        "claim_spans",
+        "clean_candidates",
+        "coalesce_slugs",
+        "detect_entities",
+        "discover_relationship_candidates",
+        "evidence_anchors",
+        "evidence_keywords",
+        "evidence_model_ner",
+        "extract_relationships_trigger",
+        "observe_type",
+        "preprocess_layout",
+        "register_doc_aliases"
+      ],
+      "sites": [
+        {
+          "seam": "kgspin_core.flow.spine_bindings:_type_vocabulary",
+          "steps": [
+            "admit",
+            "bind_relationships",
+            "claim_spans",
+            "clean_candidates",
+            "coalesce_slugs",
+            "detect_entities",
+            "discover_relationship_candidates",
+            "evidence_anchors",
+            "evidence_keywords",
+            "evidence_model_ner",
+            "extract_relationships_trigger",
+            "observe_type",
+            "preprocess_layout",
+            "register_doc_aliases"
+          ],
+          "mode": "value"
+        }
+      ]
+    },
+    "ontology.<TYPE>.keywords_sensitive": {
       "schema_paths": [
         "ontology.<TYPE>.keywords"
       ],
@@ -4192,6 +4236,10 @@
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
+        "ontology.<TYPE>.keywords_sensitive": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
+        },
         "ontology.<TYPE>.negation": {
           "earliest_reading_step": null,
           "class": "not_read"
@@ -4523,6 +4571,10 @@
           "class": "rerun:preprocess_layout"
         },
         "ontology.<TYPE>.keywords_positional": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
+        },
+        "ontology.<TYPE>.keywords_sensitive": {
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
@@ -4867,6 +4919,10 @@
           "class": "rerun:preprocess_layout"
         },
         "ontology.<TYPE>.keywords_positional": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
+        },
+        "ontology.<TYPE>.keywords_sensitive": {
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
@@ -5215,6 +5271,10 @@
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
+        "ontology.<TYPE>.keywords_sensitive": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
+        },
         "ontology.<TYPE>.negation": {
           "earliest_reading_step": "evidence_anchors",
           "class": "replay@post_entity_model"
@@ -5556,6 +5616,10 @@
           "class": "rerun:preprocess_layout"
         },
         "ontology.<TYPE>.keywords_positional": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
+        },
+        "ontology.<TYPE>.keywords_sensitive": {
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
@@ -5901,6 +5965,10 @@
           "class": "rerun:preprocess_layout"
         },
         "ontology.<TYPE>.keywords_positional": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
+        },
+        "ontology.<TYPE>.keywords_sensitive": {
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
@@ -6250,6 +6318,10 @@
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
+        "ontology.<TYPE>.keywords_sensitive": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
+        },
         "ontology.<TYPE>.negation": {
           "earliest_reading_step": "evidence_anchors",
           "class": "replay@post_entity_model"
@@ -6592,6 +6664,10 @@
           "class": "rerun:preprocess_layout"
         },
         "ontology.<TYPE>.keywords_positional": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
+        },
+        "ontology.<TYPE>.keywords_sensitive": {
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },

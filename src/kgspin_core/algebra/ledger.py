@@ -99,20 +99,23 @@ class MechanismEvent:
     @property
     def reason_code(self) -> Optional[str]:
         """A STABLE code
-        for a reason that carries numbers, so attribution never joins on prose.
+        for the event, so attribution never joins on prose.
 
-        The site's own ``inputs.reason_code`` when it declares one; otherwise
-        the reason's TEMPLATE — quoted spans, bracketed lists and numbers masked
+        The site's own ``inputs.reason_code`` whenever it declares one: a
+        declared code is always written, whatever the reason text says. A site
+        that declares none gets, for a reason that carries numbers, the reason's
+        TEMPLATE — quoted spans, bracketed lists and numbers masked
         (:func:`reason_template`) — keyed as ``<mechanism>.<outcome>.<8 hex>``.
         Bounded by the number of emitting templates, not by the data: measured
-        on the JPM discovery_deep ledger, 7,454 distinct reason strings are 271
-        templates. ``None`` for a reason with no digit (its prose IS stable).
+        on one large discovery ledger, 7,454 distinct reason strings are 271
+        templates. ``None`` for an undeclared site whose reason has no digit
+        (its prose IS stable).
         """
-        if not _DIGIT.search(self.reason):
-            return None
         own = self.inputs.get("reason_code") if isinstance(self.inputs, Mapping) else None
         if isinstance(own, str) and own:
             return own
+        if not _DIGIT.search(self.reason):
+            return None
         digest = hashlib.sha1(reason_template(self.reason).encode("utf-8")).hexdigest()[:8]
         return f"{self.mechanism}.{self.outcome}.{digest}"
 
@@ -127,8 +130,8 @@ class MechanismEvent:
             "object_id": self.object_id,
         }
         # ADDITIVE (no ledger version bump): consumers that read `mechanism`
-        # keep reading it; the key is present exactly when the reason carries
-        # a number.
+        # keep reading it; the key is present when the site declares a code,
+        # or when an undeclared site's reason carries a number.
         code = self.reason_code
         if code is not None:
             out["reason_code"] = code

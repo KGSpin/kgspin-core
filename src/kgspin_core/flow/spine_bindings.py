@@ -378,6 +378,8 @@ def _type_vocabulary(bundle: Any) -> Dict[str, Dict[str, Any]]:
                    "stoplist": spec.stoplist,
                    # the keyword tokens declared `case: positional`
                    "keywords_positional": spec.keywords_positional,
+                   # the keyword tokens declared `case: sensitive` (compared as written)
+                   "keywords_sensitive": spec.keywords_sensitive,
                    # each keyword token's declared `match` (absent: the schema's word_boundary)
                    "keywords_match": spec.keywords_match}
             for name, spec in bundle.ontology.items()}
@@ -3009,8 +3011,9 @@ def _appositive_head(text: str, end: int, determiners: frozenset) -> Optional[st
 
     ``<name>, <determiner> <words…>,`` — a comma, a declared determiner, up to
     :data:`_APPOSITIVE_MAX_WORDS` plain words, and a closing comma. Returns the
-    lower-cased words after the determiner (the caller matches the type's
-    keywords against its END, the head noun), or ``None`` for any other shape.
+    words after the determiner AS WRITTEN (the caller matches the type's
+    keywords against its END, the head noun, folding case unless the keyword's
+    entry declares ``case: sensitive``), or ``None`` for any other shape.
     Orthography only; the determiners are the pack's.
     """
     delim = _parser_facts("spine_bindings._appositive_head").punct["appositive_delimiter"]     # c57: the pack's
@@ -3027,7 +3030,7 @@ def _appositive_head(text: str, end: int, determiners: frozenset) -> Optional[st
     if not body or len(body) > _APPOSITIVE_MAX_WORDS \
             or not all(_APPOSITIVE_WORD.fullmatch(w) for w in body):
         return None
-    return " ".join(w.lower() for w in body)
+    return " ".join(body)
 
 
 def evidence_keywords(state: FlowState, step: CompiledStep, ctx: RunContext):
@@ -3042,12 +3045,14 @@ def evidence_keywords(state: FlowState, step: CompiledStep, ctx: RunContext):
     return _emit(evidence_markers=markers)
 
 
-def _keyword_hit(surface: str, token: str, match: Optional[str]) -> bool:
-    """Does keyword ``token`` meet candidate ``surface`` under its entry's ``match``? The anchors' matcher
-    (``anchor_match.match_anchor``): ``word_boundary`` (the schema's default) a whole token or token run, ``exact``
-    the whole surface, ``compositional`` a substring. Case folds on both sides (the positional rule is the caller's)."""
+def _keyword_hit(surface: str, token: str, match: Optional[str], sensitive: bool = False) -> bool:
+    """Does keyword ``token`` meet candidate ``surface`` under its entry's ``match`` and ``case``? The anchors'
+    matcher (``anchor_match.match_anchor``): ``word_boundary`` (the schema's default) a whole token or token run,
+    ``exact`` the whole surface, ``compositional`` a substring. Case folds on both sides unless the entry declares
+    ``case: sensitive`` (then both sides are compared as written); the positional rule is the caller's."""
     from kgspin_core.execution.anchor_match import match_anchor
-    return match_anchor(surface, token, requested_match=match or None).matched
+    return match_anchor(surface, token, requested_match=match or None,
+                        requested_case="sensitive" if sensitive else None).matched
 
 
 def _keyword_markers(state: FlowState, ctx: RunContext,
@@ -3088,10 +3093,11 @@ def _keyword_markers(state: FlowState, ctx: RunContext,
             keywords = (spec or {}).get("keywords") if isinstance(spec, dict) else None
             _pos_kw = (spec or {}).get("keywords_positional") or frozenset() if isinstance(spec, dict) else frozenset()
             _kw_match = (spec or {}).get("keywords_match") or {} if isinstance(spec, dict) else {}
+            _sens_kw = (spec or {}).get("keywords_sensitive") or frozenset() if isinstance(spec, dict) else frozenset()
             for kw in keywords or ():
-                # the entry's declared `match` (default word_boundary), through the anchors' matcher; it was
-                # a substring test on every bundle
-                if not isinstance(kw, str) or not _keyword_hit(obj.attributes["surface"], kw, _kw_match.get(kw)):
+                # the entry's declared `match` (default word_boundary) and `case`, through the anchors' matcher
+                if not isinstance(kw, str) or not _keyword_hit(obj.attributes["surface"], kw, _kw_match.get(kw),
+                                                               sensitive=kw in _sens_kw):
                     continue
                 if kw in _pos_kw and not _positional_escapes(_pos_ctx, obj, token=kw):
                     # A positional keyword captures only where it is WRITTEN capitalised mid-sentence
@@ -3116,11 +3122,13 @@ def _keyword_markers(state: FlowState, ctx: RunContext,
                         if head is not None:
                             heads.append(head)
                 for kw in keywords or ():
-                    k = kw.lower().strip() if isinstance(kw, str) else ""
-                    if not k or not any(h == k or h.endswith(" " + k) for h in heads):
+                    sens = isinstance(kw, str) and kw in _sens_kw
+                    k = (kw.strip() if sens else kw.lower().strip()) if isinstance(kw, str) else ""
+                    if not k or not any(h == k or h.endswith(" " + k)
+                                        for h in (heads if sens else [x.lower() for x in heads])):
                         continue
                     markers.append(obj.markers.append(EvidenceMarker(
-                        source_id=f"keyword:{type_name}:{k}:appositive",
+                        source_id=f"keyword:{type_name}:{k.lower()}:appositive",
                         family="keyword", type_name=type_name, raw_score=1.0,
                         derivation=Derivation("keyword_walk", detail={
                             "token": kw, "reach": "appositive"}),
@@ -14215,6 +14223,32 @@ def _selection_type(judged: Optional[TypedObject], bundle: Any, admitted: Collec
     return hits[0] if len(hits) == 1 else None
 
 
+def _no_typing_vote_text(predicate: str, sentence_index: int, seat: str, basis: str, *,
+                         parse_pool_empty: bool) -> str:
+    """The ledger text of a seat that casts no relationship typing vote, naming the condition that decided: no
+    candidate on that side carries independent evidence for a type the seat admits (the pool was empty), or the
+    parse ran on candidates and wrote the role empty."""
+    parse_decided = basis == "dependency_empty" and not parse_pool_empty
+    return (f"{predicate!r} on sentence {sentence_index}: "
+            + (f"the parse writes the {seat} role empty among the candidates that carry independent evidence for a "
+               f"type the seat admits"
+               if parse_decided else
+               f"no candidate on the {seat} side carries independent evidence for a type the seat admits")
+            + " — this seat casts no relationship vote")
+
+
+def _by_role_unprimed_text(want: Optional[str], sentence_index: int, *, weight_declared: bool) -> str:
+    """The ledger text of an object seated by structural role with no seat prior on it, naming why there is
+    none: the artifact declares no prior weight for the seat's types, or it declares one and no prior was cast on
+    this candidate (a prior is cast only on a candidate that already carries a type the seat admits)."""
+    head = (f"by structural role on sentence {sentence_index} and receives {want or 'no'} evidence "
+            f"(object_typing_by_role; ")
+    if weight_declared:
+        return head + ("a prior weight is declared, but no seat prior was cast on this candidate, so it is the "
+                       "first candidate after the trigger)")
+    return head + "no prior weight declared, so it is the first candidate after the trigger)"
+
+
 def discover_relationship_candidates(state: FlowState, step: CompiledStep, ctx: RunContext):
     """The relationship's discovery rules and its type votes, BEFORE the collapse.
 
@@ -14477,6 +14511,8 @@ def discover_relationship_candidates(state: FlowState, step: CompiledStep, ctx: 
         picked: Dict[str, Tuple[Optional[Tuple[int, int, TypedObject]], str]] = {}
         #: seat -> the window sentence its candidate was picked from (a declared anchor window only)
         _window_pick: Dict[str, int] = {}
+        #: seat -> the parse was handed no candidate (an empty pool, not the parse, decided)
+        _parse_pool_empty: Dict[str, bool] = {}
         # the trigger rule seated the nearest TYPED candidate (and cast the prior on it, AMENDMENT-2 §4); an
         # UNSETTLED one only where the predicate arms typing that seat by its role (subject_typing_by_role,
         # E3b object_typing_by_role). Before the collapse "typed" is read on the independent evidence.
@@ -14488,7 +14524,9 @@ def discover_relationship_candidates(state: FlowState, step: CompiledStep, ctx: 
             pool = [t for t in occ if (t[0] < trig_rel if side == "before" else t[0] >= after_rel)
                     and (not ok or _admit(t[2]))]
             # the parse seats from the same pool the trigger's picker read (its TYPED occurrences)
-            dep = bctx.picker.pick_among(sent, trig_rel, after_rel, seat, [t for t in occ if not ok or _admit(t[2])])
+            _dep_pool = [t for t in occ if not ok or _admit(t[2])]
+            _parse_pool_empty[seat] = not _dep_pool
+            dep = bctx.picker.pick_among(sent, trig_rel, after_rel, seat, _dep_pool)
             if dep.status == "seated" and dep.obj is not None:
                 at = next((t for t in occ if t[2] is dep.obj), None)
                 picked[seat] = ((at[0], at[1], dep.obj) if at else (-1, -1, dep.obj), BASIS_DEPENDENCY)
@@ -14553,10 +14591,8 @@ def discover_relationship_candidates(state: FlowState, step: CompiledStep, ctx: 
             t, basis = picked[seat]
             if t is None:
                 _mark(state, step, REL_TYPING_VOTE_MECH, "no_op",
-                      f"{predicate!r} on sentence {sent['index']}: no candidate on the {seat} side carries "
-                      f"independent evidence for a type the seat admits"
-                      + (" (the parse writes the role empty)" if basis == "dependency_empty" else "")
-                      + " — this seat casts no relationship vote",
+                      _no_typing_vote_text(predicate, int(sent["index"]), seat, basis,
+                                           parse_pool_empty=_parse_pool_empty.get(seat, False)),
                       predicate=predicate, seat=seat, sentence_index=int(sent["index"]),
                       hit_position=[int(sent["start"]) + trig_rel, int(sent["start"]) + after_rel],
                       reason_code=NO_CANDIDATE_ON_INDEPENDENT_EVIDENCE)
@@ -15918,7 +15954,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                 want = "/".join(_ordered(_declared)) if _declared else None
                 ranked = _eligible(scope, tuple(obj_types), canonical,
                                    None if _seating_only(step) else (_prior_weights or None))
-                # THE FALLBACK IS THE PRE-D1 PICK, and it is deliberate: an
+                # THE FALLBACK IS THE FIRST CANDIDATE AFTER THE TRIGGER, and it is deliberate: an
                 # artifact that declares no prior weight must behave exactly as
                 # it did yesterday. `_eligible` returns nothing when no
                 # candidate carries mass AND no prior was cast, and the first
@@ -15936,10 +15972,8 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                          f"({want}, family {SEAT_PRIOR_FAMILY}, basis "
                          f"{BASIS_DECLARED_ANCHOR}) — an INDEPENDENT family "
                          f"the quorum counts"
-                         if _basis else
-                         f"by structural role and receives {want or 'no'} "
-                         f"evidence (object_typing_by_role; no prior weight "
-                         f"declared, so this is the pre-D1 positional pick)"),
+                         if _basis else _by_role_unprimed_text(
+                             want, int(sent["index"]), weight_declared=any(w is not None for w in _prior_weights.values()))),
                       predicate=hit.predicate, sentence_index=sent["index"],
                       seat="object", by_role=True, type_name=want,
                       family=SEAT_PRIOR_FAMILY if _basis else "anchor",
@@ -28178,16 +28212,16 @@ SEEDING_FLOOR_SEATED = "seated_under_seat_prior_seeding_floor"
 def _floor_pool(pool: List[Tuple[float, int, TypedObject]], floor: float,
                 types: Sequence[str], canonical: Mapping[str, TypedObject],
                 ) -> Tuple[List[Tuple[float, int, TypedObject]], int]:
-    """TYP-3: keep the candidates whose AGREEING seat-type mass is AT OR ABOVE
+    """The seeding floor: keep the candidates whose AGREEING seat-type mass is AT OR ABOVE
     ``floor`` (``>=``: the floor is the minimum a candidate must carry). Returns
     the kept pool, still ranked on the mass the seat test reads, and how many
     were dropped.
 
-    The floor is compared against the
-    candidate's agreeing mass for the seat type — each family's strongest single
-    vote, mass-only votes excluded, the quantity the type verdict settles on and
-    that TYP-1 reports — NOT the pooled (carried-universe) mass the pool is
-    ranked on, which sums every vote and exceeds 1."""
+    The floor is compared against the candidate's agreeing mass for the seat type
+    (:func:`_agreeing_seat_mass`): each agreeing family's strongest vote, SUMMED
+    over the agreeing families, votes against the type excluded. That sum can
+    exceed 1, so a floor above 1 is meaningful. It is not the pooled
+    (carried-universe) mass the pool is ranked on."""
     kept = [entry for entry in pool
             if _agreeing_seat_mass(entry[2], types, canonical) >= float(floor)]
     return kept, len(pool) - len(kept)
