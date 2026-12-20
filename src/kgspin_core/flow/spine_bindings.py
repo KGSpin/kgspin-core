@@ -13799,10 +13799,10 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
                                      | set(rec.get("remainder_aliases") or ())) - {surface} - set(aliases))
             if _extra_aliases:
                 attrs["aliases"] = sorted(set(aliases) | set(_extra_aliases))
-            for _attr, _key in (("honorific", "honorifics"), ("role_title", "roles"),
+            for _attr_name, _key in (("honorific", "honorifics"), ("role_title", "roles"),
                                 ("legal_suffix", "legal_suffix")):
                 if rec.get(_key):
-                    attrs[_attr] = sorted(rec[_key])[0] if len(rec[_key]) == 1 else sorted(rec[_key])
+                    attrs[_attr_name] = sorted(rec[_key])[0] if len(rec[_key]) == 1 else sorted(rec[_key])
             if rec.get("maker_split"):
                 attrs["maker_split"] = [{"maker": mk, "evidence": why}
                                         for mk, why in sorted(rec["maker_split"])]
