@@ -9,7 +9,6 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from kgspin_core.models.lineage import (
-    DerivedFact,
     Entity,
     Evidence,
     ExtractionMethod,

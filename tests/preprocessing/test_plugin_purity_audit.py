@@ -177,7 +177,7 @@ def test_document_plugin_does_not_import_network_modules():
     assert not offenders, (
         "DocumentPlugin source files import network modules — "
         "potential document-bytes exfiltration. "
-        f"Offenders:\n  " + "\n  ".join(offenders)
+        "Offenders:\n  " + "\n  ".join(offenders)
     )
 
 

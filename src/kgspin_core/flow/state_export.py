@@ -273,13 +273,33 @@ def _qual(cls: type) -> str:
     return f"{cls.__module__}:{cls.__qualname__}"
 
 
-def _resolve(qual: str) -> type:
+#: What each kind of record may name: an object record a TypedObject, `$enum` an enum, `$dc` a dataclass.
+_KINDS = {
+    "a TypedObject": lambda cls: issubclass(cls, TypedObject),
+    "an enum": lambda cls: issubclass(cls, enum.Enum),
+    "a dataclass": dataclasses.is_dataclass,
+}
+
+
+def _resolve(qual: str, kind: str) -> type:
+    """The class `qual` (`module:qualname`, as `_qual` writes it) names: a class of `kind` (a key of `_KINDS`) defined
+    in a kgspin_core module at exactly that name. Anything else, such as a function reached through a module's imports
+    or a class of another kind, is refused."""
     mod, _, name = qual.partition(":")
     if not (mod == "kgspin_core" or mod.startswith("kgspin_core.")):
         raise StateExportError(f"refusing to instantiate {qual!r}: not a kgspin_core type")
-    obj: Any = importlib.import_module(mod)
+    if not (all(p.isidentifier() for p in mod.split(".")) and all(p.isidentifier() for p in name.split("."))):
+        raise StateExportError(f"refusing to instantiate {qual!r}: not a dotted name of identifiers")
+    try:
+        obj: Any = importlib.import_module(mod)
+    except ImportError as exc:
+        raise StateExportError(f"refusing to instantiate {qual!r}: no kgspin_core module {mod!r}") from exc
     for part in name.split("."):
-        obj = getattr(obj, part)
+        obj = getattr(obj, part, None)
+    if not (isinstance(obj, type) and _qual(obj) == qual):
+        raise StateExportError(f"refusing to instantiate {qual!r}: not a class defined in kgspin_core at that name")
+    if not _KINDS[kind](obj):
+        raise StateExportError(f"refusing to instantiate {qual!r}: not {kind}")
     return obj
 
 
@@ -407,7 +427,7 @@ class _Decoder:
         if "$f" in e:
             return float(e["$f"])
         if "$enum" in e:
-            return getattr(_resolve(e["$enum"]), e["name"])
+            return getattr(_resolve(e["$enum"], "an enum"), e["name"])
         if "$obj" in e:
             return self.objects[e["$obj"]]
         if "$markers" in e:
@@ -423,7 +443,7 @@ class _Decoder:
         if "$map" in e:
             return {self.dec(k): self.dec(x) for k, x in e["$map"]}
         if "$dc" in e:
-            cls = _resolve(e["$dc"])
+            cls = _resolve(e["$dc"], "a dataclass")
             fields = {k: self.dec(x) for k, x in e["f"].items()}
             init = {f.name for f in dataclasses.fields(cls) if f.init}
             obj = cls.__new__(cls)
@@ -653,7 +673,7 @@ def rehydrate(doc: Mapping[str, Any]) -> FlowState:
             f"{STATE_EXPORT_VERSION!r} (major version differs)")
     objects: Dict[str, TypedObject] = {}
     for oid, rec in doc["objects"].items():
-        cls = _resolve(rec.get("type") or _qual(TypedObject))
+        cls = _resolve(rec.get("type") or _qual(TypedObject), "a TypedObject")
         objects[oid] = cls(object_id=oid)
     dec = _Decoder(objects)
     for oid, rec in doc["objects"].items():

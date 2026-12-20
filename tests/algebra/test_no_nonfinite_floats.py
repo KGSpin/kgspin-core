@@ -12,10 +12,7 @@ from __future__ import annotations
 
 import json
 import math
-import os
-from pathlib import Path
 
-import pytest
 
 from kgspin_core.algebra import EvidenceMarker, MarkerArray, TypedObject
 from kgspin_core.algebra.observation import Verdict

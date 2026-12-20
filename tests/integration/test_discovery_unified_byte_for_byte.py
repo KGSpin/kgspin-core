@@ -18,9 +18,8 @@ gate; full 4-ticker eval regeneration is a follow-up.
 from __future__ import annotations
 
 import logging
-from typing import Any, List, Tuple
+from typing import List, Tuple
 
-import pytest
 
 from kgspin_interface.pipelines import DiscoveryBalancedExtractorConfig
 

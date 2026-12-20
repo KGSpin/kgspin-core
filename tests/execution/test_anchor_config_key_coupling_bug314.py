@@ -226,7 +226,7 @@ def test_v5_named_entry_satisfies_every_consumer_read():
     for site, reads in _consumer_reads().items():
         for keys in reads.values():
             for key in keys:
-                if key == f"@ANCHOR_SIGNAL_STRENGTH_KEY":
+                if key == "@ANCHOR_SIGNAL_STRENGTH_KEY":
                     assert ANCHOR_SIGNAL_STRENGTH_KEY in config, (
                         f"{site} would KeyError on a v5-named bundle"
                     )

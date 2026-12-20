@@ -27,9 +27,9 @@ def test_unset_resolves_to_the_builtin_default(
 ) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
 
-    assert cache_roots.cache_root("webbodies") == (
-        tmp_path / "kgspin-data/shared/cache/webbodies"
-    ).as_uri()
+    assert cache_roots.cache_root("webbodies") == store.to_uri(
+        tmp_path / "kgspin-data/shared/cache/webbodies", resolve=False
+    )
 
 
 def test_default_env_moves_every_cache(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -71,9 +71,9 @@ def test_empty_env_value_is_treated_as_unset(
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("KGSPIN_CACHE_ROOT_WEBBODIES", "")
 
-    assert cache_roots.cache_root("webbodies") == (
-        tmp_path / "kgspin-data/shared/cache/webbodies"
-    ).as_uri()
+    assert cache_roots.cache_root("webbodies") == store.to_uri(
+        tmp_path / "kgspin-data/shared/cache/webbodies", resolve=False
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -195,7 +195,9 @@ def test_the_default_follows_the_data_root(monkeypatch: pytest.MonkeyPatch, tmp_
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     (tmp_path / "home").mkdir()
     monkeypatch.setenv("KGSPIN_DATA_ROOT", str(tmp_path / "root"))
-    assert cache_roots.cache_root("webbodies") == (tmp_path / "root/shared/cache/webbodies").as_uri()
+    assert cache_roots.cache_root("webbodies") == store.to_uri(
+        tmp_path / "root/shared/cache/webbodies", resolve=False
+    )
 
 
 def test_an_item_cached_at_the_old_place_is_still_read(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -218,6 +220,31 @@ def test_an_override_turns_the_old_place_off(monkeypatch: pytest.MonkeyPatch, tm
     monkeypatch.setenv("HOME", str(tmp_path))
     (tmp_path / ".cache/kgspin/webbodies").mkdir(parents=True)
     (tmp_path / ".cache/kgspin/webbodies/doc-1.html").write_text("old")
-    monkeypatch.setenv("KGSPIN_CACHE_ROOT_WEBBODIES", (tmp_path / "elsewhere").as_uri())
+    monkeypatch.setenv("KGSPIN_CACHE_ROOT_WEBBODIES", store.to_uri(tmp_path / "elsewhere"))
     assert cache_roots.legacy_root("webbodies") is None
-    assert cache_roots.resolve_read("webbodies", "doc-1.html") == (tmp_path / "elsewhere/doc-1.html").as_uri()
+    assert cache_roots.resolve_read("webbodies", "doc-1.html") == store.to_uri(
+        tmp_path / "elsewhere/doc-1.html"
+    )
+
+
+def test_a_data_root_with_a_space_and_a_hash_is_named_verbatim(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    root = tmp_path / "my data #1"
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("KGSPIN_DATA_ROOT", str(root))
+    uri = cache_roots.cache_root("webbodies")
+    assert uri == store.to_uri(root / "shared/cache/webbodies", resolve=False)
+    assert "my data #1" in uri
+    assert store.local_path(uri) == root / "shared/cache/webbodies"
+
+
+def test_a_data_root_behind_a_symlink_keeps_the_link_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(target, target_is_directory=True)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("KGSPIN_DATA_ROOT", str(link / "root"))
+    uri = cache_roots.cache_root("webbodies")
+    assert str(link / "root") in uri
+    assert str(target) not in uri
+    assert store.local_path(uri) == link / "root/shared/cache/webbodies"

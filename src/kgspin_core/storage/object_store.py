@@ -107,8 +107,11 @@ def join_uri(root: str, *parts: str) -> str:
 def local_path(uri: str) -> Path:
     """Return the filesystem ``Path`` a ``file://`` URI (or bare path) names.
 
-    ``~`` is expanded, so the ADR's ``file://~/.cache/kgspin`` env form works
-    verbatim. Raises ``UnsupportedSchemeError`` on a remote URI — callers that
+    ``~`` is expanded, so the ``file://~/.cache/kgspin`` env form works
+    verbatim. A ``file://`` URI carries its path verbatim, never percent-encoded
+    (:func:`to_uri`, :func:`join_uri` and :func:`list_uris` build it that way), so
+    ``local_path(to_uri(p, resolve=False))`` is ``p`` for any absolute path ``p``; with resolution on (the default)
+    it is ``p``'s resolved form (symlinks followed). Raises ``UnsupportedSchemeError`` on a remote URI — callers that
     genuinely need a local file for a remote object want :func:`download_to`.
     """
     if scheme_of(uri) != FILE_SCHEME:
@@ -121,9 +124,14 @@ def local_path(uri: str) -> Path:
     return Path(raw).expanduser()
 
 
-def to_uri(path: Path | str) -> str:
-    """Render a local path as a canonical absolute ``file://`` URI."""
-    return Path(path).expanduser().resolve().as_uri()
+def to_uri(path: Path | str, *, resolve: bool = True) -> str:
+    """Render a local path as an absolute ``file://`` URI: the path verbatim after the scheme, not
+    percent-encoded, so it joins (:func:`join_uri`) and reads back (:func:`local_path`) by the same rule.
+
+    ``resolve=True`` (the default) follows symlinks, giving the canonical path. ``resolve=False`` keeps the path
+    as given (made absolute, symlinks not followed), so a folder reached through a link keeps the link's path."""
+    expanded = Path(path).expanduser()
+    return f"{_FILE_PREFIX}{expanded.resolve() if resolve else Path(os.path.abspath(expanded))}"
 
 
 def _is_s3(uri: str) -> bool:

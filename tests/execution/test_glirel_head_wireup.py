@@ -21,7 +21,6 @@ No spaCy / GLiNER / full-pipeline run needed for the tag test.
 """
 from __future__ import annotations
 
-import inspect
 
 
 # --------------------------------------------------------------------------

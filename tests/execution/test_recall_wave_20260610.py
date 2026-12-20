@@ -22,9 +22,7 @@ Both fixes are bundle-opt-in; the parity tests pin flag-off inertness.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
 
-import pytest
 
 from kgspin_core.execution._fan_out_types import AnchorHit
 from kgspin_core.execution.signature_blocks import (

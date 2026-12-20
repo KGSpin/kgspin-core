@@ -19,6 +19,7 @@ from kgspin_core.execution.anchor_head_gate import (
 
 import json
 import logging
+import zlib
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -61,7 +62,8 @@ def _auto_color_for_type(type_name: str) -> str:
     """
     if type_name in _WELL_KNOWN_TYPE_COLORS:
         return _WELL_KNOWN_TYPE_COLORS[type_name]
-    idx = hash(type_name) % len(_AUTO_COLOR_PALETTE)
+    # crc32, not hash(): str hashes vary with PYTHONHASHSEED, so hash() gave a type a different color per process
+    idx = zlib.crc32(type_name.encode("utf-8")) % len(_AUTO_COLOR_PALETTE)
     return _AUTO_COLOR_PALETTE[idx]
 
 

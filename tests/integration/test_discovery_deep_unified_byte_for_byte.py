@@ -26,9 +26,8 @@ when the smoke-test ticker file is committed to the repo fixtures).
 from __future__ import annotations
 
 import logging
-import os
 from pathlib import Path
-from typing import Any, List, Tuple
+from typing import List, Tuple
 
 import pytest
 

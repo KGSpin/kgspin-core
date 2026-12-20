@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import dataclasses
 
-import pytest
 
 from kgspin_core.models.lineage import Provenance
 from kgspin_core.provenance import TripleHash, freeze_for_extraction

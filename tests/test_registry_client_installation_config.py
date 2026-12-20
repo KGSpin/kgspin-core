@@ -8,7 +8,6 @@ Uses tempfile FilePointers for body resolution.
 from __future__ import annotations
 
 import json
-import tempfile
 import threading
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

@@ -10,7 +10,6 @@ Lorem passages E567 / E568 / E570 (blueprint bed, l2 null-prior audit) and inven
 
 from __future__ import annotations
 
-from types import SimpleNamespace
 
 import pytest
 

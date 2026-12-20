@@ -9,6 +9,7 @@ import hashlib
 import importlib.metadata
 import io
 import json
+import shlex
 import types
 import zipfile
 from pathlib import Path
@@ -93,8 +94,61 @@ def test_without_a_kept_archive_the_refusal_names_three_fixes_that_work():
     msg = str(ei.value)
     assert ei.value.reason_code == nm.ARTIFACT_HASH_MISMATCH
     assert "--allow-model-download" in msg
-    assert f'(umask 077; curl -fL --create-dirs -o "{nm.archive_path(_entry())}" "{URL}")' in msg
-    assert f'pip install --force-reinstall --no-deps "{URL}#sha256={PIN}"' in msg
+    assert f'(umask 077; curl -fL --create-dirs -o {shlex.quote(str(nm.archive_path(_entry())))} {URL})' in msg
+    assert f'pip install --force-reinstall --no-deps {shlex.quote(f"{URL}#sha256={PIN}")}' in msg
+
+
+def test_the_commands_the_refusal_prints_quote_the_url_for_the_shell():
+    hostile = 'https://example.invalid/x.whl"; touch pwned; "$(id)'
+    entry = nm.NerModelEntry(**{**_entry().__dict__, "artifact_url": hostile})
+    archive = Path("/data root/archives") / PIN / "x.whl"
+    cmd = nm.fetch_command(entry, archive)
+    assert shlex.split(cmd.removeprefix("(umask 077; ").removesuffix(")")) == [
+        "curl", "-fL", "--create-dirs", "-o", str(archive), hostile]
+    msg = nm.no_proof_message(entry, archive)
+    assert shlex.quote(f"{hostile}#sha256={PIN}") in msg
+
+
+def test_every_install_or_fetch_command_the_module_prints_quotes_its_url_with_shlex():
+    """Read from the source: every f-string that prints a `pip install` or `curl` command passes the artifact URL
+    only through `shlex.quote`. There are three such commands (the curl fetch, the pip install and the uv reinstall)."""
+    import ast
+    import inspect
+
+    commands = 0
+    for node in ast.walk(ast.parse(inspect.getsource(nm))):
+        if not isinstance(node, ast.JoinedStr):
+            continue
+        text = "".join(v.value for v in node.values if isinstance(v, ast.Constant) and isinstance(v.value, str))
+        if "pip install" not in text and "curl " not in text:
+            continue
+        commands += 1
+        url_args = [v.value for v in node.values
+                    if isinstance(v, ast.FormattedValue) and "artifact_url" in ast.unparse(v.value)]
+        assert url_args, ast.unparse(node)
+        for arg in url_args:
+            assert (isinstance(arg, ast.Call) and ast.unparse(arg.func) == "shlex.quote"), ast.unparse(node)
+    assert commands == 3
+
+
+@pytest.mark.parametrize("url", ["https://example.invalid/x/..", "https://example.invalid/x/.",
+                                 "https://example.invalid/x/", "https://example.invalid/a\\..\\b.whl"])
+def test_an_artifact_url_that_does_not_end_in_a_file_name_is_refused(url):
+    entry = nm.NerModelEntry(**{**_entry().__dict__, "artifact_url": url})
+    with pytest.raises(nm.NerModelRefusal) as ei:
+        nm.archive_path(entry)
+    assert ei.value.reason_code == nm.MALFORMED_BLOCK
+
+
+@pytest.mark.parametrize("bad", ["../../..", "A" * 64, "a" * 63, "a" * 64 + "/x", ""])
+def test_a_bundle_artifact_sha256_that_is_not_a_sha256_is_refused(bad):
+    raw = {"name": "fake_model", "version": "1.0.0", "artifact_sha256": bad, "artifact_url": URL, "language": "en",
+           "roles": ["syntax"], "load_overrides": {}, "overrides_sha256": nm.canonical_overrides_sha256({}),
+           "license": "MIT", "attribution_notice": "x"}
+    with pytest.raises(nm.NerModelRefusal) as ei:
+        nm.NerModelEntry.from_mapping(raw)
+    assert ei.value.reason_code == nm.MALFORMED_BLOCK
+    assert nm.NerModelEntry.from_mapping({**raw, "artifact_sha256": PIN}).artifact_sha256 == PIN
 
 
 @pytest.mark.usefixtures("env")

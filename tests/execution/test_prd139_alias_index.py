@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import time
 
-import pytest
 
 from kgspin_core.execution._master_alias_index import MasterAliasIndex, alias_index_for
 from kgspin_core.flow.spine_bindings import _normalize

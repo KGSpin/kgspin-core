@@ -1,7 +1,9 @@
 name: release
 
-# On a v<version> tag: build kgspin-core and the kgspin meta package (packaging/kgspin) from the tagged commit,
-# check them, then, after a required reviewer approves the "pypi" environment, upload them to PyPI.
+# On a v<version> tag: run the whole CI workflow (ci.yml) on the tagged commit and build kgspin-core and the kgspin
+# meta package (packaging/kgspin) from it, check them, then, when CI has passed and a required reviewer approves the
+# "pypi" environment, upload them to PyPI.
+# A release now waits for the whole CI workflow, including the wiring check (about an hour).
 # Uploads use trusted publishing (OIDC): no API token is stored anywhere. Every action is pinned by commit SHA.
 
 on:
@@ -16,6 +18,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -24,6 +31,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0                  # the whole history, for the on-main check below
+
+      - name: The tagged commit is on main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || {
+            echo "::error::the tag ${GITHUB_REF_NAME} is not on main"; exit 1; }
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -45,6 +58,10 @@ jobs:
           errors = []
           if core["version"] != want:
               errors.append(f"kgspin-core version {core['version']} != tag {tag}")
+          import re
+          init = re.search(r'^__version__ = "([^"]+)"', open("src/kgspin_core/__init__.py").read(), re.M)
+          if not init or init.group(1) != want:
+              errors.append(f"kgspin_core.__version__ {init and init.group(1)!r} != tag {tag}")
           if meta["version"] != want:
               errors.append(f"kgspin version {meta['version']} != tag {tag}")
           if f"kgspin-core=={want}" not in meta["dependencies"]:
@@ -84,7 +101,7 @@ jobs:
           retention-days: 30
 
   publish-pypi:
-    needs: build
+    needs: [ci, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The "pypi" environment has a required reviewer (configured in the repository's settings): this job waits for

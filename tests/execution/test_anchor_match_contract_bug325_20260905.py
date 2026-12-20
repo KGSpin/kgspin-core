@@ -26,7 +26,6 @@ the surface, so the instrument can never again contradict the mechanism.
 from __future__ import annotations
 
 from tests._fixture_flows import served_fixture_dir  # fixture-roster sweep 2026-09-24
-import pathlib
 
 import pytest
 

@@ -277,6 +277,28 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
 
 ### Fixes
 
+- **Fixes from an outside review.**
+  - Reading a state export back resolves a name only to a class defined in a kgspin_core module at exactly that name,
+    and of the kind the record holds (an object record a `TypedObject`, `$enum` an enum, `$dc` a dataclass). Before,
+    any attribute chain under a kgspin_core module resolved, so `kgspin_core.data_root:subprocess.run` reached
+    `subprocess.run`, which `rehydrate` then called.
+  - A bundle's `ner_models` `artifact_sha256` must be 64 lowercase hex digits; it names a folder under the data root,
+    so a value such as `../../..` pointed outside it. An `artifact_url` whose last segment is not a file name is
+    refused, and the fetch and install commands a missing-archive refusal prints quote the URL and path for the shell.
+  - `lint_type_ambiguity` raised `NameError` on any input with a `types_hierarchy` (its import sat inside the module
+    docstring).
+  - A `file://` URI carries its path verbatim in every direction: `to_uri` percent-encoded it while `join_uri`,
+    `list_uris` and `local_path` did not, so a path with a space, `#`, `%` or a non-ASCII letter did not round-trip.
+  - An automatic type colour is the same in every process (crc32 of the name, not the salted `hash()`).
+  - `kgspin-interface` is bounded above (`>=0.60.0,<0.61`), so a later minor release cannot change what an exact
+    install of this release gets.
+  - The release workflow runs the whole CI workflow on the tagged commit and publishes only when it passes; it also
+    refuses a tag that is not on `main` or whose `kgspin_core.__version__` differs from the tag. The quickstart CI job
+    fails when a passage's graph admitted no entity, not only when the file is missing.
+    A release now waits for the whole CI workflow, including the wiring check (about an hour).
+  - Ruff runs every pyflakes rule (undefined names among them); the unused imports, placeholder-less f-strings, loop
+    variables that shadowed an import, and two test helpers that named removed classes are fixed or removed.
+
 - **A negated relationship anchor refuses every producer's edge on the pair it governs.** The negation bound at hit
   birth (`scan_relationship_signals`, `confidence = 0.0` on the `rel_signal` hit) did not reach two producers: the
   trigger rule scans the anchors again itself, and the relation model reads no anchor. On lorem passage E043

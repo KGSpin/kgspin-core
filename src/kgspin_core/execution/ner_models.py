@@ -49,7 +49,9 @@ import importlib.metadata
 import importlib.util
 import json
 import logging
+import re
 import resource
+import shlex
 import sys
 import threading
 import time
@@ -200,6 +202,11 @@ def _malformed(msg: str, name: str = "") -> NerModelRefusal:
     return NerModelRefusal(MALFORMED_BLOCK, msg, name=name)
 
 
+#: A sha256 as the pins write it. `artifact_sha256` names a folder under the data root (`archive_path`), so nothing
+#: else may pass.
+SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+
+
 @dataclass(frozen=True)
 class NerModelEntry:
     """One declared, pinned model (the artifact's copy of its registry entry)."""
@@ -257,6 +264,9 @@ class NerModelEntry:
                     "overrides_sha256", "license", "attribution_notice"):
             if not str(raw.get(key) or "").strip():
                 raise _malformed(f"ner_models entry {name!r} declares no `{key}`", name)
+        if not SHA256_HEX.fullmatch(str(raw["artifact_sha256"])):
+            raise _malformed(f"ner_models entry {name!r}: `artifact_sha256` must be 64 lowercase hex digits, got "
+                             f"{raw['artifact_sha256']!r}", name)
         roles = tuple(str(r) for r in (raw.get("roles") or ()))
         if not roles or any(r not in ROLES for r in roles) or len(set(roles)) != len(roles):
             raise _malformed(f"ner_models entry {name!r}: `roles` must be a non-empty "
@@ -664,7 +674,8 @@ def _verify_archive(entry: NerModelEntry) -> None:
     differs = _installed_differs_from_archive(entry, archive)
     if differs:
         raise refuse(f"the installed model is not the pinned archive's content ({differs}); reinstall it: "
-                     f"uv pip install --reinstall --no-deps \"{entry.artifact_url}#sha256={entry.artifact_sha256}\"")
+                     f"uv pip install --reinstall --no-deps "
+                     f"{shlex.quote(f'{entry.artifact_url}#sha256={entry.artifact_sha256}')}")
 
 
 def _verify_against_lock(entry: NerModelEntry, lock: Path, refuse: Any) -> None:
@@ -690,16 +701,19 @@ def _verify_against_lock(entry: NerModelEntry, lock: Path, refuse: Any) -> None:
 
 def archive_path(entry: NerModelEntry, res: Any = None) -> Path:
     """Where the verified copy of a model's archive is kept: ``<data root>/shared/models/archives/<sha256>/<file>``.
-    Creates nothing."""
+    ``<file>`` is the last segment of the artifact URL and must be a plain file name. Creates nothing."""
     from kgspin_core import data_root
 
-    name = entry.artifact_url.rsplit("/", 1)[-1].split("#", 1)[0].split("?", 1)[0] or f"{entry.name}.whl"
+    name = entry.artifact_url.rsplit("/", 1)[-1].split("#", 1)[0].split("?", 1)[0]
+    if name in ("", ".", "..") or "/" in name or "\\" in name:
+        raise _malformed(f"ner_models entry {entry.name!r}: `artifact_url` {entry.artifact_url!r} does not end in a "
+                         f"file name", entry.name)
     return data_root.shared_dir("models", res) / "archives" / entry.artifact_sha256 / name
 
 
 def fetch_command(entry: NerModelEntry, archive: Path) -> str:
     """A shell command that puts the archive where :func:`archive_path` expects it (checked at the next load)."""
-    return f"(umask 077; curl -fL --create-dirs -o \"{archive}\" \"{entry.artifact_url}\")"
+    return f"(umask 077; curl -fL --create-dirs -o {shlex.quote(str(archive))} {shlex.quote(entry.artifact_url)})"
 
 
 def no_proof_message(entry: NerModelEntry, archive: Path) -> str:
@@ -708,7 +722,7 @@ def no_proof_message(entry: NerModelEntry, archive: Path) -> str:
             f"fixes it: run with --allow-model-download (the runner and kgspin-quickstart fetch and check the "
             f"archive); or fetch it yourself: {fetch_command(entry, archive)}; or, in an environment that has pip, "
             f"install the model with pip, which records the hash: python -m pip install --force-reinstall --no-deps "
-            f"\"{entry.artifact_url}#sha256={entry.artifact_sha256}\"")
+            f"{shlex.quote(f'{entry.artifact_url}#sha256={entry.artifact_sha256}')}")
 
 
 def needs_archive(entry: NerModelEntry) -> bool:

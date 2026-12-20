@@ -22,7 +22,6 @@ MODEL-FREE: detectors are recorders; lorem / public-product names only.
 
 from __future__ import annotations
 
-import pytest
 
 from tests.flow.test_positional_mention_index_20261002 import (  # type: ignore
     _detect6, _families, _need_gliner)

@@ -34,39 +34,6 @@ JNJ_DOC = (
 )
 
 
-def _cand(subj, st, obj, ot, predicate="offers", source_path="anchor_head"):
-    return SieveCandidate(
-        subject_text=subj, subject_type=st, predicate=predicate,
-        object_text=obj, object_type=ot, confidence=0.9,
-        evidence_sentence="x", chunk_id="c0", sentence_idx=0,
-        source_path=source_path,
-    )
-
-
-# ── F1-core: Filter E lowercase extension ───────────────────────────────
-
-class TestFilterETruecasingOracle:
-    def _sieve(self, **kw):
-        defaults = dict(
-            proper_noun_gate_enabled=True,
-            document_text=JNJ_DOC,
-            type_saw_enabled=False,
-            entropy_saw_enabled=False,
-        )
-        defaults.update(kw)
-        return CleaningSieve(**defaults)
-
-
-
-
-
-
-
-
-
-
-
-
 # ── F2-core: multi-word anchor phrase scan ──────────────────────────────
 
 REL_ANCHORS = {

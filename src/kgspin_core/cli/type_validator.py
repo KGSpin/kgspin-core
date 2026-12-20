@@ -1,7 +1,5 @@
 """Type hierarchy validator + ambiguity linter.
 
-from ..execution.anchor_scanner import SEMANTIC_ANCHORS_KEY
-
 Wave E carve (2026-04-22): relocated from ``cli/utils.py`` per the
 Wave B blueprint's deferred split. Holds two validation passes that
 run before bundle compilation:
@@ -19,6 +17,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Tuple
 
+from ..execution.anchor_scanner import SEMANTIC_ANCHORS_KEY
 from ..models.type_registry import TypeRegistry
 
 def validate_type_hierarchy(

@@ -116,7 +116,7 @@ def test_no_legacy_resolver_callsites():
                 offenders.append(f"{rel}: matches {pat.pattern}")
     assert not offenders, (
         "Legacy preprocessor resolver/base-class re-introduced "
-        f"(parity contract violation):\n  " + "\n  ".join(offenders)
+        "(parity contract violation):\n  " + "\n  ".join(offenders)
     )
 
 
@@ -163,7 +163,7 @@ def test_plugincontext_constructor_only_in_factory():
             offenders.append(rel)
     assert not offenders, (
         "PluginContext constructor used outside the preprocessing context "
-        f"factory:\n  " + "\n  ".join(offenders)
+        "factory:\n  " + "\n  ".join(offenders)
     )
 
     # And in tests — only the sanctioned hub-fixture file may build one.
@@ -182,5 +182,5 @@ def test_plugincontext_constructor_only_in_factory():
             test_offenders.append(rel)
     assert not test_offenders, (
         "PluginContext constructor used outside the sanctioned "
-        f"test-fixture file:\n  " + "\n  ".join(test_offenders)
+        "test-fixture file:\n  " + "\n  ".join(test_offenders)
     )

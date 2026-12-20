@@ -15,7 +15,7 @@ in its seats.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 from kgspin_core.algebra import Calibrator
 from kgspin_core.algebra.ontology import OntologyEligibility
@@ -277,7 +277,7 @@ def test_declared_trailing_suffixes_yield_the_alias_form():
     'UNITEDHEALTH GROUP' were two COMPANY nodes of degree 2 each — the
     registrant's own graph split in half, and an edge running between the halves.
     """
-    from kgspin_core.flow.spine_bindings import _stripped_form, _strip_sets
+    from kgspin_core.flow.spine_bindings import _stripped_form
 
     lead, trail = frozenset(), frozenset({"incorporated", "corp", "corporation",
                                           "inc", "pharmaceuticals"})

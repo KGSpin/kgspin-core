@@ -23,10 +23,8 @@ must NOT change the per-rule emission count.
 
 from __future__ import annotations
 
-from types import SimpleNamespace
 from typing import Any
 
-import pytest
 
 from kgspin_core.models.coreference import resolve_coref_subject
 from _native_bundle_double import bundle_double, native_bundle  # noqa: E402  (bundle stubs need the full NativeBundle surface)

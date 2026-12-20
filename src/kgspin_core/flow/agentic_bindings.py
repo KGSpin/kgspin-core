@@ -790,7 +790,7 @@ def agentic_extract(state: FlowState, step: CompiledStep, ctx: RunContext):
                 f"{len(windows)} window(s) cut by the shared chunker at {prompt.toggles['chunk_max_chars']}/"
                 f"{prompt.toggles['chunk_overlap']} chars"
                 + (f" (the flow's chunk stream holds {flow_chunks}; it is not the prompt windows)" if flow_chunks is not None else ""))
-             + (f"; self-reference tokens withheld: the run names no protagonist" if prompt.self_reference_withheld else "")
+             + ("; self-reference tokens withheld: the run names no protagonist" if prompt.self_reference_withheld else "")
              + ("; declared examples withheld: include_examples is on but the artifact declares none, so the "
                 "examples section is omitted" if prompt.examples_withheld else "")
              + ", temperature 0" + _pin_clause(provider_ran, pin),

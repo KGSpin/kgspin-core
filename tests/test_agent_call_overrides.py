@@ -13,11 +13,11 @@ without touching vendor SDKs (memory note: LLM tests skip by default).
 from __future__ import annotations
 
 import asyncio
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import MagicMock
 
 import pytest
 
-from kgspin_interface import BackendResult, LLMAliasRecord
+from kgspin_interface import BackendResult
 
 from kgspin_core.agents._call_site_overrides import (
     resolve_call_backend,
@@ -25,7 +25,6 @@ from kgspin_core.agents._call_site_overrides import (
 )
 from kgspin_core.agents.backend_factory import (
     BackendFactoryError,
-    DefaultBackendFactory,
 )
 from kgspin_core.q_head.validator import (
     QHeadValidator,

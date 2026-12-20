@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import logging
 
-import pytest
 
 from kgspin_interface.plugin import (
     DocumentPlugin,

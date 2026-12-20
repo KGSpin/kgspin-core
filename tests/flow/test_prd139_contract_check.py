@@ -25,7 +25,7 @@ from kgspin_interface.graph_store import MentionOccurrence, MentionVoteProvenanc
 from kgspin_core.master_binding.export import binding_export
 
 from tests.flow.test_prd139_embedded_master_flow import (
-    FLOWS, INSIDE_MASTER, INSIDE_TEXT, artifact, candidates, rels, run)
+    FLOWS, INSIDE_MASTER, INSIDE_TEXT, artifact, rels, run)
 
 HOST, HEAD = "Velmora Quill 7 Pro", "Velmora"
 

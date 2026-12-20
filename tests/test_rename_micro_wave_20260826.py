@@ -25,10 +25,7 @@ count moves, nothing says why.
 
 from __future__ import annotations
 
-import json
-import logging
 
-import pytest
 
 from kgspin_core.execution.anchor_scanner import (
     LEGACY_ANCHORS_KEY,

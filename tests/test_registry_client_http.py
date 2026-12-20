@@ -25,7 +25,6 @@ from kgspin_core.registry_client import (
 from kgspin_interface.resources import (
     CorpusDocumentMetadata,
     FilePointer,
-    HttpsPointer,
     Resource,
     ResourceKind,
     ResourceStatus,

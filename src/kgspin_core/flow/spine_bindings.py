@@ -1371,10 +1371,10 @@ def _dispatch_sections(state: FlowState, step: CompiledStep, ctx: RunContext, te
         for s_ in touched:
             s_["section_route"] = route
         _mark(state, step, "section_dispatch", "no_op",
-              (f"table region ({section}" + (f" / {label}" if label else "") + f"): no table flow "
-               f"exists yet, so it runs as prose") if route == "table" else
-              (f"{route} region ({section}" + (f" / {label}" if label else "") + f"): today's path "
-               f"already reads this shape; it reads as default"),
+              (f"table region ({section}" + (f" / {label}" if label else "") + "): no table flow "
+               "exists yet, so it runs as prose") if route == "table" else
+              (f"{route} region ({section}" + (f" / {label}" if label else "") + "): today's path "
+               "already reads this shape; it reads as default"),
               reason_code=(NO_TABLE_FLOW if route == "table" else ROUTE_READS_AS_DEFAULT), **where)
     _mark(state, step, "section_dispatch", "applied",
           f"section classes dispatched: {dict(sorted(per_route.items()))}",
@@ -6408,8 +6408,8 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
            f"than a name. Each carries its own record naming the head token or "
            f"the adornment"
            if name_token_refused else
-           f"no candidate on this document is made entirely of the artifact's "
-           f"own declarations about other surfaces"
+           "no candidate on this document is made entirely of the artifact's "
+           "own declarations about other surfaces"
            + ("" if _seat_lexicon else
               " (and this artifact declares no `position: adjacent` and no "
               "`surface: strip` entry, so neither arm can fire)")),
@@ -19174,7 +19174,7 @@ def _write_undirected_once(state: FlowState, step: CompiledStep, ctx: RunContext
               f"{rel.get('source')!r}; canonical order {first[0]!r} -> {second[0]!r} "
               + ("(the endpoints are swapped into it)" if swapped else
                  "(already in it)") + " — identity id bytes then NFC "
-              f"surface bytes",
+              "surface bytes",
               predicate=pred, proposed_subject=proposed[0], proposed_object=proposed[1],
               subject=first[0], object=second[0], swapped=swapped, edge_key=key,
               direction=UNDIRECTED, source=rel.get("source"),
@@ -24701,11 +24701,11 @@ def _type_signature_pairs(state: FlowState, step: CompiledStep, spec: Any, *, pr
         # the type is selected PER SEAT, within that seat's declared types (fix 1(4)'s independent view, one
         # seat at a time). Selecting once over the union of both seats' types let a candidate that entered a seat's
         # pool through a small share of that seat's type carry the weight of its OTHER seat's type there.
-        for seat, pool, seat_types in ((SC.SUBJECT, sp, subj_types), (SC.OBJECT, op, obj_types)):
+        for seat, pool, declared in ((SC.SUBJECT, sp, subj_types), (SC.OBJECT, op, obj_types)):
             if c.key not in pool:
                 continue
-            t = (_selection_type(c.obj, bundle, set(seat_types)) if bundle is not None else _settled_name(c.obj))
-            if t not in tw or (bundle is not None and t not in seat_types):
+            t = (_selection_type(c.obj, bundle, set(declared)) if bundle is not None else _settled_name(c.obj))
+            if t not in tw or (bundle is not None and t not in declared):
                 continue
             c.put(seat, "type_signature", float(tw[t]))
             if (predicate, t) in said or bundle is None:
@@ -28424,7 +28424,7 @@ def _bind_one_side(state: FlowState, step: CompiledStep, hit: Any,
              if symmetric else
              f"on READING ORDER (the first takes the {first_seat} seat, the next "
              f"the other). Direction is NOT determined")
-          + f" (the both-sides refusal is retired)",
+          + " (the both-sides refusal is retired)",
           predicate=hit.predicate, sentence_index=hit.sentence_index,
           subject=identity_of(subject), object=identity_of(obj_end),
           basis="reading_order", selection=selection, determined=False,
@@ -29796,9 +29796,9 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
               + ", ".join(f"{seat} {rel.get(seat)!r}: {_verdicts[seat].reason}"
                           for seat in _amb)
               + ") — enough evidence and no winner is not a type, so the "
-              f"endpoint is not seated and the edge is not emitted; it "
-              f"contributes no graduation support (the earlier "
-              f"tie rule is retired)",
+              "endpoint is not seated and the edge is not emitted; it "
+              "contributes no graduation support (the earlier "
+              "tie rule is retired)",
               predicate=rel.get("predicate"), subject=rel.get("subject"),
               object=rel.get("object"), ambiguous_seats=_amb,
               ambiguous_reasons={seat: _verdicts[seat].reason for seat in _amb},
@@ -31917,8 +31917,8 @@ def clean_candidates(state: FlowState, step: CompiledStep, ctx: RunContext):
           (f"{exempted} candidate(s) skipped the shape sieves because the "
            f"artifact declares their surface"
            if exempted else
-           f"no candidate on this document carries a surface the artifact "
-           f"declares, so the exemption did not act"
+           "no candidate on this document carries a surface the artifact "
+           "declares, so the exemption did not act"
            + ("" if _declared_surfaces else
               " (and this artifact declares no self-reference token and no "
               "anchor surface, so it cannot)")),

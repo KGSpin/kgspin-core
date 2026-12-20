@@ -11,7 +11,7 @@ from types import SimpleNamespace as NS
 import pytest
 
 from kgspin_core.flow.spine_bindings import (
-    DEFINED_TERM_NESTED_NAMER, RESOLVES_TO, _collapse_nested_namers, _normalize,
+    DEFINED_TERM_NESTED_NAMER, _collapse_nested_namers, _normalize,
     _person_form_fits, _registrant_terms_quoted_before,
 )
 from kgspin_core.flow.state import FlowState

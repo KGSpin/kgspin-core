@@ -7,8 +7,9 @@ authors = [{ name = "Pireno, LLC", email = "info@kgspin.pro" }]
 urls = { Homepage = "https://github.com/kgspin/kgspin-core", Issues = "https://github.com/kgspin/kgspin-core/issues" }
 dependencies = [
     # >=0.60.0: the decision records, master-binding carriers and fact assertions core builds and emits, and the
-    # master growth and candidate source contracts.
-    "kgspin-interface>=0.60.0",
+    # master growth and candidate source contracts. Bounded above: a new minor release can change a contract core
+    # builds against, so it arrives with a core release, never under one already published.
+    "kgspin-interface>=0.60.0,<0.61",
     "pydantic>=2.0",
     "pyyaml>=6.0",
     "spacy>=3.7",
@@ -232,11 +233,9 @@ target-version = "py311"
 src = ["src"]
 
 [tool.ruff.lint]
-# ARG  — unused function/method/lambda arguments (ARG001/002/003/004/005)
-# F401 — unused imports
-# F811 — redefinition of unused name
-# F841 — unused local variable
-select = ["ARG", "F401", "F811", "F841"]
+# ARG — unused function/method/lambda arguments (ARG001/002/003/004/005)
+# F   — pyflakes: undefined names (F821), unused imports (F401), redefinitions (F811), unused locals (F841), ...
+select = ["ARG", "F"]
 
 # Vulture: dead functions and fields. The ignored names are parameters a protocol or signature requires:
 #   option_string (argparse Action.__call__), exc_type / tb (__exit__), signum / frame (signal handlers),

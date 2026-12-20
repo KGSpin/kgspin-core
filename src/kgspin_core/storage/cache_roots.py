@@ -63,7 +63,7 @@ def default_root() -> str:
     if configured:
         return _validated(configured.rstrip("/"), ENV_DEFAULT)
     from kgspin_core.data_root import shared_dir
-    return shared_dir("cache").as_uri()
+    return to_uri(shared_dir("cache"), resolve=False)
 
 
 def legacy_root(name: str) -> str | None:
@@ -73,7 +73,8 @@ def legacy_root(name: str) -> str | None:
         return None
     from kgspin_core.data_root import legacy_cache_root
     old = legacy_cache_root() / name
-    return None if old.as_uri() == cache_root(name) else old.as_uri()
+    old_uri = to_uri(old, resolve=False)
+    return None if old_uri == cache_root(name) else old_uri
 
 
 def resolve_read(name: str, *parts: str) -> str:
@@ -89,7 +90,7 @@ def resolve_read(name: str, *parts: str) -> str:
     if not exists(old):
         return new
     from kgspin_core.data_root import legacy_read
-    return to_uri(legacy_read(local_path(new), local_path(old)))
+    return to_uri(legacy_read(local_path(new), local_path(old)), resolve=False)
 
 
 def cache_root(name: str) -> str:

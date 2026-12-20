@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, experimental]
   pull_request:
+  # release.yml runs this whole workflow on the tagged commit and publishes only when every job passes
+  workflow_call:
 
 permissions:
   contents: read
@@ -226,6 +228,9 @@ jobs:
           out=kgspin-quickstart-out
           for p in gary-sinyor philip-pendleton-barbour sextus-barbour stiff-upper-lips; do
             test -s "$out/$p-output.json" || { echo "::error::no graph for $p"; exit 1; }
+            # a graph that admitted nothing is a failed run, not an output
+            "$V/python" -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get("admitted_entities") else 1)' \
+              "$out/$p-output.json" || { echo "::error::the graph for $p admitted no entity"; exit 1; }
           done
           want="kgspin-core==$("$V/python" -c 'import importlib.metadata as m;print(m.version("kgspin-core"))')"
           grep -h -o '"engine_sha": "[^"]*"' "$out"/*-ledger.jsonl | sort | uniq -c

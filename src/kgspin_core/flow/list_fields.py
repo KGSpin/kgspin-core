@@ -663,9 +663,9 @@ class ListFieldsView:
     def check_run_entry(self, steps: Iterable[str], *, surface: str = "v2", flow: str = "") -> None:
         """Refuse, before the first document, a field a non-optional, unconditional reader of the flow's steps reads
         and the bundle lacks, naming the field, the reader and the step."""
-        for field, (reader, step) in sorted(required_at_run_entry(steps, surface=surface).items()):
-            if self._raw(LIST_FIELDS[field]) is None:
-                raise ListFieldMissing(field, reader, step=step, flow=flow)
+        for name, (reader, step) in sorted(required_at_run_entry(steps, surface=surface).items()):
+            if self._raw(LIST_FIELDS[name]) is None:
+                raise ListFieldMissing(name, reader, step=step, flow=flow)
 
     def header(self, steps: Iterable[str], *, surface: str = "v2") -> Dict[str, Any]:
         """The run header's list-field record: the shape, and per field the flow's readers read (sorted): path, entry
@@ -675,14 +675,14 @@ class ListFieldsView:
         if key in self._cache:
             return json.loads(self._cache[key])
         fields: Dict[str, Any] = {}
-        for field, readers in sorted(fields_read(steps, surface=surface).items()):
-            f = LIST_FIELDS[field]
+        for name, readers in sorted(fields_read(steps, surface=surface).items()):
+            f = LIST_FIELDS[name]
             raw = self._raw(f)
             if raw is None:
-                fields[field] = {"path": f.path, "entry_type": f.entry_type, "absent": True}
+                fields[name] = {"path": f.path, "entry_type": f.entry_type, "absent": True}
                 continue
             value = raw.digest_payload() if isinstance(raw, LegalForms) else raw
-            fields[field] = {"path": f.path, "entry_type": f.entry_type,
+            fields[name] = {"path": f.path, "entry_type": f.entry_type,
                              "entries": len(value) if isinstance(value, (list, tuple, Mapping)) else 1,
                              "sha256": _canonical_sha(value),
                              "source": NEW_SHAPE_KEY if f.path.startswith(VOCABULARY_PREFIX) else f.path,

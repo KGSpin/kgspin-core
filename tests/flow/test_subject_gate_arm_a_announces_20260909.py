@@ -35,7 +35,6 @@ as it filtered before.
 from __future__ import annotations
 
 from tests._fixture_flows import served_fixture_dir  # fixture-roster sweep 2026-09-24
-import pathlib
 
 from .test_phaseb_discovery_wiring import _ArtifactDouble  # noqa: E402
 

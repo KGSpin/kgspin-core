@@ -8,7 +8,6 @@ caught before customers see hash drift.
 
 from __future__ import annotations
 
-import math
 import os
 from unittest import mock
 

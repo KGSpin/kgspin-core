@@ -12,10 +12,8 @@ follow the same pattern; one pair is enough to verify the refactor.
 from __future__ import annotations
 
 import asyncio
-import os
 import sys
 import types
-from unittest.mock import patch
 
 import pytest
 
