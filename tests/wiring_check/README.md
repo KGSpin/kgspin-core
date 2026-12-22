@@ -120,6 +120,23 @@ period), RF52 records a date stated in a relative clause the frame does not reac
 parser hangs on a member's group. RF39, RF49-RF61, RF64 and RF65 are near misses that must write no wrong value. `meta.json` names
 data 0.2.0 and 169 passages; the blueprint pin moves with the blueprint commit that adds the passages.
 
+Baselines re-recorded with the declared possessor seat (blueprint schema 6.3.50). The possessive/attributive fixed
+point seats the possessor where `formation.possessor_seat` says, beside the marker, and an armed
+`formation.possessive_is_rel_marker` with no seat is refused at load, so the lorem bundle's `offers` and `advises`
+(which arm the marker) declare `possessor_seat: subject`. Declaring the seat arms no weighted seat choice: neither
+declares a `seat_choice` block, so both seat their members directly, as before. One existing passage moves: GS0184 no
+longer admits "Chief Scientist", a titled fragment the refused construction's own votes typed. GS0189's `advises`
+edge is a false positive, which its ideal records as a miss. Four passages cover the setting: PS01 (a true
+subject-seat edge), PS04 (a possessive inside an `offers` verb frame), PS02 (the object seat on the variant
+`possessive-object`, the possessor the main entity: the construction's edge replaces the relation model's proposal of
+the same edge, the licensing-cue window armed on `holds_position_at` removes the construction's edge, and admission
+keeps the proposal, whose superseder no longer stands) and PS03
+(the marker off on the variant `possessive-none`: no `advises` edge; tagged at the marker only). PS05 witnesses the
+withdrawal of a refused possessive's birth: "Orvik Corporation's Chairman Dana Quillon retired this spring." admits
+no "Chairman Dana Quillon" and keeps "Dana Quillon" and their `holds_position_at` edge (lorem_deep is a discovery
+flow; on fan-out the fixed point forms no construction on it, so the fan-out side rests on the synthetic tests in
+`tests/flow/test_possessive_gate_both_flows.py`). `meta.json` names 174 passages.
+
 The coverage check counts behavioural fields only: a schema slot outside the engine (the agentic and reference
 surfaces, the bundle's own record) and a container (a slot whose only content is the slots below it) are in neither
 count. For each behavioural field it checks three things: a lorem passage tagged at the field (the bed manifest), a

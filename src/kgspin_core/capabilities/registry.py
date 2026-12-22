@@ -2430,8 +2430,11 @@ def _collapse_order_capabilities(table: Tuple[Capability, ...]) -> Tuple[Capabil
                     "evidence runs before observe_type; the mention projection (typed objects only) "
                     "stays in identity_snap after it."),
     )
-    # ... and so does `claim_spans` (fan-out), whose span members are born after those two steps too
-    _at_birth = set(kw.mechanisms) | set(anc.mechanisms)
+    # ... and so does `claim_spans` (fan-out), whose span members are born after those two steps too. Its
+    # possessive gate reads master data, as the discover step's does, and this step runs before the flow's
+    # master-data step: when the marker is armed it snaps every candidate and every birth between its two passes,
+    # through the same function (`master`'s mechanisms)
+    _at_birth = set(kw.mechanisms) | set(anc.mechanisms) | (set(snap.mechanisms) - {"mention_projection"})
     table = tuple(replace(c, mechanisms=tuple(sorted(set(c.mechanisms) | _at_birth))) if c.name == "claim_spans"
                   else c for c in table)
     return table + (discover, master)

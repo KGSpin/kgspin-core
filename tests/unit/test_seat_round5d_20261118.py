@@ -105,18 +105,16 @@ def test_lone_candidate_keeps_type_must_be_a_boolean():
         raise AssertionError("a non-boolean is refused")
 
 
-# ── c56 item 4: possessive_seat ───────────────────────────────────────────────────────────────────────────────────
+# ── c56 item 4: the possessive flag's seat (formation.possessor_seat) ───────────────────────────────────────────────
 
-def test_possessive_seat_undeclared_is_none_and_declared_values_are_validated():
-    assert _spec().possessive_seat is None
-    assert _spec(possessive_seat="object").possessive_seat == "object"
-    assert _spec(possessive_seat="none").possessive_seat == "none"
+def test_the_seat_choice_block_no_longer_holds_the_possessive_seat():
+    assert not hasattr(_spec(), "possessive_seat")
     try:
-        _spec(possessive_seat="either")
+        _spec(possessive_seat="object")
     except ValueError as exc:
-        assert "possessive_seat" in str(exc)
+        assert "retired" in str(exc) and "formation.possessor_seat" in str(exc)
     else:
-        raise AssertionError("either is not a possessive seat")
+        raise AssertionError("seat_choice.possessive_seat is retired")
 
 
 def test_the_declared_possessive_seat_replaces_the_derivation(monkeypatch):
@@ -124,14 +122,14 @@ def test_the_declared_possessive_seat_replaces_the_derivation(monkeypatch):
     from kgspin_core.flow import spine_bindings as SB
     monkeypatch.setattr(SB, "_rel_seats", lambda _b, _p: {"protagonist_role": "subject"})
     monkeypatch.setattr(SB, "_possessor_parent_on", lambda _b, _p: (True, "test"))
-    bundle = N(relationships={})
-    monkeypatch.setattr(SB, "_seat_spec_of", lambda _b, _p: None)
-    assert SB._seat_decl(bundle, "p")["possessor"] is None
     monkeypatch.setattr(SB, "_seat_spec_of", lambda _b, _p: _spec())
-    assert SB._seat_decl(bundle, "p")["possessor"] is None              # a block that does not declare it
-    for declared, want in (("object", "object"), ("subject", "subject"), ("none", None)):
-        monkeypatch.setattr(SB, "_seat_spec_of", lambda _b, _p, _d=declared: _spec(possessive_seat=_d))
-        assert SB._seat_decl(bundle, "p")["possessor"] == want
+
+    def bundle(formation):
+        return N(relationships={"p": N(formation=formation)})
+    assert SB._seat_decl(bundle(None), "p")["possessor"] is None
+    assert SB._seat_decl(bundle({}), "p")["possessor"] is None              # a block that does not declare it
+    for declared, want in (("object", "object"), ("subject", "subject"), ("either", None)):
+        assert SB._seat_decl(bundle({"possessor_seat": declared}), "p")["possessor"] == want
 
 
 # ── c56 item 5: the parse cache is keyed by the bound syntax model ────────────────────────────────────────────────

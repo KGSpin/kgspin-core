@@ -59,7 +59,7 @@ precisely what it did before this sprint.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Mapping, Optional, Tuple
+from typing import Any, Callable, Iterable, Mapping, Optional, Tuple
 
 __all__ = [
     "FORMATION_DESIGN_CONSTANTS",
@@ -68,6 +68,7 @@ __all__ = [
     "FORMATION_KEYS",
     "FORMATION_MAPS",
     "FORMATION_PARAMETERS",
+    "FORMATION_SEATS",
     "FORMATION_FEATURES_C7",
     "FORMATION_FEATURES_TWO_MODES",
     "FORMATION_VOCABULARY",
@@ -78,8 +79,9 @@ __all__ = [
     "formation_parameter",
     "formation_value",
     "formation_switch",
+    "possessor_seat",
+    "possessor_types",
     "subject_coreference_types",
-    "third_party_possessive_armed",
 ]
 
 #: The four sub-features ``relationships.<REL>.formation`` carries, in the
@@ -172,8 +174,17 @@ FORMATION_MAPS: Mapping[str, tuple] = {
     "co_member_pairs": ("cross", "refuse"),
 }
 
+#: SEATS, each a closed set of seat names. Not a switch: ``possessor_seat`` names the seat the possessor takes in a
+#: possessive ("X's Y" / "X Y"), beside the marker it completes; it arms nothing on its own, and declaring it does
+#: not arm the weighted seat choice (that stays the ``seat_choice`` block's). An armed
+#: ``possessive_is_rel_marker`` without it is refused at load; absent otherwise = the possessive says nothing.
+FORMATION_SEATS: Mapping[str, tuple] = {
+    "possessor_seat": ("subject", "object"),
+}
+
 #: Every key the block may carry.
-FORMATION_KEYS: tuple = FORMATION_FEATURES + tuple(FORMATION_PARAMETERS) + tuple(FORMATION_MAPS)
+FORMATION_KEYS: tuple = (FORMATION_FEATURES + tuple(FORMATION_PARAMETERS) + tuple(FORMATION_MAPS)
+                         + tuple(FORMATION_SEATS))
 
 VALUE_SOURCE_DECLARED = "declared"
 VALUE_SOURCE_STRUCTURAL_FALLBACK = "structural_fallback"
@@ -304,6 +315,33 @@ def subject_coreference_types(bundle: Any, predicate: Optional[str]) -> frozense
     return frozenset(str(t).strip() for t in raw if str(t).strip())
 
 
+def possessor_types(bundle: Any, predicate: Optional[str], seat: str, subject_types: Iterable[str],
+                    object_types: Iterable[str]) -> Tuple[frozenset, bool]:
+    """WHO MAY BE THE POSSESSOR of ``predicate``'s possessive fixed point: ``(types, self_reference_only)``, for the
+    seat the possessor takes (``formation.possessor_seat``, ``subject`` or ``object``). The one rule, computed here
+    and read by the load check, discovery, the left look and the admission gate:
+
+    * a declared ``formation.subject_coreference`` TYPE LIST limits the possessor to those types (the list must be a
+      subset of the types of the seat the possessor takes; load and compile refuse any other list);
+    * no list, possessor on the SUBJECT seat: the subject seat's types;
+    * no list, possessor on the OBJECT seat: the object seat's types, the resolved self-reference only (a third-party
+      name never takes the object seat on its possessive alone).
+
+    An EMPTY set means no type may possess; an armed marker with one is refused at load."""
+    seat_types = frozenset(str(t) for t in (subject_types if seat == "subject" else object_types))
+    declared = subject_coreference_types(bundle, predicate)
+    if declared:
+        return declared & seat_types, False
+    return seat_types, seat == "object"
+
+
+def possessor_seat(bundle: Any, predicate: Optional[str]) -> Optional[str]:
+    """``formation.possessor_seat`` as declared for ``predicate`` (``subject`` or ``object``), else None. A value
+    outside the set reads None here; it is refused at load, where the message can name it."""
+    raw = formation_block(bundle, predicate).get("possessor_seat")
+    return raw if isinstance(raw, str) and raw in FORMATION_SEATS["possessor_seat"] else None
+
+
 def formation_enabled(bundle: Any, predicate: Optional[str],
                       feature: str) -> bool:
     """Is this sub-feature ARMED for this predicate?
@@ -323,21 +361,6 @@ def formation_enabled(bundle: Any, predicate: Optional[str],
         return (feature == "subject_coreference"
                 and bool(subject_coreference_types(bundle, predicate)))
     return bool(FORMATION_VOCABULARY.get(feature, {}).get(value, False))
-
-
-def third_party_possessive_armed(bundle: Any, predicate: Optional[str]) -> bool:
-    """Does this predicate arm the possessive/attributive fixed point?
-
-    BOTH declarations, and neither alone. ``possessive_is_rel_marker`` says the
-    possessive marks the relationship; a ``subject_coreference`` TYPE LIST says
-    the possessor need not be the registrant, and names the set it must be
-    typeable in (Amendment 1). Under the default ``protagonist`` the possessive
-    fires on the resolved self-reference only (the pre-PRD rule, unchanged), so
-    every artifact that declares no list forms exactly the edges it formed
-    before.
-    """
-    return (formation_enabled(bundle, predicate, "possessive_is_rel_marker")
-            and bool(subject_coreference_types(bundle, predicate)))
 
 
 def any_formation_enabled(bundle: Any, predicate: Optional[str]) -> bool:

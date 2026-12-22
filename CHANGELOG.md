@@ -2,8 +2,96 @@
 
 ## Unreleased
 
+### Changed
+
+- **The possessor's seat is the bundle's `formation.possessor_seat`, beside the possessive marker, everywhere a
+  possessive is read** (schema 6.3.50). The possessive/attributive fixed point ("X's Y", "X Y", armed by
+  `formation.possessive_is_rel_marker`) always seated the possessor as the subject. It now reads the declared seat:
+  `subject` seats the possessor as the subject, `object` seats it as the object ("X's unit Y" forms
+  Y -> relationship -> X), and the possessed takes the other seat; absent forms no fixed point. Discovery, seating,
+  the admission gate and the verb frame's `possessive` signal read the same field. Declaring it arms nothing else:
+  a relationship with a `seat_choice` block seats the construction through the weighted seat choice, as before, and
+  one with none seats its members directly, as before. A possessive fixed-point edge record's `fixed_point` now
+  carries `possessor_seat`, the seat its possessor took (output JSON only; not in the canonical graph).
+- **Who may be the possessor is one rule on both seats**, computed in one place and read by the load check,
+  discovery, the look from the possessed side and the admission gate. A `formation.subject_coreference` type list
+  limits the possessor on either seat, and must now be a subset of the types of the seat the possessor takes (the
+  object types where `possessor_seat` is `object`; before, always the subject types, which on a person-to-company
+  relation left the object seat with no possessor type). With no list, the possessor is any subject-seat type on the
+  subject seat (as before) and only the resolved self-reference (the main entity) on the object seat, whichever side
+  found it. A list outside the possessor seat's types, and an armed marker whose possessor set is empty, are refused
+  at load, naming the fields.
+- **The possessive's gate runs before its votes.** A construction is judged by the same gate admission runs (each
+  seat in its types; the possessed settling in its seat on its own evidence, relationship votes withheld) once its
+  members exist and carry their own evidence, on both flows (the fan-out `claim_spans` step now runs a births pass,
+  the at-birth evidence, then the votes pass, as the discover step does). A formation the gate refuses casts no area
+  vote, asks the seat-scoped model nothing, writes no `applied` line and makes no claim (ledger
+  `possessive_fixed_point` / `refused`, reason code `possessive_not_settled_in_seat`). Before, the votes were cast
+  and the gate refused the edge later, which could leave the possessed mistyped ("Orvik Corporation's Quenby Suite"
+  with a person-seat relation on the object seat typed the offering AMBIGUOUS). Admission still runs the gate on the
+  final verdicts.
+- **A refused formation leaves nothing, its births included.** A member the fixed point bore that no admitted
+  construction holds is withdrawn at the end of the votes pass, with every marker it took: no entity, mention,
+  support or edge (ledger `possessive_fixed_point` / `refused`, reason code `possessive_birth_withdrawn`). Before, it
+  stayed `endpoint_only` and shipped when another producer seated it: "Halvern Corporation's Chairman Dana Quillon
+  retired." gave the entity "Chairman Dana Quillon" and a `holds_position_at` edge from the refused `offers`
+  construction's birth; now the output equals the marker off.
+- **The votes pass reads the same master data on both flows.** Discovery reads possessives after the flow's
+  `master_data_evidence` step, so its members carry their master-data evidence already (and a member the discover
+  step bears is snapped at birth). Fan-out's `claim_spans` runs before that step: when the possessive marker is armed
+  and no master-data step has run, it now snaps every candidate on the wire and every member it bore once, between its
+  births pass and its votes pass, through the same master-data function, and the master-data step does not offer them
+  again. So every reader in the votes pass (the gate, the possessor tests, the look from either side) sees the same
+  master-typed members on both flows, in any sentence order: a possessor typed only by master data forms on both, and
+  "A's B. B's C." forms B -> C in either order. The gate also reads a member born in the births pass (before, only
+  candidates already on the wire, so a born possessed never passed). What is not the same is which constructions each
+  flow finds: that is the mention layer's (fan-out can read "X's Y" as one name). With the marker armed, fan-out's
+  ledger records the master-data snap under `claim_spans`. A fixed-point record's `possessed_born` is true for a
+  member born in the births pass (it read false on fan-out). Tests: `tests/flow/test_possessive_gate_both_flows.py`
+  and `tests/unit/test_possessive_seat_is_declared.py`.
+- **Output changes from the gate, on discovery flows** (measured on invented sentences; fan-out is identical, the
+  fixed point not forming there on them):
+  - "Company's Person" with a subject-seat `offers` marker: the refused construction no longer votes the offering
+    type onto the person, who types as a person where it read AMBIGUOUS ("Halvern Corporation's Vera Lisk joined the
+    board of Brisk Corporation."). No relationship changes.
+  - A titled possessed ("Halvern Corporation's Chairman Dana Quillon retired."): the titled duplicate and its edge
+    are withdrawn; the untitled person and its edge stay.
+  - With a `holds_position_at` marker on either seat ("Chief Scientist Vera Lisk joined Orvik Corporation."): Vera
+    Lisk, typed only by the refused construction's own votes, is no longer an entity; the output equals the marker
+    off.
+  - On the object seat with no list, only the main entity possesses: person possessors ("Orrin Arland's Darvale
+    Corporation") form nothing, and the registrant's possessive forms the declared edge.
+- **`formation.possessor_seat` is checked at load, and `seat_choice.possessive_seat` is retired.** A value outside
+  `subject | object` is refused, naming the legal values. A relationship that sets
+  `formation.possessive_is_rel_marker: true` with no seat is refused, naming both fields; before, such a bundle loaded
+  and its possessor always took the subject seat. `seat_choice.possessive_seat` (on `relationship_defaults` or a
+  relationship), which seated only the verb frame's `possessive` signal, is refused with a message naming the new
+  field; a bundle moves its `subject` or `object` there and drops `none`, which is now no declaration.
+- The wiring check's baselines are re-recorded for kgspin-blueprint's lorem bed at schema 6.3.50 (the pin moves with
+  it). The bed's `offers` and `advises`, which arm the marker, declare `formation.possessor_seat: subject` and no
+  `seat_choice` block, so they seat directly, as before. One existing passage moves: GS0184 no longer admits "Chief
+  Scientist" (a titled fragment the refused construction's votes typed). New passages PS01-PS05 cover the setting: a
+  true subject-seat edge (PS01, and PS04, a possessive inside an `offers` verb frame), the object seat on a bed variant
+  (PS02: the construction's edge replaces the relation model's proposal of the same edge, the licensing-cue window
+  armed on `holds_position_at` removes the construction's edge, and the model's proposal is admitted as itself; see
+  Fixed), the marker off forming nothing on a bed variant
+  (PS03, tagged at the marker only), and a refused construction's birth withdrawn (PS05: "Orvik Corporation's
+  Chairman Dana Quillon retired this spring." admits no titled duplicate and keeps the person's `holds_position_at`
+  edge; the bed's flow is a discovery flow, and on fan-out the fixed point forms no construction on it, so fan-out's
+  withdrawal is witnessed by the synthetic tests only). `meta.json` names 174 passages. The `possessive_seat` entry
+  leaves `field-coverage-known-gaps.json`.
+
 ### Fixed
 
+- **A superseded proposal is dropped only while its superseder stands.** When an anchor-sourced re-assertion (an
+  anchor bind, the possessive fixed point and the other fixed points) meets its pair already proposed by the relation
+  model, it forms its own edge and marks the proposal superseded, and admission drops the proposal. Admission now
+  drops it only if the superseding edge is still on the wire. When a sieve removed that edge, the proposal is judged
+  as itself and admitted on its own evidence (ledger `provenance_dedupe` / `no_op`, reason code
+  `superseding_edge_removed`). Before, the pair was lost though no lever refused the proposal: "Orvik Corporation's
+  Orrin Arland opened the annual meeting." with an object-seat possessive on `holds_position_at` lost the model's true
+  Orrin Arland `holds_position_at` Orvik Corporation, because the construction's edge has no licensing cue in the
+  clause. Test: `tests/unit/test_superseded_proposal_stands_when_its_superseder_falls.py`.
 - **A keyword's `case` is read.** A keyword entry declaring `case: sensitive` now captures only where its token is
   written exactly as declared, in the name and in an appositive after it; before, it folded case like `insensitive`.
   `insensitive` (the default) and `positional` are unchanged.
@@ -14,6 +102,8 @@
   parse when no candidate on that side carried evidence for a type the seat admits (the parse is named only when it
   ran on candidates and wrote the role empty). An object seated by its role with no seat prior no longer reads "no
   prior weight declared" when a weight is declared: it says no prior was cast on that candidate. Messages only.
+- **The verb frame's `possessive` signal names the field it reads.** Its description said the seat came from
+  `formation.possessor_parent`; it comes from `formation.possessor_seat` (see above).
 - **A declared reason code is always written.** A ledger event whose site declares a `reason_code` now always
   carries it; before, the code was left out whenever the message text held no digit, so rewording a message could
   drop it. Events that lacked a code for that reason now have one; nothing else in the ledger changes.

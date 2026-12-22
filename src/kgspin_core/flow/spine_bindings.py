@@ -60,13 +60,13 @@ from kgspin_core.algebra.observation import STATE_AMBIGUOUS, STATE_UNKNOWN, agre
 # contract can see.
 from kgspin_core.execution._native_formation import (
     bundle_key_for_formation as _formation_key,
+    possessor_seat as _possessor_seat_declared,
     formation_enabled as _formation_enabled,
     formation_parameter as _formation_parameter,
     formation_switch as _formation_switch,
     formation_value as _formation_value,
     VALUE_SOURCE_STRUCTURAL_FALLBACK as _STRUCTURAL_FALLBACK,
-    subject_coreference_types as _subject_coreference_types,
-    third_party_possessive_armed as _third_party_possessive_armed,
+    possessor_types as _possessor_types,
 )
 from kgspin_core.capabilities.evidence_families import (
     EVIDENCE_FAMILIES as _EVIDENCE_FAMILIES,
@@ -17511,6 +17511,30 @@ def identity_snap(state: FlowState, step: CompiledStep, ctx: RunContext):
     return _emit(evidence_markers=markers)
 
 
+def _possessive_master_snap(state: FlowState, step: CompiledStep, ctx: RunContext, bundle: Any,
+                            objs: Sequence[TypedObject]) -> List[Any]:
+    """The master-data snap of ``claim_spans``, between the possessive fixed point's two passes.
+
+    When the possessive marker is armed (a declared marker with a possessor seat) and the flow's master-data step
+    has not run yet, every object given (the wire candidates and the births) is snapped once, here, so every reader
+    in the votes pass sees the same master-typed members as in the discover step, in any sentence order. The
+    master-data step then skips them (`_master_data_markers`). Otherwise nothing is snapped and nothing is said."""
+    if _ran_before(ctx, step, MASTER_DATA_EVIDENCE_STEP):
+        return []
+    if not any(rel.formation is not None and _formation_enabled(bundle, p, "possessive_is_rel_marker")
+               and _possessor_seat(bundle, p) is not None for p, rel in bundle.relationships.items()):
+        return []
+    todo = list({o.object_id: o for o in objs if o is not None and not _master_snapped(o)}.values())
+    return _master_data_markers(state, step, ctx, objects=todo) if todo else []
+
+
+def _master_snapped(obj: TypedObject) -> bool:
+    """``obj`` carries the master-data snap's own marker already (one snap per candidate; another `master_data`
+    marker, such as the protagonist declaration's, is not a snap)."""
+    return any(m.family == "master_data" and getattr(m.derivation, "mechanism", None) == "master_data_match"
+               for m in obj.markers)
+
+
 def _master_data_markers(state: FlowState, step: CompiledStep, ctx: RunContext,
                          objects: Optional[Sequence[TypedObject]] = None) -> List[EvidenceMarker]:
     """The master-data snap: one `master_data` evidence marker per matched candidate (`identity_snap`'s first half).
@@ -17545,7 +17569,13 @@ def _master_data_markers(state: FlowState, step: CompiledStep, ctx: RunContext,
     _bundle_svc = (getattr(ctx, "services", None) or {}).get(BUNDLE) if records else None
     _ontology = _bundle_svc.ontology if _bundle_svc is not None else None
     _uncalibrated: Dict[str, int] = {}
+    # an object an earlier step offered to the snap already (`_possessive_master_snap`) is not offered again, whatever
+    # it decided: snapped, refused or null
+    _offered = ({e.object_id for e in state.signals.events if e.mechanism in ("master_data_match", "null_prior")
+                 and e.step == "claim_spans" and e.object_id} if objects is None else set())
     for obj in (state.get("entity_candidate") if objects is None else objects):
+        if objects is None and (_master_snapped(obj) or obj.object_id in _offered):
+            continue          # snapped already, before this step (`_possessive_master_snap`)
         hit = by_key.get(_normalize(obj.attributes["surface"]))
         if not hit:
             continue
@@ -22622,8 +22652,8 @@ def _found_possessor_stands(obj: Optional[TypedObject], types: set, armed: bool,
     construction? The clitic ("X's Y") casts its seat priors, so it takes the possessor side's own test
     (:func:`_possessor_typeable`) - the same construction whichever side found it. The bare look ("X Y") casts only
     its seat row and may find an unlabelled name (the collapse types it), but not one whose independent labels are
-    all outside the possessor seat's types."""
-    if obj is None:
+    all outside the possessor seat's types. An EMPTY ``types`` (no type may possess) admits nothing."""
+    if obj is None or not types:
         return False
     if clitic:
         return _possessor_typeable(obj, types, armed)
@@ -22653,13 +22683,17 @@ def _possessive_fixed_points(state: FlowState, step: CompiledStep, bundle: Any, 
                              main_entity: str,
                              born_out: List[TypedObject],
                              markers_out: List[Any],
-                             module: str) -> List[Dict[str, Any]]:
-    """The FOURTH relationship fixed point: find, birth, cast.
+                             module: str,
+                             view: Any = None,
+                             ) -> List[Dict[str, Any]]:
+    """The FOURTH relationship fixed point: find, birth, judge, cast.
 
-    Per predicate arming ``formation.subject_coreference: [<types>]`` with
-    ``possessive_is_rel_marker: true``, every possessive (``X's Y``) or
-    attributive (``X Y``) construction whose possessor is typeable in THAT SET
-    of types (set membership, one or more types):
+    Per predicate arming ``possessive_is_rel_marker: true`` with a declared
+    ``formation.possessor_seat`` (``subject`` or ``object``: the seat the possessor
+    takes, the possessed taking the other), every possessive (``X's Y``) or
+    attributive (``X Y``) construction whose possessor is typeable in the possessor
+    seat's types (where that is the subject, the ``subject_coreference`` list when
+    one is declared; set membership, one or more types):
 
     * the POSSESSED span is born as an ``endpoint_only`` candidate when no
       detector covered it — ``_register_span_member``, the claimed-span birth —
@@ -22670,10 +22704,21 @@ def _possessive_fixed_points(state: FlowState, step: CompiledStep, bundle: Any, 
     * one ``possessive_fixed_point`` event per construction, and one claim
       record the seat half reads.
 
-    A possessed span already SETTLED outside the object types still takes the
-    prior: it is one more family under the agreeing-mass rule and never flips a
-    type alone, and admission refuses the edge if the final
-    verdict stays outside the seat (``_possessive_seat_gate``).
+    THE GATE COMES FIRST (``_possessive_refusal``, the one gate admission runs
+    again on the final verdicts): a construction is judged once its members
+    exist and carry their own evidence, and only a formation it admits casts a
+    vote, asks the seat-scoped model, writes its ledger line or makes a claim.
+    A refused formation leaves none of them, and a member it bore that no
+    admitted construction holds is withdrawn at the end of the votes pass (no
+    entity, mention, support or edge, whatever voted on it since its birth).
+    In the discover step the births pass bears the members (they take their
+    own evidence at birth after it) and the votes pass judges and casts;
+    ``view`` is the independent view (policy, calibrator) the judgment reads,
+    else the one the caller set. The votes pass reads master data in every
+    flow: the discover step runs after the flow's master-data step and snaps
+    its births at birth; ``claim_spans`` runs before it and snaps every
+    candidate and every birth once, between the two passes
+    (``_possessive_master_snap``).
 
     Called from ``claim_spans`` (fan-out, before the observation) and from the
     trigger step (discovery, after it). An artifact that arms nothing returns at
@@ -22692,39 +22737,46 @@ def _possessive_fixed_points(state: FlowState, step: CompiledStep, bundle: Any, 
                       if _formation_enabled(bundle, p, "possessive_is_rel_marker"))
     if not declared:
         return []
-    # Under the weighted seat choice the possessive is a seat signal and is read
-    # whether or not `subject_coreference` names a type list; the possessor is then typeable in the subject seat's
-    # own types (the admission gate already falls back to them, `_possessive_seat_gate`)
-    armed = [p for p in declared
-             if _third_party_possessive_armed(bundle, p) or _seat_spec_of(bundle, p) is not None]
+    # THE POSSESSOR'S SEAT IS DECLARED (`formation.possessor_seat`: subject or object, beside the marker), the one
+    # reader the verb frame's `possessive` signal reads too. Absent: the possessive says nothing and no construction
+    # is a fixed point (an armed marker without it is refused at load; a bundle that reaches here unloaded says so)
+    armed = [p for p in declared if _possessor_seat(bundle, p) is not None]
     for predicate in declared:
         if predicate in armed:
             continue
-        # DECLARED AND UNARMED IS A STATE, AND IT SAYS SO.
         _mark(state, step, POSSESSIVE_FIXED_POINT_MECHANISM, "no_op",
               f"{predicate!r} declares formation.possessive_is_rel_marker and its "
-              f"subject_coreference is "
-              f"{_formation_value(bundle, predicate, 'subject_coreference')!r}, "
-              f"not a list of domain types: the possessive marks the relationship on the "
-              f"resolved self-reference only, and no third-party possessive or "
-              f"attributive construction is a fixed point",
+              f"formation.possessor_seat is absent: the possessive takes no seat, "
+              f"and no possessive or attributive construction is a fixed point",
               predicate=predicate, module=module,
               reason_code=POSSESSIVE_FIXED_POINT_MECHANISM,
-              **_bundle_input(_formation_key(predicate, "subject_coreference"),
-                              _formation_value(bundle, predicate,
-                                               "subject_coreference")))
+              **_bundle_input(_formation_key(predicate, "possessor_seat"), None))
     if not armed:
         return []
     records: List[Dict[str, Any]] = []
     norms = _registrant_norms(protagonist, main_entity)
-    found_n = born_n = refused_self = 0
+    found_n = born_n = refused_self = refused_gate = 0
+    _admitted: set = set()          # identities an admitted construction holds (its births stay)
+    _view = view if view is not None else _INDEPENDENT_MASS.get()
+    _judges_independence = (_view is not None and getattr(_view, "policy", None) is not None
+                            and getattr(_view, "calibrator", None) is not None)
+    _floors = ({t: spec.confidence_floor for t, spec in bundle.ontology.items() if spec.confidence_floor is not None}
+               if _judges_independence else {})
+    # the members exist (and carry their own evidence) only after the births pass; the gate, the votes, the
+    # seat-scoped model, the ledger line and the claim come after them (the seating step judges on the verdicts)
+    _judging = _seating_only(step) or _discover_phase_allows("votes")
     for predicate in armed:
         seats = _rel_seats(bundle, predicate)
         subj_types, obj_types = set(seats["subject_types"]), set(seats["object_types"])
-        # THE POSSESSOR QUESTION IS "TYPEABLE IN THIS SET" — the declared list,
-        # never the seat's whole type list and never one type name.
-        coref_types = set(_subject_coreference_types(bundle, predicate)) or (
-            set(subj_types) if _seat_spec_of(bundle, predicate) is not None else set())
+        # the possessor takes the DECLARED seat, the possessed the other one
+        pseat = _possessor_seat(bundle, predicate)
+        dseat = _other_seat(pseat)
+        seat_types = {"subject": subj_types, "object": obj_types}
+        # THE POSSESSOR QUESTION IS "TYPEABLE IN THIS SET", one rule for both seats (`_possessor_rule`): the declared
+        # `subject_coreference` list when it names one; else the subject seat's types where the possessor is the
+        # subject, and the resolved self-reference only where it is the object
+        coref_types, self_only = _possessor_rule(bundle, predicate, pseat)
+        possessed_types = set(seat_types[dseat])
         admitted = tuple(sorted(subj_types | obj_types))
         coref_key = _formation_key(predicate, "subject_coreference")
         coref_word = _formation_value(bundle, predicate, "subject_coreference")
@@ -22734,14 +22786,20 @@ def _possessive_fixed_points(state: FlowState, step: CompiledStep, bundle: Any, 
         # candidate then has no recorded span in the very sentence that makes
         # it a possessor.
         _armed_seat = _seat_spec_of(bundle, predicate) is not None
+        _self_id = identity_of(protagonist) if protagonist is not None else None
+
+        def _may_possess(o: Optional[TypedObject]) -> bool:
+            return (o is not None and (not self_only or (_self_id is not None and identity_of(o) == _self_id))
+                    and _possessor_typeable(o, coref_types, _armed_seat))
+
         typeable = [o for o in list(canonical.values())
-                    if o.attributes.get("surface") and _possessor_typeable(o, coref_types, _armed_seat)]
+                    if o.attributes.get("surface") and _may_possess(o)]
         # A name carrying an INDEPENDENT label of the POSSESSED seat's types opens the
         # look at the proper noun BEFORE it (the possessor). Seat types come from the bundle; on a predicate armed by
         # the weighted seat choice only (the look is that design's: c22 fix 1)
         openers = ([o for o in list(canonical.values())
-                    if o.attributes.get("surface") and _opens_look_right(o, obj_types, bundle)]
-                   if _armed_seat and obj_types else [])
+                    if o.attributes.get("surface") and _opens_look_right(o, possessed_types, bundle)]
+                   if _armed_seat and possessed_types else [])
         if not typeable and not openers:
             continue
         for sent in sentences:
@@ -22765,8 +22823,7 @@ def _possessive_fixed_points(state: FlowState, step: CompiledStep, bundle: Any, 
                 judged = canonical.get(identity_of(obj), obj)
                 surface = str(obj.attributes.get("surface", ""))
                 span = (int(pos) - s0, int(pos) - s0 + len(surface))
-                if judged is obj or not surface or span in possessors \
-                        or not _possessor_typeable(judged, coref_types, _armed_seat):
+                if judged is obj or not surface or span in possessors or not _may_possess(judged):
                     continue
                 possessors.append(span)
                 possessor_objs.append(judged)
@@ -22846,8 +22903,9 @@ def _possessive_fixed_points(state: FlowState, step: CompiledStep, bundle: Any, 
                             born_out.append(possessor)
                             possessor_born = True
                             born_n += 1
-                if _left and not _found_possessor_stands(possessor, coref_types, _armed_seat, bundle,
-                                                         clitic=not _look_right):
+                if _left and (not _found_possessor_stands(possessor, coref_types, _armed_seat, bundle,
+                                                          clitic=not _look_right)
+                              or (self_only and identity_of(possessor) != _self_id)):
                     # p22 / p23 item 3: the construction is the same whichever side found it. A clitic needs the
                     # possessor test the possessor side applies (`_possessor_typeable`: never a name whose own
                     # independent evidence is outside the possessor types - the clitic's seat prior must not vote
@@ -22911,14 +22969,44 @@ def _possessive_fixed_points(state: FlowState, step: CompiledStep, bundle: Any, 
                         born_n += 1
                 if identity_of(holder) == identity_of(possessor):
                     continue
+                if not _judging:
+                    continue
+                _ident = identity_of(holder)
+                bad, _judged = _possessive_refusal(
+                    bundle, predicate, pseat, possessor_settled=_settled_types(possessor),
+                    possessed_settled=_settled_types(holder),
+                    possessed_independent=(
+                        (lambda _i=_ident: _independent_types_by_identity(
+                            state, _view.policy, _view.calibrator, _floors, only=_i, born=born_out).get(_i))
+                        if _judges_independence else None))
+                if bad:
+                    # A WRONG VALUE IS WORSE THAN NONE: the gate refuses the formation before it casts anything, so
+                    # it leaves no vote, no seat-scoped model vote, no claim and no edge
+                    refused_gate += 1
+                    _once(state, f"possessive_gate:{predicate}:{idx}:{c.possessor_start}:{c.possessed_start}",
+                          lambda: _mark(
+                        state, step, POSSESSIVE_FIXED_POINT_MECHANISM, "refused",
+                        f"{predicate!r} on sentence {idx}: the {c.construction} construction "
+                        f"{text[c.possessor_start:c.possessed_end]!r} does not pass the gate before its votes: "
+                        + "; ".join(f"the {seat} inside {'/'.join(sorted(_judged[seat.split('_')[0]])) or 'no type'} "
+                                    f"(reads {have or 'nothing'})" for seat, have in bad.items())
+                        + ". No vote, no claim",
+                        predicate=predicate, sentence_index=idx, module=module, construction=c.construction,
+                        possessor_object_id=identity_of(possessor), possessed_object_id=_ident,
+                        possessor_seat=pseat, seats_not_settled=bad, reason_code="possessive_not_settled_in_seat"))
+                    continue
+                _was_born = born or holder.attributes.get("birth") == POSSESSED_MEMBER_BIRTH
+                if _was_born and not born:
+                    born_n += 1
                 found_n += 1
-                if not _seating_only(step) and _discover_phase_allows("votes") and not _look_right:
+                _admitted.update((identity_of(possessor), _ident))
+                if not _seating_only(step) and not _look_right:
                     # fix 1(1)/(3): the clitic is the anchor and casts its votes; the look-right casts none — what it
                     # finds is voted at the `attributive` seat row only, and its type is the collapse's
-                    # The possessor takes the subject seat's votes, the possessed the object
+                    # The possessor takes its declared seat's votes, the possessed the other
                     # seat's — the relationship's area votes, through the one function (D1/D2)
                     _role_on = _role_armed(_bind_table(bundle), predicate)
-                    for _seat, _member in (("subject", possessor), ("object", holder)):
+                    for _seat, _member in ((pseat, possessor), (dseat, holder)):
                         _cast_area_votes(
                             state, step, bundle, predicate=predicate, seats=seats, seat=_seat,
                             member=_member, canonical=canonical, basis=BASIS_POSSESSIVE, role=_role_on,
@@ -22928,31 +23016,31 @@ def _possessive_fixed_points(state: FlowState, step: CompiledStep, bundle: Any, 
                 # the seat-scoped model is asked about the name the look FOUND: the possessed, or (p22, opened from
                 # the possessed side) the possessor
                 _found, _found_born, _found_surface, _found_end = (
-                    (possessor, possessor_born, text[c.possessor_start:c.possessor_end].strip(), c.possessor_end)
-                    if _left else (holder, born, surface, c.possessed_end))
-                if not _seating_only(step) and _discover_phase_allows("births") and (
-                        _found_born or _settled_name(_found) is None):
+                    (possessor, possessor_born or possessor.attributes.get("birth") == POSSESSOR_MEMBER_BIRTH,
+                     text[c.possessor_start:c.possessor_end].strip(), c.possessor_end)
+                    if _left else (holder, _was_born, surface, c.possessed_end))
+                if not _seating_only(step) and (_found_born or _settled_name(_found) is None):
                     if votes is None:
                         votes = _seat_scoped_gliner(
                             text, _gliner_label_plan(bundle, admitted))
                     added = sorted(_seat_scoped_votes(
                         _found, _found_surface, _found_end, text=text,
-                        predicate=predicate, seat=("subject" if _left else "object"),
+                        predicate=predicate, seat=(pseat if _left else dseat),
                         admitted=admitted, votes=votes,
                         markers=markers_out, bundle=bundle))
                 # The fixed point is recorded where it is FOUND (before the collapse); a seating step
                 # re-reads the constructions only to seat them, so it writes no second line for the same one
-                if not _seating_only(step) and _discover_phase_allows("births"):
+                if not _seating_only(step):
                   _mark(state, step, POSSESSIVE_FIXED_POINT_MECHANISM, "applied",
                       f"{predicate!r} on sentence {idx}: the {c.construction} "
                       f"construction "
                       f"{text[c.possessor_start:c.possessed_end]!r} is a "
                       f"relationship FIXED POINT — possessor "
-                      f"{possessor.attributes.get('surface')!r} -> subject seat "
-                      f"({'/'.join(sorted(subj_types))}), possessed "
-                      f"{surface!r} -> object seat "
-                      f"({'/'.join(sorted(obj_types))}); the possessed was "
-                      f"{'BORN — no detector covered it' if born else 'already a candidate'}. "
+                      f"{possessor.attributes.get('surface')!r} -> {pseat} seat "
+                      f"({'/'.join(sorted(seat_types[pseat]))}), possessed "
+                      f"{surface!r} -> {dseat} seat "
+                      f"({'/'.join(sorted(seat_types[dseat]))}); the possessed was "
+                      f"{'BORN — no detector covered it' if _was_born else 'already a candidate'}. "
                       f"Both seats take the seat prior (basis "
                       f"{BASIS_POSSESSIVE}); the observation still decides",
                       predicate=predicate, sentence_index=idx, module=module,
@@ -22963,9 +23051,9 @@ def _possessive_fixed_points(state: FlowState, step: CompiledStep, bundle: Any, 
                       possessed_span=possessed_span,
                       possessed_surface=surface,
                       possessed_object_id=identity_of(holder),
-                      possessed_born=born, families_added=added,
+                      possessed_born=_was_born, families_added=added,
                       opened_from=c.opened_from, possessor_born=possessor_born,
-                      coreference_types=sorted(coref_types),
+                      coreference_types=sorted(coref_types), possessor_seat=pseat,
                       family=SEAT_PRIOR_FAMILY, basis=BASIS_POSSESSIVE,
                       reason_code=POSSESSIVE_FIXED_POINT_MECHANISM,
                       **_bundle_input(coref_key, coref_word))
@@ -22974,24 +23062,55 @@ def _possessive_fixed_points(state: FlowState, step: CompiledStep, bundle: Any, 
                     "sentence_index": idx,
                     "basis": BASIS_POSSESSIVE,
                     "construction": c.construction,
-                    "subject_object_id": possessor.object_id,
-                    "object_object_id": holder.object_id,
+                    "possessor_seat": pseat,
+                    "possessor_object_id": possessor.object_id,
+                    "possessed_object_id": holder.object_id,
                     "possessor_span": possessor_span,
                     "possessed_span": possessed_span,
-                    "possessed_born": born,
+                    "possessed_born": _was_born,
                     "opened_from": c.opened_from,
                 })
-    if _seating_only(step) or not _discover_phase_allows("births"):
-        return records             # the summary is the discover step's births pass (said once)
+    if _seating_only(step) or not _judging:
+        return records             # the summary is the votes pass's (said once, after the gate)
+    # A REFUSED FORMATION LEAVES NOTHING, its births included: a member this fixed point bore that no admitted
+    # construction holds is withdrawn (no entity, mention, support or edge), whatever else voted on it since
+    withdrawn = _withdraw_refused_births(
+        state, step, born_out=born_out, canonical=canonical, markers_out=markers_out, admitted=_admitted,
+        births=(POSSESSED_MEMBER_BIRTH, POSSESSOR_MEMBER_BIRTH), module=module)
     _mark(state, step, POSSESSIVE_FIXED_POINT_MECHANISM,
           "applied" if records else "no_op",
           f"{found_n} possessive/attributive fixed point(s) across "
           f"{len(sentences)} sentence(s) for {armed}; {born_n} possessed "
-          f"member(s) born, {refused_self} refused as the registrant",
+          f"member(s) born, {refused_self} refused as the registrant, {refused_gate} refused by the gate, "
+          f"{withdrawn} birth(s) of refused formations withdrawn",
           module=module, predicates=armed, constructions=found_n,
-          possessed_born_count=born_n, refused_registrant=refused_self,
-          reason_code=POSSESSIVE_FIXED_POINT_MECHANISM)
+          possessed_born_count=born_n, refused_registrant=refused_self, refused_by_gate=refused_gate,
+          births_withdrawn=withdrawn, reason_code=POSSESSIVE_FIXED_POINT_MECHANISM)
     return records
+
+
+def _withdraw_refused_births(state: FlowState, step: CompiledStep, *, born_out: List[TypedObject],
+                             canonical: Dict[str, TypedObject], markers_out: List[Any], admitted: set,
+                             births: Sequence[str], module: str) -> int:
+    """Withdraw every member in ``born_out`` that a ``births`` birth bore and no admitted construction holds: off
+    the births, the canonical view and the object registry, with every marker it carries. Returns how many."""
+    from kgspin_core.execution._possessive_fixed_point import POSSESSIVE_FIXED_POINT_MECHANISM
+    gone = [o for o in born_out if o.attributes.get("birth") in births and identity_of(o) not in admitted]
+    if not gone:
+        return 0
+    drop = {id(m) for o in gone for m in o.markers}
+    ids = {o.object_id for o in gone}
+    born_out[:] = [o for o in born_out if o.object_id not in ids]
+    markers_out[:] = [m for m in markers_out if id(m) not in drop]
+    for o in gone:
+        canonical.pop(o.object_id, None)
+        state.objects.pop(o.object_id, None)
+        _mark(state, step, POSSESSIVE_FIXED_POINT_MECHANISM, "refused",
+              f"{o.attributes.get('surface')!r} was born by a possessive construction the gate refused, and no "
+              f"admitted construction holds it: withdrawn (no entity, mention, support or edge)",
+              object_id=o.object_id, module=module, birth=o.attributes.get("birth"),
+              reason_code="possessive_birth_withdrawn")
+    return len(gone)
 
 
 def _seat_possessive_claims(state: FlowState, step: CompiledStep, bundle: Any, *,
@@ -23001,14 +23120,15 @@ def _seat_possessive_claims(state: FlowState, step: CompiledStep, bundle: Any, *
                             by_triple: Dict[Tuple[str, str, str], Dict[str, Any]],
                             rels: List[Dict[str, Any]],
                             module: str) -> int:
-    """SEAT the possessive fixed point's claims: possessor -> possessed.
+    """SEAT the possessive fixed point's claims.
 
-    The seats are the construction's, never a walk: the possessor takes the
-    subject seat and the possessed the object seat. No type test here — on
-    fan-out the members are observed, on discovery the born member is not yet,
-    and a test that meant different things on the two flows is the defect this
-    PRD closes. The one seat-type rule is at admission, where the verdict is
-    final on both (``_possessive_seat_gate``).
+    The seats are the construction's, never a walk: the possessor takes the seat the bundle declares for it
+    (``formation.possessor_seat``: ``subject``, or ``object`` - "X's unit Y" forms Y -> X) and the possessed the
+    other one; absent seats nothing. With a weighted seat choice declared for the relationship the construction
+    votes through it; with none it seats its members directly (``_seat_possessive_directly``). No type test here — on fan-out the members are observed, on
+    discovery the born member is not yet, and a test that meant different things on the two flows is the defect
+    the fixed point exists to close. The one seat-type rule is at admission, where the verdict is final on both
+    (``_possessive_seat_gate``).
 
     Evidence source ``anchor``: the construction is a STRUCTURAL anchor the
     artifact declared (``formation``), and the edge carries the predicate's
@@ -23022,99 +23142,129 @@ def _seat_possessive_claims(state: FlowState, step: CompiledStep, bundle: Any, *
     for rec in records or ():
         predicate = str(rec["predicate"])
         idx = int(rec["sentence_index"])
-        subj = state.objects.get(str(rec["subject_object_id"]))
-        obj = state.objects.get(str(rec["object_object_id"]))
+        holder_of = state.objects.get(str(rec["possessor_object_id"]))
+        held = state.objects.get(str(rec["possessed_object_id"]))
         sent = sent_of.get(idx)
-        if subj is None or obj is None or sent is None:
+        if holder_of is None or held is None or sent is None:
             _mark(state, step, POSSESSIVE_FIXED_POINT_MECHANISM, "refused",
                   f"{predicate!r} on sentence {idx}: a claimed endpoint is no "
                   f"longer on the wire, so the construction seats nothing",
                   predicate=predicate, sentence_index=idx, module=module,
                   reason_code="possessive_claim_endpoint_missing")
             continue
-        subject = canonical.get(identity_of(subj), subj)
-        target = canonical.get(identity_of(obj), obj)
+        possessor = canonical.get(identity_of(holder_of), holder_of)
+        possessed = canonical.get(identity_of(held), held)
         _spec = _seat_spec_of(bundle, predicate)
-        if _spec is not None:
-            # No carve-out: the construction is the signal. Each shape casts
-            # under its own weight row — `possessive_clitic` ("X's Y") and `attributive` ("X Y"), the attributive
-            # lower, both declared from the lorem sweep; the possessor speaks for the subject seat, the possessed for
-            # the object seat. Admission still requires the object settled on independent evidence
-            # (`_possessive_seat_gate`)
-            from kgspin_core.execution import _seat_choice as SC
-            from kgspin_core.execution._possessive_fixed_point import CONSTRUCTION_POSSESSIVE
-            _row = "possessive_clitic" if rec.get("construction") == CONSTRUCTION_POSSESSIVE else "attributive"
-            _ps = SC.SeatCandidate(identity_of(subject), subject)
-            _ps.both(_row, SC.SUBJECT)
-            _pd = SC.SeatCandidate(identity_of(target), target)
-            _pd.both(_row, SC.OBJECT)
-            _pairs, _rec = SC.all_pairs([_ps, _pd], _spec, same=_same_entity)
-            made += _emit_seat_pairs(
-                state, step, predicate=predicate, sent=sent, pairs=_pairs, record=_rec, site="possessive",
-                canonical=canonical, seats=_rel_seats(bundle, predicate), by_triple=by_triple, rels=rels,
-                module=module, formation=POSSESSIVE_FIXED_POINT_FORMATION, evidence_source=SOURCE_ANCHOR,
-                producer=_RP.PRODUCER_ANCHOR,
-                extra={"fixed_point": {"basis": BASIS_POSSESSIVE, "construction": rec.get("construction"),
-                                       "possessor_span": list(rec.get("possessor_span") or ()),
-                                       "possessed_span": list(rec.get("possessed_span") or ()),
-                                       "possessed_born": bool(rec.get("possessed_born"))}})
-            continue
-        subject_id, object_id = identity_of(subject), identity_of(target)
-        if subject_id == object_id:
-            continue
-        triple = (subject_id, predicate, object_id)
-        if triple in by_triple and not _anchor_takes_over(
-                state, step, by_triple[triple], predicate=predicate, triple=triple,
-                sentence_index=idx, module=module):
-            existing = by_triple[triple]
-            existing["support"] = int(existing.get("support", 1)) + 1
-            _RP.corroborate(existing, _RP.PRODUCER_ANCHOR, bundle.relationships[predicate].anchor_scan.get("signal_strength"))   # c20: the producer that met this edge
+        pseat = _possessor_seat(bundle, predicate)
+        if pseat is None:
             _mark(state, step, POSSESSIVE_FIXED_POINT_MECHANISM, "no_op",
-                  f"{predicate!r} {subject_id!r} -> {object_id!r} is already on "
-                  f"the wire from {existing.get('source') or 'this binder'!r}; "
-                  f"the possessive fixed point raises support to "
-                  f"{existing['support']} rather than adding a second edge",
+                  f"{predicate!r} on sentence {idx}: formation.possessor_seat is absent, so the "
+                  f"construction seats nothing",
                   predicate=predicate, sentence_index=idx, module=module,
-                  support=existing["support"])
+                  reason_code="possessor_seat_not_declared",
+                  **_bundle_input(_formation_key(predicate, "possessor_seat"), None))
             continue
-        seats = _rel_seats(bundle, predicate)
-        spec = bundle.relationships[predicate].anchor_scan \
-            if predicate in bundle.relationships else {}
-        text = str(sent.get("text", ""))
-        rel = {
-            "subject": subject_id, "predicate": predicate, "object": object_id,
-            "confidence": float(spec.get("signal_strength", 0.0) or 0.0),
-            "evidence": _evidence_prefix(text, "_seat_possessive_claims"), "support": 1,
-            "source": module,
-            "formation": POSSESSIVE_FIXED_POINT_FORMATION,
-            "evidence_source": SOURCE_ANCHOR,
-            "fixed_point": {"basis": BASIS_POSSESSIVE,
-                            "construction": rec.get("construction"),
-                            "possessor_span": list(rec.get("possessor_span") or ()),
-                            "possessed_span": list(rec.get("possessed_span") or ()),
-                            "possessed_born": bool(rec.get("possessed_born"))},
-            "bound_on": [
-                _seat_trace(subject, canonical, "subject", seats["subject_types"]),
-                _seat_trace(target, canonical, "object", seats["object_types"]),
-            ],
-        }
-        rel["evidence_span"] = [int(sent["start"]), int(sent["end"])]
-        by_triple[triple] = rel
-        rels.append(rel)
-        made += 1
-        _mark(state, step, POSSESSIVE_FIXED_POINT_MECHANISM, "applied",
-              f"{predicate!r} bound {subject_id!r} -> {object_id!r} from the "
-              f"{rec.get('construction')} construction on sentence {idx}: "
-              f"possessor in the subject seat, possessed in the object seat",
-              predicate=predicate, sentence_index=idx, module=module,
-              construction=rec.get("construction"),
-              subject=subject_id, object=object_id,
-              possessed_born=bool(rec.get("possessed_born")),
-              reason_code="possessive_fixed_point_bound",
-              **_bundle_input(_formation_key(predicate, "subject_coreference"),
-                              _formation_value(bundle, predicate,
-                                               "subject_coreference")))
+        if _spec is None:
+            # the relationship declares no weighted seat choice: the construction seats its members directly
+            made += _seat_possessive_directly(
+                state, step, bundle, rec=rec, predicate=predicate, idx=idx, sent=sent, pseat=pseat,
+                possessor=possessor, possessed=possessed, canonical=canonical, by_triple=by_triple, rels=rels,
+                module=module)
+            continue
+        # No carve-out: the construction is the signal. Each shape casts
+        # under its own weight row — `possessive_clitic` ("X's Y") and `attributive` ("X Y"), the attributive
+        # lower, both declared from the lorem sweep; the possessor speaks for its declared seat, the possessed for
+        # the other one. Admission still requires the possessed settled on independent evidence
+        # (`_possessive_seat_gate`)
+        from kgspin_core.execution import _seat_choice as SC
+        from kgspin_core.execution._possessive_fixed_point import CONSTRUCTION_POSSESSIVE
+        _row = "possessive_clitic" if rec.get("construction") == CONSTRUCTION_POSSESSIVE else "attributive"
+        _ps = SC.SeatCandidate(identity_of(possessor), possessor)
+        _ps.both(_row, pseat)
+        _pd = SC.SeatCandidate(identity_of(possessed), possessed)
+        _pd.both(_row, SC.other(pseat))
+        _pairs, _rec = SC.all_pairs([_ps, _pd], _spec, same=_same_entity)
+        made += _emit_seat_pairs(
+            state, step, predicate=predicate, sent=sent, pairs=_pairs, record=_rec, site="possessive",
+            canonical=canonical, seats=_rel_seats(bundle, predicate), by_triple=by_triple, rels=rels,
+            module=module, formation=POSSESSIVE_FIXED_POINT_FORMATION, evidence_source=SOURCE_ANCHOR,
+            producer=_RP.PRODUCER_ANCHOR,
+            extra={"fixed_point": {"basis": BASIS_POSSESSIVE, "construction": rec.get("construction"),
+                                   "possessor_seat": pseat,
+                                   "possessor_span": list(rec.get("possessor_span") or ()),
+                                   "possessed_span": list(rec.get("possessed_span") or ()),
+                                   "possessed_born": bool(rec.get("possessed_born"))}})
     return made
+
+
+def _seat_possessive_directly(state: FlowState, step: CompiledStep, bundle: Any, *, rec: Mapping[str, Any],
+                              predicate: str, idx: int, sent: Mapping[str, Any], pseat: str,
+                              possessor: TypedObject, possessed: TypedObject,
+                              canonical: Mapping[str, TypedObject],
+                              by_triple: Dict[Tuple[str, str, str], Dict[str, Any]],
+                              rels: List[Dict[str, Any]], module: str) -> int:
+    """Seat one possessive claim where the relationship declares no weighted seat choice: the possessor takes its
+    declared seat (``formation.possessor_seat``) and the possessed the other one, with no vote. An edge already on
+    the wire gains support instead of a second edge."""
+    from kgspin_core.execution._possessive_fixed_point import (
+        POSSESSIVE_FIXED_POINT_FORMATION, POSSESSIVE_FIXED_POINT_MECHANISM,
+    )
+    subject, target = (possessor, possessed) if pseat == "subject" else (possessed, possessor)
+    subject_id, object_id = identity_of(subject), identity_of(target)
+    if subject_id == object_id:
+        return 0
+    triple = (subject_id, predicate, object_id)
+    if triple in by_triple and not _anchor_takes_over(
+            state, step, by_triple[triple], predicate=predicate, triple=triple,
+            sentence_index=idx, module=module):
+        existing = by_triple[triple]
+        existing["support"] = int(existing.get("support", 1)) + 1
+        _RP.corroborate(existing, _RP.PRODUCER_ANCHOR,
+                        bundle.relationships[predicate].anchor_scan.get("signal_strength"))
+        _mark(state, step, POSSESSIVE_FIXED_POINT_MECHANISM, "no_op",
+              f"{predicate!r} {subject_id!r} -> {object_id!r} is already on "
+              f"the wire from {existing.get('source') or 'this binder'!r}; "
+              f"the possessive fixed point raises support to "
+              f"{existing['support']} rather than adding a second edge",
+              predicate=predicate, sentence_index=idx, module=module,
+              support=existing["support"])
+        return 0
+    seats = _rel_seats(bundle, predicate)
+    spec = bundle.relationships[predicate].anchor_scan if predicate in bundle.relationships else {}
+    text = str(sent.get("text", ""))
+    rel = {
+        "subject": subject_id, "predicate": predicate, "object": object_id,
+        "confidence": float(spec.get("signal_strength", 0.0) or 0.0),
+        "evidence": _evidence_prefix(text, "_seat_possessive_claims"), "support": 1,
+        "source": module,
+        "formation": POSSESSIVE_FIXED_POINT_FORMATION,
+        "evidence_source": SOURCE_ANCHOR,
+        "fixed_point": {"basis": BASIS_POSSESSIVE,
+                        "construction": rec.get("construction"),
+                        "possessor_seat": pseat,
+                        "possessor_span": list(rec.get("possessor_span") or ()),
+                        "possessed_span": list(rec.get("possessed_span") or ()),
+                        "possessed_born": bool(rec.get("possessed_born"))},
+        "bound_on": [
+            _seat_trace(subject, canonical, "subject", seats["subject_types"]),
+            _seat_trace(target, canonical, "object", seats["object_types"]),
+        ],
+    }
+    rel["evidence_span"] = [int(sent["start"]), int(sent["end"])]
+    by_triple[triple] = rel
+    rels.append(rel)
+    _mark(state, step, POSSESSIVE_FIXED_POINT_MECHANISM, "applied",
+          f"{predicate!r} bound {subject_id!r} -> {object_id!r} from the "
+          f"{rec.get('construction')} construction on sentence {idx}: "
+          f"possessor in the {pseat} seat, possessed in the other",
+          predicate=predicate, sentence_index=idx, module=module,
+          construction=rec.get("construction"),
+          subject=subject_id, object=object_id,
+          possessed_born=bool(rec.get("possessed_born")),
+          reason_code="possessive_fixed_point_bound",
+          **_bundle_input(_formation_key(predicate, "subject_coreference"),
+                          _formation_value(bundle, predicate, "subject_coreference")))
+    return 1
 
 
 COMPOUND_FORMATION = "compound_formation"
@@ -23261,35 +23411,89 @@ def _independent_view(ctx: Any, step: CompiledStep) -> Any:
         return None
 
 
-def _possessive_independent_types(state: FlowState, ctx: Any, step: CompiledStep) -> Dict[str, Tuple[str, float]]:
-    """Per identity, the type its INDEPENDENT evidence settles — the observation's pooled masses
-    with the relationship and list votes withheld (``NOT_OWN_EVIDENCE``: seat prior, role, sibling), the top type
-    and its mass, kept only where that mass reaches the type's own ``confidence_floor``. Empty when the flow has no
-    observation policy or no calibrator (nothing can be said independently)."""
+def _independent_settled_type(obj: TypedObject, policy: Any, calibrator: Any,
+                               floors: Mapping[str, Any]) -> Optional[Tuple[str, float]]:
+    """The type ``obj``'s INDEPENDENT evidence settles — the observation's pooled masses with the relationship and
+    list votes withheld (``NOT_OWN_EVIDENCE``: seat prior, role, sibling), the top type and its agreeing mass, kept
+    only where that mass clears the type's own ``confidence_floor``; None otherwise."""
     from kgspin_core.algebra.observation import counted_votes, evidence_clears, pooled_masses, type_evidence
     from kgspin_core.execution._list_unit import NOT_OWN_EVIDENCE
+    pooled = pooled_masses(obj.markers, policy, calibrator, exclude_families=NOT_OWN_EVIDENCE)
+    if not pooled:
+        return None
+    top, _pooled_top = max(pooled.items(), key=lambda kv: (kv[1], kv[0]))     # the order: the pool, as before
+    # the top type's EVIDENCE (agreeing mass over the independent votes), by the one rule
+    mass = type_evidence(counted_votes(obj.markers, policy, calibrator, exclude_families=NOT_OWN_EVIDENCE), top)
+    return (top, float(mass)) if mass > 0 and evidence_clears(mass, floors.get(top)) else None
+
+
+def _independent_types_by_identity(state: FlowState, policy: Any, calibrator: Any, floors: Mapping[str, Any],
+                                   only: Optional[str] = None,
+                                   born: Sequence[TypedObject] = ()) -> Dict[str, Tuple[str, float]]:
+    """Per identity (or the one identity ``only``), the strongest :func:`_independent_settled_type` of its
+    candidates (a candidate resolving to another is read on its referent, not here). ``born``: the candidates the
+    running step has born and not yet put on the wire, read like the wire's."""
+    out: Dict[str, Tuple[str, float]] = {}
+    _wire = list(state.get("entity_candidate"))
+    _on = {o.object_id for o in _wire}
+    for obj in _wire + [o for o in born if o.object_id not in _on]:
+        if obj.attributes.get(RESOLVES_TO) or (only is not None and identity_of(obj) != only):
+            continue
+        got = _independent_settled_type(obj, policy, calibrator, floors)
+        if got is not None:
+            have = out.get(identity_of(obj))
+            if have is None or got[1] > have[1]:
+                out[identity_of(obj)] = got
+    return out
+
+
+def _possessive_independent_types(state: FlowState, ctx: Any, step: CompiledStep) -> Dict[str, Tuple[str, float]]:
+    """Per identity, the type its INDEPENDENT evidence settles (:func:`_independent_types_by_identity`) under the
+    observation's policy and calibrator. Empty when the flow has no observation policy or no calibrator (nothing can
+    be said independently)."""
     from kgspin_core.flow.bindings import _calibrator, _preceding_policy, _type_confidence_floor
     try:
         policy = _preceding_policy(ctx.flow, step)
         calibrator = _calibrator(ctx)
     except (ExecutionError, KeyError, AttributeError):   # no observation upstream: nothing is independently settled
         return {}
-    floors = dict(_type_confidence_floor(ctx) or {})
-    out: Dict[str, Tuple[str, float]] = {}
-    for obj in state.get("entity_candidate"):
-        if obj.attributes.get(RESOLVES_TO):
-            continue
-        pooled = pooled_masses(obj.markers, policy, calibrator, exclude_families=NOT_OWN_EVIDENCE)
-        if not pooled:
-            continue
-        top, _pooled_top = max(pooled.items(), key=lambda kv: (kv[1], kv[0]))     # the order: the pool, as before
-        # the top type's EVIDENCE (agreeing mass over the independent votes), by the one rule
-        mass = type_evidence(counted_votes(obj.markers, policy, calibrator, exclude_families=NOT_OWN_EVIDENCE), top)
-        if mass > 0 and evidence_clears(mass, floors.get(top)):
-            have = out.get(identity_of(obj))
-            if have is None or mass > have[1]:
-                out[identity_of(obj)] = (top, float(mass))
-    return out
+    return _independent_types_by_identity(state, policy, calibrator, dict(_type_confidence_floor(ctx) or {}))
+
+
+def _possessive_refusal(bundle: Any, predicate: str, pseat: str, *, possessor_settled: Optional[set],
+                        possessed_settled: Optional[set],
+                        possessed_independent: Optional[Callable[[], Optional[Tuple[str, float]]]],
+                        ) -> Tuple[Dict[str, List[str]], Dict[str, set]]:
+    """THE ONE GATE of a possessive formation: ``(what failed, the seat types judged)``; nothing failed = admitted.
+
+    Run BEFORE the formation casts anything (on the evidence on the wire then) and again at admission (on the final
+    verdicts): a formation the gate refuses casts no vote and makes no claim. Each seat in its types:
+
+    * the POSSESSOR in the set :func:`_possessor_rule` computes (empty: refused, no type may possess);
+    * the POSSESSED in the other seat's types;
+    * a settled verdict (None: not yet observed, nothing settled to judge) must lie inside them;
+    * the possessed's INDEPENDENT evidence (``possessed_independent``, read lazily; None: not judged) must settle in
+      its seat's types: no entity graduates on the strength of the edge it is the possessed of."""
+    seats = _rel_seats(bundle, predicate)
+    dseat = _other_seat(pseat)
+    judged = {pseat: _possessor_rule(bundle, predicate, pseat)[0], dseat: set(seats[f"{dseat}_types"])}
+    bad: Dict[str, List[str]] = {}
+    if not judged[pseat]:
+        bad[pseat] = []
+    for seat, have in ((pseat, possessor_settled), (dseat, possessed_settled)):
+        if have is not None and not (have & judged[seat]):
+            bad[seat] = sorted(have)
+    if not bad and possessed_independent is not None:
+        ind = possessed_independent()
+        if ind is None or ind[0] not in judged[dseat]:
+            bad[f"{dseat}_independent"] = [ind[0]] if ind else []
+    return bad, judged
+
+
+def _settled_types(obj: Optional[TypedObject]) -> Optional[set]:
+    """The verdict ``obj`` settled, as a set; None before the observation has typed it."""
+    verdict = getattr(obj, "verdict", None)
+    return {verdict.type_name} if verdict is not None and verdict.typed else None
 
 
 def _possessive_seat_gate(state: FlowState, step: CompiledStep, bundle: Any,
@@ -23327,28 +23531,20 @@ def _possessive_seat_gate(state: FlowState, step: CompiledStep, bundle: Any,
             continue
         judged += 1
         predicate = str(rel.get("predicate") or "")
-        seats = _rel_seats(bundle, predicate)
-        # The possessor was admitted as typeable in the COREFERENCE SET, so it
-        # must settle inside that set — a subset of the subject seat's types.
-        judged_types = {
-            "subject": set(_subject_coreference_types(bundle, predicate))
-            or set(seats["subject_types"]),
-            "object": set(seats["object_types"]),
-        }
-        bad = {}
-        for seat in ("subject", "object"):
-            types = judged_types[seat]
-            have = settled.get(str(rel.get(seat)), set())
-            if types and not (have & types):
-                bad[seat] = sorted(have)
-        if not bad and ctx is not None and _seat_spec_of(bundle, predicate) is not None:
-            # Independence: the OBJECT must have settled in its seat type on evidence
-            # independent of this relationship — no entity graduates on the strength of the edge it is the object of
+        # The possessor takes the seat `formation.possessor_seat` declares (the bundle's one reader; only an armed
+        # seat forms these edges), the possessed the other one, both judged by the one gate on the final verdicts
+        pseat = _possessor_seat(bundle, predicate)
+        dseat = _other_seat(pseat)
+
+        def _independent_of(_id: str = str(rel.get(dseat))) -> Optional[Tuple[str, float]]:
+            nonlocal independent
             if independent is None:
                 independent = _possessive_independent_types(state, ctx, step)
-            ind = independent.get(str(rel.get("object")))
-            if ind is None or ind[0] not in judged_types["object"]:
-                bad["object_independent"] = [ind[0]] if ind else []
+            return independent.get(_id)
+        bad, judged_types = _possessive_refusal(
+            bundle, predicate, pseat, possessor_settled=settled.get(str(rel.get(pseat)), set()),
+            possessed_settled=settled.get(str(rel.get(dseat)), set()),
+            possessed_independent=_independent_of if ctx is not None else None)
         if not bad:
             kept.append(rel)
             continue
@@ -23359,7 +23555,7 @@ def _possessive_seat_gate(state: FlowState, step: CompiledStep, bundle: Any,
               f"{rel.get('object')!r}: the possessive fixed point seated it and "
               f"the final verdict did not settle "
               + "; ".join(f"the {seat} inside "
-                          f"{'/'.join(sorted(judged_types.get(seat, judged_types['object'])))} "
+                          f"{'/'.join(sorted(judged_types[seat.split('_')[0]]))} "
                           f"(settled {have or 'nothing'})"
                           for seat, have in bad.items())
               + ". The edge is not emitted and counts no support — the seat "
@@ -23887,16 +24083,31 @@ def claim_spans(state: FlowState, step: CompiledStep, ctx: RunContext):
     # The possessive fixed point's rel-first half: its possessed
     # members are born HERE, before the observation, for the reason AMENDMENT-7
     # put the span claim here. Its claims ride the same wire kind, marked
-    # `basis: possessive`, and `bind_relationships` seats them.
-    claims = claims + _possessive_fixed_points(
-        state, step, bundle, sentences=sentences, in_sentence=in_sentence,
-        canonical=canonical,
+    # `basis: possessive`, and `bind_relationships` seats them. Two passes, as in the discover step: the births pass
+    # bears the members, they take their own evidence at birth, and the votes pass judges each formation by the gate
+    # (on the independent view of the observation it votes into) before it casts or claims anything.
+    _possessive_args = dict(
+        sentences=sentences, in_sentence=in_sentence, canonical=canonical,
         protagonist=canonical.get(protagonist_id) if protagonist_id else None,
         self_re=_self_reference_regex(bundle),
         main_entity=str(ctx.services.get(MAIN_ENTITY) or "").strip(),
         born_out=born, markers_out=markers, module="claim_spans")
+    _tp = _DISCOVER_PHASE.set("births")
+    try:
+        _possessive_fixed_points(state, step, bundle, **_possessive_args)
+    finally:
+        _DISCOVER_PHASE.reset(_tp)
     # A member this step bore takes the keyword and type-anchor evidence at birth
     markers.extend(_at_birth_evidence(state, step, ctx, born))
+    # The votes pass reads master data, as it does in the discover step (which runs after the flow's master-data
+    # step): this step runs before it, so every member it can read is snapped here, once, before any reader
+    markers.extend(_possessive_master_snap(state, step, ctx, bundle, list(state.get("entity_candidate")) + born))
+    _tp = _DISCOVER_PHASE.set("votes")
+    try:
+        claims = claims + _possessive_fixed_points(state, step, bundle, view=_list_vote_for(ctx, step, bundle, state),
+                                                   **_possessive_args)
+    finally:
+        _DISCOVER_PHASE.reset(_tp)
     return _emit(span_claim=state.put("span_claim", claims),
                  entity_candidate=state.put("entity_candidate", born),
                  evidence_markers=[m for m in markers if m is not None])
@@ -24212,7 +24423,7 @@ def _seat_claimed_spans(state: FlowState, step: CompiledStep, bundle: Any, *,
     only pass that could type it and read UNKNOWN forever.
     """
     from kgspin_core.execution._cue_claim import (
-        OBJECT_SEAT_TYPED_OFFERINGS, SPAN_CLAIM_MECHANISM, possessive_after,
+        OBJECT_SEAT_TYPED_OFFERINGS, SPAN_CLAIM_MECHANISM,
     )
 
     made = 0
@@ -24234,8 +24445,6 @@ def _seat_claimed_spans(state: FlowState, step: CompiledStep, bundle: Any, *,
         obj_types = set(seats["object_types"])
         seat_word = _formation_value(bundle, predicate, "object_seat")
         seat_key = _formation_key(predicate, "object_seat")
-        possessive_armed = _formation_enabled(bundle, predicate,
-                                              "possessive_is_rel_marker")
         score = _ClaimScore(claim)
         text = str(sent.get("text", ""))
         low = text.lower()
@@ -24286,30 +24495,6 @@ def _seat_claimed_spans(state: FlowState, step: CompiledStep, bundle: Any, *,
         elif before:
             subject, self_at = before[-1][1], before[-1][2]
             basis = SEAT_SELF_REFERENCE if self_at is not None else "rightmost_before_first_cue"
-            if self_at is not None and possessive_armed:
-                clitic = possessive_after(text, self_at[0] + self_at[1])
-                if clitic:
-                    # The possessive is the rel
-                    # marker, not the ent marker. It is recorded as the
-                    # RELATIONSHIP's marker and never seated, never
-                    # extended onto a surface, never born as a candidate.
-                    _mark(state, step, SPAN_CLAIM_MECHANISM, "applied",
-                          f"{predicate!r} on sentence {sent['index']}: the "
-                          f"resolved self-reference "
-                          f"{self_at[2]!r} carries the possessive "
-                          f"{clitic!r}, which marks the RELATIONSHIP and is "
-                          f"not part of any entity surface; the referent "
-                          f"takes the subject seat",
-                          predicate=predicate, sentence_index=sent["index"],
-                          module=module, seat="subject",
-                          possessive=clitic,
-                          self_reference=self_at[2],
-                          reason_code="possessive_is_rel_marker",
-                          **_bundle_input(
-                              _formation_key(predicate,
-                                             "possessive_is_rel_marker"),
-                              _formation_value(bundle, predicate,
-                                               "possessive_is_rel_marker")))
         if subject is None:
             _mark(state, step, SPAN_CLAIM_MECHANISM, "refused",
                   f"{predicate!r} on sentence {sent['index']}: the span is "
@@ -25880,16 +26065,15 @@ def _seat_candidates(occurrences: Sequence[Tuple[int, TypedObject]], *, canonica
 def _seat_decl(bundle: Any, predicate: str) -> Dict[str, Any]:
     """What the bundle declares about a predicate's seats, for the seat signals — the seat the
     protagonist takes (`protagonist_role`: the self-reference and the unwritten filer vote for it), the seat a
-    possessor takes (c56/c58: `seat_choice.possessive_seat` as declared; None where undeclared or `none` — the
+    possessor takes (`formation.possessor_seat` as declared; None where undeclared — the
     `possessive` signal casts nothing), the per-seat dominance ratios
     (`seats.<seat>.dominance_ratio`) and the contradictor tokens (`contradictors`). No new reading of words."""
     seats = _rel_seats(bundle, predicate)
     prot = seats.get("protagonist_role")
     prot = prot if prot in ("subject", "object") else None
-    # The `possessive` flag's seat is DECLARED (`seat_choice.possessive_seat`); like
-    # its siblings, undeclared (or `none`) casts nothing - no derivation from `protagonist_role`
-    poss = getattr(_seat_spec_of(bundle, predicate), "possessive_seat", None)
-    poss = poss if poss in ("subject", "object") else None
+    # The `possessive` flag's seat is DECLARED (`formation.possessor_seat`); like
+    # its siblings, undeclared casts nothing - no derivation from `protagonist_role`
+    poss = _possessor_seat(bundle, predicate)
     try:
         sv = bundle.relationships[predicate].seats or {}
     except (KeyError, AttributeError):
@@ -26224,6 +26408,27 @@ def _seat_spec_of(bundle: Any, predicate: str) -> Any:
     raw = {"relationship_defaults": {"seat_choice": view.get("defaults") or {}},
            "relationships": {predicate: {"seat_choice": view.get("override") or {}}}}
     return seat_spec(raw, predicate)
+
+
+def _possessor_seat(bundle: Any, predicate: str) -> Optional[str]:
+    """The seat a possessor takes in ``predicate``: ``formation.possessor_seat`` as declared, ``subject`` or
+    ``object``; None where it is absent (the possessive says nothing). The one reader of the field, for every
+    possessive the engine reads: the verb frame's ``possessive`` signal and the possessive/attributive fixed point.
+    Declaring it arms nothing else (the weighted seat choice stays the ``seat_choice`` block's)."""
+    return _possessor_seat_declared(bundle, predicate)
+
+
+def _other_seat(seat: str) -> str:
+    return "object" if seat == "subject" else "subject"
+
+
+def _possessor_rule(bundle: Any, predicate: str, pseat: str) -> Tuple[set, bool]:
+    """WHO MAY BE THE POSSESSOR of ``predicate``'s possessive fixed point, whichever seat it takes: ``(types,
+    self_reference_only)`` - :func:`kgspin_core.execution._native_formation.possessor_types`, the one rule the load
+    check reads too, over this predicate's seats. Read by discovery, the left look and the admission gate."""
+    seats = _rel_seats(bundle, predicate)
+    types, self_only = _possessor_types(bundle, predicate, pseat, seats["subject_types"], seats["object_types"])
+    return set(types), self_only
 
 
 #: the reason code of the record that a predicate's weighted seat choice is not armed
@@ -29619,7 +29824,18 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
                   **_bundle_input(f"relationships.{_p}.relation_kind", None))
     # A proposal an anchor bind SUPERSEDED (the anchor formed its own
     # edge on the same pair) is not a second claim of that pair. Dropped here,
-    # before any support is tallied, with an event each.
+    # before any support is tallied, with an event each. Only while the edge that superseded it is still on the wire:
+    # when a sieve removed that edge, the proposal is judged as itself (it met every lever on its own evidence).
+    _key = lambda r: (str(r.get("subject")), str(r.get("predicate")), str(r.get("object")))  # noqa: E731
+    _held_pairs = {_key(r) for r in rels if not r.get("superseded_by")}
+    for r in rels:
+        if r.get("superseded_by") and _key(r) not in _held_pairs:
+            r.pop("superseded_by")
+            _mark(state, step, "provenance_dedupe", "no_op",
+                  f"{r.get('predicate')!r} {r.get('subject')!r} -> {r.get('object')!r} from {r.get('source')!r} was "
+                  f"superseded by an anchor-sourced edge that no longer stands, so it is judged as itself",
+                  predicate=r.get("predicate"), subject=r.get("subject"), object=r.get("object"),
+                  superseded_source=r.get("source"), reason_code="superseding_edge_removed")
     _superseded = [r for r in rels if r.get("superseded_by")]
     if _superseded:
         rels = [r for r in rels if not r.get("superseded_by")]

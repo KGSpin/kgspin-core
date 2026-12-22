@@ -116,8 +116,6 @@ NONE = "none"
 #: unit's members speak for the object seat). A declared noun-frame vote wins
 #: over the list vote at the trigger site.
 LIST_MEMBER_SEAT_DEFAULT = OBJECT
-#: `seat_choice.possessive_seat` - the seat the `possessive` flag votes for
-POSSESSIVE_SEAT_VALUES = ("subject", "object", "none")
 #: `seat_choice.lone_candidate_keeps_type` - rule 1 as a declared combining option;
 #: undeclared = True
 LONE_CANDIDATE_KEEPS_TYPE_DEFAULT = True
@@ -152,9 +150,8 @@ class SeatSpec:
     """The bundle's seat-choice block for one predicate (default merged with the predicate's override).
     ``anchor_seats``: ``{signal: seat}`` for the noun-frame signals (``subject`` / ``object`` / ``either``); a signal
     the block does not declare (or declares ``none``) casts nothing. ``list_member_seat``: the seat a list member's
-    vote speaks for (``subject`` / ``object`` / ``either`` / ``none``). ``possessive_seat``: the declared seat of the
-    ``possessive`` flag (``subject`` / ``object`` / ``none``), or None where the block declares none (the caller keeps
-    its derivation). ``lone_candidate_keeps_type``: whether rule 1 runs in an anchored hit. ``passive_voice``:
+    vote speaks for (``subject`` / ``object`` / ``either`` / ``none``). (The ``possessive`` flag's seat is not
+    here: it is ``formation.possessor_seat``, beside the possessive marker.) ``lone_candidate_keeps_type``: whether rule 1 runs in an anchored hit. ``passive_voice``:
     what a passive clause does to the seats - ``keeps_seats`` (its
     subject keeps the subject seat: "X is built upon Y" -> X builds_on Y) or ``swaps_seats`` (the passive subject is
     the object: "X was acquired by Y" -> Y acquired X); None where the block declares none = ``swaps_seats``."""
@@ -163,7 +160,6 @@ class SeatSpec:
     source: str = "relationship_defaults.seat_choice"
     anchor_seats: Mapping[str, str] = field(default_factory=dict)
     list_member_seat: str = LIST_MEMBER_SEAT_DEFAULT
-    possessive_seat: Optional[str] = None
     lone_candidate_keeps_type: bool = LONE_CANDIDATE_KEEPS_TYPE_DEFAULT
     #: ``keeps_seats`` / ``swaps_seats`` as declared, or None where the block
     #: declares none (= ``swaps_seats``, today's reading: the passive subject is the object)
@@ -274,7 +270,7 @@ def seat_spec(raw_bundle: Mapping[str, Any], predicate: str) -> Optional[SeatSpe
             raise ValueError("seat_choice.self_reference_seat: retired (a self-reference mention is "
                              "an ordinary candidate of the registrant; there is no self_reference seat signal)")
     # Declared per predicate, the override winning key by key
-    list_member_seat, possessive_seat, lone = LIST_MEMBER_SEAT_DEFAULT, None, LONE_CANDIDATE_KEEPS_TYPE_DEFAULT
+    list_member_seat, lone = LIST_MEMBER_SEAT_DEFAULT, LONE_CANDIDATE_KEEPS_TYPE_DEFAULT
     passive_voice: Optional[str] = None
     for blk in (base, over):
         # The old key is refused at load, as every retired seat_choice key is (no alias, no fallback)
@@ -292,18 +288,16 @@ def seat_spec(raw_bundle: Mapping[str, Any], predicate: str) -> Optional[SeatSpe
             if v not in ANCHOR_SEAT_VALUES:
                 raise ValueError(f"seat_choice.list_member_seat: one of {', '.join(ANCHOR_SEAT_VALUES)}, got {v!r}")
             list_member_seat = v
-        v = blk.get("possessive_seat")
-        if v is not None:
-            if v not in POSSESSIVE_SEAT_VALUES:
-                raise ValueError(f"seat_choice.possessive_seat: one of {', '.join(POSSESSIVE_SEAT_VALUES)}, got {v!r}")
-            possessive_seat = v
+        if "possessive_seat" in blk:
+            raise ValueError("seat_choice.possessive_seat: retired (the possessor's seat is "
+                             "relationships.<REL>.formation.possessor_seat: subject | object)")
         v = blk.get("lone_candidate_keeps_type")
         if v is not None:
             if not isinstance(v, bool):
                 raise ValueError(f"seat_choice.lone_candidate_keeps_type: true or false, got {v!r}")
             lone = v
     return SeatSpec(weights=weights, anchor_seats={k: v for k, v in anchor_seats.items() if v != "none"},
-                    list_member_seat=list_member_seat, possessive_seat=possessive_seat,
+                    list_member_seat=list_member_seat,
                     lone_candidate_keeps_type=lone, passive_voice=passive_voice,
                     sentence_window=sentence_window(raw_bundle, predicate))
 
@@ -630,8 +624,8 @@ def syntax(cands: Sequence[SeatCandidate], doc: Optional[Sequence[Any]], sent_st
     sentence parse (sentence-relative offsets); None (no parse at the site) adds nothing.
 
     (3) ``possessive`` (a ``poss`` dependent) votes for ``possessor_seat`` — the seat the predicate
-    declares through ``formation.possessor_parent`` — and casts nothing where the predicate declares none; no word
-    list is read. (4) A name inside another CANDIDATE's appositive or modifier clause (``appos`` / ``acl`` / ``relcl``)
+    declares through ``formation.possessor_seat``, the same declaration the possessive/attributive fixed point
+    reads — and casts nothing where the predicate declares none; no word list is read. (4) A name inside another CANDIDATE's appositive or modifier clause (``appos`` / ``acl`` / ``relcl``)
     is an aside of that candidate; a name in apposition to a NON-candidate word is the name for that word and takes
     the word's role. (6) Each candidate's coordination group is its ``conj`` chain.
 

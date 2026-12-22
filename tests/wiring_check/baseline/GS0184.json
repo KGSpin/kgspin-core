@@ -2,15 +2,6 @@
  "format": "kgspin-wiring-graph/1",
  "entities": [
   {
-   "name": "Chief Scientist",
-   "type": "CORPORATE_LEADER",
-   "confidence": null,
-   "span": [
-    0,
-    15
-   ]
-  },
-  {
    "name": "SpinCo",
    "type": "COMPANY",
    "confidence": null,

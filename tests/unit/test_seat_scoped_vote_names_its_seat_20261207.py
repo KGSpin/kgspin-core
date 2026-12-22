@@ -66,7 +66,5 @@ def test_the_seat_is_required_of_every_caller():
     assert p.kind is inspect.Parameter.KEYWORD_ONLY and p.default is inspect.Parameter.empty
 
 
-def test_the_possessive_caller_names_the_seat_of_the_name_it_asks_about():
-    # opened from the possessed side, the name asked about is the possessor (subject seat); otherwise the possessed
-    src = inspect.getsource(SB._possessive_fixed_points)
-    assert 'seat=("subject" if _left else "object")' in src
+# The possessive caller's seat is tested by behaviour in test_possessive_seat_is_declared.py (the seat-scoped model
+# is asked for the seat of the name the look found).

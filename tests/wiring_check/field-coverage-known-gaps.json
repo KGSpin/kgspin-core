@@ -298,10 +298,6 @@
    "class": "bundle_unset",
    "reason": "The lorem bundle does not set this value (`relationship_defaults.seat_choice`). Absent, the weighted seat choice is off."
   },
-  "relationship_defaults/seat_choice/possessive_seat": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationship_defaults.seat_choice`). Absent, the weighted seat choice is off."
-  },
   "relationship_defaults/seat_choice/sentence_window": {
    "class": "bundle_unset",
    "reason": "The lorem bundle does not set this value (`relationship_defaults.seat_choice`). Absent, every hit reads its own sentence only. The window passages set it per predicate instead (`relationships.<REL>.seat_choice.sentence_window` on `acquired`, `divested` and `is_subsidiary_of`): a defaults block would switch the weighted seat choice on for every predicate. The relation model's window (`model_proposal`) is declared here only, so no passage exercises it."
@@ -487,10 +483,6 @@
    "reason": "The lorem bundle does not set this value (`relationships.<REL>.seat_choice`). Absent, the weighted seat choice is off."
   },
   "relationships/<REL_NAME>/seat_choice/passive_voice": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationships.<REL>.seat_choice`). Absent, the weighted seat choice is off."
-  },
-  "relationships/<REL_NAME>/seat_choice/possessive_seat": {
    "class": "bundle_unset",
    "reason": "The lorem bundle does not set this value (`relationships.<REL>.seat_choice`). Absent, the weighted seat choice is off."
   },

@@ -114,7 +114,7 @@ def build_artifact(kinds: Optional[Dict[str, Optional[str]]] = None) -> Dict[str
                 {"token": "clients", "weight": 0.2}]},
             formation=_formation(type_signature=True, object_seat="typed_offerings_in_span",
                                  enumeration="enabled", possessive_is_rel_marker=True,
-                                 subject_coreference=["COMPANY"])),
+                                 possessor_seat="subject", subject_coreference=["COMPANY"])),
         # two predicates the cue-refusal probes arm (or leave unarmed) per test
         "partners_with": _predicate(
             "Two companies work together.", "COMPANY", "partners with", kind="cross_hub",

@@ -784,7 +784,7 @@ class RelationshipView(_View):
         otherwise parse, arm nothing and never announce itself.
         """
         from kgspin_core.execution._native_formation import (
-            FORMATION_FEATURES, FORMATION_KEYS, FORMATION_MAPS, FORMATION_PARAMETERS,
+            FORMATION_FEATURES, FORMATION_KEYS, FORMATION_MAPS, FORMATION_PARAMETERS, FORMATION_SEATS,
             FORMATION_VOCABULARY,
         )
 
@@ -814,6 +814,18 @@ class RelationshipView(_View):
             if str(feature) in FORMATION_MAPS:
                 checked[str(feature)] = self._check_formation_map(
                     where, raw, FORMATION_MAPS[str(feature)])
+                continue
+            if str(feature) in FORMATION_SEATS:
+                # a SEAT name from a closed set (`possessor_seat`: subject | object), read exactly as the
+                # compiler reads it: no other spelling, case or surrounding space
+                legal = FORMATION_SEATS[str(feature)]
+                if not isinstance(raw, str) or raw not in legal:
+                    raise self._b._refuse(
+                        f"{where} is {raw!r}, not a legal value (the legal values: {', '.join(legal)})",
+                        "The field names the seat a possessor takes in this relationship's possessive; leave it "
+                        "unset where the possessive says nothing.",
+                        fix=f"Declare {where} as one of {', '.join(legal)} in the domain instance and recompile.")
+                checked[str(feature)] = raw
                 continue
             if str(feature) not in FORMATION_FEATURES:
                 raise self._b._refuse(
@@ -904,10 +916,12 @@ class RelationshipView(_View):
           compiler expands a parent to its children, so core never sees one,
           and a parent arriving here means the artifact was not compiled by the
           schema that carries the list (or names a type that does not exist).
-        * A TYPE OUTSIDE THE PREDICATE'S ``subject_types`` — the set says which
-          possessors may take the subject seat, and a type the seat does not
-          admit could only seat edges admission then refuses. Blueprint's
-          compile refuses the same; this is the load-time backstop.
+        * A TYPE OUTSIDE THE TYPES OF THE SEAT THE POSSESSOR TAKES — the set
+          limits the POSSESSOR, so it is judged against that seat's types: the
+          ``object_types`` where ``formation.possessor_seat`` is ``object``,
+          else the ``subject_types``. A type the seat does not admit could only
+          seat edges admission then refuses. Blueprint's compile refuses the
+          same; this is the load-time backstop.
         """
         names = [t.strip() if isinstance(t, str) else t for t in types]
         if not names:
@@ -928,16 +942,25 @@ class RelationshipView(_View):
                 f"reads one; an unknown name here would range over nothing and "
                 f"arm the fixed point for no possessor.",
                 fix="Correct the type list in the domain instance and recompile.")
-        subject = [str(t) for t in self.subject_types]
-        outside = [t for t in names if t not in subject]
+        seat = self._possessor_seat_declared()
+        key = "object_types" if seat == "object" else "subject_types"
+        admitted = [str(t) for t in (self.object_types if seat == "object" else self.subject_types)]
+        outside = [t for t in names if t not in admitted]
         if outside:
             raise self._b._refuse(
                 f"{where} names {outside!r}, outside "
-                f"relationships.{self._name}.subject_types {subject!r}",
-                "The set says which possessors may take the SUBJECT seat. A type "
-                "the seat does not admit would seat edges admission refuses, and "
+                f"relationships.{self._name}.{key} {admitted!r} (the seat the possessor takes: "
+                f"relationships.{self._name}.formation.possessor_seat is {seat or 'absent'!s})",
+                "The set limits the POSSESSOR, so it must be a subset of the types of the seat the "
+                "possessor takes. A type that seat does not admit would seat edges admission refuses, and "
                 "blueprint's compile refuses the same list.",
-                fix="Trim the list to the predicate's subject_types and recompile.")
+                fix=f"Trim the list to relationships.{self._name}.{key} and recompile.")
+
+    def _possessor_seat_declared(self) -> Optional[str]:
+        """``formation.possessor_seat`` as declared for this predicate, else None."""
+        block = self._spec().get("formation")
+        seat = block.get("possessor_seat") if isinstance(block, Mapping) else None
+        return seat if isinstance(seat, str) else None
 
     @property
     @derived_view(source=("relationships.<REL_NAME>.anchors.bind",))
@@ -1772,6 +1795,9 @@ class NativeBundle:
         #: the seat choice's sentence window: known producer keys, integer widths >= 0, the relation model's width
         #: on the defaults only, and a declared `sentence_distance` weight wherever a width is above 0
         self._validate_sentence_window()
+        #: an armed `formation.possessive_is_rel_marker` needs a declared `formation.possessor_seat` (subject or
+        #: object): the possessor's seat is the bundle's, never a default
+        self._validate_possessor_seat_declared()
         #: Schema 6.3.42:
         #: `list_vote.min_margin` is refused at load when it is not a number in [0, 1).
         self.list_vote_min_margin
@@ -2651,6 +2677,62 @@ class NativeBundle:
                     "price is the `sentence_distance` weight, read at admission on every producer's edge.",
                     fix="Correct `seat_choice.sentence_window` / `seat_choice.weights.sentence_distance` in the "
                         "domain instance and recompile.") from None
+
+    def _validate_possessor_seat_declared(self) -> None:
+        """``formation.possessor_seat``, at load (blueprint's compile refuses the same):
+
+        * ``seat_choice.possessive_seat``, on ``relationship_defaults.seat_choice`` or any relationship's block, is
+          retired: the seat sits beside the marker, ``formation.possessor_seat`` (a value there outside
+          ``subject | object`` is refused by ``RelationshipView.formation``);
+        * an armed ``formation.possessive_is_rel_marker`` with no ``formation.possessor_seat``: the marker says a
+          possessor takes a seat, and nothing says which;
+        * an armed marker whose POSSESSOR SET is empty (``possessor_types``: the ``subject_coreference`` list, else
+          the possessor seat's types): no type may possess."""
+        from kgspin_core.execution._native_formation import formation_enabled, possessor_types
+        base = ((self._d.get("relationship_defaults") or {}).get("seat_choice") or {})
+        blocks = [("relationship_defaults.seat_choice", base)] + [
+            (f"relationships.{name}.seat_choice", self._rel_block(name).get("seat_choice") or {})
+            for name in sorted(self._y["relationships"])]
+        for where, blk in blocks:
+            if isinstance(blk, Mapping) and "possessive_seat" in blk:
+                raise self._refuse(
+                    f"{where}.possessive_seat is retired",
+                    "The seat a possessor takes is declared beside the possessive marker, "
+                    "relationships.<REL>.formation.possessor_seat (subject or object), and declaring it does not "
+                    "arm the weighted seat choice.",
+                    fix=f"Remove {where}.possessive_seat; declare relationships.<REL>.formation.possessor_seat "
+                        f"where the relationship reads a possessive, in the domain instance, and recompile.")
+        for name in sorted(self._y["relationships"]):
+            rel = self.relationships[name]
+            rel.formation            # the closed vocabulary, the seat's value included
+            if not formation_enabled(self, name, "possessive_is_rel_marker"):
+                continue
+            seat = rel._possessor_seat_declared()
+            if seat is None:
+                raise self._refuse(
+                    f"relationships.{name}.formation.possessive_is_rel_marker is true and "
+                    f"relationships.{name}.formation.possessor_seat is absent",
+                    "An armed possessive marker says a possessor takes a seat of this relationship; "
+                    "formation.possessor_seat says which (subject or object).",
+                    fix=f"Declare relationships.{name}.formation.possessor_seat: subject or object, or set "
+                        f"relationships.{name}.formation.possessive_is_rel_marker: false, in the domain instance "
+                        f"and recompile.")
+            types, _ = possessor_types(self, name, seat, rel.subject_types, rel.object_types)
+            if types:
+                continue
+            key = f"{seat}_types"
+            raise self._refuse(
+                f"relationships.{name}.formation.possessive_is_rel_marker is true and no type may possess: "
+                f"relationships.{name}.formation.possessor_seat is {seat!r}, "
+                f"relationships.{name}.{key} is {list(getattr(rel, key))!r} and "
+                f"relationships.{name}.formation.subject_coreference is "
+                f"{rel.formation.get('subject_coreference') if rel.formation else None!r}",
+                "The possessor's types are the subject_coreference list (a subset of the possessor seat's "
+                "types) or, with no list, the possessor seat's types. An empty set arms the possessive and lets "
+                "no possessor stand, so the marker would mark nothing.",
+                fix=f"Declare relationships.{name}.{key}, or name a subject_coreference list inside them, or "
+                    f"set relationships.{name}.formation.possessive_is_rel_marker: false, in the domain "
+                    f"instance and recompile.")
 
     def _validate_embedded_master(self) -> None:
         """The embedded-master flag and its factors, at load.
