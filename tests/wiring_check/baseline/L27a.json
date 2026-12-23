@@ -25,7 +25,7 @@
    "subject": "Quenby Ipsum Corp",
    "predicate": "bound_subsidiary",
    "object": "SpinCo",
-   "confidence": 0.3,
+   "confidence": 0.598,
    "sources": [
     "anchor",
     "bind",

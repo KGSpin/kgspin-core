@@ -5,7 +5,8 @@ Layout (``<blueprint>/references/beds/lorem/``)::
     README.md
     bundle/lorem.yaml                    the lorem bundle instance (for engine testing, not for use)
     bundle/lorem.compiled.json           its compiled form, the bytes the runner loads
-    flow/lorem_deep.FLOW.yaml            the flow every passage runs on
+    flow/lorem_deep.FLOW.yaml            the flow every passage runs on, unless it names a flow variant
+    flow/variants/<name>.FLOW.yaml       EXPERIMENTAL: another flow a passage may run on (``flow_variant``)
     genre/lorem.GENRE.yaml               the passages' document form
     master-data.json                     the made-up master-data records the passages name
     manifest.json                        every bundle field -> the passages that exercise it (the compiler reads it)
@@ -64,6 +65,9 @@ class Passage:
     bundle_variant: Optional[str] = None
     #: EXPERIMENTAL: the passage's document date (ISO 8601), handed to the extractor as ``--document-date``
     document_date: Optional[str] = None
+    #: EXPERIMENTAL: a flow variant this passage runs on (``flow/variants/<name>.FLOW.yaml``), for a mechanism the
+    #: bed's flow does not reach (a fan-out step); ``None``: the bed's flow
+    flow_variant: Optional[str] = None
 
     @property
     def bed_path(self) -> str:
@@ -100,11 +104,19 @@ class LoremBed:
             raise BedError(f"no lorem bundle variant {name!r} ({path.relative_to(self.blueprint_root)})")
         return path
 
+    def flow_variant(self, name: str) -> Path:
+        """The file of a lorem flow variant (EXPERIMENTAL): a flow a passage runs on in place of the bed's flow."""
+        path = self.root / "flow" / "variants" / f"{name}{FLOW_SUFFIX}"
+        if not path.is_file():
+            raise BedError(f"no lorem flow variant {name!r} ({path.relative_to(self.blueprint_root)})")
+        return path
+
     def digests(self) -> Dict[str, str]:
         """sha256 of every input file the runner reads, by bed-relative path (the report's provenance)."""
         out = {}
         variants = sorted({self.variant(p.bundle_variant) for p in self.passages if p.bundle_variant})
-        for p in (self.compiled, *variants, self.flow, self.genre, self.master_data):
+        flows = sorted({self.flow_variant(p.flow_variant) for p in self.passages if p.flow_variant})
+        for p in (self.compiled, *variants, self.flow, *flows, self.genre, self.master_data):
             out[p.relative_to(self.root).as_posix()] = sha256_file(p)
         return out
 
@@ -188,7 +200,8 @@ def load_passage(pdir: Path) -> Passage:
     return Passage(id=pid, dir=pdir, text=text_path.read_text(encoding="utf-8"), fields=tuple(fields),
                    ideal=ideal, main_entity=meta.get("main_entity") or None,
                    bundle_variant=meta.get("bundle_variant") or None,
-                   document_date=meta.get("document_date") or None)
+                   document_date=meta.get("document_date") or None,
+                   flow_variant=meta.get("flow_variant") or None)
 
 
 def load_bed(blueprint_root: Path | str) -> LoremBed:
@@ -216,6 +229,8 @@ def load_bed(blueprint_root: Path | str) -> LoremBed:
     for p in passages:
         if p.bundle_variant:
             bed.variant(p.bundle_variant)   # a passage naming a variant the bed does not ship is a bed error
+        if p.flow_variant:
+            bed.flow_variant(p.flow_variant)
     return bed
 
 

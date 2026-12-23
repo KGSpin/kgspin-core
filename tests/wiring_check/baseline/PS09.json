@@ -1,0 +1,46 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Larkspan Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    20
+   ]
+  },
+  {
+   "name": "Quenby Ipsum Corp.",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    50,
+    68
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Larkspan Corporation",
+   "predicate": "bound_subsidiary",
+   "object": "Quenby Ipsum Corp.",
+   "confidence": 0.7722,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Quenby Ipsum Corp.",
+   "predicate": "is_subsidiary_of",
+   "object": "Larkspan Corporation",
+   "confidence": 0.981,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

@@ -188,7 +188,8 @@ def _spacy_extract_batch(
             if doc is None:
                 continue
             for ent in doc.ents:
-                hit = _hit(entry, ent, label_map, multi, _diag_on, _diag_emit, text_index=i)
+                hit = _hit(entry, ent, label_map, multi, _diag_on, _diag_emit, text_index=i,
+                           written=texts[i][ent.start_char:ent.end_char])
                 if hit is not None:
                     per_text[i].append((rank, hit))
     if not multi:
@@ -197,13 +198,15 @@ def _spacy_extract_batch(
 
 
 def _hit(entry: Any, ent: Any, label_map: Mapping[str, Any], multi: bool,
-         _diag_on: Any, _diag_emit: Any, *, text_index: Optional[int] = None) -> Optional[Dict[str, Any]]:
-    """One model entity as a hit, or None (its label dropped or unprojected)."""
+         _diag_on: Any, _diag_emit: Any, *, written: str, text_index: Optional[int] = None
+         ) -> Optional[Dict[str, Any]]:
+    """One model entity as a hit, or None (its label dropped or unprojected). ``written``: the entity as the text
+    writes it (the model reads one form of an apostrophe)."""
     parent = entry.parent_of(ent.label_)
     _sink = _LABEL_SINK.get()
     if _sink is not None:
         _sink.append({"text_index": text_index, "start": int(ent.start_char), "end": int(ent.end_char),
-                      "text": ent.text, "label": ent.label_, "model": entry.name,
+                      "text": written, "label": ent.label_, "model": entry.name,
                       "target": "drop" if parent is None else parent})
     mapped_type = label_map.get(parent) if parent is not None else None
     distribution = None
@@ -215,7 +218,7 @@ def _hit(entry: Any, ent: Any, label_map: Mapping[str, Any], multi: bool,
             _diag_emit(
                 surface="A_spacy_ner",
                 event="reject",
-                span_text=ent.text,
+                span_text=written,
                 ner_tag=ent.label_,
                 type_in=ent.label_,
                 type_out=None,
@@ -234,7 +237,7 @@ def _hit(entry: Any, ent: Any, label_map: Mapping[str, Any], multi: bool,
             "spacy_label_drop",
             "a spaCy hit whose label the bundle maps to nothing (or a declared label_map drops) "
             "is discarded at the wrapper",
-            [{"surface": ent.text, "span": [int(ent.start_char), int(ent.end_char)],
+            [{"surface": written, "span": [int(ent.start_char), int(ent.end_char)],
               "span_basis": "sentence", "text_index": text_index, "label": ent.label_,
               "model": entry.name,
               "rule": ("ontology.label_projection" if parent is not None or ent.label_ not in entry.label_map
@@ -245,7 +248,7 @@ def _hit(entry: Any, ent: Any, label_map: Mapping[str, Any], multi: bool,
         _diag_emit(
             surface="A_spacy_ner",
             event="accept",
-            span_text=ent.text,
+            span_text=written,
             ner_tag=ent.label_,
             type_in=ent.label_,
             type_out=mapped_type,
@@ -255,7 +258,7 @@ def _hit(entry: Any, ent: Any, label_map: Mapping[str, Any], multi: bool,
                       if distribution else {})},
         )
     hit = {
-        "text": ent.text,
+        "text": written,
         "start": ent.start_char,
         "end": ent.end_char,
         "spacy_type": mapped_type,

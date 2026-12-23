@@ -25,6 +25,8 @@ import warnings
 from urllib.parse import quote
 from pathlib import Path
 
+from kgspin_core.surface.parser_facts import as_read, as_written
+
 #: The inference-substrate switch (PERF CELL). An
 #: ENVIRONMENT declaration, deliberately: nothing in a flow file, the schema or
 #: a bundle learns about backends. Absent = ``torch-cpu`` = the path every
@@ -306,7 +308,7 @@ class GLiNERTool:
         # - "start": start char offset
         # - "end": end char offset
         raw_entities = model.predict_entities(
-            text,
+            as_read(text),
             labels,
             threshold=threshold,
             flat_ner=flat_ner,
@@ -317,7 +319,7 @@ class GLiNERTool:
         entities = []
         for ent in raw_entities:
             entities.append({
-                "text": ent["text"],
+                "text": as_written(text, ent["start"], ent["end"], ent["text"]),
                 "entity_type": ent["label"],
                 "confidence": ent["score"],
                 "char_start": ent["start"],

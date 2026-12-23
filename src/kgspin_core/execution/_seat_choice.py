@@ -416,6 +416,31 @@ def _masses(cands: Sequence[SeatCandidate], spec: SeatSpec, lone: Optional[Mappi
     return mass, parts, contrib
 
 
+def _one_side_each(cands: Sequence[SeatCandidate], spec: SeatSpec, pools: Mapping[str, Optional[set]],
+                   same: Optional[Any], anchored: bool) -> Dict[str, Optional[set]]:
+    """An undirected pair's two seats are its two SIDES, and one entity cannot stand on both. A name that is the
+    strongest on both seats ("<X>'s competitors include <Y>": the possessor speaks for ``either``) holds the side it is
+    stronger on (the subject's on a tie) and is no rival of the others for the other side. A list is left to the
+    pairs its members form among themselves."""
+    lone = lone_candidates(cands, pools, same) if anchored and spec.lone_candidate_keeps_type else None
+    mass = _masses(cands, spec, lone)[0]
+
+    def leader(seat: str) -> Optional[SeatCandidate]:
+        pool = pools[seat]
+        return max((c for c in cands if (pool is None or c.key in pool) and mass[c.key][seat] > 0),
+                   key=lambda c: mass[c.key][seat], default=None)
+    def listed(c: SeatCandidate) -> bool:
+        return c.group is not None and any(m.group == c.group and m.key != c.key for m in cands)
+    s, o = leader(SUBJECT), leader(OBJECT)
+    if s is None or o is None or listed(s) or listed(o) \
+            or not (s.key == o.key or (same is not None and same(s, o))):
+        return dict(pools)
+    seat = OBJECT if mass[s.key][SUBJECT] >= mass[o.key][OBJECT] else SUBJECT
+    rest = {c.key for c in cands if (pools[seat] is None or c.key in pools[seat])
+            and c.key != s.key and not (same is not None and same(c, s))}
+    return {**pools, seat: rest}
+
+
 # ── all pairs to the relationship collapse ──────────────────────────
 
 def saturate(mass: float) -> float:
@@ -453,11 +478,15 @@ def all_pairs(cands: Sequence[SeatCandidate], spec: SeatSpec, *, subject_pool: O
 
     ``undirected`` (the predicate's ``direction: undirected``): dominance runs
     per seat exactly as for a directed predicate — the two seats are the two SIDES ("we compete with X and Y": the
-    filer on one, the list on the other), and a group competes only against alternatives on its own side — AND the
+    filer on one, the list on the other), and a group competes only against alternatives on its own side
+    (:func:`_one_side_each`) — AND the
     members of a kept coordination group (the list detector's list, else the conj chain) additionally pair among
     themselves, each member still inside the ontology's pool for the seat it takes."""
     sp = None if subject_pool is None else set(subject_pool)
     op = None if object_pool is None else set(object_pool)
+    if undirected:
+        sides = _one_side_each(cands, spec, {SUBJECT: sp, OBJECT: op}, same, anchored)
+        sp, op = sides[SUBJECT], sides[OBJECT]
     # c50 rule 1, before dominance; c52: only where the hit has an anchor token
     # c56 item 3: a declared combining option (`lone_candidate_keeps_type`, default true)
     lone = (lone_candidates(cands, {SUBJECT: sp, OBJECT: op}, same)
@@ -625,7 +654,10 @@ def syntax(cands: Sequence[SeatCandidate], doc: Optional[Sequence[Any]], sent_st
 
     (3) ``possessive`` (a ``poss`` dependent) votes for ``possessor_seat`` — the seat the predicate
     declares through ``formation.possessor_seat``, the same declaration the possessive/attributive fixed point
-    reads — and casts nothing where the predicate declares none; no word list is read. (4) A name inside another CANDIDATE's appositive or modifier clause (``appos`` / ``acl`` / ``relcl``)
+    reads — and casts nothing where the predicate declares none; no word list is read. The vote is SCOPED to the
+    trigger: it counts only where the possessed word is a word of the cue ("<X>'s subsidiary"), the noun a cue word
+    modifies ("<X>'s majority-owned unit") or a role holder of the cue's own verb frame; a possessor of any other word
+    ("<X>'s chief leads a subsidiary of <Z>") casts nothing for this trigger. (4) A name inside another CANDIDATE's appositive or modifier clause (``appos`` / ``acl`` / ``relcl``)
     is an aside of that candidate; a name in apposition to a NON-candidate word is the name for that word and takes
     the word's role. (6) Each candidate's coordination group is its ``conj`` chain.
 
@@ -645,6 +677,7 @@ def syntax(cands: Sequence[SeatCandidate], doc: Optional[Sequence[Any]], sent_st
     from kgspin_core.execution._dependency_seating import verb_frame
     tp = to_parse if to_parse is not None else (lambda x: x)
     frame = verb_frame(doc, tp(cue_start - sent_start), tp(cue_end - sent_start))
+    own_frame = frame.verb is not None      # the cue's own verb frame, not the verb that governs a noun cue
     if frame.verb is None:
         # A NOUN cue reads role from the verb that governs it - the existing role row, not a
         # new signal ("we <- face -> competition -> from -> competitors")
@@ -683,6 +716,13 @@ def syntax(cands: Sequence[SeatCandidate], doc: Optional[Sequence[Any]], sent_st
         for t in doc:
             if a <= t.idx < b:
                 owner.setdefault(t.i, c.key)
+    # what a possessor may possess to cast `possessive`: what the CUE is about - a word of the cue itself, the noun a
+    # cue word modifies inside one noun phrase ("<X>'s majority-owned unit"), or a role holder of the cue's OWN verb
+    # frame. A role holder of the verb that merely governs a noun cue ("<X>'s chief leads a subsidiary of <Z>") is not
+    # what the cue names, so its possessor speaks for no seat of this trigger
+    in_cue = {t.i for t in doc if tp(cue_start - sent_start) <= t.idx < tp(cue_end - sent_start)}
+    possessed_ok = (in_cue | {t.head.i for t in doc if t.i in in_cue and t.dep_ in _pf().dep["name_part"]}
+                    | ((set(role_of) | set(passive_other)) if own_frame else set()))
     seats_of = {k: v for k, v in (anchor_seats or {}).items() if v in (SUBJECT, OBJECT, EITHER)}
     anchor = (_head(doc, tp(cue_start - sent_start), tp(cue_end - sent_start), root_heads=False)
               if seats_of else None)
@@ -732,7 +772,7 @@ def syntax(cands: Sequence[SeatCandidate], doc: Optional[Sequence[Any]], sent_st
             c.both("role", p_other)
             if hops:
                 c.both("coordination", p_other)
-        if possessor_seat in SEATS and node.dep_ in dep["possessor"]:
+        if possessor_seat in SEATS and node.dep_ in dep["possessor"] and node.head.i in possessed_ok:
             c.both("possessive", possessor_seat)
         if anchor is not None and node.i != anchor.i:
             for sig, hit_ in (("anchor_complement", _complement_of(node, anchor)),

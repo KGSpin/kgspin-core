@@ -65,7 +65,7 @@
    "subject": "Dana Quillon",
    "predicate": "holds_position_at",
    "object": "Talbrin Corporation",
-   "confidence": 0.3,
+   "confidence": 0.9688,
    "sources": [
     "anchor",
     "model_proposal"

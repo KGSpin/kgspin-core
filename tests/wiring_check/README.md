@@ -137,6 +137,29 @@ no "Chairman Dana Quillon" and keeps "Dana Quillon" and their `holds_position_at
 flow; on fan-out the fixed point forms no construction on it, so the fan-out side rests on the synthetic tests in
 `tests/flow/test_possessive_gate_both_flows.py`). `meta.json` names 174 passages.
 
+Baselines recorded with the passages for names and seats on both flows (PS06-PS30). All but PS08, PS09, PS13, PS14
+and PS27 run on the flow variant `lorem_fan_out`; those five run on `lorem_deep`.
+- Naming: PS06 and PS11 (a name's own clitic and the one that ends it, straight and curly), PS16, PS17 and PS22 (a
+  possessor and what it possesses), PS18 (two legal names joined by "and"), PS19 (a company, a title and a person in
+  one run), PS20 (a list of possessives), PS21 (a run longer than the name in it), PS23 (a curly apostrophe the models
+  read otherwise), PS24 (the possessive of a name ending in s), PS26 (a closing quotation mark), PS27 and PS28 (the
+  clitic in capitals).
+- Seats: PS07 and PS09 (a noun anchor, on each flow), PS08, PS13 and PS14 (what a possessive speaks for), PS10 (an
+  anchor's edge refused at its own floor, on the variant `subsidiary-anchor-floor`), PS12 (every member of a list, on
+  `acquired-enumeration`), PS15 (a written self-reference), PS25 and PS30 (a list of rivals and one rival, on
+  `competitors-co-members`).
+- PS29: one edge where a short name resolves to the full one after its edge was formed.
+
+Recorded as misses: PS14's false `is_subsidiary_of` edge, PS19's person, the offerings of PS22 and PS24. PS25 forms all
+three pairs; two are scored as misses because they are written the other way round, and the score reads direction.
+Two known gaps are closed (`anchor_complement_seat`, `anchor_possessor_seat`).
+
+An anchor's edge that supersedes the relation model's proposal now carries the stronger of the two confidences. That
+moved 18 existing baselines, each in the confidence of one edge only (no entity, edge, field or score changed): E001,
+E115, E1622, FN23a, L27a, L31a, OT01, OT03, PS01, RF02, RF07, RF08, RF15, RF16, RF19, RF24, RF28 and TM03, from 0.3 to
+between 0.598 (L27a) and 0.998 (FN23a). Every other existing baseline is unchanged. `meta.json` names 199 passages,
+818/903.
+
 The coverage check counts behavioural fields only: a schema slot outside the engine (the agentic and reference
 surfaces, the bundle's own record) and a container (a slot whose only content is the slots below it) are in neither
 count. For each behavioural field it checks three things: a lorem passage tagged at the field (the bed manifest), a

@@ -595,3 +595,42 @@ def test_the_blueprint_pin_is_at_the_path_ci_reads():
     pin = [ln.strip() for ln in (CORE / "tests/wiring_check/blueprint.pin").read_text().splitlines()
            if ln.strip() and not ln.startswith("#")]
     assert len(pin) == 1 and len(pin[0]) == 40
+
+
+def _with_flow_variant(bed, pid, name, *, ship=True):
+    if ship:
+        (bed.root / "flow/variants").mkdir(parents=True, exist_ok=True)
+        (bed.root / f"flow/variants/{name}.FLOW.yaml").write_text("flow: []\n")
+    path = bed.root / "passages" / pid / "passage.json"
+    meta = json.loads(path.read_text())
+    meta["flow_variant"] = name
+    path.write_text(json.dumps(meta))
+
+
+def test_a_passage_naming_a_flow_variant_runs_on_it_in_its_own_batch(tmp_path, monkeypatch):
+    from kgspin_core.wiring_check import runner
+    from kgspin_core.wiring_check.bed import load_bed
+    bed = _bed(tmp_path, {"P1": ("Talbrin acquired SpinCo.", None), "P2": ("Talbrin sold SpinCo.", None)})
+    _with_flow_variant(bed, "P2", "lorem_fan_out")
+    bed = load_bed(bed.blueprint_root)
+    assert (bed.passage("P1").flow_variant, bed.passage("P2").flow_variant) == (None, "lorem_fan_out")
+    assert sorted(runner._batches(bed.passages)) == [("", "", "", ""), ("", "", "", "lorem_fan_out")]
+    assert "flow/variants/lorem_fan_out.FLOW.yaml" in bed.digests()
+    seen = []
+
+    def _run(argv, **kw):
+        seen.append((argv[argv.index("--flow") + 1], argv[argv.index("--flow-dir") + 1]))
+        return type("P", (), {"returncode": 0})()
+    monkeypatch.setattr(runner.subprocess, "run", _run)
+    runner._extract(bed, tmp_path, bed.passages, tmp_path / "work", python="python", allow_download=False,
+                    timeout_s=1)
+    assert sorted(seen) == [("lorem_deep", str(bed.root / "flow")),
+                            ("lorem_fan_out", str(bed.root / "flow/variants"))]
+
+
+def test_a_passage_naming_a_flow_variant_the_bed_does_not_ship_is_refused(tmp_path):
+    from kgspin_core.wiring_check.bed import BedError, load_bed
+    bed = _bed(tmp_path, {"P1": ("Talbrin acquired SpinCo.", None)})
+    _with_flow_variant(bed, "P1", "lorem_missing", ship=False)
+    with pytest.raises(BedError, match="no lorem flow variant 'lorem_missing'"):
+        load_bed(bed.blueprint_root)

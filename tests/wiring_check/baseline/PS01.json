@@ -25,7 +25,7 @@
    "subject": "Larkspan Corporation",
    "predicate": "offers",
    "object": "Quenby Suite",
-   "confidence": 0.3,
+   "confidence": 0.6712,
    "sources": [
     "anchor",
     "model_proposal"

@@ -466,14 +466,6 @@
    "class": "bundle_unset",
    "reason": "The lorem bundle does not set this value (`relationships.<REL>.seat_choice`). Absent, the weighted seat choice is off."
   },
-  "relationships/<REL_NAME>/seat_choice/anchor_complement_seat": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationships.<REL>.seat_choice`). Absent, the weighted seat choice is off."
-  },
-  "relationships/<REL_NAME>/seat_choice/anchor_possessor_seat": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationships.<REL>.seat_choice`). Absent, the weighted seat choice is off."
-  },
   "relationships/<REL_NAME>/seat_choice/list_member_seat": {
    "class": "bundle_unset",
    "reason": "The lorem bundle does not set this value (`relationships.<REL>.seat_choice`). Absent, the weighted seat choice is off."

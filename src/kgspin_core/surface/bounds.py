@@ -21,6 +21,7 @@ as born (rule off).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any, Iterable, Mapping, Optional, Sequence, Tuple, Union
 
 from kgspin_core.surface.folds import abbreviations, fold
@@ -86,8 +87,10 @@ def _key(text: str, abbrev: frozenset) -> str:
     return fold("norm", text, abbrev=abbrev).rstrip(".")
 
 
-def _forms(values: Iterable[Any], abbrev: frozenset) -> frozenset:
-    """Declared forms as token-key tuples (a multi-word designator matches as a run)."""
+@lru_cache(maxsize=64)
+def _forms(values: Tuple[Any, ...], abbrev: frozenset) -> frozenset:
+    """Declared forms as token-key tuples (a multi-word designator matches as a run). Read once per declaration: a
+    pack declares thousands of legal forms, and every surface of every pair a sentence forms is completed."""
     out = set()
     for v in values:
         if isinstance(v, str) and v.strip():
@@ -103,8 +106,8 @@ class SpanBounds:
         self.index = index
         self.policy = policy or BoundsPolicy()
         self._abbrev = abbreviations(pack)
-        self._designators = _forms(self.policy.designators, self._abbrev)
-        self._refused = _forms(self.policy.refused_suffixes, self._abbrev)
+        self._designators = _forms(tuple(self.policy.designators), self._abbrev)
+        self._refused = _forms(tuple(self.policy.refused_suffixes), self._abbrev)
         self._keys = [_key(t.text, self._abbrev) for t in index.tokens]
 
     # -- birth -------------------------------------------------------------------------------------------
@@ -145,7 +148,7 @@ class SpanBounds:
         hyphen-joined word is never a designator: the walk stops before it, but only when the piece after
         the hyphen starts with a lowercase letter (``_hyphen_piece``). A connective is taken only
         inside a declared form, and a designator's sentence-final period never (F2)."""
-        forms = self._designators | (_forms(designators, self._abbrev) if designators else frozenset())
+        forms = self._designators | (_forms(tuple(designators), self._abbrev) if designators else frozenset())
         sib = [(int(s[0]), int(s[1]), s[2] if len(s) > 2 else None) for s in siblings]
         typed = frozenset(self.policy.stop_before_types)
         toks = self.index.tokens

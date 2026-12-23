@@ -20,6 +20,7 @@ from typing import Any, Dict
 import pytest
 
 from tests.fixtures.unread_levers.synthetic import build_artifact, flow
+from tests.flow.test_fan_out_reads_seats_as_discovery import _reads
 
 FLOWS = ("f", "d")
 #: "Quill" is detected on discovery and born by the possessive on fan-out (a slug fuses "X's Y" there)
@@ -102,7 +103,9 @@ def test_with_no_master_record_both_flows_refuse(owned):
 
 
 @pytest.mark.parametrize("name", FLOWS)
-def test_a_refused_birth_is_withdrawn_and_nothing_seats_it(name):
+def test_a_refused_birth_is_withdrawn_and_nothing_seats_it(name, monkeypatch):
+    if name == "f":     # the possessive bears a name on fan-out only where no model read one after it: read there, the
+        _reads(monkeypatch, "Pellwater Corporation", "Orlith Corporation")          # run is cut into its names first
     on, off = run(name, _artifact(), TITLED), run(name, _artifact(marker=False), TITLED)
     assert outputs(on) == outputs(off)
     assert TITLED_ID not in on.objects

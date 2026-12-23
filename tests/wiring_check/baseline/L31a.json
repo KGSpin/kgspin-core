@@ -45,7 +45,7 @@
    "subject": "Wren Oyelaran",
    "predicate": "holds_position_at",
    "object": "SpinCo",
-   "confidence": 0.3,
+   "confidence": 0.9553,
    "sources": [
     "anchor",
     "model_proposal"

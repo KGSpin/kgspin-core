@@ -1,0 +1,67 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Castrel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    41,
+    60
+   ]
+  },
+  {
+   "name": "Dirve Platform",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    63,
+    77
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  },
+  {
+   "name": "Tessaly Platform",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    20,
+    36
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Castrel Corporation",
+   "predicate": "offers",
+   "object": "Dirve Platform",
+   "confidence": 0.8824,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1,
+   "formation": "possessive_fixed_point"
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "offers",
+   "object": "Tessaly Platform",
+   "confidence": 0.8879,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1,
+   "formation": "possessive_fixed_point"
+  }
+ ]
+}

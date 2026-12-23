@@ -25,6 +25,8 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from kgspin_core.surface.parser_facts import as_read
+
 logger = logging.getLogger(__name__)
 
 #: the checkpoint's word splitter (gliner 0.2.30 ``WhitespaceTokenSplitter``): a supplied span survives only when
@@ -197,7 +199,8 @@ class RelexTool:
                 continue
             if model is None:
                 model = self._load_model()
-            ents, rels = model.inference(texts=[text], labels=ent_labels, relations=list(relation_labels),
+            ents, rels = model.inference(texts=[as_read(text)], labels=ent_labels,
+                                         relations=list(relation_labels),
                                          threshold=self.entity_threshold, relation_threshold=rel_threshold,
                                          input_spans=[spans], return_relations=True, flat_ner=False)
             detected = {(int(x.get("start")), int(x.get("end"))) for x in (ents[0] if ents else ())}

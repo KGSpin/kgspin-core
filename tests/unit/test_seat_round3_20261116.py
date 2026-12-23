@@ -53,6 +53,27 @@ def test_undirected_dominance_is_per_seat_and_a_kept_group_pairs_within():
     assert rec["dominance"]["intra_group"]["pairs"] == 2
 
 
+def test_an_entity_holds_one_side_of_an_undirected_pair_and_is_no_rival_for_the_other():
+    # the possessor speaks for either side; the one name left has the other side, however weak its own evidence is
+    spec, ratios = _spec(), {"subject": 1.25, "object": 1.25}
+    same = lambda a, b: a.key[0] == b.key[0]  # noqa: E731
+
+    def formed(*cands, **kw):
+        return {(p.subject.key, p.object.key) for p in SC.all_pairs(list(cands), spec, dominance=ratios, same=same,
+                                                                    undirected=True, **kw)[0]}
+    assert formed(_cand("a", 1.0, 1.0), _cand("b", -0.2, 0.2)) == {("a", "b")}
+    assert formed(_cand("a", 0.9, 1.0), _cand("b", 0.2, -0.2)) == {("b", "a")}           # the side it is stronger on
+    alone = _cand("a", 1.0, 1.0, group=("conj", 0))                                       # a chain of one is no list
+    assert formed(alone, _cand("b", -0.2, 0.2, group=("conj", 1))) == {("a", "b")}
+    assert formed(_cand("a", 1.0, 1.0), _cand("a2", 0.9, 0.9), _cand("b", 0.2, 0.2)) == {("a", "b"), ("a2", "b")}
+    assert formed(_cand("a", 1.0, 1.0), _cand("b", 0.1, 0.9), _cand("c", 0.1, 0.2)) == {("a", "b")}
+    # a list that leads both sides pairs within itself, and the name outside it is still dominated
+    listed = [_cand(k, 1.0, 1.0, group=("list", 1)) for k in "ab"]
+    assert formed(*listed, _cand("w", 0.05, 0.05)) == {("a", "b"), ("b", "a")}
+    # a directed predicate's seats are not interchangeable
+    assert not SC.all_pairs([_cand("a", 1.0, 1.0), _cand("b", -0.2, 0.2)], spec, dominance=ratios, same=same)[0]
+
+
 def test_undirected_filer_and_its_list_are_the_two_sides():
     # "we compete with X and Y": the filer leads the subject seat, the list leads the object seat; the filer pairs
     # with both members, and the members pair with each other (the c22 rule kept only the filer: no pair at all)

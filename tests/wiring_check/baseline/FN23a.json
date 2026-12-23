@@ -43,7 +43,7 @@
    "subject": "Orvik Corporation",
    "predicate": "competes_with",
    "object": "SpinCo",
-   "confidence": 0.3,
+   "confidence": 0.998,
    "sources": [
     "anchor",
     "model_proposal"

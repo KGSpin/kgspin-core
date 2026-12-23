@@ -44,7 +44,7 @@
    "subject": "Larkspan Corporation",
    "predicate": "offers",
    "object": "Dirve 2000® Index",
-   "confidence": 0.3,
+   "confidence": 0.848,
    "sources": [
     "anchor",
     "model_proposal"

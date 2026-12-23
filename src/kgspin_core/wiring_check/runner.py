@@ -84,10 +84,11 @@ def lexicon_identity(root: Optional[Path]) -> Optional[str]:
 
 
 def _batches(passages: Sequence[Passage]) -> Dict[tuple, List[Passage]]:
-    """Passages by (main entity, bundle variant, document date): one extractor run per batch."""
+    """Passages by (main entity, bundle variant, document date, flow variant): one extractor run per batch."""
     out: Dict[tuple, List[Passage]] = {}
     for p in passages:
-        out.setdefault((p.main_entity or "", p.bundle_variant or "", p.document_date or ""), []).append(p)
+        out.setdefault((p.main_entity or "", p.bundle_variant or "", p.document_date or "", p.flow_variant or ""),
+                       []).append(p)
     return out
 
 
@@ -115,21 +116,22 @@ def _extract(bed: LoremBed, core_root: Path, passages: Sequence[Passage], work: 
              bundle: Optional[Path] = None, flow: Optional[Path] = None,
              ordinary_lexicon: Optional[Path] = None,
              relationship_fields_data: Optional[Path] = None) -> Dict[str, Any]:
-    """Run the extractor over the passages, batched by main entity, bundle variant and document date (a ``bundle``
-    given here replaces the bed's bundle and its variants alike). Returns {pid: output dict | error string}."""
+    """Run the extractor over the passages, batched by main entity, bundle variant, document date and flow variant
+    (a ``bundle`` given here replaces the bed's bundle and its variants alike, a ``flow`` the bed's flow and its
+    variants). Returns {pid: output dict | error string}."""
     extractor = core_root / "scripts/spec/run_extract.py"
     results: Dict[str, Any] = {}
     env = dict(os.environ, KGSPIN_INFERENCE_BACKEND="torch-cpu", PYTHONHASHSEED="0", TOKENIZERS_PARALLELISM="false",
                **(extra_env or {}))
     variants = {v: variant_bundle(bed, v, work, python=python)
                 for v in sorted({p.bundle_variant for p in passages if p.bundle_variant}) if not bundle}
-    for i, ((main_entity, variant, document_date), group) in enumerate(sorted(_batches(passages).items())):
+    for i, ((main_entity, variant, document_date, flow_variant), group) in enumerate(sorted(_batches(passages).items())):
         batch, out = work / f"batch-{i}" / "in", work / f"batch-{i}" / "out"
         batch.mkdir(parents=True, exist_ok=True)
         out.mkdir(parents=True, exist_ok=True)
         for p in group:
             (batch / f"{p.id}.txt").write_text(p.text, encoding="utf-8")
-        flow_path = Path(flow or bed.flow)
+        flow_path = Path(flow or (bed.flow_variant(flow_variant) if flow_variant else bed.flow))
         native = bundle or (variants[variant] if variant else bed.compiled)
         argv = [python, str(extractor), "--scenario-dir", str(batch), "--native", str(native),
                 "--flow", flow_name_of(flow_path), "--flow-dir", str(flow_path.parent), "--genre", str(bed.genre),

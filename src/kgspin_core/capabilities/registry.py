@@ -691,7 +691,7 @@ _TABLE: Tuple[Capability, ...] = (
         summary="Emit model-NER evidence over the candidates.",
         consumes=(Port("entity_candidate", _MANY), Port("layout_document", _ONE),
                   Port("anchor_window", _OPT_MANY)),
-        # OPTIONAL: only `birth_components` puts anything on it.
+        # OPTIONAL: `birth_components` puts model births on it, and a run cut into its names its pieces.
         emits=(Port("entity_candidate", _OPT_MANY),),
         mutates=("evidence_markers",),
         knobs=as_mapping([

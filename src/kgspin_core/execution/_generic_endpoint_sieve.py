@@ -107,6 +107,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Iterable, Optional, Sequence, Tuple
 
+from kgspin_core.surface.parser_facts import one_apostrophe
 from ._native_precision import edge_precision_block as _precision_block
 
 #: C0b candidate-trace reason code for a sieve refusal.
@@ -341,7 +342,7 @@ def policy_from_bundle(bundle: Any, predicate: Optional[str] = None) -> GenericE
 
 def _content_tokens(surface: str, function_words: Iterable[str]) -> list:
     stop = set(function_words)
-    tokens = [t for t in _TOKEN_SPLIT_RE.split(surface or "") if t]
+    tokens = [t for t in _TOKEN_SPLIT_RE.split(one_apostrophe(surface or "")) if t]
     return [t for t in tokens if t.lower() not in stop]
 
 

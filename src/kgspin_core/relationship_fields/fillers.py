@@ -167,15 +167,17 @@ class StatingSentence:
         return self.start + len(self.text)
 
 
-def tokens_of(doc: Any, offset: int) -> Tuple[Tok, ...]:
-    """The :class:`Tok` view of a spaCy ``Doc`` parsed from text that starts at document offset ``offset``."""
+def tokens_of(doc: Any, offset: int, source: str) -> Tuple[Tok, ...]:
+    """The :class:`Tok` view of a spaCy ``Doc`` parsed from ``source``, the text that starts at document offset
+    ``offset``. A token's text is what ``source`` writes (the parser reads one form of an apostrophe)."""
     out = []
     for t in doc:
         morph = {}
         for feat in str(t.morph).split("|") if str(t.morph) else ():
             name, _, value = feat.partition("=")
             morph[name] = value
-        out.append(Tok(i=t.i, start=offset + t.idx, end=offset + t.idx + len(t.text), text=t.text, pos=t.pos_,
+        end = t.idx + len(t.text)
+        out.append(Tok(i=t.i, start=offset + t.idx, end=offset + end, text=source[t.idx:end], pos=t.pos_,
                        dep=t.dep_, head=t.head.i, morph=morph))
     return tuple(out)
 

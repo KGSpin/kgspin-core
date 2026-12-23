@@ -25,7 +25,7 @@
    "subject": "Ilsa Varrow",
    "predicate": "holds_position_at",
    "object": "Orvik Corporation",
-   "confidence": 0.3,
+   "confidence": 0.9777,
    "sources": [
     "anchor",
     "model_proposal"

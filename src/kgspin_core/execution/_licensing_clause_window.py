@@ -117,6 +117,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Optional, Sequence
 
+from kgspin_core.surface.parser_facts import one_apostrophe
 from ._native_precision import HARD_BOUNDARY_CHARS
 from ._native_precision import edge_precision_block as _precision_block
 from ._word_edges import search_whole
@@ -419,7 +420,7 @@ def _tokens_before(text_lower: str, pos: int, count: int) -> str:
     """The ``count`` word-tokens immediately preceding ``pos``, re-joined."""
     if count <= 0 or pos <= 0:
         return ""
-    words = list(_WORD_RE.finditer(text_lower, 0, pos))
+    words = list(_WORD_RE.finditer(one_apostrophe(text_lower), 0, pos))
     if not words:
         return ""
     tail = words[-count:]

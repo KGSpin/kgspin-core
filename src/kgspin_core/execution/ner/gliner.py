@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
+from kgspin_core.surface.parser_facts import as_read, as_written
 from ..detection_errors import DetectionErrorKind, record_degradation
 
 
@@ -185,7 +186,7 @@ def _gliner_extract_entities(
     try:
         # An input over the model's limit is read in windows.
         model = tool._load_model() if hasattr(tool, "_load_model") else None
-        bounds = _window_bounds(model, sentence_text) if sentence_text else [(0, 0, 0, 1)]
+        bounds = _window_bounds(model, as_read(sentence_text)) if sentence_text else [(0, 0, 0, 1)]
         _note_windows(stats, bounds)
         if len(bounds) == 1:
             raw = tool.detect_entities(sentence_text, labels=labels, threshold=threshold)
@@ -265,12 +266,13 @@ def _gliner_extract_entities_batch(
         # Every input over the model's limit is expanded into its
         # windows; the batch runs over the windows and each input's hits are
         # merged back from its own windows below, so alignment is unchanged.
+        reads = [as_read(t) for t in sentence_texts]
         bounds_per = [_window_bounds(model, t) if t else [(0, 0, 0, 1)]
-                      for t in sentence_texts]
+                      for t in reads]
         for bounds in bounds_per:
             _note_windows(stats, bounds)
         flat = [t[a:b] if len(bounds) > 1 else t
-                for t, bounds in zip(sentence_texts, bounds_per)
+                for t, bounds in zip(reads, bounds_per)
                 for a, b, _f, _o in bounds]
         raw_flat = model.batch_predict_entities(
             flat, list(labels), threshold=threshold,
@@ -297,7 +299,7 @@ def _gliner_extract_entities_batch(
         return [[] for _ in sentence_texts]
 
     out: List[List[Dict[str, Any]]] = []
-    for raw in raw_batches:
+    for source, raw in zip(sentence_texts, raw_batches):
         mapped = []
         for ent in raw or ():
             # The batch API returns the library's own key names ("start"/"end"/
@@ -305,7 +307,8 @@ def _gliner_extract_entities_batch(
             # both so this path yields the SAME dict shape as its per-sentence
             # sibling -- a caller must not be able to tell them apart.
             mapped.append({
-                "text": ent.get("text"),
+                "text": as_written(source, ent.get("char_start", ent.get("start")),
+                                   ent.get("char_end", ent.get("end")), ent.get("text")),
                 "start": ent.get("char_start", ent.get("start")),
                 "end": ent.get("char_end", ent.get("end")),
                 "gliner_type": ent.get("entity_type", ent.get("label")),

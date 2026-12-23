@@ -62,6 +62,7 @@ from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 from kgspin_core.capabilities.vocabularies import (NER_MERGE_MODES, OTHER_PARENT,
                                                    SPACY_PARENT_VOCABULARY)
+from kgspin_core.surface.parser_facts import as_read
 
 logger = logging.getLogger(__name__)
 
@@ -506,24 +507,27 @@ def ner_pipeline(entry: NerModelEntry):
 # ---------------------------------------------------------------------------
 
 class _PipelineView:
-    """Calls a shared, loaded pipeline with some components skipped — what
-    ``spacy.load(..., disable=[...])`` did with a SECOND load (``Language.__call__``
-    skips the same components). Read-only: never mutates the shared pipeline."""
+    """Calls a shared, loaded pipeline on the text as models read it (``parser_facts.as_read``: a ``Doc`` holds
+    that text, at the original's offsets), with ``skip``'s components skipped — what
+    ``spacy.load(..., disable=[...])`` did with a SECOND load
+    (``Language.__call__`` skips the same components). Read-only: never mutates the shared pipeline."""
 
-    def __init__(self, nlp: Any, skip: Sequence[str]):
+    def __init__(self, nlp: Any, skip: Sequence[str] = ()):
         self._nlp = nlp
         self._skip = frozenset(skip)
-        self.pipe_names = [n for n in nlp.pipe_names if n not in self._skip]
+        self.pipe_names = [n for n in getattr(nlp, "pipe_names", ()) if n not in self._skip]
 
     def __getattr__(self, item: str) -> Any:
         return getattr(self._nlp, item)
 
     def __call__(self, text: str):
-        return self._nlp(text, disable=list(self._skip & set(self._nlp.pipe_names)))
+        return self._nlp(as_read(text), **self._disabled())
 
     def pipe(self, texts, **kwargs):
-        return self._nlp.pipe(texts, disable=list(self._skip & set(self._nlp.pipe_names)),
-                              **kwargs)
+        return self._nlp.pipe([as_read(t) for t in texts], **self._disabled(), **kwargs)
+
+    def _disabled(self) -> Dict[str, Any]:
+        return {"disable": list(self._skip & set(self._nlp.pipe_names))} if self._skip else {}
 
 
 def _spacy_version() -> str:
@@ -886,7 +890,7 @@ class _Registry:
     def view(self, entry: NerModelEntry, view: str) -> Any:
         nlp = self.load(entry)
         if view == VIEW_FULL:
-            return nlp
+            return _PipelineView(nlp)
         if view == VIEW_TOKENIZER:
             return _PipelineView(nlp, _TOKENIZER_VIEW_SKIPS)
         raise ValueError(f"unknown pipeline view {view!r}")

@@ -265,6 +265,7 @@ LIST_FIELDS: Mapping[str, ListField] = {f.field: f for f in (
            _r("register_doc_aliases", ("register_doc_aliases",), "G10"),
            _r("_tag_co_member", ("enrich_relation_model", "extract_relationships_hmodule"), "G11"),
            _r("detect_entities", ("detect_entities",), "G18"),
+           _r("evidence_model_ner", ("evidence_model_ner",), "G18"),
            _r("_detected_lists", ("bind_relationships", "extract_relationships_trigger"), "G23"),
            _r("_form_list_units", _LIST_UNITS, "G26"),
            _r("_index_list_units", ("discover_relationship_candidates",), "G27"),

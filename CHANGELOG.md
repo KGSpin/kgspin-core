@@ -4,6 +4,111 @@
 
 ### Changed
 
+- **A name never ends on a possessive clitic, on every flow.** One rule (`_name_without_clitic`, reading the pack's
+  `possessive_clitics`) strips a trailing "'s" / "'" from a surface before it is born, on discovery's detections and
+  on the fan-out flow's proper-noun births (`birth_slugs`, `_proper_births_whole`), which kept it: "Orvik
+  Corporation's chief" bore "Orvik Corporation's", keyed as the plural "orvik corporations", so the legal form never
+  typed it and nothing seated it. A bare clitic, or a remainder ending in neither a letter, digit nor ".", is kept.
+  The apostrophes a fan-out name may carry are now the pack's too, so "Marrick’s Corporation" with a curly apostrophe
+  is born as one name; before, the curly one broke it. The fan-out ledger records the strip
+  (`birth_slugs` / `keyword_capture`, reason code `possessive_clitic_stripped`).
+- **How an apostrophe is typed changes nothing, on every flow.** The local models (the spaCy parse and names, GLiNER,
+  the relation model, the entailment model) read a possessive with a curly apostrophe as another sentence than the
+  same one with a straight apostrophe, and named other things in it. They now read one form (`as_read`; one character for
+  one, so every offset stands), and the pack says which: a possessive clitic is read in the first form
+  `possessive_clitics` lists with its letters, any other apostrophe as the pack's first. A pack may list the clitic in
+  capitals too, under another first form: the parser model names a sentence in capitals much better with ’S than with
+  'S, and one in mixed case better with 's than with ’s. A clitic listed in capitals is then one to every rule here
+  ("ORVIK CORPORATION'S" names Orvik Corporation); one in a case the pack does not list is read as written. Every
+  surface, offset, evidence span and field keeps the characters of the text (`as_written`).
+- **A capitals run ends where a quotation does.** The mark that closes ‘...’ is the curly apostrophe, and that of
+  '...' the straight one, so a run went on through it and "the ‘Opal Engine’ and Quenby Suite" bore one name. A mark
+  closes a quotation when one is open (`ParserFacts.quotations`); with none open it is an apostrophe, so "Brisk
+  Holdings’ Quenby Suite" and "Marrick’s Corporation" are read as before.
+- **One rule cuts a name at a possessive inside it, on both flows.** `_split_named_parts`, which discovery's
+  detections pass, now judges the fan-out flow's capitals runs too, once the entity models have read the sentence and
+  before their votes are placed (`evidence_model_ner`; the births come before any model has read the text). On both
+  flows a name is cut at a possessive when the words after it are named elsewhere in the same text. No model read a
+  capitals run, so there the readings inside it are asked too, at each possessive: a reading that spans it keeps the
+  name whole ("Yesterday Corrin's Marine Group", where a model reads "Corrin's Marine Group"); with none, the run is
+  cut where the rest of it is read as a name ("Orvik Corporation's Quenby Suite"), or where one reading ends at the
+  possessive and another begins after it ("Orvik Corporation's President Vera Lisk"). A bare legal form is no name, so
+  "Marrick's Corporation" is one. The run's declared main entity is one name wherever a run writes it. The same rule
+  cuts a run joining two names by a list connector. Each name joins the candidate of its identity or is born past the
+  birth gate discovery's detections pass, with its keyword evidence. A compound the maker split recorded goes on with
+  the product's name under its declared `surface_policy`, and a kept maker's name that owns a possessive ("Marrick's")
+  is not cut at it; an embedded-master host stays whole. Ledger: `evidence_model_ner` / `model_detection`, reason code
+  `run_split_at_named_parts`.
+- **A possessive inside a name may follow an abbreviation's period, on every flow** ("Pellen Inc.'s Quenby Suite",
+  "Pellen S.A.'s Quenby Suite"), and may be the apostrophe alone after the clitic's own letter ("Brisk Holdings'
+  Quenby Suite"). It was read as a whole clitic after a letter or digit only, so such a name was never cut there. The
+  pattern reads the period and the pack's `possessive_clitics`; no legal form is named in it.
+- **Naming work grows with the sentence.** Each cut judged every name and every model reading of the sentence again,
+  and the declared names were looked for in every stretch of a run. A run's parts alone are judged again, against the
+  sentence's readings indexed once, and a run written inside another is not judged twice. The names are the same; a
+  name written twice in one run is now recorded where each was cut, not both at the first. A declaration's legal
+  forms are read once, not again for each surface of each pair (`surface/bounds.py`).
+- **The fan-out binder seats a pair by the weighted seat choice**, where the relationship arms it (its own
+  `seat_choice` block or the one in `relationship_defaults`), its two seats take the same types and the verb frame
+  names no seat (a noun or copular anchor: "X's wholly owned subsidiary is Y"), on whichever side of the anchor the
+  pair stands. The choice reads the inputs discovery's trigger passes it: position, the verb-frame syntax with
+  `formation.possessor_seat` and the `anchor_*_seat` votes, list groups, types on independent evidence, a mention at
+  the length it is written ("our", "we"), the subject gate and the clause licence against a subject, the unwritten
+  filer, the candidates of a declared anchor window and the relationship's pair signals. Every pair it forms is an
+  edge at that pair's own confidence, as on discovery's trigger ("X's competitors include Y and Z" is X with Y, X with
+  Z and Y with Z where the relationship weighs co-members); an undirected pair is one edge. Before, the last candidate
+  before the anchor was the subject and the first after it the object, at the relationship's flat `signal_strength`,
+  so "X's wholly owned subsidiary is Y" formed X -> Y. Each further member of a list (`formation.enumeration`) carries
+  its own pair's confidence, and a member with no pair forms no edge (reason code `seat_choice_no_pair`). Where the
+  choice forms no pair, no edge forms ("X's subsidiaries include Y" formed X -> Y). The choice is recorded
+  (`bind_relationships` / `seat_choice`, site `fan_out_binder`).
+- **An entity holds one side of an undirected pair, on both flows.** In "X's competitors include Y" the possessor X
+  speaks for either seat, so it led both, and Y was dropped from the pair by the entity it pairs with: the weighted
+  choice formed no pair. X now holds the side it is stronger on and does not compete for the other. A list still pairs
+  within itself, and a directed relationship is unchanged.
+- **One edge per triple after a late alias, on both flows.** An edge formed under a short name ("Orvik") that resolved
+  to the full one afterwards stood beside the edge already formed under the full name, and the output held the triple
+  twice. `admit` now makes them one on the terms they would have met on when formed: an anchor's edge supersedes a
+  model proposal, any other two are one edge with the stronger confidence, both supports and every producer (reason
+  code `endpoints_became_one_triple`).
+- **The main entity is an ordinary candidate of the fan-out binder where the weighted choice is armed.**
+  `protagonist_role` no longer seats it first there, ahead of the parse. So a verb frame that names a seat now decides
+  for the main entity too: with `protagonist_role: subject`, "Castrel Corporation acquired <main entity>" formed main
+  entity -> Castrel Corporation and now forms Castrel Corporation -> main entity. Two readings do not use the weighted
+  choice yet and still differ from discovery's: a verb frame that names one seat fills the other by reading order, and
+  so does a hit with fewer than two candidates in the anchor's sentence. A relationship that arms no weighted choice
+  binds as before. A main entity that merely stands in the sentence is no longer made a side of the relationship: with
+  `protagonist_role: object`, "<main entity> is a subsidiary of Y" formed Y is_subsidiary_of <main entity>. A cue noun
+  written straight before the name it introduces ("X's subsidiary Y") casts no vote for Y, so there the anchor forms
+  no edge, as on discovery's trigger. fan_out_deep has the edge from the relationship model's proposal;
+  fan_out_balanced and fan_out_rapid have no relationship model, so there the edge a main entity's `protagonist_role`
+  used to give ("the Company's subsidiary Y", "the Company's subsidiaries include Y") is lost.
+  A pronoun subject has the same effect: in "The Company said it acquired Y" the parse names "it" as the acquirer, "it"
+  is no candidate, and the main entity no longer fills the seat (reason `role_without_candidate`). fan_out_balanced and
+  fan_out_rapid form no edge there; fan_out_deep has it from the relationship model, but "After it acquired Y, the
+  Company opened a plant" is lost on all three. The old rule was a guess: it also formed main entity
+  acquired Z from "The Company said Z acquired Y" and from "Z said it acquired Y from the Company", which no longer
+  form.
+- **An anchor's edge keeps the stronger confidence of the proposal it supersedes, on both flows.** On a pair both the
+  anchor and the relation model assert, the anchor's edge replaced the proposal and carried the anchor's number alone,
+  so a true edge the model proposed at 0.99 came out at 0.3 to 0.5. It now carries the higher of the two, as an edge
+  discovery's trigger corroborates does. It is still the anchor's edge, judged on `confidence_floor.anchor` at the
+  anchor's own number, so no edge is added or removed. The model's number is kept where the model is wrong too: a
+  false edge both assert now shows it (seen on a negated statement, on "Neither X nor Y" and on "X's competitors are
+  represented by Y").
+- **An anchor edge below its own floor no longer takes the model's proposal with it, on both flows.** On a pair both
+  assert, the anchor's edge supersedes the proposal only while it stands; one that the relationship's
+  `confidence_floor.anchor` will refuse, at the confidence that floor judges (after a contradictor's and the sentence
+  distance's reductions), leaves the proposal to be judged on `confidence_floor.model_proposal` (reason code
+  `superseding_edge_below_floor`). Before, both were lost.
+- **A possessive seat vote counts only for its trigger.** The `possessive` signal is cast by the possessor of what the
+  cue is about: a word of the cue ("X's subsidiary"), the noun a cue word modifies ("X's majority-owned unit"), or a
+  role holder of the cue's own verb frame. A possessor of any other word casts nothing. Before, "Orvik Corporation's
+  chief said Castrel Corporation is a subsidiary of Darvale Corporation." voted Orvik Corporation into the possessor
+  seat and formed Castrel Corporation is_subsidiary_of Orvik Corporation.
+- **EXPERIMENTAL: a lorem passage may run on a flow variant.** A passage's `flow_variant` names
+  `flow/variants/<name>.FLOW.yaml` in the bed, run in place of the bed's flow; the variant's bytes enter the bed
+  digests. A missing variant is refused at load.
 - **The possessor's seat is the bundle's `formation.possessor_seat`, beside the possessive marker, everywhere a
   possessive is read** (schema 6.3.50). The possessive/attributive fixed point ("X's Y", "X Y", armed by
   `formation.possessive_is_rel_marker`) always seated the possessor as the subject. It now reads the declared seat:
@@ -11,7 +116,8 @@
   Y -> relationship -> X), and the possessed takes the other seat; absent forms no fixed point. Discovery, seating,
   the admission gate and the verb frame's `possessive` signal read the same field. Declaring it arms nothing else:
   a relationship with a `seat_choice` block seats the construction through the weighted seat choice, as before, and
-  one with none seats its members directly, as before. A possessive fixed-point edge record's `fixed_point` now
+  one with none seats its members directly in the declared seats; before, it did so only with a `subject_coreference`
+  type list, and always with the possessor as subject. A possessive fixed-point edge record's `fixed_point` now
   carries `possessor_seat`, the seat its possessor took (output JSON only; not in the canonical graph).
 - **Who may be the possessor is one rule on both seats**, computed in one place and read by the load check,
   discovery, the look from the possessed side and the admission gate. A `formation.subject_coreference` type list

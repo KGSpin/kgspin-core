@@ -215,7 +215,7 @@ class _Parser:
     def tokens(self, text: str, offset: int) -> Tuple[Tok, ...]:
         if text not in self._cache:
             self._cache[text] = self.parse(text)
-        return tokens_of(self._cache[text], offset)
+        return tokens_of(self._cache[text], offset, text)
 
     def doc(self, text: str) -> Any:
         if text not in self._cache:

@@ -154,7 +154,9 @@ PACK_BLOCKS_EN: Dict[str, Any] = {
     },
     "possessive_clitics": [
         "'s",
-        "’s"
+        "’s",
+        "’S",
+        "'S"
     ],
     "word_order": [
         "SVO"

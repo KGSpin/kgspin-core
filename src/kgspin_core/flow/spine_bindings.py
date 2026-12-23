@@ -28,6 +28,7 @@ extraction that feeds them.
 from __future__ import annotations
 
 import bisect
+import itertools
 import re
 import regex as _regex
 import unicodedata
@@ -38,6 +39,7 @@ from typing import (Any, Callable, Collection, Dict, Hashable, Iterable, Iterato
 from kgspin_core.algebra import Derivation, EvidenceMarker, MarkerArray, TypedObject
 from kgspin_core.algebra import attribution as _attr
 from kgspin_core.algebra.ledger import event
+from kgspin_core.surface.parser_facts import one_apostrophe
 from kgspin_core.surface.dispatch import active as _surface_active, identity_surface as _surface_identity
 from kgspin_core.surface.refusal import record_cap, record_swallow
 from kgspin_core.surface.legal_forms import BLOCK as _LEGAL_BLOCK, CUE_BLOCK as _CUE_BLOCK
@@ -1802,13 +1804,39 @@ def _window_sentences(state: FlowState) -> Optional[set]:
 #: a graph it was never a candidate in. Trailing connectives are stripped below
 #: so "Johnson & Johnson and Globex" does not swallow the conjunction.
 #:
-#: The run is built by a reader over TOKENS (the regex's token
-#: characters, ``[\w&.'-]``, exactly the former class), not one regex over the text. A run starts at a token the language pack's
+#: The run is built by a reader over TOKENS (word characters, ``&``, ``.``, ``-`` and the pack's possessive
+#: apostrophes, straight and curly alike: :func:`_run_token`), not one regex over the text. A run starts at a token the language pack's
 #: ``proper_noun_patterns`` reads as a name (the block whole) and continues across whitespace over such tokens, a bare
 #: ``&`` (punctuation, G5) and the pack's ``name_connectives`` (of, and, for, the: the pack's list).
-#: As the regex's closing ``\b`` did, a run ends after its last word character.
-_RUN_TOKEN = re.compile(r"[\w&.'-]+")
+#: As the regex's closing ``\b`` did, a run ends after its last word character. A clitic that ENDS one is taken off
+#: at birth (``_born_surface``), the rule discovery reads. A clitic INSIDE a run is not judged here, before any model
+#: has read the text: ``evidence_model_ner`` hands the run to ``_split_named_parts``, the rule discovery's detections
+#: pass ("<Surname>'s Corporation" is one name, "<X> Corporation's <Y> Suite" two).
 _AMPERSAND = "&"
+_RUN_TOKENS: Dict[str, "re.Pattern[str]"] = {}
+
+
+def _run_token() -> "re.Pattern[str]":
+    """One run token. The apostrophes are the pack's (``possessive_clitics``), so a name written with a curly one is
+    the same run as with a straight one; compiled once per set."""
+    marks = _parser_facts("birth_slugs: run token").apostrophes
+    if marks not in _RUN_TOKENS:
+        _RUN_TOKENS[marks] = re.compile(rf"[\w&.\-{re.escape(marks)}]+")
+    return _RUN_TOKENS[marks]
+
+
+def _cut_at(toks: Sequence[Tuple[int, int, str]], marks: Sequence[int], text: str) -> List[Tuple[int, int, str]]:
+    """``toks`` without the characters at ``marks`` (offsets, in order): a token holding one is the pieces beside it."""
+    out: List[Tuple[int, int, str]] = []
+    for a, b, tok in toks:
+        inside = marks[bisect.bisect_left(marks, a):bisect.bisect_left(marks, b)]
+        if not inside:
+            out.append((a, b, tok))
+            continue
+        for s, e in zip([a, *(i + 1 for i in inside)], [*inside, b]):
+            if s < e:
+                out.append((s, e, text[s:e]))
+    return out
 
 
 class _ProperRun:
@@ -1833,7 +1861,11 @@ def _proper_runs(text: str) -> List[_ProperRun]:
     from kgspin_core.surface.patterns import active_block, matches
     proper = active_block("proper_noun_patterns", reader="birth_slugs")
     fw = _connective_res()[2]               # the pack's name_connectives (F12), not function_words
-    toks = [(m.start(), m.end(), m.group(0)) for m in _RUN_TOKEN.finditer(text)]
+    toks = [(m.start(), m.end(), m.group(0)) for m in _run_token().finditer(text)]
+    # the marks of a quotation are no part of a token, so a run ends at one, as at a double mark
+    quotes = [i for pair in _parser_facts("birth_slugs: quotations").quotations(text) for i in pair]
+    if quotes:
+        toks = _cut_at(toks, quotes, text)
     runs: List[_ProperRun] = []
     i = 0
     while i < len(toks):
@@ -1955,6 +1987,7 @@ def _ampersand_extend(text: str, start: int, end: int) -> Tuple[int, int]:
     Returns the span unchanged when no ``&`` adjoins it — the byte-identical
     case for every span that does not sit beside an ampersand.
     """
+    text = one_apostrophe(text)
     m = _AMP_BEFORE.search(text[:start])
     if m:
         start = m.start(1)
@@ -2089,7 +2122,14 @@ def _proper_births_whole(name: str) -> bool:
     m = _proper_search(name)
     if m is None:
         return False
-    return _normalize(_connective_res()[0].sub("", m.group(0).strip()).strip()) == _normalize(name)
+    return _normalize(_born_surface(m.group(0))) == _normalize(name)
+
+
+def _born_surface(run: str) -> str:
+    """A proper-noun run's birth surface: trailing connectives trimmed, then the possessive clitic taken off (a
+    name never includes it, ``_name_without_clitic``: "<Name> Corporation's subsidiaries" births "<Name>
+    Corporation")."""
+    return _name_without_clitic(_connective_res()[0].sub("", run.strip()).strip())
 
 
 def birth_slugs(state: FlowState, step: CompiledStep, ctx: RunContext):
@@ -2160,6 +2200,7 @@ def birth_slugs(state: FlowState, step: CompiledStep, ctx: RunContext):
     _short: List[Dict[str, Any]] = []
     _fragment: List[Dict[str, Any]] = []
     _unwindowed: List[Dict[str, Any]] = []
+    _clitic_off: List[str] = []
     for sent in layout["sentences"]:
         taken: List[Tuple[int, int]] = []
         in_window = windowed is None or sent["index"] in windowed
@@ -2186,7 +2227,9 @@ def birth_slugs(state: FlowState, step: CompiledStep, ctx: RunContext):
                 if not in_window:
                     born_outside += 1
         for m in (_proper_runs(sent["text"]) if in_window else ()):
-            surface = _connective_res()[0].sub("", m.group(0).strip()).strip()
+            surface = _born_surface(m.group(0))
+            if _normalize(surface) != _normalize(_connective_res()[0].sub("", m.group(0).strip()).strip()):
+                _clitic_off.append(surface)
             if len(surface) < 2 or surface.isupper() and len(surface) < 3:
                 _short.append(_span_item(
                     surface, (sent["start"] + m.start(), sent["start"] + m.start() + len(surface)),
@@ -2279,6 +2322,12 @@ def birth_slugs(state: FlowState, step: CompiledStep, ctx: RunContext):
               reason_code=FAN_WINDOW_ZERO_WINDOWS, anchor_windows=0,
               sentences_total=len(layout["sentences"]), runs_not_born=_runs,
               born_declared_sweeps=born_lower + born_outside + born_declared)
+    if _clitic_off:
+        _mark(state, step, "keyword_capture", "applied",
+              f"{len(_clitic_off)} proper-noun run(s) ended on a possessive clitic; it was taken off "
+              f"(a name never includes it), so the key is the name and the span clusters with the bare name",
+              reason_code=POSSESSIVE_CLITIC_STRIPPED, runs_stripped=len(_clitic_off),
+              surfaces=sorted(set(_clitic_off))[:50])
     if _short:
         _withheld(state, step, "short_surface_drop",
                   "a proper-noun run shorter than two characters (or an all-caps run under "
@@ -3028,7 +3077,7 @@ def _appositive_head(text: str, end: int, determiners: frozenset) -> Optional[st
         return None
     body = words[1:]
     if not body or len(body) > _APPOSITIVE_MAX_WORDS \
-            or not all(_APPOSITIVE_WORD.fullmatch(w) for w in body):
+            or not all(_APPOSITIVE_WORD.fullmatch(one_apostrophe(w)) for w in body):
         return None
     return " ".join(body)
 
@@ -3277,8 +3326,146 @@ def _ner_model_detail(ent: Mapping[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def _carry_maker_split(obj: TypedObject, name: TypedObject, run: Tuple[int, int], name_end: int, s0: int,
+                       text: str) -> None:
+    """The maker split recorded on ``obj`` at the occurrence ``run`` moves to ``name``, the first name that
+    occurrence was cut into: "<Maker> <Product>'s <Part>" is a compound of the maker and the product, as it is on
+    discovery, where the cut comes first. The declared ``surface_policy`` the split applied goes with it."""
+    moved = [o for o in obj.attributes.get("compound_occurrences") or () if run[0] < int(o["span"][1]) <= run[1]]
+    if not moved:
+        return
+    obj.attributes["compound_occurrences"] = [o for o in obj.attributes["compound_occurrences"] if o not in moved]
+    for key in ("maker_split", "surface_policy", "surface_basis"):
+        if obj.attributes.get(key):
+            name.attributes[key] = obj.attributes[key]
+    retained = obj.attributes.get("surface_policy") == "maker_retaining"
+    for occ in moved:
+        written = text[int(occ["span"][0]) - s0:name_end - s0]
+        name.attributes["aliases"] = sorted({*(name.attributes.get("aliases") or ()),
+                                             written[len(occ["lead"]):].strip() if retained else written})
+        name.attributes.setdefault("compound_occurrences", []).append({**occ, "span": [occ["span"][0], name_end]})
+
+
+def _split_runs_at_named_parts(state: FlowState, step: CompiledStep, ctx: RunContext,
+                               sentences: Sequence[Mapping[str, Any]],
+                               read: Sequence[Sequence[Sequence[Mapping[str, Any]]]]
+                               ) -> Optional[List[TypedObject]]:
+    """The capitals runs on the wire, judged by the rule discovery's detections pass (:func:`_split_named_parts`).
+
+    ``birth_slugs`` names before any model has read the text, and that rule asks what the detections of the same
+    text name on their own; so it runs here, once the models have read a sentence (``read``: one hit list per model,
+    per sentence) and before their votes are placed. A run the rule cuts is replaced, at that occurrence, by its
+    names: each joins the candidate of its identity or is born past discovery's birth gate. A run it leaves whole is
+    untouched. The maker split ran before this step and follows the same rule on discovery, so a compound it recorded
+    goes on with the name its product now has (:func:`_carry_maker_split`); an embedded-master host is a claimed run,
+    which discovery does not cut either. Returns the candidates born here, or None where nothing was cut."""
+    bundle = _bundle(ctx)
+    legal = _legal_strip_tokens(bundle, _normalize)
+    connectors = tuple(bundle.lists.require("list_delimiters", reader="evidence_model_ner") or ())
+    from kgspin_core.execution._mark_runs import declared_marks
+    _declared_marks_ = declared_marks(_type_vocabulary(bundle))
+    marks = _declared_marks_.glyphs if _declared_marks_ else ()
+    declared = _protagonist.declaration(ctx.services).names
+    own = _declared_identities(declared, legal)
+    words = _birth_gate_words(bundle)
+    wire = list(state.get("entity_candidate"))
+    by_id = {o.object_id: o for o in wire}
+    starts = [int(x["start"]) for x in sentences]
+    runs_of: Dict[int, List[Tuple[TypedObject, int, int]]] = {}
+    for obj in wire:
+        if not obj.attributes.get("embedded_master"):
+            for a, b in _object_spans(obj):
+                runs_of.setdefault(bisect.bisect_right(starts, a) - 1, []).append((obj, a, b))
+    born: List[TypedObject] = []
+    cut: List[str] = []
+    refused: List[Dict[str, Any]] = []
+    for i, sent in enumerate(sentences):
+        text, s0 = str(sent["text"]), int(sent["start"])
+        hits = [("model", str(e["text"]), "", 0.0, False, str(e["text"]), {_AT: (int(e["start"]), int(e["end"]))})
+                for model in read for e in model[i] if "start" in e and "end" in e]
+        if not hits or i not in runs_of:
+            continue
+        readings = _Readings(hits, legal)
+        # A long run is born with the shorter runs inside it ("<A>'s <X> and <B>'s <Y>" and "<B>'s <Y>"), and its parts
+        # are those runs again. What is read once for the run is not read again inside it: its declared names, and
+        # (``first_of``: a stretch's first name) a stretch already standing as its names.
+        kept_in: Dict[Tuple[int, int], List[Tuple[int, int]]] = {}
+        outer, outer_kept = (0, 0), []
+        for a, b in sorted({(a - s0, b - s0) for _o, a, b in runs_of[i]}, key=lambda t: (t[0], -t[1])):
+            if b > outer[1]:
+                outer, outer_kept = (a, b), _kept_names(text[a:b], own, a)
+            kept_in[(a, b)] = [k for k in outer_kept if a <= k[0] and k[1] <= b]
+        first_of: Dict[Any, Tuple[Any, ...]] = {}
+        for obj, a, b in runs_of[i]:
+            if b > s0 + len(text):
+                continue
+            lead = str(obj.attributes.get("mastered_lead") or "")
+            lead_at = text.find(lead, a - s0, b - s0) if lead else -1
+            kept = kept_in[(a - s0, b - s0)] + ([(lead_at, lead_at + len(lead))] if lead_at >= 0 else [])
+            whole = (_PROPER_RUN_FAMILY, text[a - s0:b - s0], "", 0.0, False, text[a - s0:b - s0],
+                     {_AT: (a - s0, b - s0), _KEPT_AT: kept})
+            parts, left, cuts = [], [whole], []
+            while left:                    # each part is judged again until it stands whole; the models' hits never are
+                part = left.pop()
+                at = part[6][_AT]
+                stretch = (at, tuple(sorted(k for k in part[6][_KEPT_AT] if at[0] <= k[0] and k[1] <= at[1])))
+                judged = [first_of[stretch]] if stretch in first_of else _split_named_parts(
+                    [part], text, connectors, legal, marks, declared, readings)[0]
+                if len(judged) == 1:
+                    parts += judged
+                else:
+                    cuts.append((stretch, len(parts)))
+                    left += reversed(judged)
+            if parts[0] is whole:
+                continue
+            first_of.update((stretch, parts[k]) for stretch, k in cuts)
+            cut.append(whole[1])
+            obj.attributes["all_spans"] = [sp for sp in _object_spans(obj) if sp != (a, b)]
+            for d in parts:
+                surface = str(d[1]).strip()
+                at = d[6].get(_AT)
+                span = (s0 + int(at[0]), s0 + int(at[0]) + len(surface)) if at else None
+                why = ("unlocated" if span is None else _detector_birth_refusal(surface, words))
+                key = f"{sent.get('section_id', 'default')}:{_normalize(surface)}"
+                if why is None and key not in by_id and key in state.objects:
+                    why = "removed_upstream"
+                if why is not None:
+                    refused.append(_span_item(surface, span, why, sentence=int(sent["index"]),
+                                              rule="evidence_model_ner.named_parts"))
+                    continue
+                if key in by_id:
+                    _have = _object_spans(by_id[key])
+                    if span not in _have:
+                        by_id[key].attributes["all_spans"] = sorted(_have + [span])
+                else:
+                    by_id[key] = state.register(TypedObject(
+                        object_id=key, markers=MarkerArray(),
+                        attributes={"surface": surface, "span": span, "section_id": sent.get("section_id", "default"),
+                                    "mentions": 1, "all_spans": [span]}))
+                    born.append(by_id[key])
+                if d is parts[0]:
+                    _carry_maker_split(obj, by_id[key], (a, b), span[1], s0, text)
+    if not cut:
+        return None
+    for o in by_id.values():
+        spans = o.attributes.get("all_spans")
+        if spans:
+            o.attributes.update(span=spans[0], mentions=len(spans))
+    state.replace("entity_candidate", [o for o in by_id.values() if o.attributes.get("all_spans") != []])
+    born = [o for o in born if o.attributes["all_spans"]]
+    _mark(state, step, "model_detection", "applied",
+          f"{len(cut)} proper-noun run(s) glued two names whose pieces the models read as names on their own; each "
+          f"stands as its names ({len(born)} born)",
+          reason_code=SPAN_NAMED_PARTS, runs_split=len(cut), surfaces=sorted(set(cut))[:50])
+    if refused:
+        _withheld(state, step, "model_detection", "a piece of a split run refused by the birth gate is not born",
+                  refused)
+    return born
+
+
 def evidence_model_ner(state: FlowState, step: CompiledStep, ctx: RunContext):
-    """Model-NER evidence. Each component is its own family; evidence only.
+    """Model-NER evidence. Each component is its own family; evidence only, but for the runs its readings cut into
+    names (:func:`_split_runs_at_named_parts`) and the flow's declared ``birth_components``.
 
     spaCy carries no per-entity score (FLAG-1); its markers record that in the
     derivation rather than presenting a fabricated confidence. GLiNER carries
@@ -3410,6 +3597,8 @@ def evidence_model_ner(state: FlowState, step: CompiledStep, ctx: RunContext):
                                _genre_digest(ctx.services.get(GENRE)), _flow_steps,
                                _here)["context"]
 
+    _spacy_read: List[List[Mapping[str, Any]]] = [[] for _s in layout["sentences"]]
+    _gliner_read: List[List[Mapping[str, Any]]] = [[] for _s in layout["sentences"]]
     if "spacy" in components:
         attempted.add("spacy")
         try:
@@ -3484,52 +3673,7 @@ def evidence_model_ner(state: FlowState, step: CompiledStep, ctx: RunContext):
                         _ememo.key(_ectx, "spacy", _spacy_in, s_["text"]),
                         lambda t=s_["text"]: _spacy_extract_entities(t, label_map, **_kw),
                         ledger=ner_degradations) for s_ in layout["sentences"]]
-        for sent, spacy_hits in zip(layout["sentences"], _all_hits):
-            spacy_hits = list(spacy_hits)
-            for ent in spacy_hits:
-                # ONE hit casts one vote per type of its
-                # label's distribution, at raw_score = prior; a label that is one
-                # type at 1.0 casts the one vote it always has
-                votes = _spacy_votes(ent, SPACY_ABSENT_SCORE)
-                (t0, s0), rest = votes[0], votes[1:]
-                obj = _attach(sent, ent, spacy_hits, "spacy", t0, s0, others=rest)
-                if obj is None:
-                    # A hit EXCLUDED on the candidate it overlaps is
-                    # that candidate's mention, never a new candidate's birth
-                    obj = (births.unmatched("spacy", sent, ent, t0, s0, others=rest)
-                           if _att["counted"] else None)
-                    if obj is None:
-                        continue
-                else:
-                    births.also_mentioned(obj, sent, ent)
-                for type_name, raw_score in votes:
-                    markers.append(obj.markers.append(EvidenceMarker(
-                        source_id="spacy", family="spacy",
-                        type_name=type_name, raw_score=raw_score,
-                        derivation=Derivation("model_ner", detail={
-                            "score_source": "absent - spaCy exposes none (FLAG-1)",
-                            # The OBSERVATION CONTEXT. Read by A12 only under the
-                            # span-aware aggregations; inert under the default.
-                            "observation_context": f"sent:{sent['index']}",
-                            **_subtype_prior_detail(ent, raw_score),
-                            **_ner_model_detail(ent),
-                        }),
-                        cast_span=_att.get("cast_span"),
-                    )))
-                hits += len(votes)
-                spread_hits += 1 if ent.get("spacy_distribution") else 0
-        _dropped = _dropped_label_rows(bundle, label_map)
-        _mark(state, step, "model_detection", "applied" if hits else "no_op",
-              f"spaCy contributed {hits} marker(s); label_map declares "
-              f"{len(label_map)} label(s)"
-              + (f"; {_dropped_text(_dropped)}" if _dropped else "")
-              + (f"; {spread_hits} hit(s) spread over their label's subtype "
-                 f"priors: {_spread_text(spread)}" if spread else ""),
-              component="spacy",
-              **({"dropped_parents": _dropped} if _dropped else {}),
-              **({"reason_code": SUBTYPE_PRIOR_SPREAD, "spread_hits": spread_hits,
-                  "subtype_priors": _spread_ledger(spread), **_spread_reads(spread)}
-                 if spread else {}))
+        _spacy_read = [list(h) for h in _all_hits]
 
     if "gliner" in components:
         # AMENDMENT-5: the labels come from the type DEFINITIONS as well as the
@@ -3585,51 +3729,110 @@ def evidence_model_ner(state: FlowState, step: CompiledStep, ctx: RunContext):
                         lambda: gliner_hits_batch(texts, _plan), ledger=ner_degradations,
                         stats=_windows, bind_stats=bind_window_stats)
             _mark_gliner_windows(state, step, _windows, "sentence")
-            for sent, ents in zip(layout["sentences"], batches):
-                for ent in ents:
-                    obj = _attach(sent, ent, ents, "gliner", _plan.resolve(ent["gliner_type"]),
-                                  float(ent.get("gliner_confidence", 0.0)))
+            _gliner_read = [list(h) for h in batches]
+
+    # THE NAMES BEFORE THE VOTES: both models have read the sentences, so the runs born before them are judged
+    # by the rule discovery's detections pass, and each vote is placed on the names that stand
+    _pieces = _split_runs_at_named_parts(state, step, ctx, layout["sentences"], (_spacy_read, _gliner_read))
+    if _pieces is not None:
+        by_surface.clear()
+        by_surface.update({_normalize(o.attributes["surface"]): o for o in state.get("entity_candidate")})
+        _mindex = _candidate_mention_index(state.get("entity_candidate"))
+        markers.extend(_keyword_markers(state, ctx, _pieces)[0])
+
+    if "spacy" in components:
+        for sent, spacy_hits in zip(layout["sentences"], _spacy_read):
+            for ent in spacy_hits:
+                # ONE hit casts one vote per type of its
+                # label's distribution, at raw_score = prior; a label that is one
+                # type at 1.0 casts the one vote it always has
+                votes = _spacy_votes(ent, SPACY_ABSENT_SCORE)
+                (t0, s0), rest = votes[0], votes[1:]
+                obj = _attach(sent, ent, spacy_hits, "spacy", t0, s0, others=rest)
+                if obj is None:
+                    # A hit EXCLUDED on the candidate it overlaps is
+                    # that candidate's mention, never a new candidate's birth
+                    obj = (births.unmatched("spacy", sent, ent, t0, s0, others=rest)
+                           if _att["counted"] else None)
                     if obj is None:
-                        # An excluded hit never births (see spaCy arm)
-                        obj = (births.unmatched("gliner", sent, ent,
-                                                _plan.resolve(ent["gliner_type"]),
-                                                float(ent.get("gliner_confidence", 0.0)))
-                               if _att["counted"] else None)
-                        if obj is None:
-                            continue
-                    else:
-                        births.also_mentioned(obj, sent, ent)
+                        continue
+                else:
+                    births.also_mentioned(obj, sent, ent)
+                for type_name, raw_score in votes:
                     markers.append(obj.markers.append(EvidenceMarker(
-                        source_id="gliner", family="gliner",
-                        # AMENDMENT-5: the LABEL the model matched, mapped
-                        # back to the ontology type it stands for.
-                        type_name=_plan.resolve(ent["gliner_type"]),
-                        raw_score=float(ent.get("gliner_confidence", 0.0)),
+                        source_id="spacy", family="spacy",
+                        type_name=type_name, raw_score=raw_score,
                         derivation=Derivation("model_ner", detail={
-                            "score_source": "gliner",
+                            "score_source": "absent - spaCy exposes none (FLAG-1)",
+                            # The OBSERVATION CONTEXT. Read by A12 only under the
+                            # span-aware aggregations; inert under the default.
                             "observation_context": f"sent:{sent['index']}",
+                            **_subtype_prior_detail(ent, raw_score),
+                            **_ner_model_detail(ent),
                         }),
                         cast_span=_att.get("cast_span"),
                     )))
-                    hits += 1
-            _mark(state, step, "model_detection", "applied" if hits else "no_op",
-                  f"GLiNER contributed {hits} marker(s) with real confidences over "
-                  f"{len(labels)} label(s)", component="gliner")
+                hits += len(votes)
+                spread_hits += 1 if ent.get("spacy_distribution") else 0
+        _dropped = _dropped_label_rows(bundle, label_map)
+        _mark(state, step, "model_detection", "applied" if hits else "no_op",
+              f"spaCy contributed {hits} marker(s); label_map declares "
+              f"{len(label_map)} label(s)"
+              + (f"; {_dropped_text(_dropped)}" if _dropped else "")
+              + (f"; {spread_hits} hit(s) spread over their label's subtype "
+                 f"priors: {_spread_text(spread)}" if spread else ""),
+              component="spacy",
+              **({"dropped_parents": _dropped} if _dropped else {}),
+              **({"reason_code": SUBTYPE_PRIOR_SPREAD, "spread_hits": spread_hits,
+                  "subtype_priors": _spread_ledger(spread), **_spread_reads(spread)}
+                 if spread else {}))
+
+    if "gliner" in attempted:
+        for sent, ents in zip(layout["sentences"], _gliner_read):
+            for ent in ents:
+                obj = _attach(sent, ent, ents, "gliner", _plan.resolve(ent["gliner_type"]),
+                              float(ent.get("gliner_confidence", 0.0)))
+                if obj is None:
+                    # An excluded hit never births (see spaCy arm)
+                    obj = (births.unmatched("gliner", sent, ent,
+                                            _plan.resolve(ent["gliner_type"]),
+                                            float(ent.get("gliner_confidence", 0.0)))
+                           if _att["counted"] else None)
+                    if obj is None:
+                        continue
+                else:
+                    births.also_mentioned(obj, sent, ent)
+                markers.append(obj.markers.append(EvidenceMarker(
+                    source_id="gliner", family="gliner",
+                    # AMENDMENT-5: the LABEL the model matched, mapped
+                    # back to the ontology type it stands for.
+                    type_name=_plan.resolve(ent["gliner_type"]),
+                    raw_score=float(ent.get("gliner_confidence", 0.0)),
+                    derivation=Derivation("model_ner", detail={
+                        "score_source": "gliner",
+                        "observation_context": f"sent:{sent['index']}",
+                    }),
+                    cast_span=_att.get("cast_span"),
+                )))
+                hits += 1
+        _mark(state, step, "model_detection", "applied" if hits else "no_op",
+              f"GLiNER contributed {hits} marker(s) with real confidences over "
+              f"{len(labels)} label(s)", component="gliner")
     _assert_attempted_detectors_placed(state, step, attempted)
     _detector_degradations(state, step, ner_degradations, "+".join(components))
     # Model births land BEFORE the
     # span-attribution pass so a model-born candidate's counted votes are in
     # its per-object and document totals. Absent `birth_components`, finish()
     # is inert and nothing here runs — the step is main's, byte for byte.
-    born: List[TypedObject] = []
+    born: List[TypedObject] = list(_pieces or ())
     if births.declared:
         markers.extend(births.finish())
-        born = state.put("entity_candidate", births.born)
+        born += state.put("entity_candidate", births.born)
     from kgspin_core.execution._mention_index import VOTE_PLACED_BY_POSITION
 
     def _done():
         # births (when declared) are emitted on every exit, knob OFF or not
-        if births.declared:
+        if births.declared or _pieces is not None:
             return _emit(evidence_markers=markers, entity_candidate=born)
         return _emit(evidence_markers=markers)
     if not _mi_on:
@@ -3672,9 +3875,7 @@ def evidence_model_ner(state: FlowState, step: CompiledStep, ctx: RunContext):
           reason_code=_VA.VOTE_ATTRIBUTION, scope="document", totals=dict(_book.totals),
           by_type={t: dict(r) for t, r in sorted(_book.by_type.items())},
           compound_owner_default=_VA.DEFAULT_COMPOUND_OWNER)
-    if births.declared:
-        return _emit(evidence_markers=markers, entity_candidate=born)
-    return _emit(evidence_markers=markers)
+    return _done()
 
 
 class _ModelBirths:
@@ -7540,6 +7741,22 @@ def _clitic_tail() -> Any:
     return _parser_facts("spine_bindings: clitic tail").clitic_tail
 
 
+def _name_without_clitic(surface: str) -> str:
+    """A NAME NEVER INCLUDES ITS POSSESSIVE CLITIC, on every birth path.
+
+    The surface with a trailing possessive clitic (the pack's `possessive_clitics`, ``_clitic_tail()``) taken off,
+    and trailing whitespace with it; the surface unchanged when it carries none, or when the bare form would be
+    shorter than two characters or end on anything but a word character or a full stop. The clitic is inflection:
+    kept, the key reads as a plural no text writes ("<Name> Corporation's" normalised to "... corporations") and
+    the span never clusters with the bare name. The one rule read by discovery's detections and fan-out's
+    proper-noun births alike; the possessive stays readable in the text as a relation marker.
+    """
+    bare = _clitic_tail().sub("", surface).rstrip()
+    if bare != surface and len(bare) >= 2 and (bare[-1:].isalnum() or bare[-1:] == "."):
+        return bare
+    return surface
+
+
 def _parser_facts(reader: str) -> Any:
     """The run's parser facts (``surface/parser_facts``) - the language pack's punctuation, clitics,
     labels; refused by name when no pack is bound."""
@@ -10487,6 +10704,8 @@ def _subsume_legal_form_tails(detections: Sequence[Tuple[Any, ...]],
 SENTENCE_FINAL_PERIOD_STRIPPED = "sentence_final_period_stripped"
 TRAILING_PERIOD_SPAN_MERGED = "trailing_period_span_merged"
 SPAN_MID_POSSESSIVE = "span_split_at_mid_possessive"
+#: the fan-out runs the same rule cut into names
+SPAN_NAMED_PARTS = "run_split_at_named_parts"
 SPAN_NAMED_CONJUNCT = "span_split_at_named_conjunct"
 IDENTITY_NFC = "identity_nfc_normalised"
 
@@ -10547,16 +10766,12 @@ def _period_twin(span: Tuple[int, int], spans: Sequence[Tuple[int, int]],
 #: a possessive clitic INSIDE a span, followed by more of the span - the pack's `possessive_clitics`
 
 
-def _named_identities(detections: Sequence[Tuple[Any, ...]], declared: Sequence[str],
-                      legal_forms: frozenset) -> frozenset:
-    """The identities the chunk's detectors (and the run's declared
-    protagonist) name on their own: every detection's surface, and each declared
-    name with and without a trailing declared legal form."""
-    out = {_normalize(str(d[1])) for d in detections}
+def _declared_identities(declared: Sequence[str], legal_forms: frozenset) -> frozenset:
+    """The identities of the run's declared protagonist: each declared name, with and without a trailing declared
+    legal form."""
+    out = set()
     for n in declared:
         k = _normalize(n)
-        if not k:
-            continue
         out.add(k)
         toks = k.split()
         if len(toks) >= 2 and toks[-1] in legal_forms:
@@ -10564,23 +10779,94 @@ def _named_identities(detections: Sequence[Tuple[Any, ...]], declared: Sequence[
     return frozenset(out - {""})
 
 
-def _named_outside(detections: Sequence[Tuple[Any, ...]], det: Tuple[Any, ...]) -> frozenset:
-    """The identities the chunk's detections name OUTSIDE ``det``'s own
-    span (a detection lying inside it reads a fragment of it). Unpositioned
-    detections count; so does every detection when ``det`` has no position."""
-    at = (det[6] or {}).get(_AT)
-    out = set()
-    for d in detections:
-        o = (d[6] or {}).get(_AT)
-        if at and o and int(at[0]) <= int(o[0]) and int(o[1]) <= int(at[1]):
-            continue
-        out.add(_normalize(str(d[1])))
-    return frozenset(out - {""})
+class _Readings:
+    """What the models read in one text, looked up by name and by place, so judging one name does not read every
+    detection again. A capitals run (family :data:`_PROPER_RUN_FAMILY`) is no model's reading, so it never names
+    anything."""
+
+    def __init__(self, detections: Sequence[Tuple[Any, ...]], legal_forms: frozenset) -> None:
+        self.places: Dict[str, List[Optional[Tuple[int, int]]]] = {}
+        self._legal = legal_forms
+        spans: List[Tuple[int, int]] = []
+        begins: List[int] = []
+        for d in detections:
+            if d[0] == _PROPER_RUN_FAMILY:
+                continue
+            o = (d[6] or {}).get(_AT)
+            at = (int(o[0]), int(o[1])) if o else None
+            name = _normalize(str(d[1]))
+            self.places.setdefault(name, []).append(at)
+            if at:
+                spans.append(at)
+                if name not in legal_forms:         # a bare legal form is no name
+                    begins.append(at[0])
+        spans.sort()
+        self._starts = [a for a, _b in spans]
+        self._reach = list(itertools.accumulate((b for _a, b in spans), max))   # the furthest end up to each start
+        self._ends = sorted(b for _a, b in spans)
+        self._begins = sorted(begins)
+
+    def named_outside(self, name: str, at: Optional[Tuple[int, int]]) -> bool:
+        """Is ``name`` read OUTSIDE the span ``at`` (a reading lying inside it reads a fragment of it)? An unplaced
+        reading counts, and so does every reading when ``at`` is not known."""
+        return bool(name) and any(not (at and o and int(at[0]) <= o[0] and o[1] <= int(at[1]))
+                                  for o in self.places.get(name, ()))
+
+    def names_meet_at(self, left_end: int, right_start: int, end: int, right: str) -> bool:
+        """Do the readings END and BEGIN at the possessive ``[left_end, right_start)`` inside a capitals run?
+
+        A run is no model's reading: it may hold several names, or a word more than the name. So the readings around
+        the clitic say what it is. A reading that spans it is one name carrying a possessive, whatever is read inside
+        it. With none, two names meet there when the rest of the run (``right``, up to ``end``) is read as a name, or
+        when one reading ends at the clitic and another begins after it. A bare legal form is no name."""
+        before = bisect.bisect_left(self._starts, left_end)
+        if before and self._reach[before - 1] > right_start:
+            return False
+        first = bisect.bisect_left(self._begins, right_start)
+        if first == len(self._begins) or self._begins[first] >= end:
+            return False
+        ended = bisect.bisect_left(self._ends, left_end)
+        return (ended < len(self._ends) and self._ends[ended] <= right_start) or (
+            right not in self._legal and any(o and right_start <= o[0] < end for o in self.places.get(right, ())))
+
+
+def _kept_names(surface: str, declared: frozenset, at: int) -> List[Tuple[int, int]]:
+    """Where a capitals run writes its declared protagonist, in the text's offsets (``at``: the run's own start): a
+    declared name (an identity of :func:`_declared_identities`) on word boundaries, less a possessive clitic after it.
+
+    A stretch of words with more letters than the longest declared name is none of them, so none is read further (the
+    connectives aside: an identity may leave one out before its legal form)."""
+    out: List[Tuple[int, int]] = []
+    longest = max((sum(map(str.isalnum, n)) for n in declared), default=0)
+    if not longest:
+        return out
+    connectives = _connective_res()[2]
+    toks = [(*m.span(), 0 if m.group().lower() in connectives
+             else sum(map(str.isalnum, _clitic_tail().sub("", m.group())))) for m in re.finditer(r"\S+", surface)]
+    for i, (a, _e, _n) in enumerate(toks):
+        letters = 0
+        for _s, b, n in toks[i:]:
+            letters += n
+            if letters > longest:
+                break
+            name = _clitic_tail().sub("", surface[a:b])
+            if _normalize(name) in declared:
+                out.append((at + a, at + a + len(name)))
+    return out
+
+
+#: The family of a capitals run handed to :func:`_split_named_parts` beside the models' detections: a span to judge,
+#: never a reading of its own
+_PROPER_RUN_FAMILY = "proper_run"
+#: ... where it writes a name that is never cut, at a possessive or a connector: the declared protagonist
+#: (:func:`_kept_names`) and the maker's name a maker split kept in it, which may own a clitic
+_KEPT_AT = "kept_at"
 
 
 def _split_named_parts(detections: Sequence[Tuple[Any, ...]], text: str,
                        connectors: Sequence[str], legal_forms: frozenset,
-                       mark_glyphs: Sequence[str], declared: Sequence[str]
+                       mark_glyphs: Sequence[str], declared: Sequence[str],
+                       readings: Optional["_Readings"] = None
                        ) -> Tuple[List[Tuple[Any, ...]], List[str], List[str]]:
     """A detection that glues two NAMES is born as them.
 
@@ -10592,7 +10878,10 @@ def _split_named_parts(detections: Sequence[Tuple[Any, ...]], text: str,
     Marine Group"), and a detector reading the tail INSIDE that one name is a
     fragment of it, not a second name (measured on the parity bed: a nested
     fragment detection split a distributor's name). The left piece is born
-    without its clitic.
+    without its clitic. Both flows' names pass here: discovery's detections, and
+    fan-out's capitals runs beside the detections of their sentence. No model read a
+    run, so there the readings inside it speak too (:meth:`_Readings.names_meet_at`),
+    and the run's declared protagonist, written anywhere in it, is one name.
 
     **A named conjunct.** A span ending in a declared legal form is one
     name across a connector word ("<A> Saving and Investment Limited").
@@ -10601,12 +10890,15 @@ def _split_named_parts(detections: Sequence[Tuple[Any, ...]], text: str,
     Limited" is a coordination, and its right conjunct stands.
 
     The pieces are born vote-less (the model typed the glued text, not either
-    name: the list-separator rule), each at its own position inside the detection.
+    name: the list-separator rule), each at the place it was cut from.
     Orthography, the pack's connector words and the artifact's legal forms only.
+    ``readings``: what the models read in the text, where the caller has it (fan-out
+    judges its runs alone); absent, ``detections`` themselves.
     """
     if not detections:
         return list(detections), [], []
-    names = _named_identities(detections, declared, legal_forms)
+    readings = readings or _Readings(detections, legal_forms)
+    own = _declared_identities(declared, legal_forms)
     words = sorted({c.strip().lower() for c in connectors if c and c.strip()},
                    key=len, reverse=True)
     conj = (re.compile(r"\s+(?:" + "|".join(re.escape(w) for w in words) + r")\s+",
@@ -10616,23 +10908,30 @@ def _split_named_parts(detections: Sequence[Tuple[Any, ...]], text: str,
     coord: List[str] = []
     for det in detections:
         s = str(det[1]).strip()
-        pieces: List[str] = []
+        at, extra = (det[6] or {}).get(_AT), dict(det[6] or {})
+        pieces: List[Tuple[str, int]] = []          # each with where it stands in ``s``
         why = ""
+        is_run = det[0] == _PROPER_RUN_FAMILY and at is not None
+        kept = [(a - int(at[0]), b - int(at[0])) for a, b in extra.get(_KEPT_AT, ())] if is_run else ()
         for m in _parser_facts("spine_bindings: mid-span possessive").clitic_mid.finditer(s):
             left, right = s[:m.start()].strip(), s[m.end():].strip()
-            if len(left) < 2 or len(right) < 2:
+            if len(left) < 2 or len(right) < 2 or any(a < m.start() < b for a, b in kept):
                 continue
             rk = _normalize(right)
+            named = bool(rk) and (rk in own or rk in readings.places)
             marked = any(f"{right}{g}" in text for g in mark_glyphs if g) or (
-                rk in names and rk not in legal_forms
+                named and rk not in legal_forms
                 and any(g and right.endswith(g) for g in mark_glyphs))
-            if (rk not in legal_forms and rk in _named_outside(detections, det)) or marked:
-                pieces, why = [left, right], SPAN_MID_POSSESSIVE
+            meet = is_run and readings.names_meet_at(int(at[0]) + m.start(), int(at[0]) + m.end(), int(at[1]), rk)
+            if (rk not in legal_forms and readings.named_outside(rk, at)) or marked or meet:
+                pieces, why = [(left, 0), (right, m.end())], SPAN_MID_POSSESSIVE
                 break
         toks = s.split()
         if not pieces and conj is not None and len(toks) >= 3 and legal_forms and \
                 _normalize(_clitic_tail().sub("", toks[-1])) in legal_forms:
             for m in conj.finditer(s):
+                if any(a < m.start() < b for a, b in kept):
+                    continue
                 left, right = s[:m.start()].strip(" ,"), s[m.end():].strip()
                 # The left conjunct is ALSO a name on its own when it is itself a
                 # complete legal name, two or more tokens closing on a declared legal form ("<A> Corporation and
@@ -10641,16 +10940,21 @@ def _split_named_parts(detections: Sequence[Tuple[Any, ...]], text: str,
                 lt = left.split()
                 left_legal = (len(lt) >= 2 and _normalize(_clitic_tail().sub("", lt[-1])) in legal_forms
                               and lt[0][:1].isupper())
-                if len(left) >= 2 and len(right.split()) >= 2 and (_normalize(left) in names or left_legal):
-                    pieces, why = [left, right], SPAN_NAMED_CONJUNCT
+                lk = _normalize(left)
+                if len(left) >= 2 and len(right.split()) >= 2 and (
+                        lk and (lk in own or lk in readings.places) or left_legal):
+                    pieces, why = [(left, s.index(left)), (right, m.end())], SPAN_NAMED_CONJUNCT
                     break
         if not pieces:
             out.append(det)
             continue
         (poss if why == SPAN_MID_POSSESSIVE else coord).append(s)
-        for piece in pieces:
-            _pa = _piece_at(text, piece, det[6].get(_AT))
-            _px = {**det[6], _AT: _pa} if _pa else {k: v for k, v in det[6].items() if k != _AT}
+        written = text[int(at[0]):int(at[1])].find(s) if at else -1
+        for piece, off in pieces:
+            # a piece stands where it was cut, not where its words are first written ("<X> Bank's <X>")
+            start = int(at[0]) + written + off if written >= 0 else 0
+            _pa = (start, start + len(piece)) if written >= 0 else _piece_at(text, piece, at)
+            _px = {**extra, _AT: _pa} if _pa else {k: v for k, v in extra.items() if k != _AT}
             out.append((det[0], piece, det[2], det[3], True, det[5],
                         {**_px, "span_split": why, "split_from": s, "_split_piece": True}))
     return out, poss, coord
@@ -11882,6 +12186,8 @@ def _fan_out_maker_split(state: FlowState, step: CompiledStep, bundle: Any,
             maker_predicates=sorted(preds_of.get(mtype, ())),
             maker_types_from=f"relationships.<REL>.subject_types/object_types "
                              f"({len(pairs)} pair(s))")
+        if policy in ("whole", "maker_retaining"):
+            obj.attributes["mastered_lead"] = lead      # a later cut of the compound may not fall in its maker's name
         if policy == "whole":
             whole += 1
             _mark(state, step, MENTION_CLUSTER, "no_op",
@@ -13104,14 +13410,11 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
                 bracket_refused.append(surface)
                 continue
             # === A NAME NEVER INCLUDES ITS POSSESSIVE CLITIC =========
-            # spaCy keeps `'s` / `’s` in an ORG span ("<Name> Corporation's"), so
-            # the key read as a plural no text writes and the span did not
-            # cluster with the same name without it. The clitic is inflection
-            # (`_clitic_tail()`, the alias arm's rule), stripped here as a
-            # decoration; the possessive stays readable in the text as a
-            # relation marker. The span keeps its start, so its position holds.
-            _bare = _clitic_tail().sub("", surface).rstrip()
-            if _bare != surface and len(_bare) >= 2 and (_bare[-1:].isalnum() or _bare[-1:] == "."):
+            # spaCy keeps `'s` / `’s` in an ORG span ("<Name> Corporation's").
+            # `_name_without_clitic` is the one rule, shared with fan-out's
+            # proper-noun births. The span keeps its start, so its position holds.
+            _bare = _name_without_clitic(surface)
+            if _bare != surface:
                 clitic_stripped.append(surface)
                 surface = _bare
                 if _at and chunk["text"][int(_at[0]):int(_at[0]) + len(surface)] == surface:
@@ -14784,14 +15087,10 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
     _armed_formation: Dict[str, Any] = {}
 
     def suppressed(obj: TypedObject) -> bool:
-        judged = canonical.get(identity_of(obj), obj)
-        return bool(judged.attributes.get("suppressions"))
+        return _is_suppressed(obj, canonical)
 
     def segment_of_protagonist(obj: TypedObject) -> bool:
-        if not main_entity:
-            return False
-        surf = _normalize(obj.attributes.get("surface", ""))
-        return bool(surf) and surf != _normalize(main_entity) and surf in _normalize(main_entity)
+        return _is_segment_of(obj, main_entity)
 
     def protagonist_fits(types: set) -> bool:
         if protagonist is None or protagonist.verdict is None or not protagonist.verdict.typed:
@@ -15469,21 +15768,13 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
             # the repair arms that EMPTIED the subject seat speak against it instead, each with its own weight:
             # subject gate (A) a suppressed candidate, (B) a segment of the registrant's name; K2 a candidate
             # outside the trigger's clause. Read only for candidates before the cue, as the arms were.
-            _neg: Dict[Tuple[int, str], List[str]] = {}
             _k_on = _clause_licence_on(bundle, hit.predicate)[0]
-            _k_max = _formation_parameter(bundle, hit.predicate, "subject_clause_gap_tokens")[0] if _k_on else None
             _ends = ({(s_, identity_of(o_)): e_ for s_, e_, o_ in occurrences_all(sent)} if _k_on else {})
-            for _p, _o in _sb + _ob:
-                _why = []
-                if spec_gate and (suppressed(_o) or (segment_of_protagonist(_o) and protagonist_fits(subj_types))):
-                    _why.append("subject_gate")
-                if _k_on:
-                    _r = int(_p) - int(sent["start"])
-                    if not _in_clause(str(sent.get("text", ""))[_ends.get((_r, identity_of(_o)), _r):trig_rel],
-                                      _k_max):
-                        _why.append("clause_licence")
-                if _why:
-                    _neg[(int(_p), identity_of(_o))] = _why
+            _gated = ((lambda o_: suppressed(o_) or (segment_of_protagonist(o_) and protagonist_fits(subj_types)))
+                      if spec_gate else None)
+            _neg = _subject_seat_negatives(
+                bundle, hit.predicate, sent=sent, before=_sb + _ob, trig_rel=trig_rel, gated=_gated,
+                end_of=lambda r_, o_: _ends.get((r_, identity_of(o_)), r_))
             # c18 (5): every unsettled proper-noun candidate of the sentence is a candidate too (type share 0)
             from kgspin_core.execution._cue_claim import is_proper_noun_shaped
             _trig_pos_cache: Dict[Any, Any] = {}
@@ -15505,7 +15796,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                 _wsb, _wsa = occurrences(_ws, subj_types, _edge, _edge)
                 _wob, _woa = occurrences(_ws, obj_types, _edge, _edge)
                 for _p, _o in _wsb + _wob:
-                    if spec_gate and (suppressed(_o) or (segment_of_protagonist(_o) and protagonist_fits(subj_types))):
+                    if _gated is not None and _gated(_o):
                         _neg[(int(_p), identity_of(_o))] = ["subject_gate"]
                 _wocc += _wsb + _wsa + _wob + _woa
                 _wocc += [(int(_ws["start"]) + s_, o_) for s_, _e, o_ in occurrences_all(_ws)
@@ -25795,19 +26086,8 @@ def _trigger_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predicate
         open_unsettled=True, bundle=bundle,
         # c43: the token AS WRITTEN (the finder reads the folded text): the sentence's own characters at the offsets
         written=lambda p, o: _as_written(text, int(sent["start"]), p, self_ref_hits.get((p, o.object_id))))
-    if filer is not None and self_seat in (SC.SUBJECT, SC.OBJECT):
-        pool = sp if self_seat == SC.SUBJECT else op
-        written = any(c.key in pool and c.start >= 0 and _here(c) and (c.start < cue_start if self_seat == SC.SUBJECT
-                                                                    else c.start >= cue_end) for c in cands)
-        if not written:
-            # the protagonist's seat is not WRITTEN on its side of the cue: the filer competes through
-            # `filer_unwritten` alone (weight 0 = the G behaviour: formed, at no confidence)
-            f = SC.SeatCandidate(identity_of(canonical.get(identity_of(filer), filer)),
-                                 canonical.get(identity_of(filer), filer))
-            if not any(_same_entity(f, c) for c in cands if _here(c)):
-                f.put(self_seat, "filer_unwritten", 1.0)
-                cands.append(f)
-                pool.add(f.key)
+    _add_unwritten_filer(cands, sp, op, filer=filer, seat=self_seat, canonical=canonical, cue_start=cue_start,
+                         cue_end=cue_end, here=_here)
     if not cands:
         return 0
     _span_len = len(text) if window is None else (int(window[-1].get("end", 0)) - int(window[0].get("start", 0)))
@@ -25996,6 +26276,64 @@ def _licence_with_nominal(licensed: Sequence[str], nominal: Any) -> List[str]:
     return sorted(set(licensed) | {identity_of(nominal.agent[2])})
 
 
+def _add_unwritten_filer(cands: List[Any], sp: set, op: set, *, filer: Optional[TypedObject], seat: Optional[str],
+                         canonical: Mapping[str, TypedObject], cue_start: int, cue_end: int,
+                         here: Callable[[Any], bool]) -> None:
+    """The UNWRITTEN filer at a trigger, one rule on both flows: where the predicate's protagonist ``seat`` is not
+    WRITTEN on its side of the cue, the filer competes through ``filer_unwritten`` alone (weight 0: formed, at no
+    confidence). Adds nothing where it is already a candidate of the cue's sentence (``here``)."""
+    from kgspin_core.execution import _seat_choice as SC
+    if filer is None or seat not in (SC.SUBJECT, SC.OBJECT):
+        return
+    pool = sp if seat == SC.SUBJECT else op
+    if any(c.key in pool and c.start >= 0 and here(c)
+           and (c.start < cue_start if seat == SC.SUBJECT else c.start >= cue_end) for c in cands):
+        return
+    held = canonical.get(identity_of(filer), filer)
+    f = SC.SeatCandidate(identity_of(held), held)
+    if not any(_same_entity(f, c) for c in cands if here(c)):
+        f.put(seat, "filer_unwritten", 1.0)
+        cands.append(f)
+        pool.add(f.key)
+
+
+def _is_suppressed(obj: TypedObject, canonical: Mapping[str, TypedObject]) -> bool:
+    """The subject gate's arm (A): the candidate's identity carries a suppression."""
+    return bool(canonical.get(identity_of(obj), obj).attributes.get("suppressions"))
+
+
+def _is_segment_of(obj: TypedObject, main_entity: str) -> bool:
+    """The subject gate's arm (B): the candidate's surface is a proper part of the run's declared main entity."""
+    surf = _normalize(obj.attributes.get("surface", ""))
+    whole = _normalize(main_entity) if main_entity else ""
+    return bool(surf) and surf != whole and surf in whole
+
+
+def _subject_seat_negatives(bundle: Any, predicate: str, *, sent: Mapping[str, Any],
+                            before: Sequence[Tuple[int, TypedObject]], trig_rel: int,
+                            gated: Optional[Callable[[TypedObject], bool]],
+                            end_of: Callable[[int, TypedObject], int]) -> Dict[Tuple[int, str], List[str]]:
+    """What speaks against a candidate's SUBJECT seat at a trigger, read by discovery's trigger and the fan-out binder
+    alike (`_seat_candidates`' ``negatives``): ``subject_gate`` (``gated``: a suppressed candidate or a segment of the
+    registrant's name; None where the predicate does not arm the gate) and ``clause_licence`` (a candidate outside the
+    trigger's clause, where the predicate licenses by clause). Read for the candidates ``before`` the cue only.
+    ``end_of(start, candidate)``: the sentence-relative end of the occurrence at a sentence-relative start."""
+    k_on = _clause_licence_on(bundle, predicate)[0]
+    k_max = _formation_parameter(bundle, predicate, "subject_clause_gap_tokens")[0] if k_on else None
+    out: Dict[Tuple[int, str], List[str]] = {}
+    for p, o in before:
+        why = []
+        if gated is not None and gated(o):
+            why.append("subject_gate")
+        if k_on:
+            r = int(p) - int(sent["start"])
+            if not _in_clause(str(sent.get("text", ""))[end_of(r, o):trig_rel], k_max):
+                why.append("clause_licence")
+        if why:
+            out[(int(p), identity_of(o))] = why
+    return out
+
+
 def _seat_candidates(occurrences: Sequence[Tuple[int, TypedObject]], *, canonical: Mapping[str, TypedObject],
                      subj_types: set, obj_types: set, self_ref: Any = None,
                      negatives: Optional[Mapping[Tuple[int, str], Sequence[str]]] = None,
@@ -26098,6 +26436,30 @@ def _contradictor_in(text: str, tokens: Sequence[str]) -> Optional[str]:
     return None
 
 
+def _contradiction(bundle: Any, rel: Mapping[str, Any]) -> Optional[Tuple[str, float, Sequence[str]]]:
+    """``(token, weight, declared tokens)`` where a declared contradictor of the relationship stands in its evidence
+    and the predicate weighs it; None otherwise."""
+    predicate = str(rel.get("predicate") or "")
+    spec = _seat_spec_of(bundle, predicate)
+    if spec is None or not spec.weights.get("contradictor"):
+        return None
+    tokens = _seat_decl(bundle, predicate).get("contradictors") or ()
+    tok = _contradictor_in(str(rel.get("evidence") or ""), tokens)
+    return None if tok is None else (tok, float(spec.weights["contradictor"]), tokens)
+
+
+def _judged_confidence(bundle: Any, rel: Mapping[str, Any], value: float) -> float:
+    """The confidence the floor will judge ``rel`` at: ``value`` less the weighted contradictor and the weighted
+    sentence distance, the reductions admission applies (``_contradicted_confidence``, ``_distanced_confidence``).
+    Reads only: it records nothing and leaves the edge as it is."""
+    found = _contradiction(bundle, rel)
+    if found is not None:
+        value = round(value - found[1], 6)
+    d = int(rel.get(_RP.SENTENCES_APART_KEY) or 0)
+    w = _distance_weight(bundle, str(rel.get("predicate") or "")) if d > 0 else None
+    return value if w is None else round(value - w * d, 6)
+
+
 def _contradicted_confidence(state: FlowState, step: CompiledStep, bundle: Any, rel: Dict[str, Any],
                              value: float) -> float:
     """A relationship whose evidence carries one of its predicate's declared contradictors
@@ -26105,14 +26467,10 @@ def _contradicted_confidence(state: FlowState, step: CompiledStep, bundle: Any, 
     signal (raw -1 x the seat-choice weight), whichever producer formed it. Recorded as a `seat_choice` contribution
     on the pair. Unchanged where the predicate declares no contradictor, no seat-choice block, or a zero weight."""
     predicate = str(rel.get("predicate") or "")
-    spec = _seat_spec_of(bundle, predicate)
-    if spec is None or not spec.weights.get("contradictor"):
+    found = _contradiction(bundle, rel)
+    if found is None:
         return value
-    tokens = _seat_decl(bundle, predicate).get("contradictors") or ()
-    tok = _contradictor_in(str(rel.get("evidence") or ""), tokens)
-    if tok is None:
-        return value
-    w = float(spec.weights["contradictor"])
+    tok, w, tokens = found
     lowered = round(value - w, 6)
     _mark(state, step, "seat_choice", "applied",
           f"{predicate!r} {rel.get('subject')!r} -> {rel.get('object')!r}: the declared contradictor {tok!r} stands in "
@@ -27952,8 +28310,17 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
                     trace: Optional[Dict[str, Any]] = None, bundle: Any = None,
                     sent: Optional[Mapping[str, Any]] = None,
                     dep: Optional["_FanOutBindContext"] = None,
-                    direction: Optional[Dict[str, Any]] = None):
+                    direction: Optional[Dict[str, Any]] = None,
+                    seat_conf: Optional[Dict[str, Any]] = None, main_entity: str = "",
+                    window: Optional[Sequence[Mapping[str, Any]]] = None,
+                    pos_cache: Optional[Dict[Any, Any]] = None):
     """Choose which candidate takes which seat.
+
+    ``seat_conf`` is an out-parameter: where the weighted seat choice seats the pair (identical seat types, the
+    verb frame silent, the predicate's weighted choice armed), its ``pairs`` holds the seat-choice confidence of
+    every pair that choice formed, by ``(subject, object)`` identity: the value discovery's trigger forms the same
+    pair at. ``main_entity`` / ``window`` / ``pos_cache``: the run's declared main entity, the hit's declared anchor
+    stretch and the co-member test's parse cache, which that choice reads.
 
     ``direction`` is an out-parameter the caller always may
     pass: on a returned pair it is filled with the edge's direction block
@@ -28167,7 +28534,10 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
     role = seats.get("protagonist_role")
     prot = next(((s, p, o) for s, p, o in subj_pool
                  if protagonist_id and identity_of(o) == protagonist_id), None)
-    if prot is not None and role in ("subject", "object"):
+    # Where the weighted seat choice is armed the registrant is an ordinary candidate, as on discovery's trigger: its
+    # declared role never outranks the sentence's own signals.
+    if (prot is not None and role in ("subject", "object")
+            and (sent is None or bundle is None or _seat_spec_of(bundle, hit.predicate) is None)):
         other = next((o for _, _, o in subj_pool
                       if identity_of(o) != protagonist_id), None)
         _t(basis="protagonist_role", protagonist_role=role,
@@ -28330,6 +28700,38 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
             # identical seats; no floor declared -> the pair passes untouched.
             return _floor_checked(state, step, hit, (_subj, _obj), floors, pools, _t,
                                   seat_types_of, canonical)
+    # === THE WEIGHTED SEAT CHOICE WHERE THE VERB FRAME IS SILENT =====
+    #
+    # The verb-frame parse named no role (a NOUN anchor, "<X>'s subsidiaries include <Y>", has no verb frame), so
+    # the seats are read as discovery's trigger reads them: ONE weighted choice over the same seat signals and the
+    # same declarations (`_seat_pair_pick`: position is one signal among the role, the noun frame, the possessive
+    # toward `formation.possessor_seat`, the list structure and the type), never position alone. The pair carries
+    # its seat-choice confidence, so admission judges the same evidence on both flows. A predicate whose bundle
+    # arms no weighted choice keeps reading order, as discovery keeps its rule there.
+    # Every pair is seated so, on whichever side of the anchor its members stand ("X's Y subsidiary").
+    if sent is not None and bundle is not None:
+        _wp = _seat_pair_pick(state, step, hit, bundle=bundle, sent=sent, pool=subj_pool,
+                              canonical=canonical, subj_types=subj_types, obj_types=obj_types,
+                              anchor_at=anchor_at,
+                              parse=(dep.parse if dep is not None and dep.picker.on else None),
+                              protagonist=canonical.get(protagonist_id) if protagonist_id else None,
+                              main_entity=main_entity, window=window, pos_cache=pos_cache)
+        if _wp is not None:
+            _ws, _wo, _formed, _wpairs = _wp
+            if _ws is None:
+                # the weighted choice formed no pair: no edge, as on discovery's trigger (position never stands in)
+                _t(refusal="the weighted seat choice formed no pair")
+                return None, None
+            _t(basis="seat_choice", subject_rule="the weighted seat choice (discovery's trigger signals)",
+               object_rule="the weighted seat choice (discovery's trigger signals)")
+            if direction is not None:
+                direction.clear()
+            if seat_conf is not None:
+                seat_conf["pairs"] = _wpairs
+                # each under its own seat's declared floor, as the head pair is below
+                seat_conf["formed"] = [pr for pr in _formed if not floors or _floor_checked(
+                    state, step, hit, pr, floors, pools, _t, seat_types_of, canonical)[0] is not None]
+            return _floor_checked(state, step, hit, (_ws, _wo), floors, pools, _t, seat_types_of, canonical)
     if not before or not after:
         # TYP-4: NEVER REFUSE ON DIRECTION. The refusal that
         # stood here ("no type-eligible candidate on both sides of its anchor",
@@ -28353,6 +28755,117 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
     _d(RP_DIRECTION_READING_ORDER, False)
     return _floor_checked(state, step, hit, (before[-1], after[0]), floors, pools, _t,
                           seat_types_of, canonical)
+
+
+def _seat_pair_pick(state: FlowState, step: CompiledStep, hit: Any, *, bundle: Any, sent: Mapping[str, Any],
+                    pool: Sequence[Tuple[float, int, TypedObject]], canonical: Mapping[str, TypedObject],
+                    subj_types: Any, obj_types: Any, anchor_at: int, parse: Any,
+                    protagonist: Optional[TypedObject] = None, main_entity: str = "",
+                    window: Optional[Sequence[Mapping[str, Any]]] = None,
+                    pos_cache: Optional[Dict[Any, Any]] = None
+                    ) -> Optional[Tuple[Optional[TypedObject], Optional[TypedObject],
+                                        List[Tuple[TypedObject, TypedObject]], Dict[Tuple[str, str], float]]]:
+    """The fan-out binder's pairs by the WEIGHTED SEAT CHOICE, on the inputs discovery's trigger passes
+    (``_trigger_pairs``): the candidates of ``pool`` written in the anchor's sentence, and in the sentences of the
+    declared anchor ``window``; each with its type on independent evidence, a mention (a self-reference, an alias)
+    with the text WRITTEN there, and what speaks against its subject seat (:func:`_subject_seat_negatives`); the
+    unwritten filer where the predicate's protagonist seat is not written; the parse's signals (``_seat_syntax``),
+    position, the list structure and the pair signals.
+
+    Returns the pair with the strongest confidence (ties: the nearer subject to the anchor, then the nearer object),
+    the other pairs the choice formed, strongest first (an undirected predicate's in both orders), and
+    every pair's confidence by ``(subject, object)`` identity: each is judged on its own, as on
+    discovery's trigger. ``parse`` None (the binder's ``dependency_first`` off): the parse's signals are absent, as on
+    discovery's trigger. None where the predicate arms no weighted choice (``_seat_spec_of``) or fewer than two
+    candidates stand in the anchor's sentence (the caller's reading order stands); ``(None, None, [], {})`` where no
+    pair forms, which forms no edge, as on discovery's trigger."""
+    from kgspin_core.execution import _seat_choice as SC
+    spec = _seat_spec_of(bundle, hit.predicate)
+    if spec is None:
+        return None
+    s0, s1 = int(sent["start"]), int(sent.get("end", sent["start"]))
+    stretch = [(int(w["start"]), int(w["end"])) for w in window or ()]
+    placed = {(int(p), identity_of(o)): o for _m, p, o in pool
+              if s0 <= int(p) < s1 or any(a <= int(p) < b for a, b in stretch)}
+    occ = [(p, o) for (p, _i), o in sorted(placed.items(), key=lambda t: t[0])]
+    here = [(p, o) for p, o in occ if s0 <= p < s1]
+    if len(here) < 2:
+        return None
+    text = str(sent.get("text", ""))
+    cue_start = s0 + int(hit.anchor_start)
+    cue_end = s0 + int(getattr(hit, "anchor_end", 0) or hit.anchor_start)
+    subj, obj = set(subj_types), set(obj_types)
+    decl = _seat_decl(bundle, hit.predicate)
+    fits = (protagonist is not None and protagonist.verdict is not None and protagonist.verdict.typed
+            and (not subj or protagonist.verdict.type_name in subj))
+    gated = ((lambda o: _is_suppressed(o, canonical) or (_is_segment_of(o, main_entity) and fits))
+             if _formation_enabled(bundle, hit.predicate, "subject_gate") else None)
+    negatives = _subject_seat_negatives(
+        bundle, hit.predicate, sent=sent, before=[(p, o) for p, o in here if p < cue_start],
+        trig_rel=int(hit.anchor_start), gated=gated,
+        end_of=lambda r, o: next((int(b) - s0 for a, b in _formation_spans(o) if int(a) == s0 + r),
+                                 r + len(str(o.attributes.get("surface", "")))))
+    for p, o in occ:
+        if p < s0 and gated is not None and gated(o):      # an earlier sentence of the window stands before the cue
+            negatives[(p, identity_of(o))] = ["subject_gate"]
+    self_re = _self_reference_regex(bundle)
+    by_place = {(p, identity_of(o)): o for p, o in occ}
+
+    def _written(p: int, o: TypedObject) -> Optional[str]:
+        # a mention stands at its own words, never at its referent's length
+        return None if o.object_id == identity_of(o) else str(o.attributes.get("surface", "")) or None
+
+    def _is_self_reference(p: int, o: TypedObject) -> bool:
+        w = _written(p, by_place.get((p, identity_of(o)), o))
+        return bool(w) and self_re is not None and self_re.fullmatch(w.lower()) is not None
+    cands, sp, op = _seat_candidates(occ, canonical=canonical, subj_types=subj, obj_types=obj,
+                                     self_ref=_is_self_reference, negatives=negatives, open_unsettled=True,
+                                     bundle=bundle, written=_written)
+    _add_unwritten_filer(cands, sp, op, filer=protagonist if fits else None, seat=decl.get("protagonist"),
+                         canonical=canonical, cue_start=cue_start, cue_end=cue_end,
+                         here=lambda c: not stretch or s0 <= c.start < s1)
+    span = len(text) if not window else int(window[-1]["end"]) - int(window[0]["start"])
+    for c in cands:
+        SC.position(c, cue_start, cue_end, max(1, span))
+    cue_cands = [c for c in cands if c.start < 0 or s0 <= c.start < s1]
+    if parse is not None:          # the parse's signals, as discovery reads them, where the parse-first knob is on
+        _seat_syntax(cue_cands, text=text, sent_start=s0, cue_start=cue_start, cue_end=cue_end, decl=decl, spec=spec,
+                     bundle=bundle, parse=parse, state=state, step=step, predicate=hit.predicate)
+    else:
+        SC.apply_list_groups(cue_cands, _detected_lists(cue_cands, text=text, sent_start=s0, cue_start=cue_start,
+                                                        cue_end=cue_end, bundle=bundle))
+    SC.mark_detected_list_members(cands, spec.list_member_seat)
+    SC.orient_by_type(cands)
+    pairs, record = SC.all_pairs(
+        cands, spec, subject_pool=sp, object_pool=op, same=_same_entity, dominance=decl.get("dominance"),
+        undirected=decl.get("undirected", False), anchored=True,
+        pair_signals=_hit_pair_signals(state, step, bundle, predicate=hit.predicate, sent=sent, decl=decl,
+                                       module="bind_relationships", pos_cache=pos_cache))
+    ranked = sorted(pairs, key=lambda pr: (-pr.confidence, abs(anchor_at - pr.subject.start),
+                                           abs(pr.object.start - anchor_at), pr.subject.key, pr.object.key))
+    best = ranked[0] if ranked else None
+    _mark(state, step, SC.SEAT_CHOICE_MECHANISM, "applied" if best is not None else "no_op",
+          f"{hit.predicate!r} on sentence {hit.sentence_index}: the verb frame names no role, so the weighted seat "
+          f"choice seats the pair (fan-out binder): "
+          + (f"{best.subject.key} -> {best.object.key} at {best.confidence}" if best is not None else "no pair"),
+          predicate=hit.predicate, sentence_index=hit.sentence_index, site="fan_out_binder",
+          seat_choice=record, module="anchor_binder", reason_code=SC.SEAT_CHOICE)
+    if best is None:
+        return None, None, [], {}
+    by_pair: Dict[Tuple[str, str], float] = {}
+    for pr in pairs:
+        k = (identity_of(pr.subject.obj), identity_of(pr.object.obj))
+        by_pair[k] = max(by_pair.get(k, 0.0), float(pr.confidence))
+
+    def _occurrence(c: Any) -> TypedObject:
+        # the occurrence itself: the list walks start from the object as it stands in the binder's scope
+        return by_place.get((c.start, identity_of(c.obj)), c.obj)
+    formed: Dict[Any, Tuple[TypedObject, TypedObject]] = {}
+    for pr in ranked:
+        k = (identity_of(pr.subject.obj), identity_of(pr.object.obj))
+        formed.setdefault(k, (_occurrence(pr.subject), _occurrence(pr.object)))
+    head, *others = formed.values()
+    return *head, others, by_pair
 
 
 def _union_pool(a: Sequence[Tuple[float, int, TypedObject]],
@@ -28903,6 +29416,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
     # lookup misses, and the binder forms exactly the edges it formed before.
     bind_table = _bind_table(_bundle(ctx))
     _bctx: Optional[_FanOutBindContext] = None
+    _pair_pos: Dict[Any, Any] = {}      # the co-member test's parse cache, one parse per sentence
     # The dependency-first knob on this family's seating step (OFF says so, once)
     _feature_knob_events(state, step, ("dependency_first",))
     if not bind_table:
@@ -29062,10 +29576,12 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                 canonical=canonical,
                 protagonist=canonical.get(protagonist_id) if protagonist_id else None)
         _direction: Dict[str, Any] = {}
+        _seat_conf: Dict[str, Any] = {}
         subject, obj_end = _seat_endpoints(
             state, step, hit, scope, anchor_at, seats, protagonist_id, canonical,
             barred, ontology, markers, strict_types=strict, trace=seat_trace,
-            bundle=_bundle(ctx), sent=sent, dep=_bctx, direction=_direction)
+            bundle=_bundle(ctx), sent=sent, dep=_bctx, direction=_direction, seat_conf=_seat_conf,
+            main_entity=str(ctx.services.get(MAIN_ENTITY) or "").strip(), window=_win_b, pos_cache=_pair_pos)
         if subject is None or obj_end is None:
             if seat_trace is not None:
                 _attr_bind(state, step, hit, sent, seat_trace, "refused",
@@ -29116,11 +29632,37 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                 anchor_at=anchor_at, anchor_end=anchor_end):
             _pairs.extend((_member, o_, e_, _sep) for o_, e_ in _object_seats
                           if identity_of(o_) != identity_of(_member))
+        # Where the weighted seat choice seated the hit, every other pair it formed is an edge of the hit too: a list's
+        # members may be paired with each other and with the name outside the list ("<X>'s competitors include <A>
+        # and <B>" is three facts), and the strongest pair does not stand for the rest.
+        _either_way = seats.get("symmetric") or seats.get("direction") == "undirected"
+        _walked = {(identity_of(s_), identity_of(o_)) for s_, o_, _e, _c in _pairs}
+        for s_, o_ in _seat_conf.get("formed", ()):
+            _pair = (identity_of(s_), identity_of(o_))
+            if _pair not in _walked and not (_either_way and _pair[::-1] in _walked):
+                _walked.add(_pair)
+                _pairs.append((s_, o_, None, None))
         for subject, obj_end, _enum, _coord in _pairs:
             _coord_in = ({"coordinated_with": identity_of(_head_subject),
                           "coordinated_separator": _coord}
                          if _coord is not None else {})
             subj_id, obj_id = identity_of(subject), identity_of(obj_end)
+            # The pair's confidence: its own in the weighted seat choice, where that choice seated this hit (the head
+            # pair and every further member of its list alike), else the anchor's declared signal strength. A member
+            # the choice formed no pair with forms no edge, as on discovery's trigger.
+            _conf = (_seat_conf["pairs"].get((subj_id, obj_id)) if "pairs" in _seat_conf
+                     else float(getattr(hit, "confidence", 0.0)))
+            if _conf is None and subj_id != obj_id:
+                _mark(state, step, "rel_endpoint_binding", "refused",
+                      f"{hit.predicate!r} {subj_id!r} -> {obj_id!r}: a list member the weighted seat choice formed no "
+                      f"pair with, so no edge forms",
+                      predicate=hit.predicate, sentence_index=hit.sentence_index, subject=subj_id, object=obj_id,
+                      module="anchor_binder", reason_code="seat_choice_no_pair")
+                if seat_trace is not None:
+                    _attr_bind(state, step, hit, sent, seat_trace, "refused",
+                               "a list member the weighted seat choice formed no pair with", subject, obj_end, barred)
+                continue
+            _conf = float(_conf or 0.0)
             if subj_id == obj_id:
                 # === F6 · SYMMETRIC SELF-LOOP, NOW A DECLARED RULE ============
                 #
@@ -29290,7 +29832,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                 subject_text=str(subject.attributes.get("surface", "")),
                 object_text=str(obj_end.attributes.get("surface", "")),
                 subject_type=_subj_type, object_type=_obj_type,
-                confidence=float(getattr(hit, "confidence", 0.0)),
+                confidence=_conf,
                 sentence=_judged[0] if _judged else hit.sentence_text,
                 sentence_index=hit.sentence_index,
                 announced_empty=_announced_empty,
@@ -29317,8 +29859,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                 existing = by_triple[triple]
                 _RP.nearest(existing, _far[0] if _far else 0, _far[1] if _far else None)
                 existing["support"] += 1
-                existing["confidence"] = max(existing["confidence"],
-                                             float(getattr(hit, "confidence", 0.0)))
+                existing["confidence"] = max(existing["confidence"], _conf)
                 _mark(state, step, "rel_endpoint_binding", "no_op",
                       f"{hit.predicate!r} {subj_id!r} -> {obj_id!r} is already bound "
                       f"(assertion {existing['support']}) — deduped on the "
@@ -29345,7 +29886,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
             # byte-identical to what it was.
             rel = {
                 "subject": subj_id, "predicate": hit.predicate,
-                "object": obj_id, "confidence": float(getattr(hit, "confidence", 0.0)),
+                "object": obj_id, "confidence": _conf,
                 "evidence": _evidence_prefix(hit.sentence_text, "bind_relationships"), "support": 1,
                 # `hit.confidence` is the anchor entry's declared
                 # signal_strength. Stamped on its own key rather than on
@@ -29730,6 +30271,42 @@ def _voted_not_seated(state: FlowState, step: CompiledStep) -> int:
     return n
 
 
+def _fold_moved_edges(state: FlowState, step: CompiledStep, rels: Sequence[Dict[str, Any]],
+                      moved: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """``rels`` with one edge per triple where a later resolution moved an edge onto a triple already on the wire.
+
+    Had the two met when they were formed, the producer's dedupe would have made them one; they meet here on the same
+    terms: an anchor's edge takes over a model proposal (as in :func:`_anchor_takes_over`; the proposal is dropped below),
+    any other pair is one edge with the stronger confidence, both supports and every producer."""
+    if not moved:
+        return list(rels)
+    at = {(r.get("subject"), r.get("predicate"), r.get("object")) for r in moved}
+    held: Dict[Tuple[Any, Any, Any], Dict[str, Any]] = {}
+    folded: set = set()
+    # the model proposals first: an anchor's edge meets one, never the other way round
+    for rel in sorted(rels, key=lambda r: source_of(r) != SOURCE_MODEL_PROPOSAL):
+        triple = (rel.get("subject"), rel.get("predicate"), rel.get("object"))
+        if triple not in at or rel.get("superseded_by"):
+            continue
+        have = held.get(triple)
+        if have is None:
+            held[triple] = rel
+            continue
+        if source_of(have) == SOURCE_MODEL_PROPOSAL and source_of(rel) != SOURCE_MODEL_PROPOSAL:
+            have["superseded_by"], held[triple] = SOURCE_ANCHOR, rel
+            continue
+        _RP.merge(have, rel)
+        have["support"] = int(have.get("support", 1)) + int(rel.get("support", 1))
+        have["confidence"] = max((c for c in (have.get("confidence"), rel.get("confidence")) if c is not None),
+                                 default=None)
+        folded.add(id(rel))
+        _mark(state, step, "provenance_dedupe", "applied",
+              f"{triple[1]!r} {triple[0]!r} -> {triple[2]!r} from {source_of(rel)!r} names the edge from "
+              f"{source_of(have)!r} since a later resolution moved an endpoint: one edge, support {have['support']}",
+              predicate=triple[1], subject=triple[0], object=triple[2], reason_code="endpoints_became_one_triple")
+    return [r for r in rels if id(r) not in folded]
+
+
 def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     """Graduation. Entityhood vetoes land here.
 
@@ -29765,7 +30342,9 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     live = {o.object_id: identity_of(o) for o in state.get("entity_candidate")}
     moved = 0
     _moves: List[Dict[str, Any]] = []   # one item per move
+    _moved_rels: List[Dict[str, Any]] = []
     for rel in rels:
+        _was_moved = moved
         for seat in ("subject", "object"):
             was = rel.get(seat)
             now = live.get(was, was)
@@ -29776,6 +30355,9 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
                                "edge_predicate": rel.get("predicate"),
                                "reason_code": "endpoint_recanonicalised",
                                "rule": "identity_of (a later resolution moved the identity)"})
+        if moved > _was_moved:
+            _moved_rels.append(rel)
+    rels = _fold_moved_edges(state, step, rels, _moved_rels)
     if _moves:
         _withheld(state, step, "provenance_dedupe",
                   "a relationship endpoint bound before a later resolution moved its identity "
@@ -29827,15 +30409,29 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     # before any support is tallied, with an event each. Only while the edge that superseded it is still on the wire:
     # when a sieve removed that edge, the proposal is judged as itself (it met every lever on its own evidence).
     _key = lambda r: (str(r.get("subject")), str(r.get("predicate")), str(r.get("object")))  # noqa: E731
-    _held_pairs = {_key(r) for r in rels if not r.get("superseded_by")}
+    # An edge below its own declared floor does not stand either: the floor refuses it below, and its refusal says
+    # nothing about the proposal, which is judged on its own source's floor.
+    _rel_floors = _rel_confidence_floors(_bundle(ctx))
+
+    def _clears_own_floor(r: Mapping[str, Any]) -> bool:
+        _cell = (_rel_floors.get(str(r.get("predicate") or "")) or {}).get(source_of(r))
+        return (_cell is None or r.get("confidence") is None
+                or _judged_confidence(_bundle(ctx), r, float(r["confidence"])) >= _cell)
+
+    _on_wire = {_key(r) for r in rels if not r.get("superseded_by")}
+    _held_pairs = {_key(r) for r in rels if not r.get("superseded_by") and _clears_own_floor(r)}
     for r in rels:
         if r.get("superseded_by") and _key(r) not in _held_pairs:
             r.pop("superseded_by")
+            _low = _key(r) in _on_wire
             _mark(state, step, "provenance_dedupe", "no_op",
                   f"{r.get('predicate')!r} {r.get('subject')!r} -> {r.get('object')!r} from {r.get('source')!r} was "
-                  f"superseded by an anchor-sourced edge that no longer stands, so it is judged as itself",
+                  f"superseded by an anchor-sourced edge that "
+                  + ("is below its own declared floor and is refused there" if _low else "no longer stands")
+                  + ", so it is judged as itself",
                   predicate=r.get("predicate"), subject=r.get("subject"), object=r.get("object"),
-                  superseded_source=r.get("source"), reason_code="superseding_edge_removed")
+                  superseded_source=r.get("source"),
+                  reason_code="superseding_edge_below_floor" if _low else "superseding_edge_removed")
     _superseded = [r for r in rels if r.get("superseded_by")]
     if _superseded:
         rels = [r for r in rels if not r.get("superseded_by")]
@@ -29846,6 +30442,10 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
             _keep = _survivor.get((str(r.get("subject")), str(r.get("predicate")), str(r.get("object"))))
             if _keep is not None:
                 _RP.merge(_keep, r)
+                # the edge stays the anchor's and has cleared the anchor's own floor above, on its own confidence; it
+                # carries the stronger of the two, as one pair met by two producers does on discovery's trigger
+                _keep["confidence"] = max((c for c in (_keep.get("confidence"), r.get("confidence"))
+                                           if c is not None), default=None)
         for r in _superseded:
             _mark(state, step, "provenance_dedupe", "applied",
                   f"{r.get('predicate')!r} {r.get('subject')!r} -> {r.get('object')!r} "
@@ -30125,7 +30725,6 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     # evidence-source refusal and their summaries are unchanged; only WHEN they
     # judge moved. (Predicate exclusion below still runs after graduation: it
     # chooses between two claims the document DID make.)
-    _rel_floors = _rel_confidence_floors(_bundle(ctx))
     below_floor = 0
     #: (source) -> [edges judged, edges refused]. The per-source summary the
     #: sprint's acceptance asks for: a floor that refused nothing still has to

@@ -5,21 +5,25 @@
   "version": "0.3.3"
  },
  "blueprint": {
-  "commit": "8d1f3e5928ea2864b6e47fb7e2eb2092fbb74bcf"
+  "commit": "ab3d6df2e54c59b2bdd8759b289c96c4b8f8b631"
  },
- "bundle_sha256": "79bea94ea055044bfa9c2bd0cb9b7f2881f9245b6b48dafd282c203dc9d825cf",
+ "bundle_sha256": "174183d78ab200c6fc1284ca83fc8eaafb844d46c39241e44de90ba7483a384f",
  "flow": "lorem_deep",
  "inputs": {
-  "bundle/lorem.compiled.json": "79bea94ea055044bfa9c2bd0cb9b7f2881f9245b6b48dafd282c203dc9d825cf",
+  "bundle/lorem.compiled.json": "174183d78ab200c6fc1284ca83fc8eaafb844d46c39241e44de90ba7483a384f",
+  "bundle/variants/acquired-enumeration.yaml": "209e06516d2b3d0151aaa7834ce2d43f4ff94eadc57d0059507a700472088afb",
+  "bundle/variants/competitors-co-members.yaml": "960340a4a4d502284d49f6a2aaad670ad37e624bf194b0f4f54b43076767563d",
   "bundle/variants/mentions-record.yaml": "3a2ce224787df7b5b419d1efc25da86db828be6c45c7df594bf94aa140d314ca",
   "bundle/variants/possessive-none.yaml": "9d869861fca6d43ab368e4681c0c08de4815338e53a792c9b092ac695f3989a6",
   "bundle/variants/possessive-object.yaml": "f308803c5e9a86b1e7d26d18333c6f1dc2b8e4fa99b9cf96f7a8cec8c3b05b55",
+  "bundle/variants/subsidiary-anchor-floor.yaml": "e7d472c65db557c1355b6fe13d2612a91fd477c528f204ca812b75ad2ab1cc1d",
   "flow/lorem_deep.FLOW.yaml": "bb32ee3b7f629a66ec4af3c759c7dbba07adc518c20d360420fd0e46ce6d7769",
+  "flow/variants/lorem_fan_out.FLOW.yaml": "544d10d13c10b3924a4860e2f24b72c9b07b077634669548edc78aa8546baae7",
   "genre/lorem.GENRE.yaml": "4a365ff1414f0b54053831ec75e944f9b3985490a013b6fa7d01150b41d6a6c1",
   "master-data.json": "38af4effc2eb8e9877fe49892df6643d78a2e5ed83dd716c1c0063c9737cacb2"
  },
  "confidence_dp": 4,
  "ordinary_lexicon": "wordnet-3.0@sha256:640db279c949a88f61f851dd54ebbb22d003f8b90b85267042ef85a3781d3a52+morphy-detach.json@sha256:23609b82da340729d00fa8cc5fae58ef1852f23518e165c3e6918b76b21c0ca1",
  "relationship_fields_data": "relationship-fields-en-0.2.0@sha256:f105c481e4501353c5ec0429fd4b686a8ce8e7af3f91452ebb61b08a1b015ac9",
- "passages": 174
+ "passages": 199
 }

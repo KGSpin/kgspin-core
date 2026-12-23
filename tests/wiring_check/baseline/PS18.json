@@ -1,0 +1,55 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brisk Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    24,
+    41
+   ]
+  },
+  {
+   "name": "Halvern Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Quenby Ipsum Corp",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    51,
+    68
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Brisk Corporation",
+   "predicate": "acquired",
+   "object": "Quenby Ipsum Corp",
+   "confidence": 0.9758,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Halvern Corporation",
+   "predicate": "acquired",
+   "object": "Quenby Ipsum Corp",
+   "confidence": 0.9691,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

@@ -37,6 +37,118 @@ def test_the_clitic_patterns_match_as_the_old_literals_did():
         assert [m.span() for m in f.clitic_any.finditer(s)] == [m.span() for m in OLD_ANY.finditer(s)], s
 
 
+@pytest.mark.parametrize("apostrophe", ("'", "\u2019"), ids=("straight", "curly"))
+@pytest.mark.parametrize("name", ("Pellen Inc.", "Pellen Corp.", "Pellen Ltd.", "Pellen Co.", "Pellen S.A.",
+                                  "Pellen Zq."))
+def test_an_inner_possessive_may_follow_an_abbreviations_period(name, apostrophe):
+    # the pattern reads the period, never the form: an abbreviation nothing declares reads the same
+    mid = english_facts().clitic_mid
+    clitic = f"{apostrophe}s"
+    assert [m.span() for m in mid.finditer(f"{name}{clitic} Quenby Suite")] == [(len(name), len(name) + 3)]
+    assert not mid.search(f"{name} {clitic} Quenby Suite") and not mid.search(f"{name}{clitic}")
+
+
+@pytest.mark.parametrize("apostrophe", ("'", "\u2019"), ids=("straight", "curly"))
+def test_an_inner_possessive_may_be_the_apostrophe_alone_after_the_clitics_own_letter(apostrophe):
+    mid = english_facts().clitic_mid
+    name = "Brisk Holdings"
+    assert [m.span() for m in mid.finditer(f"{name}{apostrophe} Opal Engine")] == [(len(name), len(name) + 2)]
+    for other in (f"Brisk Holding{apostrophe} Opal", f"{name}{apostrophe}", f"s{apostrophe} Opal"):
+        assert not mid.search(other), other
+
+
+@pytest.mark.parametrize("text, quoted", [
+    ("the \u2018Opal Engine\u2019 and Mirren Suite", ["\u2018Opal Engine\u2019"]),
+    ("the 'Opal Engine' and Mirren Suite", ["'Opal Engine'"]),
+    ("(\u2018Opal Engine.\u2019) and \u2018Mirren,\u2019 both", ["\u2018Opal Engine.\u2019", "\u2018Mirren,\u2019"]),
+    ("\u2018Marrick\u2019s Corporation\u2019 grew", ["\u2018Marrick\u2019s Corporation\u2019"]),
+    ("'Marrick's Corporation' grew", ["'Marrick's Corporation'"]),
+    # with no quotation open the mark is an apostrophe
+    ("Brisk Holdings\u2019 Opal Engine", []), ("Brisk Holdings' Opal Engine", []), ("Marrick's Corporation's plant", []),
+    ("the \u2018Opal\u2019 of Brisk Holdings\u2019 plant", ["\u2018Opal\u2019"]), ("since \u201990 it grew", []),
+    ("a \u2018 mark \u2019 alone", []), ("\u201cOpal Engine\u201d", []),
+])
+def test_a_mark_closes_a_quotation_only_when_one_is_open(text, quoted):
+    assert [text[a:b + 1] for a, b in english_facts().quotations(text)] == quoted
+
+
+def test_an_apostrophe_is_read_in_one_form_at_the_same_offsets():
+    text = "Orvik\u2019s Suite and Corrin's Bank \u2014 \u201cBrisk Holdings\u2019\u201d"
+    with PF.bound(english_facts()):
+        read = PF.one_apostrophe(text)
+        assert PF.as_written(text, 0, 13, read[0:13]) == text[0:13] == "Orvik\u2019s Suite"
+        assert PF.as_written(text, 0, 13, "orvik suite") == "orvik suite"     # not that stretch: as it is
+        assert PF.as_written(text, None, None, "x") == "x"
+    assert read == text.replace("\u2019", "'") and len(read) == len(text)
+    with PF.bound(None):
+        assert PF.one_apostrophe(text) == text                                 # no pack, no mark known
+
+
+def test_a_clitic_is_read_in_the_first_form_the_pack_lists_with_its_letters():
+    facts = english_facts()
+    for written, read in (("Orvik{}s plant", "Orvik's plant"), ("ORVIK CORP.{}S PLANT", "ORVIK CORP.\u2019S PLANT"),
+                          ("BRISK HOLDINGS{} PLANT", "BRISK HOLDINGS' PLANT"), ("O{}SULLIVAN", "O'SULLIVAN")):
+        assert {facts.as_read(written.format(a)) for a in "'\u2019"} == {read}, written
+        with PF.bound(facts):
+            assert PF.as_read(written.format("\u2019")) == read
+    with PF.bound(None):
+        assert PF.as_read("Orvik\u2019s") == "Orvik\u2019s"                      # no pack bound: as written
+    for clitic in ("'S", "\u2019S"):                                           # one listed in capitals is a clitic
+        assert facts.clitic_tail.sub("", f"ORVIK{clitic}") == "ORVIK"
+        assert [m.group() for m in facts.clitic_mid.finditer(f"ORVIK{clitic} PLANT")] == [f"{clitic} "]
+
+
+def test_a_clitic_in_a_case_the_pack_does_not_list_is_read_as_written():
+    facts = PF.facts_from_blocks({**english_blocks(), "possessive_clitics": ["'s", "\u2019s"]})
+    for text in ("ORVIK'S PLANT", "ORVIK\u2019S PLANT"):
+        assert facts.as_read(text) == text and not facts.clitic_any.search(text)
+    assert facts.as_read("Orvik\u2019s plant") == "Orvik's plant"
+
+
+def test_every_local_model_reads_one_form_and_returns_the_texts_own(monkeypatch):
+    from types import SimpleNamespace as N
+
+    from kgspin_core.execution.ner import gliner
+    from kgspin_core.execution.ner_models import _PipelineView
+    from kgspin_core.tools.gliner_tool import GLiNERTool
+    from kgspin_core.tools.nli_tool import NLITool
+    from kgspin_core.tools.relex_tool import RelexTool
+    text, seen = "Orvik\u2019s Suite serves Castrel.", []
+
+    def entity(t):
+        seen.append(t)
+        return [{"text": t[0:13], "label": "X", "score": 0.9, "start": 0, "end": 13}]
+    model = N(predict_entities=lambda t, *_a, **_k: entity(t),
+              batch_predict_entities=lambda ts, *_a, **_k: [entity(t) for t in ts],
+              predict=lambda pairs: (seen.extend(x for p in pairs for x in p), [[0.0, 0.0, 0.0]] * len(pairs))[1],
+              inference=lambda texts, **_k: (seen.extend(texts), ([[]], [[]]))[1])
+    tools = [cls.__new__(cls) for cls in (GLiNERTool, NLITool, RelexTool)]
+    for tool in tools:
+        monkeypatch.setattr(type(tool), "_load_model", lambda self: model)
+    monkeypatch.setattr(gliner, "_get_gliner_tool", lambda: tools[0])
+    vars(tools[2]).update(entity_labels=["X"], relation_threshold=None, labels_per_pair=None, entity_threshold=0.3,
+                          model_name="m", revision=None)
+    with PF.bound(english_facts()):
+        assert tools[0].detect_entities(text, labels=["X"])[0]["text"] == text[:13]
+        assert [h["text"] for hits in gliner._gliner_extract_entities_batch([text], ["X"]) for h in hits] == [text[:13]]
+        tools[1].check_entailment(text, text)
+        tools[1].batch_check_entailment([(text, text)])
+        tools[2].predict_relations_batch([{"text": text, "entities": [
+            {"text": text[:13], "spans": [(0, 13)]}, {"text": "Castrel", "spans": [(21, 28)]}]}], ["r"])
+        class Pipeline:
+            pipe_names = ()
+
+            def __call__(self, t):
+                seen.append(t)
+
+            def pipe(self, ts):
+                seen.extend(ts)
+        view = _PipelineView(Pipeline())
+        view(text)
+        view.pipe([text])
+    assert len(seen) == 9 and set(seen) == {text.replace("\u2019", "'")}
+
+
 def test_the_past_participle_reads_as_the_old_literal_did():
     # 99ba3e4f7: "Past" in Tense and "Part" in VerbForm
     from kgspin_core.execution._dependency_seating import _past_participle

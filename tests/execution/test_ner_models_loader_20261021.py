@@ -106,7 +106,7 @@ def test_declared_model_loads_once_and_both_views_share_it():
         from kgspin_core.utils.nlp import get_nlp_full, get_nlp_tokenizer
         full = get_nlp_full()
         tok = get_nlp_tokenizer()
-        assert tok._nlp is full and get_nlp_full() is full
+        assert tok._nlp is full._nlp and get_nlp_full()._nlp is full._nlp
         assert "parser" in full.pipe_names and "parser" not in tok.pipe_names
     loaded = [e for e in NM.load_events() if e["outcome"] == "loaded"]
     assert len(loaded) == 1

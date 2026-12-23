@@ -66,7 +66,7 @@
    "subject": "Dana Quillon",
    "predicate": "holds_position_at",
    "object": "Brassvane Corporation",
-   "confidence": 0.3,
+   "confidence": 0.9803,
    "sources": [
     "anchor",
     "model_proposal"

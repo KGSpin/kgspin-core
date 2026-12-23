@@ -14,6 +14,8 @@ from typing import Dict, List, Optional, Tuple
 import logging
 import threading
 
+from kgspin_core.surface.parser_facts import as_read
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "cross-encoder/nli-deberta-v3-small"
@@ -87,7 +89,7 @@ class NLITool:
             and float scores (approximately sum to 1.0).
         """
         model = self._load_model()
-        scores = model.predict([(premise, hypothesis)])[0]
+        scores = model.predict([(as_read(premise), as_read(hypothesis))])[0]
 
         # Softmax to get probabilities
         import numpy as np
@@ -163,7 +165,7 @@ class NLITool:
             return []
 
         model = self._load_model()
-        all_scores = model.predict(pairs)
+        all_scores = model.predict([(as_read(p), as_read(h)) for p, h in pairs])
 
         import numpy as np
         results = []
