@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- A test that a bundle declaring `relationships.<REL>.timeline` (blueprint schema 6.3.51) loads and reads the same as
+  one without it. The field is for a consumer of the extracts, which reads it from the compiled bundle; no extraction
+  step reads it and the engine does not change.
+
 ### Changed
 
 - **A name never ends on a possessive clitic, on every flow.** One rule (`_name_without_clitic`, reading the pack's
