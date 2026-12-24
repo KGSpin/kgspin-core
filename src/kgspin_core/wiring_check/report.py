@@ -10,7 +10,8 @@ passage            the passage id (its bed path is ``references/beds/lorem/passa
 fields             the bundle fields the passage exercises (bed manifest ids)
 status             ``ok`` (ran, baseline equal), ``changed`` (ran, baseline differs), ``unrecorded`` (ran, no
                    baseline recorded), ``crashed`` (the extractor failed or wrote no output), ``missing``
-                   (a baseline exists for a passage the bed no longer has)
+                   (a baseline exists for a passage the bed no longer has), ``unread`` (EXPERIMENTAL: ran, and a
+                   reading the passage is there to show was not made; ``error`` names it)
 baseline_diff      the differences from the baseline graph, one line each
 score              facts of the ideal graph satisfied / total, and the misses
 score_before       the same score on the baseline graph, so a change shows as before -> after
@@ -32,9 +33,10 @@ from typing import Any, Dict, List, Optional
 
 REPORT_FORMAT = "kgspin-wiring-report"
 REPORT_SCHEMA_VERSION = "1.0.0"
-STATUSES = ("ok", "changed", "unrecorded", "crashed", "missing")
-#: a crash, or a test that cannot be judged: a passage with no baseline, or a baseline with no passage
-FAILING_STATUSES = ("crashed", "missing", "unrecorded")
+STATUSES = ("ok", "changed", "unrecorded", "crashed", "missing", "unread")
+#: a crash, a test that cannot be judged (a passage with no baseline, or a baseline with no passage), or a passage that
+#: does not exercise the reading it is there for
+FAILING_STATUSES = ("crashed", "missing", "unrecorded", "unread")
 
 
 @dataclass
@@ -78,7 +80,8 @@ class WiringReport:
 
     @property
     def failing(self) -> List[PassageRow]:
-        """Rows that fail the check by themselves: a crash or a missing test (no baseline, or no passage). A baseline difference or a lower score
+        """Rows that fail the check by themselves: a crash, a missing test (no baseline, or no passage), or a
+        reading its passage is there to show and did not. A baseline difference or a lower score
         never fails it; the reviewer decides on those."""
         return [r for r in self.rows if r.status in FAILING_STATUSES]
 

@@ -1,0 +1,86 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Castrel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    23,
+    42
+   ]
+  },
+  {
+   "name": "Darvale Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    62,
+    81
+   ]
+  },
+  {
+   "name": "Jane Pell",
+   "type": "PERSON",
+   "confidence": null,
+   "span": [
+    12,
+    21
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Castrel Corporation",
+   "predicate": "bound_subsidiary",
+   "object": "Darvale Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "bind"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Castrel Corporation",
+   "predicate": "is_subsidiary_of",
+   "object": "Darvale Corporation",
+   "confidence": 0.9976,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Darvale Corporation",
+   "predicate": "acquired",
+   "object": "Castrel Corporation",
+   "confidence": 0.5542,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "is",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Darvale Corporation",
+   "predicate": "bound_person",
+   "object": "Jane Pell",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Pellwater",
+   "type": "PERSON",
+   "confidence": null,
+   "span": [
+    0,
+    9
+   ]
+  }
+ ],
+ "relationships": []
+}

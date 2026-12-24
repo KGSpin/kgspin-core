@@ -1,0 +1,45 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Ruvo",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    26,
+    30
+   ]
+  },
+  {
+   "name": "Talbrin Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Talbrin Corporation",
+   "predicate": "offers",
+   "object": "Ruvo",
+   "confidence": 1.0,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "typed_offerings_in_span",
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "sells",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

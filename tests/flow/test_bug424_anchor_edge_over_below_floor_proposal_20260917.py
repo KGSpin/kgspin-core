@@ -50,7 +50,7 @@ def _emit(monkeypatch, held):
                             anchor_span="", matched_surface=""),
         seats={"subject_types": ["COMPANY"], "object_types": ["COMPANY"]},
         subject=child,
-        bound=SimpleNamespace(obj=parent, sentence={"index": 3, "text": "…"},
+        bound=SimpleNamespace(obj=parent, span=(0, 1), sentence={"index": 3, "text": "…"},
                               kind="before_anchor", separator=None),
         spec=SimpleNamespace(subject=()), canonical={}, by_triple=by_triple,
         rels=rels, markers=[])

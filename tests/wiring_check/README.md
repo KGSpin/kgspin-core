@@ -20,8 +20,16 @@ the reviewer decides. A change that is meant re-records the baselines in the sam
 python -m kgspin_core.wiring_check lorem --record          # rewrites tests/wiring_check/baseline/
 ```
 
-A record run writes only when every passage ran: if one crashed or was refused (for example, no ordinary-word
-lexicon), it writes nothing and exits 1.
+`lorem --flow NAME` runs every passage on one of the bed's flow variants (`flow/variants/NAME.FLOW.yaml`) in place of
+the flow it runs on otherwise, and compares with and records that flow's own baselines, `baseline-NAME/`. The fan-out
+flow's (`--flow lorem_fan_out`) are recorded here, on every passage of the bed.
+
+A passage may name the `readings` it is there to show (EXPERIMENTAL): a flow, a relationship of its gold, and the
+reason one of that relationship's `formations` records must carry. Where the run does not show it the passage is
+reported as `unread` and the check fails, whatever its baseline says.
+
+A record run writes only when every passage ran and made its `readings`: if one crashed, was refused (for example, no
+ordinary-word lexicon) or is `unread`, it writes nothing and exits 1.
 
 - `baseline/<passage>.json`: the canonical graph this engine produced (format `kgspin-wiring-graph/1`: admitted
   entities and relationships, confidence rounded to 4 places); `baseline/meta.json` says which engine, blueprint,
@@ -212,6 +220,13 @@ lexicon (a WordNet 3.0 directory in the format `kgspin_core.execution._ordinary_
 word list: by default the check reads the one kgspin-blueprint ships at `references/lexicon/wordnet-3.0/`, in the
 blueprint checkout it tests against; `--ordinary-lexicon DIR` or `$KGSPIN_ORDINARY_LEXICON` names another. Without one
 every passage is refused and reported as crashed. The baselines record the lexicon's pin in `baseline/meta.json`.
+
+Baselines recorded with the passages on what a relationship rests on (EV01-EV73), on both flows. No existing baseline
+moved. Where a baseline and its passage's ideal graph differ the engine is wrong, not the ideal: most of the contrast
+passages (EV10, EV13-EV16A, EV18, EV19, EV23, EV24, EV26) admit a relationship the contrast takes back, and the title passages
+(EV50-EV55) miss the leadership a title states and, on the fan-out flow, the name behind it.
+`field-coverage-known-gaps.json` loses the inversion cues, the switch of their licence, a cue's weight and the cue
+threshold, which now have passages.
 
 ## Binder baselines
 

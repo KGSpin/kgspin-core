@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Quillon Works",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    13
+   ]
+  }
+ ],
+ "relationships": []
+}

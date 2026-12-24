@@ -1,0 +1,42 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Index and the Tamsin",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    88,
+    108
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    10,
+    27
+   ]
+  },
+  {
+   "name": "Shares of Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    27
+   ]
+  },
+  {
+   "name": "Velloran Ipsum",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    50,
+    64
+   ]
+  }
+ ],
+ "relationships": []
+}

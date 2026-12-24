@@ -1,0 +1,24 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Quintar Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    75,
+    94
+   ]
+  },
+  {
+   "name": "Tessaly Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  }
+ ],
+ "relationships": []
+}

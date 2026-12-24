@@ -1,0 +1,43 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    18
+   ]
+  },
+  {
+   "name": "Quillon Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    36,
+    55
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvane Corporation",
+   "predicate": "acquired",
+   "object": "Quillon Corporation",
+   "confidence": 0.9533,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "when",
+     "raw": "May",
+     "status": "unparsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

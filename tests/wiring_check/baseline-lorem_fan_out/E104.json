@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "The Nimbrel Scanner",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Velmora Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    39,
+    58
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "The Nimbrel Scanner",
+   "predicate": "bound_subsidiary",
+   "object": "Velmora Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "bind"
+   ],
+   "support": 1
+  }
+ ]
+}

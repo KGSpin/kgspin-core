@@ -1,0 +1,37 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orrin Arland",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    20,
+    32
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orrin Arland",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.9796,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1,
+   "formation": "possessive_fixed_point"
+  }
+ ]
+}

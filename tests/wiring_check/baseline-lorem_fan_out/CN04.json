@@ -1,0 +1,35 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  },
+  {
+   "name": "Tarnoq Systems, Inc.",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    34,
+    53
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Tarnoq Systems, Inc.",
+   "predicate": "acquired",
+   "object": "Orvik Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1
+  }
+ ]
+}

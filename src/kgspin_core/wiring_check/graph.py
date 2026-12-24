@@ -23,6 +23,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from .score import norm_name
+
 GRAPH_FORMAT = "kgspin-wiring-graph/1"
 CONFIDENCE_DP = 4
 #: the key the runner puts a passage's mentions record under, beside its extractor output (experimental)
@@ -125,6 +127,26 @@ def canonical_graph(output: Dict[str, Any]) -> Dict[str, Any]:
     if _mentions(output):
         graph["mentions"] = _mentions(output)
     return graph
+
+
+def missing_readings(output: Dict[str, Any], readings: Iterable[Dict[str, str]], flow: str) -> List[str]:
+    """EXPERIMENTAL. The passage's ``readings`` on ``flow`` the extraction does not show: a relationship that is not
+    there, or none of whose ``formations`` records carries the reason named. One line each."""
+    surface = {str(e.get("object_id")): norm_name(e.get("surface")) for e in output.get("admitted_entities") or ()}
+    made: Dict[Tuple[str, str, str], set] = {}
+    for r in output.get("relationships") or ():
+        ends = [surface.get(str(r.get(s)), norm_name(r.get(s))) for s in ("subject", "object")]
+        made.setdefault((ends[0], str(r.get("predicate")), ends[1]), set()).update(
+            f["formation_reason"]["reason"] for f in r.get("formations") or ())
+    out = []
+    for want in readings:
+        if want["flow"] != flow:
+            continue
+        got = made.get((norm_name(want["subject"]), want["predicate"], norm_name(want["object"])))
+        if got is None or want["reason"] not in got:
+            out.append(f"{want['subject']} -{want['predicate']}-> {want['object']} by {want['reason']}: "
+                       + ("no such relationship" if got is None else f"formed by {sorted(got)}"))
+    return out
 
 
 @dataclass

@@ -1,0 +1,66 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brassvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    65,
+    86
+   ]
+  },
+  {
+   "name": "Larkspan Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    20
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    43,
+    60
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Brassvane Corporation",
+   "predicate": "competes_with",
+   "object": "Larkspan Corporation",
+   "confidence": 0.9956,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Brassvane Corporation",
+   "predicate": "competes_with",
+   "object": "Orvik Corporation",
+   "confidence": 0.5869,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Larkspan Corporation",
+   "predicate": "competes_with",
+   "object": "Orvik Corporation",
+   "confidence": 0.9934,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Castrel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Darvale Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    23,
+    42
+   ]
+  }
+ ],
+ "relationships": []
+}

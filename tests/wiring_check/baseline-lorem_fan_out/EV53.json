@@ -1,0 +1,24 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Chairman Dana Quillon",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    25,
+    46
+   ]
+  },
+  {
+   "name": "Ostrevan Corporation and Chairman Dana Quillon",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    46
+   ]
+  }
+ ],
+ "relationships": []
+}

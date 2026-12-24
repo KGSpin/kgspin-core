@@ -695,6 +695,7 @@ def bind_master(document: Mapping[str, Any], service: Optional[MasterBindingServ
     doc["entities"] = out_entities
 
     # ---- re-point edges, recompute the canonical pair, dedupe
+    from kgspin_core.flow import _formations
     from kgspin_core.relation_direction import canonical_pair, edge_key
 
     id_map = {e.key: final[e.key] for e in b.entities}
@@ -705,6 +706,8 @@ def bind_master(document: Mapping[str, Any], service: Optional[MasterBindingServ
     out_rels: List[Any] = []
     deduped: List[Tuple[int, int]] = []
     dedupe_items: List[Dict[str, Any]] = []
+    #: input index -> the edge written for it: a collapsed edge's formation records join the edge kept
+    written: Dict[int, Dict[str, Any]] = {}
     self_loops = swapped = 0
     for i, r in enumerate(doc.get("relationships") or ()):
         if not isinstance(r, Mapping):
@@ -722,6 +725,8 @@ def bind_master(document: Mapping[str, Any], service: Optional[MasterBindingServ
             _first, _second, flip = canonical_pair((s_new, None), (o_new, None))
             if flip:
                 r["subject"], r["object"] = r["object"], r["subject"]
+                if r.get(_formations.FORMATIONS_KEY):       # what a record says of a seat goes with the endpoint
+                    r[_formations.FORMATIONS_KEY] = _formations.flipped(r[_formations.FORMATIONS_KEY])
                 swapped += 1
         s_fin, o_fin = _endpoint_id(r.get("subject")), _endpoint_id(r.get("object"))
         self_loops += bool(s_fin and s_fin == o_fin and s_old != o_old)
@@ -736,8 +741,13 @@ def bind_master(document: Mapping[str, Any], service: Optional[MasterBindingServ
                 "edge_subject": s_fin, "edge_object": o_fin,
                 "before": [s_old, o_old], "reason_code": "collapsed_onto_master_id",
                 "rule": "master_binding.bind_master edge re-point (canonical pair)"})
+            stands, records = written[other], r.get(_formations.FORMATIONS_KEY) or ()
+            if _endpoint_id(stands.get("subject")) != s_fin:            # the edge kept is written in the other order
+                records = _formations.flipped(records)
+            _formations.join(stands, {_formations.FORMATIONS_KEY: records})
             continue
         kept.setdefault(k_before, i)
+        written[i] = r
         out_rels.append(r)
     if "relationships" in doc:
         doc["relationships"] = out_rels

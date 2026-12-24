@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brivane",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    0,
+    7
+   ]
+  }
+ ],
+ "relationships": []
+}

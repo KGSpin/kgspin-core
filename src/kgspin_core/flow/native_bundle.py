@@ -1357,6 +1357,12 @@ class RelationshipView(_View):
         return text or None
 
     @property
+    def signal_strength(self) -> Optional[float]:
+        """``relationships.<REL_NAME>.signal_strength`` as declared, or ``None`` where it is not."""
+        raw = self._spec().get("signal_strength")
+        return None if raw is None else float(raw)
+
+    @property
     def status(self) -> Optional[str]:
         """``relationships.<REL_NAME>.status`` — the artifact's own lifecycle
         mark, verbatim, or ``None``. What to do with it is the caller's decision."""

@@ -53,6 +53,8 @@ from kgspin_core.execution._agentic_helpers import (
 )
 from kgspin_core.execution._word_edges import search_whole
 from kgspin_core.flow.compiler import CompiledStep
+from kgspin_core.flow import _formations as _FM
+from kgspin_core.flow import _rel_producers as _RP
 from kgspin_core.flow import protagonist as _protagonist
 from kgspin_core.flow.executor import Bindings, RunContext
 from kgspin_core.flow.state import FlowState
@@ -1542,6 +1544,27 @@ class _EvidenceValidation:
             dotless_abbreviations=len(self._dotless), dotted_abbreviations=len(self._dotted))
 
 
+def _assertion_formation(state: FlowState, *, rel: Mapping[str, Any], payload: Mapping[str, Any], subject: Any,
+                         object: Any, offsets: Any,  # noqa: A002 - a seat name
+                         quoted_at: Optional[Sequence[int]] = None) -> Dict[str, Any]:
+    """The evidence record of one relationship an LLM asserted: the text it read (its own quote where it gave one that
+    stands in the window it was shown, else that window), the two names where they are written there, and no confidence
+    - the model gave none for the relationship, and the 1.0 the edge carries is a constant."""
+    layout = str((state.one("layout_document") or {}).get("text") or "") if state.has("layout_document") else ""
+    text, window, _basis = evidence_window(payload, layout, chunk_offsets=offsets)
+    placed = window is not None and text == layout
+    quote = str(relation_evidence_assertion(rel).get("quote") or "").strip()
+    at = layout.find(quote, int(window[0]), int(window[1])) if placed and quote else -1
+    support = None if not placed else (at, at + len(quote)) if at >= 0 else tuple(quoted_at or window)
+
+    def written(surface: Any) -> Optional[Tuple[int, int]]:
+        found = search_whole(layout[support[0]:support[1]], str(surface or "")) if support and surface else None
+        return (support[0] + found.start(), support[0] + found.end()) if found else None
+    return _sb()._formation(state, None, producer=_RP.PRODUCER_MODEL_PROPOSAL, element=_FM.NO_ELEMENT,
+                            reason="agentic_assertion", confidence=None, basis=_FM.UNDECLARED, support=support,
+                            subject=written(subject), object=written(object))
+
+
 def _is_verified(record: Mapping[str, Any]) -> bool:
     """Does the evidence the record carries stand verified?"""
     from kgspin_core.evidence.validate import VERIFIED
@@ -1694,9 +1717,13 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
                 continue
             key = (s_obj.object_id, pred, o_obj.object_id)
             held = triples.get(key)
+            read = {"rel": rel, "payload": payload, "subject": subj.get("text"), "object": obj_.get("text"),
+                    "offsets": (flow_chunks.get((str(payload.get("chunk_id")), str(payload.get("chunk_text", ""))))
+                                or {}).get("offsets")}
             if held is not None:
                 held["support"] += 1
                 if payload.get("candidate_record") == "pre_module" or _is_verified(held):
+                    _FM.add(held, _assertion_formation(state, **read))
                     continue
             else:
                 kept_rels += 1
@@ -1708,6 +1735,7 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
                     "support": 1, "source": f"agentic:{payload.get('template', '')}",
                     "evidence_source": SOURCE_MODEL_PROPOSAL, "bound_on": [],
                     **_consensus_record(rel),
+                    _FM.FORMATIONS_KEY: [_assertion_formation(state, **read)],
                 }
                 # main's record never read the model's evidence, so under this
                 # profile the edge asserts none (validated all the same)
@@ -1735,8 +1763,12 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
             }
             verdict = validate(record, assertion, payload, subj.get("text"), obj_.get("text"),
                                _relation_cues(bundle, pred, cue_memo))
+            _FM.add(record, _assertion_formation(state, **read, quoted_at=verdict.quote_span))
             if held is not None and not verdict.verified:
+                _FM.join(held, record)
                 continue                    # the edge keeps the evidence it was first given
+            if held is not None:
+                record[_FM.FORMATIONS_KEY] = held[_FM.FORMATIONS_KEY] + record[_FM.FORMATIONS_KEY]
             triples[key] = {**record, "support": held["support"]} if held is not None else record
             if not quoted and verdict.quote_span is not None and verdict.method == "positions":
                 # positions alone, located: the edge's quote is the text they name

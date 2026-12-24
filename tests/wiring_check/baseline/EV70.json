@@ -1,0 +1,76 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  },
+  {
+   "name": "Quellor Suite™",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    51,
+    65
+   ]
+  },
+  {
+   "name": "• Tessaly Kit™",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    80,
+    94
+   ]
+  },
+  {
+   "name": "• Vessal Kit™",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    66,
+    79
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "offers",
+   "object": "Quellor Suite™",
+   "confidence": 1.0,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "list_unit"
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "offers",
+   "object": "• Tessaly Kit™",
+   "confidence": 1.0,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "list_unit"
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "offers",
+   "object": "• Vessal Kit™",
+   "confidence": 1.0,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "list_unit"
+  }
+ ]
+}

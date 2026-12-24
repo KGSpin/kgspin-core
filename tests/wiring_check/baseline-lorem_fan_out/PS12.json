@@ -1,0 +1,78 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brassvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    79,
+    100
+   ]
+  },
+  {
+   "name": "Larkspan Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    20
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    38,
+    55
+   ]
+  },
+  {
+   "name": "Quenby Ipsum Corp",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    57,
+    74
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Larkspan Corporation",
+   "predicate": "acquired",
+   "object": "Brassvane Corporation",
+   "confidence": 0.9985,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1,
+   "formation": "enumeration"
+  },
+  {
+   "subject": "Larkspan Corporation",
+   "predicate": "acquired",
+   "object": "Orvik Corporation",
+   "confidence": 0.9989,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Larkspan Corporation",
+   "predicate": "acquired",
+   "object": "Quenby Ipsum Corp",
+   "confidence": 0.9977,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1,
+   "formation": "enumeration"
+  }
+ ]
+}

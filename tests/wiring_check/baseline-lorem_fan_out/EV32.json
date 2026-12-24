@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Corvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Harvell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    29,
+    48
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Corvane Corporation",
+   "predicate": "acquired",
+   "object": "Harvell Corporation",
+   "confidence": 0.9858,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

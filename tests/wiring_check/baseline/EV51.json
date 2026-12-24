@@ -1,0 +1,44 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Dana Quillon",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    30,
+    42
+   ]
+  },
+  {
+   "name": "Ostrevan Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    20
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Dana Quillon",
+   "predicate": "holds_position_at",
+   "object": "Ostrevan Corporation",
+   "confidence": 0.9931,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "title",
+     "value": "Chairman",
+     "raw": "Chairman",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

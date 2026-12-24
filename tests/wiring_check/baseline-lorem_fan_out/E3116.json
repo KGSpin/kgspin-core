@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Ilsa Varrow",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    49,
+    60
+   ]
+  }
+ ],
+ "relationships": []
+}

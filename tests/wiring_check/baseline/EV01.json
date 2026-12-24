@@ -1,0 +1,38 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  },
+  {
+   "name": "Quellor Suite",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    20,
+    33
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "offers",
+   "object": "Quellor Suite",
+   "confidence": 0.5091,
+   "sources": [
+    "anchor",
+    "cue_claim",
+    "model_proposal"
+   ],
+   "support": 1,
+   "formation": "possessive_fixed_point"
+  }
+ ]
+}

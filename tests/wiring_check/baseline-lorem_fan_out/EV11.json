@@ -1,0 +1,57 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Castrel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    21,
+    40
+   ]
+  },
+  {
+   "name": "Darvale Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    60,
+    79
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Castrel Corporation",
+   "predicate": "bound_subsidiary",
+   "object": "Darvale Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "bind"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Castrel Corporation",
+   "predicate": "is_subsidiary_of",
+   "object": "Darvale Corporation",
+   "confidence": 0.9931,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Darvale Corporation",
+   "predicate": "bound_subsidiary",
+   "object": "Castrel Corporation",
+   "confidence": 0.5771,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

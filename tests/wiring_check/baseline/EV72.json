@@ -1,0 +1,111 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brassvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    85,
+    106
+   ]
+  },
+  {
+   "name": "Larkspan Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    20
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    43,
+    60
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    62,
+    80
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Brassvane Corporation",
+   "predicate": "competes_with",
+   "object": "Larkspan Corporation",
+   "confidence": 0.9983,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1,
+   "formation": "enumeration"
+  },
+  {
+   "subject": "Brassvane Corporation",
+   "predicate": "competes_with",
+   "object": "Orvik Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1,
+   "formation": "co_member_list"
+  },
+  {
+   "subject": "Brassvane Corporation",
+   "predicate": "competes_with",
+   "object": "Pellam Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1,
+   "formation": "co_member_list"
+  },
+  {
+   "subject": "Larkspan Corporation",
+   "predicate": "competes_with",
+   "object": "Orvik Corporation",
+   "confidence": 0.9967,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Larkspan Corporation",
+   "predicate": "competes_with",
+   "object": "Pellam Corporation",
+   "confidence": 0.9967,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1,
+   "formation": "enumeration"
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "competes_with",
+   "object": "Pellam Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1,
+   "formation": "co_member_list"
+  }
+ ]
+}

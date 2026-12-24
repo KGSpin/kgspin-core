@@ -1,0 +1,67 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    64,
+    82
+   ]
+  },
+  {
+   "name": "Quellor Suite",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    20,
+    33
+   ]
+  },
+  {
+   "name": "Vessal Kit",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    85,
+    95
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "offers",
+   "object": "Quellor Suite",
+   "confidence": 0.9096,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1,
+   "formation": "possessive_fixed_point"
+  },
+  {
+   "subject": "Pellam Corporation",
+   "predicate": "offers",
+   "object": "Vessal Kit",
+   "confidence": 0.9527,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1,
+   "formation": "possessive_fixed_point"
+  }
+ ]
+}

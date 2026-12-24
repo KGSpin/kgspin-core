@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Corrin's Marine Group",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    13,
+    34
+   ]
+  }
+ ],
+ "relationships": []
+}

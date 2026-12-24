@@ -1,0 +1,75 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brassvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    21
+   ]
+  },
+  {
+   "name": "Larkspan Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    72,
+    92
+   ]
+  },
+  {
+   "name": "Quenby Ipsum Corp",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    35,
+    52
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Brassvane Corporation",
+   "predicate": "acquired",
+   "object": "Quenby Ipsum Corp",
+   "confidence": 0.6201,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "is",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Brassvane Corporation",
+   "predicate": "bound_subsidiary",
+   "object": "Larkspan Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "bind"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Quenby Ipsum Corp",
+   "predicate": "is_subsidiary_of",
+   "object": "Larkspan Corporation",
+   "confidence": 0.9977,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

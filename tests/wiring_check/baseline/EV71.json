@@ -1,0 +1,57 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Harvell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    17,
+    36
+   ]
+  },
+  {
+   "name": "Opal Engine™",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    46,
+    58
+   ]
+  },
+  {
+   "name": "Orchard",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    7
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orchard",
+   "predicate": "acquired",
+   "object": "Harvell Corporation",
+   "confidence": 0.9626,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Orchard",
+   "predicate": "offers",
+   "object": "Opal Engine™",
+   "confidence": 0.3477,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "formation": "possessive_fixed_point"
+  }
+ ]
+}

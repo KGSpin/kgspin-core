@@ -1,13 +1,15 @@
 """Command line of the wiring check.
 
     python -m kgspin_core.wiring_check coverage [--blueprint DIR] [--json FILE]
-    python -m kgspin_core.wiring_check lorem    [--blueprint DIR] [--record] [--json FILE] [--markdown FILE]
+    python -m kgspin_core.wiring_check lorem    [--blueprint DIR] [--flow NAME] [--record] [--json FILE]
+                                                [--markdown FILE]
 
 ``--blueprint`` is a kgspin-blueprint checkout at the version ``tests/wiring_check/blueprint.pin`` names (default:
 ``$KGSPIN_BLUEPRINT``, else ``../kgspin-blueprint`` beside this repository). The lorem check's ordinary-word lexicon
 is ``--ordinary-lexicon DIR``, else ``$KGSPIN_ORDINARY_LEXICON``, else the WordNet 3.0 list that blueprint ships at
-``references/lexicon/wordnet-3.0/``; kgspin-core ships no word list. Exit 0 when the check passes, 1 when it fails, 2
-on a usage error.
+``references/lexicon/wordnet-3.0/``; kgspin-core ships no word list. ``--flow NAME`` runs every passage on one of the
+bed's flow variants and reads and records that flow's own baselines, ``tests/wiring_check/baseline-NAME/``. Exit 0
+when the check passes, 1 when it fails, 2 on a usage error.
 """
 
 from __future__ import annotations
@@ -104,6 +106,7 @@ def cmd_lorem(a) -> int:
     what = "the lorem bed"
     try:
         bed = load_bed(_blueprint(a.blueprint, core))
+        flow = bed.flow_variant(a.flow) if a.flow else None
         what = "the accepted list"
         # read before the lorem run, so a missing or old-format list is refused before any extraction
         known_gaps = load_known_gaps(core / KNOWN_GAPS) if a.coverage else None
@@ -111,7 +114,8 @@ def cmd_lorem(a) -> int:
         print(f"FAIL {what}: {exc}", file=sys.stderr)
         return 1
     work = Path(a.work) if a.work else Path(tempfile.mkdtemp(prefix="kgspin-lorem-"))
-    res = run_lorem(bed, core_root=core, baseline_dir=core / a.baseline, work_dir=work, record=a.record,
+    baseline = core / (a.baseline or (f"{BASELINE}-{a.flow}" if a.flow else BASELINE))
+    res = run_lorem(bed, core_root=core, baseline_dir=baseline, work_dir=work, record=a.record, flow=flow,
                     allow_download=a.allow_model_download, only=a.only or None,
                     extra_env={"PYTHONPATH": a.engine_src} if a.engine_src else None,
                     ordinary_lexicon=_ordinary_lexicon(a.ordinary_lexicon, bed.blueprint_root),
@@ -135,10 +139,11 @@ def cmd_lorem(a) -> int:
                 print(f"      {line}")
     if a.record:
         if not res.recorded:
-            print(f"recorded nothing: {sum(1 for r in res.report.rows if r.status == 'crashed')} passage(s) did not "
-                  f"run; {core / a.baseline} is unchanged", file=sys.stderr)
+            n = t["by_status"]
+            print(f"recorded nothing: {n.get('crashed', 0)} passage(s) did not run, {n.get('unread', 0)} did not make a "
+                  f"reading they are there for; {baseline} is unchanged", file=sys.stderr)
             return 1
-        print(f"recorded {len(res.graphs)} baselines in {core / a.baseline}")
+        print(f"recorded {len(res.graphs)} baselines in {baseline}")
         return 0
     return 0 if res.ok else 1
 
@@ -153,7 +158,11 @@ def main(argv=None) -> int:
     c.add_argument("--json")
     c.set_defaults(fn=cmd_coverage)
     lo = sub.add_parser("lorem", help="extract every lorem passage; compare with the baselines; score")
-    lo.add_argument("--baseline", default=str(BASELINE))
+    lo.add_argument("--flow", default=None, metavar="NAME",
+                    help="run every passage on this flow variant of the bed (flow/variants/NAME.FLOW.yaml) in place of "
+                         "the bed's flow and the passages' own variants")
+    lo.add_argument("--baseline", default=None,
+                    help=f"the baseline folder, under the core root (default {BASELINE}, with --flow {BASELINE}-NAME)")
     lo.add_argument("--work", default=None, help="scratch folder for the extractor's output (default: a temp dir)")
     lo.add_argument("--record", action="store_true", help="write this run's graphs as the baselines")
     lo.add_argument("--only", nargs="*", help="run only these passage ids")

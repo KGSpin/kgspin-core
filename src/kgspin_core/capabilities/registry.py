@@ -1271,6 +1271,8 @@ _TABLE: Tuple[Capability, ...] = (
             # its claim, and a check at each of the nine producers is a check
             # the tenth producer escapes.
             "rel_confidence_floor", "rel_evidence_source", "rel_evidence_collapse",
+            # what evidence-by-evidence judging would decide, recorded and never applied
+            "shadow_governance", "shadow_contrast_kill", "shadow_worth", "shadow_independence",
             "endpoint_untyped", "provenance_invariant",
             # A declared contradictor lowers a relationship's confidence at admission
             "seat_choice",
@@ -1496,6 +1498,8 @@ _TABLE: Tuple[Capability, ...] = (
         name="bind_relationships",
         parses=True,
         mechanisms=(
+            # what evidence-by-evidence judging would decide on an edge the licensing lever refused
+            "shadow_governance", "shadow_contrast_kill", "shadow_worth",
             # Under the collapse order this step only SEATS; what it no longer makes is ledgered
             "collapse_order",
             # The embedded-master formation
@@ -1751,7 +1755,9 @@ _TABLE: Tuple[Capability, ...] = (
     # -- edge-side precision, as its own capability -------------------------
     Capability(
         name="sieve_relationships",
-        mechanisms=("precision_lever",),
+        mechanisms=("precision_lever",
+                    # what evidence-by-evidence judging would decide on an edge the licensing lever refused
+                    "shadow_governance", "shadow_contrast_kill", "shadow_worth"),
         summary=("Run the edge-side precision sieves over the relationship "
                  "candidates on the wire; a refused candidate is removed."),
         consumes=(

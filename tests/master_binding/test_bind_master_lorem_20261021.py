@@ -554,3 +554,54 @@ def test_set4_a_declaration_that_agrees_is_accepted():
     data["coverage"]["hierarchy"] = [{"predicate": "part_of", "parent_seat": "object"},
                                      {"predicate": "makes", "parent_seat": "subject"}]
     assert _service_from(data).hierarchy == {"part_of": "object", "makes": "subject"}
+
+
+# ------------------------------------------------------------------ what formed an edge goes with it
+
+
+def _formed(subject, obj, tag, **more):
+    """An edge with one formation record, as an extract writes it: each end's place, the vote it cast, its birth."""
+    return {"subject": {"id": subject[0]}, "object": {"id": obj[0]}, "predicate": "peer", "formations": [{
+        "producer": "anchor", "formation_reason": {"element": "anchor_token", "reason": tag},
+        "endpoint_spans": {"subject": list(subject[1]), "object": list(obj[1])},
+        "votes": [{"seat": "subject", "type": tag}], "births": [{"seat": "object", "birth": tag}], **more}]}
+
+
+def _said(edge):
+    """What each record says of the edge's own ends: (reason, subject's place, object's place, vote, birth)."""
+    return [(f["formation_reason"]["reason"], tuple(f["endpoint_spans"]["subject"]), tuple(f["endpoint_spans"]["object"]),
+             f["votes"][0]["seat"], f["births"][0]["seat"]) for f in edge["formations"]]
+
+
+def test_a_record_faces_the_way_its_edge_does_after_binding(svc):
+    d = doc(ent("n:nova", "Nova"), ent("n:a", "Lorem"),
+            rels=[_formed(("n:nova", (0, 4)), ("n:a", (9, 14)), "one")])
+    r = bind_master(d, svc, undirected=["peer"])
+    (edge,) = r.document["relationships"]
+    assert edge["subject"]["id"] == "aa:0007" and r.summary["edges_swapped"] == 1
+    assert _said(edge) == [("one", (9, 14), (0, 4), "object", "subject")]
+    assert _said(d["relationships"][0]) == [("one", (0, 4), (9, 14), "subject", "object")]      # the input stands
+    (edge,) = bind_master(d, svc).document["relationships"]             # a directed edge keeps its order
+    assert _said(edge) == [("one", (0, 4), (9, 14), "subject", "object")]
+
+
+def test_an_edge_collapsed_into_another_leaves_its_records_there(svc):
+    d = doc(ent("e1", "Lorem"), ent("e2", "LOREM"), ent("e3", "Ipsum"),
+            rels=[_formed(("e1", (0, 5)), ("e3", (9, 14)), "one"), _formed(("e3", (20, 25)), ("e2", (30, 35)), "two"),
+                  {"subject": {"id": "e2"}, "object": {"id": "e3"}, "predicate": "peer"}])
+    r = bind_master(d, svc, undirected=["peer"])
+    (edge, *more) = r.document["relationships"]
+    assert (edge["subject"]["id"], edge["object"]["id"]) == ("aa:0007", "aa:0008")
+    assert _said(edge) == [("one", (0, 5), (9, 14), "subject", "object"), ("two", (30, 35), (20, 25), "object", "subject")]
+    assert not more or all("formations" not in x for x in more)
+
+
+def test_a_record_joins_an_edge_kept_in_the_other_order(svc):
+    """The edge kept is not re-pointed, so it stays as the extract wrote it; the one collapsed into it is turned."""
+    first, second = ("aa:0008", (0, 5)), ("aa:0007", (9, 14))
+    d = doc(ent("aa:0008", "Ipsum"), ent("aa:0007", "Lorem"), ent("e2", "LOREM"),
+            rels=[_formed(first, second, "one"), _formed(("e2", (30, 35)), ("aa:0008", (20, 25)), "two")])
+    r = bind_master(d, svc, undirected=["peer"])
+    (edge,) = r.document["relationships"]
+    assert edge["subject"]["id"] == "aa:0008"
+    assert _said(edge) == [("one", (0, 5), (9, 14), "subject", "object"), ("two", (20, 25), (30, 35), "object", "subject")]

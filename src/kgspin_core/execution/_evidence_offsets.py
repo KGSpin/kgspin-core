@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import bisect
 import re
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from ._word_edges import search_whole, whole_word_pattern
 
@@ -91,6 +91,11 @@ class LayoutOffsetMap:
         shift = self._shift[k - 1] if k else 0
         return start - shift, end - shift
 
+    def covered(self, start: int, end: int) -> Optional[Tuple[int, int]]:
+        """The input text a layout span covers, whatever was inserted inside it; None where it covers none."""
+        a, b = (p - sum(min(p, hi) - lo for lo, hi in self._blocks if lo < p) for p in (start, end))
+        return (a, b) if a < b else None
+
 
 def document_span(span: Any, offset_map: LayoutOffsetMap) -> Optional[Tuple[int, int]]:
     """An emitted span in INPUT offsets (the document handed to core).
@@ -109,6 +114,40 @@ def document_span(span: Any, offset_map: LayoutOffsetMap) -> Optional[Tuple[int,
     if b < a:
         return None
     return offset_map.to_input(a, b)
+
+
+class RecordPlaces:
+    """Where a formation record's spans stand in the document, sentences the layout pass wrote included.
+
+    A written sentence says what a table row or a signature block says, and carries that block's own place
+    (``source_span``). So a span with no place of its own is placed through the block: a supporting text by the block,
+    a name or a word by the same words in it. Words the block does not hold, or holds more than once, have no place.
+    """
+
+    def __init__(self, layout: Mapping[str, Any]) -> None:
+        self._map = LayoutOffsetMap(layout.get("inserted_blocks") or ())
+        self._text, self._record = str(layout.get("text") or ""), str(layout.get("record") or "")
+        self._written = [s for s in layout.get("sentences") or () if s.get("synthetic") and s.get("source_span")]
+
+    def _blocks(self, span: Sequence[int]) -> List[Tuple[int, int]]:
+        return [(int(s["source_span"][0]), int(s["source_span"][1])) for s in self._written
+                if int(s["start"]) < int(span[1]) and int(span[0]) < int(s["end"])]
+
+    def words(self, span: Sequence[int]) -> Optional[Tuple[int, int]]:
+        own = document_span(span, self._map)
+        if own is not None:
+            return own
+        said = self._text[int(span[0]):int(span[1])]
+        found = {(a + m.start(), a + m.end()) for a, b in self._blocks(span) if said
+                 for m in re.finditer(whole_word_pattern(re.escape(said), said[0], said[-1]), self._record[a:b])}
+        return found.pop() if len(found) == 1 else None
+
+    def support(self, span: Sequence[int]) -> Optional[Tuple[int, int]]:
+        own = document_span(span, self._map)
+        if own is not None:
+            return own
+        parts = [p for p in (self._map.covered(int(span[0]), int(span[1])), *self._blocks(span)) if p]
+        return (min(a for a, _ in parts), max(b for _, b in parts)) if parts else None
 
 
 class InputLocator:
@@ -291,6 +330,6 @@ __all__ = [
     "METHOD_LAYOUT_SENTENCE", "METHOD_SYNTHETIC_SOURCE", "METHOD_INPUT_SEARCH",
     "METHOD_ENTITY_SPAN",
     "normalise_ws", "equal_up_to_whitespace",
-    "LayoutOffsetMap", "InputLocator", "SentenceIndex", "document_span",
+    "LayoutOffsetMap", "RecordPlaces", "InputLocator", "SentenceIndex", "document_span",
     "locate_quote", "surface_cover", "offsets_record",
 ]

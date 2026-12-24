@@ -68,6 +68,9 @@ class Passage:
     #: EXPERIMENTAL: a flow variant this passage runs on (``flow/variants/<name>.FLOW.yaml``), for a mechanism the
     #: bed's flow does not reach (a fan-out step); ``None``: the bed's flow
     flow_variant: Optional[str] = None
+    #: EXPERIMENTAL: the readings this passage is there to show, each on one flow: ``{flow, subject, predicate, object,
+    #: reason}``, a relationship of that flow's output and the reason one of its ``formations`` records must carry
+    readings: Tuple[Dict[str, str], ...] = ()
 
     @property
     def bed_path(self) -> str:
@@ -184,6 +187,19 @@ def check_ideal(ideal: Dict[str, Any], unit: Optional[Tuple[str, ...]] = None) -
         check("no_other_relationships", ideal["no_other_relationships"])
 
 
+READING_KEYS = frozenset({"flow", "subject", "predicate", "object", "reason"})
+
+
+def check_readings(pid: str, readings: Any) -> Tuple[Dict[str, str], ...]:
+    """A passage's ``readings`` as given; refused (:class:`BedError`) unless each names exactly :data:`READING_KEYS`."""
+    rows = [] if readings is None else readings
+    if not isinstance(rows, list) or not all(
+            isinstance(r, dict) and set(r) == READING_KEYS and all(isinstance(v, str) and v for v in r.values())
+            for r in rows):
+        raise BedError(f"passage {pid}: passage.json `readings` is not a list of {{{', '.join(sorted(READING_KEYS))}}}")
+    return tuple(rows)
+
+
 def load_passage(pdir: Path) -> Passage:
     pid = pdir.name
     text_path, meta_path, ideal_path = pdir / "passage.txt", pdir / "passage.json", pdir / "ideal.json"
@@ -201,7 +217,7 @@ def load_passage(pdir: Path) -> Passage:
                    ideal=ideal, main_entity=meta.get("main_entity") or None,
                    bundle_variant=meta.get("bundle_variant") or None,
                    document_date=meta.get("document_date") or None,
-                   flow_variant=meta.get("flow_variant") or None)
+                   flow_variant=meta.get("flow_variant") or None, readings=check_readings(pid, meta.get("readings")))
 
 
 def load_bed(blueprint_root: Path | str) -> LoremBed:
@@ -231,6 +247,10 @@ def load_bed(blueprint_root: Path | str) -> LoremBed:
             bed.variant(p.bundle_variant)   # a passage naming a variant the bed does not ship is a bed error
         if p.flow_variant:
             bed.flow_variant(p.flow_variant)
+    here = {p.id for p in passages}
+    absent = sorted({pid for pids in manifest_passages(bed.manifest).values() for pid in pids} - here)
+    if absent:              # a field would count as exercised by a passage that is not there
+        raise BedError(f"manifest.json names passages the bed does not have: {absent}")
     return bed
 
 

@@ -34,6 +34,7 @@ import re
 import regex as _regex
 import unicodedata
 from dataclasses import dataclass, replace as _dc_replace
+from types import MappingProxyType
 from typing import (Any, Callable, Collection, Dict, Hashable, Iterable, Iterator, List, Mapping, MutableMapping, Optional,
                     Sequence, Tuple)
 
@@ -119,7 +120,7 @@ from kgspin_core.execution._gliner_labels import (
 )
 from kgspin_core.execution._list_member_birth import LIST_MEMBER_BIRTH
 from kgspin_core.execution import _self_reference_case as _src_case
-from kgspin_core.execution._word_edges import lower_in_place
+from kgspin_core.execution._word_edges import lower_in_place, search_whole
 from kgspin_core.execution._relation_kind import (
     relation_kind_index,
     stamp_relation_kind,
@@ -9314,7 +9315,28 @@ def _tag_co_member(state: FlowState, step: CompiledStep, bundle: Any, *,
                                          repeat_unit="co_member_pairs"),
             "support": 1, "source": source,
             "evidence_source": SOURCE_MODEL_PROPOSAL,
+            _FM.FORMATIONS_KEY: [_formation(
+                state, sent, producer=_RP.PRODUCER_MODEL_PROPOSAL, element=_FM.NO_ELEMENT, reason="co_member_pair",
+                confidence=score, basis=_FM.MEASURED, support=(s0, int(sent["end"])),
+                subject=(s0 + pair[0][0], s0 + pair[0][1]), object=(s0 + pair[1][0], s0 + pair[1][1]))],
             _cm.TAG_KEY: _cm.tag(first, s_idx)}
+
+
+def _model_formation(state: FlowState, sent: Mapping[str, Any], subject: TypedObject, object: TypedObject,  # noqa: A002
+                     score: float, stretch: Optional[Sequence[Mapping[str, Any]]] = None,
+                     far: Optional[Tuple[int, Mapping[str, Any]]] = None) -> Dict[str, Any]:
+    """The record of one relation-model proposal: the model read the whole sentence (or the sentences of its window
+    that hold the pair) and no word in particular. The endpoints are the pair's mentions nearest each other there."""
+    read = [sent] if not far else [s for s in stretch or () if int(s["index"]) in (far[1]["subject"], far[1]["object"])]
+
+    def _written(o: TypedObject, seat: str) -> List[Tuple[int, int]]:
+        return [(int(s["start"]) + a, int(s["start"]) + b) for s in read
+                if not far or int(s["index"]) == far[1][seat] for a, b in _seat_spans(s, o)]
+    pair = _closest_pair(_written(subject, "subject"), _written(object, "object")) or (None, None)
+    support = _covered_span(stretch or (), far[1]) if far else (int(sent["start"]), int(sent["end"]))
+    return _formation(state, sent, producer=_RP.PRODUCER_MODEL_PROPOSAL, element=_FM.NO_ELEMENT,
+                      reason="model_probability", confidence=score, basis=_FM.MEASURED, support=support,
+                      subject=pair[0], object=pair[1])
 
 
 def _wire_by_triple(state: FlowState) -> Dict[Tuple[str, str, str], Dict[str, Any]]:
@@ -10124,6 +10146,8 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
             # (0.830) from one sentence, and both were admitted — two edges
             # asserting opposite facts. The higher-scoring direction wins and
             # the reverse is refused, with the losing score recorded.
+            _formed = _model_formation(state, sent, head, tail, score,
+                                       _stretch_of.get(int(sent["index"])) if _far else None, _far)
             inverse = (obj_id, predicate, subj_id)
             if inverse in scored_by_triple and seats.get("direction") == "undirected":
                 # On an UNDIRECTED predicate the two orders are
@@ -10136,6 +10160,8 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                 # `admit` writes it in canonical order.
                 _held = next((r for r in rels if (r["subject"], r["predicate"],
                                                    r["object"]) == inverse), None)
+                if _held is not None:
+                    _FM.join(_held, {_FM.FORMATIONS_KEY: _FM.flipped([_formed])})
                 if _held is not None and score > float(_held.get("confidence", 0.0)):
                     _held["confidence"] = score
                     scored_by_triple[inverse] = score
@@ -10207,6 +10233,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                 # producer's one vote, at its STRONGEST score, and the closest formation
                 _held = next((r for r in rels if (r["subject"], r["predicate"], r["object"]) == triple), None)
                 if _held is not None:
+                    _FM.add(_held, _formed)
                     if score > float(_held.get("confidence", 0.0)):
                         _held["confidence"] = score
                         scored_by_triple[triple] = score
@@ -10215,6 +10242,11 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                 continue
             if triple in seen:
                 existing = on_wire.get(triple)
+                # the same reading again adds no support, and it is a reading all the same
+                _met = existing if existing is not None else next(
+                    (r for r in rels if (r["subject"], r["predicate"], r["object"]) == triple), None)
+                if _met is not None:
+                    _FM.add(_met, _formed)
                 if seat_check and existing is not None and \
                         existing.get("source") != source:
                     # BESIDE the L-module's, not instead of it: the same claim
@@ -10277,6 +10309,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                 # a producer string downstream.
                 "evidence_source": SOURCE_MODEL_PROPOSAL,
             }
+            _FM.add(rel, _formed)
             if _far:
                 rel[_RP.SENTENCES_APART_KEY] = int(_far[0])
                 rel[_RP.SENTENCE_INDEXES_KEY] = dict(_far[1])
@@ -12237,6 +12270,13 @@ def _form_embedded_master_edges(state: FlowState, step: CompiledStep, bundle: An
                     continue
                 sent = _sentence_at(a)
                 triple = (subject_id, predicate, object_id)
+                _head_at = occ.get("head_span")
+                _formed = _formation(
+                    state, sent, producer=_RP.PRODUCER_EMBEDDED_MASTER, element=_FM.MASTER_CLAIM,
+                    reason=EMBEDDED_MASTER, spans=(_head_at,), tokens=(occ["head"],),
+                    **_declared_strength(bundle, predicate), support=(a, b),
+                    **({"subject": _head_at, "object": (a, b)} if p["seat"] == SEAT_SUBJ
+                       else {"subject": (a, b), "object": _head_at}))
                 # An anchor-sourced edge supersedes a model proposal for the
                 # same fact (as compound_formation's does); else it raises support
                 if triple in by_triple and not _anchor_takes_over(
@@ -12246,6 +12286,7 @@ def _form_embedded_master_edges(state: FlowState, step: CompiledStep, bundle: An
                     existing["support"] = int(existing.get("support", 1)) + 1
                     _RP.corroborate(existing, _RP.PRODUCER_EMBEDDED_MASTER,
                                     bundle.relationships[predicate].anchor_scan.get("signal_strength"))
+                    _FM.add(existing, _formed)
                     support += 1
                     _mark(state, step, EMBEDDED_MASTER, "no_op",
                           f"{predicate!r} {subject_id!r} -> {object_id!r} is already on the "
@@ -12276,6 +12317,7 @@ def _form_embedded_master_edges(state: FlowState, step: CompiledStep, bundle: An
                 }
                 if sent is not None:
                     rel["evidence_span"] = [int(sent["start"]), int(sent["end"])]
+                _FM.add(rel, _formed)
                 by_triple[triple] = rel
                 rels.append(rel)
                 made += 1
@@ -16002,6 +16044,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                        "detail": {"trigger_token": (getattr(hit, "declared_token", "")
                                                     or getattr(hit, "anchor_span", "") or "")}},
                 cue_start=sent["start"] + trig_rel, cue_end=sent["start"] + obj_after_rel,
+                token=getattr(hit, "declared_token", "") or getattr(hit, "anchor_span", "") or "",
                 parse=parse_sentence if _dep_on else None, canonical=canonical, seats=seats,
                 subj_types=subj_types, obj_types=obj_types, by_triple=by_triple, rels=rels)
             # C6's record, kept: a coordinated member of a written subject candidate that is settled
@@ -17057,7 +17100,16 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
         # the rest of the feature — the coordinated-subject walk as before)
         # Every member seated here is kept, so the object list the
         # head subject enumerates below is formed for each member too (N×M).
-        _c6_members: List[TypedObject] = []
+        _c6_members: List[Tuple[TypedObject, List[int]]] = []
+
+        def _pick_span(pick: Any) -> Optional[List[int]]:
+            """Where a seated pick is written: the text it was read by, a self-reference or an identity form included."""
+            if pick is None or int(pick[0]) < 0:
+                return None
+            _wid = pick[1].object_id
+            _w = (self_ref_hits.get((pick[0], _wid)) or form_hits.get((pick[0], _wid))
+                  or str(pick[1].attributes.get("surface", "")))
+            return [int(pick[0]), int(pick[0]) + len(_w)]
         _head_dir = ((_one_side_dir or _trigger_direction(
             seats, protagonist_id, subject, obj_end, _subj_basis, _obj_basis))
             if obj_end is not None else {})
@@ -17087,15 +17139,20 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                 _ms, _mo = _orient_by_protagonist_role(
                     state, step, seats, hit.predicate, _judged, obj_end,
                     protagonist_id, int(sent["index"]), "trigger")
+                _member_at = [int(sent["start"]) + int(_mspan[0]), int(sent["start"]) + int(_mspan[1])]
                 if identity_of(_ms) == identity_of(_judged):
-                    _c6_members.append(_judged)
+                    _c6_members.append((_judged, _member_at))
                 _mtriple = (identity_of(_ms), hit.predicate, identity_of(_mo))
+                _m_at = {identity_of(obj_end): _pick_span(_obj_pick), identity_of(_judged): _member_at}
+                _mformed = _anchor_formation(state, bundle, sent, hit, reason=COORDINATED_SUBJECT,
+                                             subject=_m_at.get(_mtriple[0]), object=_m_at.get(_mtriple[2]))
                 if _mtriple in by_triple and not _anchor_takes_over(
                         state, step, by_triple[_mtriple], predicate=hit.predicate,
                         triple=_mtriple, sentence_index=sent["index"]):
                     _existing = by_triple[_mtriple]
                     _existing["support"] = int(_existing.get("support", 1)) + 1
                     _RP.corroborate(_existing, _RP.PRODUCER_ANCHOR, getattr(hit, "confidence", None))   # c20: the producer that met this edge
+                    _FM.add(_existing, _mformed)
                     _mark(state, step, "rel_endpoint_binding", "no_op",
                           f"trigger: {hit.predicate!r} {_mtriple[0]!r} -> "
                           f"{_mtriple[2]!r} is already bound; the coordinated "
@@ -17122,6 +17179,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                         seats, protagonist_id, _ms, _mo, _subj_basis, _obj_basis,
                         oriented=identity_of(_ms) != identity_of(_judged)),
                 }
+                _FM.add(_mrel, _mformed)
                 by_triple[_mtriple] = _mrel
                 rels.append(_mrel)
                 bound += 1
@@ -17234,6 +17292,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
             obj_end=obj_end, head_pos=None if _one_side else _enum_head_pos,
             occurrences=occurrences_all(sent), canonical=canonical,
             obj_types=obj_types, seats=seats, by_triple=by_triple, rels=rels,
+            subject_span=_pick_span(before[-1] if before else None),
             markers=markers, direction=_head_dir, list_ids=_v2_list_ids,
             trigger_starts=_hit_starts.get(int(sent["index"]), ()), list_heads=_list_heads)
         # === COORDINATED SUBJECTS × THE ENUMERATED OBJECTS (N×M) ===
@@ -17244,12 +17303,12 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
         # proposed). Each C6 member now walks the same object list. Armed by the
         # same flag that arms the list (`formation.enumeration`); unarmed, the
         # head call above already said so and the members say nothing.
-        for _member in _c6_members:
+        for _member, _member_at in _c6_members:
             bound += _enumerate_trigger_objects(
                 state, step, bundle, hit=hit, sent=sent, subject=_member,
                 obj_end=obj_end, head_pos=_enum_head_pos,
                 occurrences=occurrences_all(sent), canonical=canonical,
-                obj_types=obj_types, seats=seats, by_triple=by_triple, rels=rels,
+                obj_types=obj_types, seats=seats, by_triple=by_triple, rels=rels, subject_span=_member_at,
                 markers=markers, coordinated_with=subject, direction=_head_dir)
         # Item 1(b): the declared protagonist_role orients a same-type pair —
         # AFTER the list walk, which reads the seats' positions in the text.
@@ -17341,12 +17400,21 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                 state, step, seats, hit.predicate, subject, obj_end, protagonist_id,
                 int(sent["index"]), "trigger")
         triple = (identity_of(subject), hit.predicate, identity_of(obj_end))
+        # Each seat's written span, by identity (the pair may have been re-oriented); an
+        # unwritten seat (the registrant put into an empty seat) records None
+        _written_at: Dict[str, Optional[List[int]]] = {}
+        for _pk in ((before[-1] if before else None), _obj_pick):
+            if _pk is not None and int(_pk[0]) >= 0:
+                _written_at.setdefault(identity_of(_pk[1]), _pick_span(_pk))
+        _formed = _anchor_formation(state, bundle, sent, hit, reason="trigger",
+                                    subject=_written_at.get(triple[0]), object=_written_at.get(triple[2]))
         if triple in by_triple and not _anchor_takes_over(
                 state, step, by_triple[triple], predicate=hit.predicate, triple=triple,
                 sentence_index=sent["index"]):
             existing = by_triple[triple]
             existing["support"] = int(existing.get("support", 1)) + 1
             _RP.corroborate(existing, _RP.PRODUCER_ANCHOR, getattr(hit, "confidence", None))   # c20: the producer that met this edge
+            _FM.add(existing, _formed)
             if existing.get("source") != "trigger":
                 existing.setdefault("corroborated_by", []).append("trigger")
                 corroborated += 1
@@ -17410,16 +17478,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
         if _lid is not None or _after_cue_colon or \
                 {(int(sent["index"]), triple[2]), (int(sent["index"]), triple[0])} & _list_heads:
             rel[LIST_CUE_AT_KEY] = int(trigger_at)   # r59/r62/r63: what the cue introduces belongs to its clause
-        # Each seat's written span, by identity (the pair may have been re-oriented); an
-        # unwritten seat (the registrant put into an empty seat) records None
-        _written_at: Dict[str, Optional[List[int]]] = {}
-        for _pk in ((before[-1] if before else None), _obj_pick):
-            if _pk is None or int(_pk[0]) < 0:
-                continue
-            _wid = _pk[1].object_id
-            _w = (self_ref_hits.get((_pk[0], _wid)) or form_hits.get((_pk[0], _wid))
-                  or str(_pk[1].attributes.get("surface", "")))
-            _written_at.setdefault(identity_of(_pk[1]), [int(_pk[0]), int(_pk[0]) + len(_w)])
+        _FM.add(rel, _formed)
         rel[SEAT_SPANS_KEY] = {"subject": _written_at.get(triple[0]), "object": _written_at.get(triple[2])}
         by_triple[triple] = rel
         rels.append(rel)
@@ -19493,55 +19552,22 @@ def _clause_licence_gate(state: FlowState, step: CompiledStep, ctx: RunContext,
     the model proposes A -> C) is refused too (`model_proposal_object_in_relative_clause`), read from the sentence's
     shared parse (`_relative_clauses`). A clause about the proposal's own subject, or one holding the subject too, is
     that subject's reading and refuses nothing."""
-    bundle = _bundle(ctx)
-    armed = {p for p in {str(r.get("predicate") or "") for r in rels}
-             if p and _clause_licence_on(bundle, p)[0]}
-    if not armed:
+    read = _clause_licence_reader(state, _bundle(ctx), {str(r.get("predicate") or "") for r in rels})
+    if read is None:
         return rels
-    licence: Dict[Tuple[str, int], set] = {}
-    for e in state.signals.events:
-        if e.mechanism == CLAUSE_LICENCE and e.inputs.get("reason_code") == CLAUSE_LICENCE_READ:
-            key = (str(e.inputs.get("predicate")), int(e.inputs.get("sentence_index")))
-            licence.setdefault(key, set()).update(e.inputs.get("licensed") or ())
-    if not licence:
-        return rels
-    live = {o.object_id: identity_of(o) for o in state.get("entity_candidate")}
-    licence = {k: {live.get(i, i) for i in v} for k, v in licence.items()}
-    registrant = main_entity_id(state)
     layout = (state.one("layout_document") if state.has("layout_document") else None) or {}
-    by_evidence: Dict[str, List[int]] = {}
-    sent_of: Dict[int, Mapping[str, Any]] = {}
-    for sent in layout.get("sentences") or ():
-        by_evidence.setdefault(str(sent.get("text", ""))[:_EVIDENCE_CHARS].strip(), []).append(
-            int(sent["index"]))
-        sent_of[int(sent["index"])] = sent
-    by_ident: Dict[str, List[TypedObject]] = {}
-    for o in state.get("entity_candidate"):
-        by_ident.setdefault(identity_of(o), []).append(o)
     kept: List[Dict[str, Any]] = []
     for rel in rels:
         pred = str(rel.get("predicate") or "")
-        if pred not in armed or source_of(rel) != SOURCE_MODEL_PROPOSAL:
+        found = (read(rel, _edge_sentences(layout.get("sentences") or (), rel))
+                 if source_of(rel) == SOURCE_MODEL_PROPOSAL else None)
+        if found is None:
             kept.append(rel)
             continue
-        keys = [(pred, i) for i in by_evidence.get(str(rel.get("evidence", ""))[:_EVIDENCE_CHARS].strip(), ())
-                if (pred, i) in licence]
-        if not keys:
-            kept.append(rel)
-            continue
-        allowed = set().union(*(licence[k] for k in keys))
-        if not allowed and registrant:
-            # the reading left the agent seat EMPTY: the registrant may fill an
-            # empty seat (protagonist_role), nothing else may (design §4.1 K1)
-            allowed = {registrant}
-        if rel.get("subject") in allowed:
-            found = _object_in_foreign_relative_clause(
-                rel, [sent_of[k[1]] for k in keys if k[1] in sent_of], by_ident)
-            if found is None:
-                kept.append(rel)
-                continue
-            _idx, (_a0, _a1, _c0, _c1), _text = found
-            _refuse_edge(rel, MODEL_PROPOSAL_OBJECT_IN_RELATIVE_CLAUSE)
+        reason, at = found
+        _refuse_edge(rel, reason)
+        if reason == MODEL_PROPOSAL_OBJECT_IN_RELATIVE_CLAUSE:
+            _idx, (_a0, _a1, _c0, _c1), _text = at
             _mark(state, step, CLAUSE_LICENCE, "refused",
                   f"{pred!r} {rel.get('subject')!r} -> {rel.get('object')!r}: the object stands only inside the "
                   f"relative clause {_text[_c0:_c1]!r}, which is about {_text[_a0:_a1]!r}, not the proposal's "
@@ -19550,15 +19576,63 @@ def _clause_licence_gate(state: FlowState, step: CompiledStep, ctx: RunContext,
                   sentence_index=_idx, relative_clause=[_c0, _c1], antecedent=[_a0, _a1],
                   source=rel.get("source"), reason_code=MODEL_PROPOSAL_OBJECT_IN_RELATIVE_CLAUSE)
             continue
-        _refuse_edge(rel, MODEL_PROPOSAL_AGENT_UNLICENSED)
+        _idx, allowed = at
         _mark(state, step, CLAUSE_LICENCE, "refused",
               f"{pred!r} {rel.get('subject')!r} -> {rel.get('object')!r}: the model proposed "
               f"{rel.get('subject')!r} as the agent, but the sentence's own reading licenses "
               f"{sorted(allowed) or 'no agent'} — the proposal is refused",
               predicate=pred, subject=rel.get("subject"), object=rel.get("object"),
-              sentence_index=keys[0][1], licensed=sorted(allowed), source=rel.get("source"),
+              sentence_index=_idx, licensed=sorted(allowed), source=rel.get("source"),
               reason_code=MODEL_PROPOSAL_AGENT_UNLICENSED)
     return kept
+
+
+def _edge_sentences(sentences: Iterable[Mapping[str, Any]], rel: Mapping[str, Any]) -> List[int]:
+    """The sentences an edge's evidence prefix opens."""
+    prefix = str(rel.get("evidence", ""))[:_EVIDENCE_CHARS].strip()
+    return [int(s["index"]) for s in sentences if str(s.get("text", ""))[:_EVIDENCE_CHARS].strip() == prefix]
+
+
+def _clause_licence_reader(state: FlowState, bundle: Any, predicates: Collection[str]
+                           ) -> Optional[Callable[[Mapping[str, Any], Sequence[int]], Optional[Tuple[str, Any]]]]:
+    """The clause licence as a question: ``read(edge, sentence indexes)`` is ``(reason code, where)`` when the
+    sentences' own reading refuses the edge's subject or its object (the two cases of :func:`_clause_licence_gate`),
+    None when it does not, when the trigger read none of them, or when the predicate is not armed. None where nothing
+    is armed or nothing was read."""
+    armed = {p for p in predicates if p and _clause_licence_on(bundle, p)[0]}
+    if not armed:
+        return None
+    licence: Dict[Tuple[str, int], set] = {}
+    for e in state.signals.events:
+        if e.mechanism == CLAUSE_LICENCE and e.inputs.get("reason_code") == CLAUSE_LICENCE_READ:
+            key = (str(e.inputs.get("predicate")), int(e.inputs.get("sentence_index")))
+            licence.setdefault(key, set()).update(e.inputs.get("licensed") or ())
+    if not licence:
+        return None
+    live = {o.object_id: identity_of(o) for o in state.get("entity_candidate")}
+    licence = {k: {live.get(i, i) for i in v} for k, v in licence.items()}
+    registrant = main_entity_id(state)
+    layout = (state.one("layout_document") if state.has("layout_document") else None) or {}
+    sent_of = {int(sent["index"]): sent for sent in layout.get("sentences") or ()}
+    by_ident: Dict[str, List[TypedObject]] = {}
+    for o in state.get("entity_candidate"):
+        by_ident.setdefault(identity_of(o), []).append(o)
+
+    def read(rel: Mapping[str, Any], indexes: Sequence[int]) -> Optional[Tuple[str, Any]]:
+        pred = str(rel.get("predicate") or "")
+        keys = [(pred, i) for i in indexes if pred in armed and (pred, i) in licence]
+        if not keys:
+            return None
+        allowed = set().union(*(licence[k] for k in keys))
+        if not allowed and registrant:
+            # the reading left the agent seat EMPTY: the registrant may fill an
+            # empty seat (protagonist_role), nothing else may (design §4.1 K1)
+            allowed = {registrant}
+        if rel.get("subject") not in allowed:
+            return MODEL_PROPOSAL_AGENT_UNLICENSED, (keys[0][1], allowed)
+        found = _object_in_foreign_relative_clause(rel, [sent_of[k[1]] for k in keys if k[1] in sent_of], by_ident)
+        return None if found is None else (MODEL_PROPOSAL_OBJECT_IN_RELATIVE_CLAUSE, found)
+    return read
 
 
 def _object_in_foreign_relative_clause(rel: Mapping[str, Any], sentences: Sequence[Mapping[str, Any]],
@@ -19761,6 +19835,8 @@ def _write_undirected_once(state: FlowState, step: CompiledStep, ctx: RunContext
                     rel[_by_seat] = {_flip.get(k, k): v for k, v in rel[_by_seat].items()}
             if rel.get("bound_on"):
                 rel["bound_on"] = [dict(b, seat=_flip.get(b.get("seat"), b.get("seat"))) for b in rel["bound_on"]]
+            if rel.get(_FM.FORMATIONS_KEY):
+                rel[_FM.FORMATIONS_KEY] = _FM.flipped(rel[_FM.FORMATIONS_KEY])
         if key in by_key:
             kept = by_key[key]
             kept["support"] = int(kept.get("support", 1)) + int(rel.get("support", 1))
@@ -20574,7 +20650,8 @@ def _enumerate_trigger_objects(state: FlowState, step: CompiledStep, bundle: Any
                                direction: Optional[Mapping[str, Any]] = None,
                                list_ids: Optional[Dict[Tuple[int, str], str]] = None,
                                trigger_starts: Sequence[int] = (),
-                               list_heads: Optional[set] = None) -> int:
+                               list_heads: Optional[set] = None,
+                               subject_span: Optional[Sequence[int]] = None) -> int:
     """The coordinated object list after a discovery trigger's seated
     object, formed per member when ``formation.enumeration`` is armed. Returns
     the number of edges formed.
@@ -20655,12 +20732,15 @@ def _enumerate_trigger_objects(state: FlowState, step: CompiledStep, bundle: Any
                     "reason_code": ENUMERATION_REASON},
             markers_out=markers)
         triple = (subj_id, hit.predicate, obj_id)
+        _formed = _anchor_formation(state, bundle, sent, hit, reason=ENUMERATION_REASON, subject=subject_span,
+                                    object=(sent_start + m.span[0], sent_start + m.span[1]))
         if triple in by_triple and not _anchor_takes_over(
                 state, step, by_triple[triple], predicate=hit.predicate, triple=triple,
                 sentence_index=sent["index"]):
             existing = by_triple[triple]
             existing["support"] = int(existing.get("support", 1)) + 1
             _RP.corroborate(existing, _RP.PRODUCER_ANCHOR, getattr(hit, "confidence", None))   # c20: the producer that met this edge
+            _FM.add(existing, _formed)
             _mark(state, step, "enumeration_applied", "applied",
                   f"{hit.predicate!r} {subj_id!r} -> {obj_id!r} was already on the "
                   f"wire from {existing.get('source')!r}; as a further member of the "
@@ -20686,6 +20766,7 @@ def _enumerate_trigger_objects(state: FlowState, step: CompiledStep, bundle: Any
         }
         if direction:
             rel[DIRECTION_STAMP_KEY] = dict(direction)  # the head pair's (item 3)
+        _FM.add(rel, _formed)
         by_triple[triple] = rel
         rels.append(rel)
         formed += 1
@@ -20875,10 +20956,17 @@ def _co_member_list_pairs(state: FlowState, step: CompiledStep, bundle: Any, *, 
                 continue
             subj_id, obj_id = sorted((a_id, b_id))
             triple = (subj_id, hit.predicate, obj_id)
+            _first, _second = (sa, sb) if subj_id == a_id else (sb, sa)
+            _formed = _anchor_formation(state, bundle, sent, hit, reason="co_member_list",
+                                        subject=(s0 + _first[0], s0 + _first[1]),
+                                        object=(s0 + _second[0], s0 + _second[1]))
             held = by_triple.get(triple) or by_triple.get((obj_id, hit.predicate, subj_id))
             if held is not None and not _anchor_takes_over(state, step, held, predicate=hit.predicate,
                                                            triple=triple, sentence_index=s_idx):
-                continue                        # only a model proposal yields to the anchor's pair
+                # only a model proposal yields to the anchor's pair; the reading stands beside what formed the edge
+                _FM.join(held, {_FM.FORMATIONS_KEY: ([_formed] if held.get("subject") == subj_id
+                                                     else _FM.flipped([_formed]))})
+                continue
             if held is None and frozenset((subj_id, obj_id)) in have:
                 continue                        # another producer's co-member edge (undecided): never doubled
             rel = {"subject": subj_id, "predicate": hit.predicate, "object": obj_id,
@@ -20891,6 +20979,7 @@ def _co_member_list_pairs(state: FlowState, step: CompiledStep, bundle: Any, *, 
                                   "object": [s0 + (sb if subj_id == a_id else sa)[0],
                                              s0 + (sb if subj_id == a_id else sa)[1]]},
                    "evidence_span": [s0 + min(sa[0], sb[0]), s0 + max(sa[1], sb[1])],
+                   _FM.FORMATIONS_KEY: [_formed],
                    _cm.TAG_KEY: _cm.tag(list_id, s_idx)}
             by_triple[triple] = rel
             rels.append(rel)
@@ -21278,12 +21367,23 @@ def _seat_officer_table_rows(state: FlowState, step: CompiledStep, bundle: Any,
                     sentence_index=(sentence or {}).get("index"),
                     detail={"trigger_token": token, "reason_code": "officer_table"},
                     markers_out=markers)
+            _name = str(claim.get("name", ""))
+            _name_at = _layout_text(state).find(_name, int(span[0]), int(span[1])) if _name else -1
+            # the title word in the row, after the name; the whole row where it is written another way
+            _after = _name_at + len(_name) if _name_at >= 0 else int(span[0])
+            _title = search_whole(lower_in_place(_layout_text(state)[_after:int(span[1])]), token)
+            _formed = _formation(
+                state, sentence, producer=_RP.PRODUCER_ANCHOR, element=_FM.TABLE_CELL, reason="officer_table",
+                spans=((_after + _title.start(), _after + _title.end()) if _title else span,), tokens=(token,),
+                confidence=None, basis=_FM.UNDECLARED, support=span,
+                subject=(_name_at, _name_at + len(_name)) if _name_at >= 0 else None)
             if triple in by_triple and not _anchor_takes_over(
                     state, step, by_triple[triple], predicate=triple[1], triple=triple,
                     sentence_index=(sentence or {}).get("index")):
                 existing = by_triple[triple]
                 existing["support"] = int(existing.get("support", 1)) + 1
                 _RP.corroborate(existing, _RP.PRODUCER_ANCHOR, None)   # c20: the producer that met this edge
+                _FM.add(existing, _formed)
                 # === BATCH 4a · 4a.1 · A CORROBORATED ROW IS NOT A SILENT ROW ==
                 #
                 # The edge the row states was already formed by another
@@ -21313,6 +21413,7 @@ def _seat_officer_table_rows(state: FlowState, step: CompiledStep, bundle: Any,
                 "evidence_source": SOURCE_ANCHOR,
                 # c36 (1): the row carries no declared strength; the collapse reads it as 1.0
                 _RP.UNDECLARED_KEY: True,
+                _FM.FORMATIONS_KEY: [_formed],
                 "bound_on": [
                     _seat_trace(subject, canonical, "subject",
                                 seats["subject_types"]),
@@ -21814,6 +21915,59 @@ def _fan_out_bind_arm(state: FlowState, step: CompiledStep, bundle: Any, *,
 ANCHOR_EDGE_OVER_PROPOSAL = "anchor_edge_over_proposal"
 
 
+def _formation(state: FlowState, sent: Optional[Mapping[str, Any]], *, producer: str, element: str, reason: str,
+               confidence: Any, basis: str, spans: Sequence[Optional[Sequence[int]]] = (), tokens: Sequence[str] = (),
+               subject: Optional[Sequence[int]] = None, object: Optional[Sequence[int]] = None,  # noqa: A002
+               support: Optional[Sequence[int]] = None) -> Dict[str, Any]:
+    """One formation's evidence record (:mod:`~kgspin_core.flow._formations`): what this producer read, in document
+    offsets. ``support``: the text it read where that is not simply what covers its element and both endpoints (a model
+    reads the whole sentence). It decides nothing."""
+    if support is None and (spans or subject or object):
+        support = _FM.hull([*spans, subject, object])
+    here = [int(sent["start"]), int(sent["end"])] if sent is not None and "end" in sent else None
+    support = support or here
+    if support and here and here[0] <= int(support[0]) and int(support[1]) <= here[1]:
+        at = _FM.sentence_range(support, [sent])
+    else:
+        at = _FM.sentence_range(support, (state.one("layout_document") or {}).get("sentences") or ()
+                                if state.has("layout_document") else ())
+    return _FM.record(producer=producer, element=element, reason=reason, confidence=confidence, basis=basis,
+                      spans=spans, tokens=tokens, subject=subject, object=object, support_span=support,
+                      sentence_index=at)
+
+
+def _anchor_formation(state: FlowState, bundle: Any, sent: Optional[Mapping[str, Any]], hit: Any, *, reason: str,
+                      **more: Any) -> Dict[str, Any]:
+    """:func:`_formation` of a fired anchor: its token is the element, and its confidence is the strength the bundle
+    declares for the relationship, unless the caller measured the pair (``confidence`` and ``basis`` given)."""
+    given = {"producer": _RP.PRODUCER_ANCHOR, **_declared_strength(bundle, hit.predicate), **more}
+    return _formation(state, sent, element=_FM.ANCHOR_TOKEN, reason=reason, spans=(_trigger_span(sent, hit),),
+                      tokens=(getattr(hit, "declared_token", "") or getattr(hit, "anchor_span", "") or "",), **given)
+
+
+def _declared_strength(bundle: Any, predicate: str) -> Dict[str, Any]:
+    """``{confidence, basis}`` of a formation that carries the relationship's declared ``signal_strength``; undeclared
+    where the bundle gives it none (a relationship with no anchor may)."""
+    value = bundle.relationships[predicate].signal_strength if bundle is not None else None
+    return {"confidence": value, "basis": _FM.UNDECLARED if value is None else _FM.DECLARED_STRENGTH}
+
+
+def _cue_element(sent: Mapping[str, Any], hits: Sequence[Any]) -> Dict[str, Any]:
+    """``{spans, tokens}`` of the cues a claim summed (:class:`~kgspin_core.execution._cue_claim.CueHit`)."""
+    s0 = int(sent.get("start", 0))
+    return {"spans": [[s0 + int(h.at), s0 + int(h.at) + len(h.spelling or h.token)] for h in hits],
+            "tokens": [h.token for h in hits]}
+
+
+def _span_near(sent: Optional[Mapping[str, Any]], obj: Any, at: int) -> Optional[List[int]]:
+    """Where ``obj`` is written in the sentence, nearest the document offset ``at``; None where it is not."""
+    if sent is None or obj is None or "end" not in sent:
+        return None
+    s0 = int(sent["start"])
+    spans = [[s0 + a, s0 + b] for a, b in _seat_spans(sent, obj)]
+    return min(spans, key=lambda s: (max(s[0] - at, at - s[1], 0), s[0])) if spans else None
+
+
 def _anchor_takes_over(state: FlowState, step: CompiledStep, held: MutableMapping[str, Any], *,
                        predicate: str, triple: Tuple[str, str, str],
                        sentence_index: Any, module: str = "trigger") -> bool:
@@ -21854,6 +22008,7 @@ def _emit_bound_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
                      basis_by_seat: Optional[Mapping[str, str]] = None,
                      module: str = "trigger",
                      role_vote: bool = True,
+                     subject_span: Optional[Sequence[int]] = None,
                      ) -> Tuple[bool, bool]:
     """One bind-formed edge, plus its ``role`` vote. Returns (made, voted).
 
@@ -21925,6 +22080,14 @@ def _emit_bound_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
                                       or getattr(hit, "anchor_span", "") or ""),
                     "bind_kind": bound.kind, "reason_code": "anchor_bind"},
             markers_out=markers, basis_by_seat=basis_by_seat)
+    _hit_sent = next((s_ for s_ in (state.one("layout_document") or {}).get("sentences") or ()
+                      if int(s_["index"]) == int(hit.sentence_index)), None) if state.has("layout_document") else None
+    _anchor_at = _trigger_span(_hit_sent, hit) or (0, 0)
+    _row_at = int(bound.sentence.get("start", 0))
+    _formed = _anchor_formation(
+        state, bundle, _hit_sent, hit, producer=_RP.PRODUCER_BIND, reason="anchor_bind",
+        subject=subject_span or _span_near(_hit_sent, subject, _anchor_at[0]),
+        object=(_row_at + int(bound.span[0]), _row_at + int(bound.span[1])))
     _held = by_triple.get(triple)
     if _held is not None and _held.get("evidence_source") != SOURCE_ANCHOR:
         # An anchor-bound assertion on a pair ANOTHER producer already proposed
@@ -21948,6 +22111,7 @@ def _emit_bound_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
         existing = by_triple[triple]
         existing["support"] = int(existing.get("support", 1)) + 1
         _RP.corroborate(existing, _RP.PRODUCER_BIND, getattr(hit, "confidence", None))
+        _FM.add(existing, _formed)
         if existing.get("source") != module:
             existing.setdefault("corroborated_by", []).append(module)
         _mark(state, step, "rel_endpoint_binding", "no_op",
@@ -21970,6 +22134,7 @@ def _emit_bound_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
         ],
         # item 3: the entry's declared bind seated the pair
         DIRECTION_STAMP_KEY: _direction_block(seats, RP_DIRECTION_BIND, True),
+        _FM.FORMATIONS_KEY: [_formed],
     }
     by_triple[triple] = rel
     rels.append(rel)
@@ -23700,13 +23865,30 @@ def _seat_possessive_claims(state: FlowState, step: CompiledStep, bundle: Any, *
             state, step, predicate=predicate, sent=sent, pairs=_pairs, record=_rec, site="possessive",
             canonical=canonical, seats=_rel_seats(bundle, predicate), by_triple=by_triple, rels=rels,
             module=module, formation=POSSESSIVE_FIXED_POINT_FORMATION, evidence_source=SOURCE_ANCHOR,
-            producer=_RP.PRODUCER_ANCHOR,
+            producer=_RP.PRODUCER_ANCHOR, read=_construction_read(sent, rec, pseat),
             extra={"fixed_point": {"basis": BASIS_POSSESSIVE, "construction": rec.get("construction"),
                                    "possessor_seat": pseat,
                                    "possessor_span": list(rec.get("possessor_span") or ()),
                                    "possessed_span": list(rec.get("possessed_span") or ()),
                                    "possessed_born": bool(rec.get("possessed_born"))}})
     return made
+
+
+def _construction_read(sent: Mapping[str, Any], rec: Mapping[str, Any], pseat: str) -> Dict[str, Any]:
+    """What a possessive or attributive construction read (:func:`_formation`'s words): the clitic between the
+    possessor and the possessed or, where the two stand side by side, the first name, written as the second's modifier;
+    and where the two are."""
+    from kgspin_core.execution._possessive_fixed_point import CONSTRUCTION_POSSESSIVE, POSSESSIVE_FIXED_POINT_FORMATION
+    owner, owned = list(rec.get("possessor_span") or ()), list(rec.get("possessed_span") or ())
+    clitic = rec.get("construction") == CONSTRUCTION_POSSESSIVE
+    text, s0 = str(sent.get("text", "")), int(sent.get("start", 0))
+    read = owner
+    if clitic and owner and owned:
+        between = text[owner[1] - s0:owned[0] - s0]
+        read = [owner[1], owner[1] + len(between.rstrip())]
+    return {"element": _FM.CLITIC if clitic else _FM.ATTRIBUTIVE, "reason": POSSESSIVE_FIXED_POINT_FORMATION,
+            "spans": (read,), "tokens": (text[read[0] - s0:read[1] - s0],) if read else (),
+            "subject": owner if pseat == "subject" else owned, "object": owned if pseat == "subject" else owner}
 
 
 def _seat_possessive_directly(state: FlowState, step: CompiledStep, bundle: Any, *, rec: Mapping[str, Any],
@@ -23726,6 +23908,8 @@ def _seat_possessive_directly(state: FlowState, step: CompiledStep, bundle: Any,
     if subject_id == object_id:
         return 0
     triple = (subject_id, predicate, object_id)
+    _formed = _formation(state, sent, producer=_RP.PRODUCER_ANCHOR, **_construction_read(sent, rec, pseat),
+                         **_declared_strength(bundle, predicate))
     if triple in by_triple and not _anchor_takes_over(
             state, step, by_triple[triple], predicate=predicate, triple=triple,
             sentence_index=idx, module=module):
@@ -23733,6 +23917,7 @@ def _seat_possessive_directly(state: FlowState, step: CompiledStep, bundle: Any,
         existing["support"] = int(existing.get("support", 1)) + 1
         _RP.corroborate(existing, _RP.PRODUCER_ANCHOR,
                         bundle.relationships[predicate].anchor_scan.get("signal_strength"))
+        _FM.add(existing, _formed)
         _mark(state, step, POSSESSIVE_FIXED_POINT_MECHANISM, "no_op",
               f"{predicate!r} {subject_id!r} -> {object_id!r} is already on "
               f"the wire from {existing.get('source') or 'this binder'!r}; "
@@ -23763,6 +23948,7 @@ def _seat_possessive_directly(state: FlowState, step: CompiledStep, bundle: Any,
         ],
     }
     rel["evidence_span"] = [int(sent["start"]), int(sent["end"])]
+    _FM.add(rel, _formed)
     by_triple[triple] = rel
     rels.append(rel)
     _mark(state, step, POSSESSIVE_FIXED_POINT_MECHANISM, "applied",
@@ -23864,12 +24050,18 @@ def _form_compound_edges(state: FlowState, step: CompiledStep, bundle: Any, *,
                 continue
             sent = _sentence_at(a)
             triple = (subject_id, predicate, object_id)
+            _lead_at = (a, a + len(str(occ["lead"])))
+            _formed = _formation(state, sent, producer=_RP.PRODUCER_ANCHOR, element=_FM.COMPOUND,
+                                 reason=COMPOUND_FORMATION, spans=(_lead_at,), tokens=(occ["lead"],),
+                                 **_declared_strength(bundle, predicate), support=(a, b), subject=_lead_at,
+                                 object=(a, b))
             if triple in by_triple and not _anchor_takes_over(
                     state, step, by_triple[triple], predicate=predicate, triple=triple,
                     sentence_index=int((sent or {}).get("index", -1)), module=module):
                 existing = by_triple[triple]
                 existing["support"] = int(existing.get("support", 1)) + 1
                 _RP.corroborate(existing, _RP.PRODUCER_ANCHOR, bundle.relationships[predicate].anchor_scan.get("signal_strength"))   # c20: the producer that met this edge
+                _FM.add(existing, _formed)
                 _mark(state, step, COMPOUND_FORMATION, "no_op",
                       f"{predicate!r} {subject_id!r} -> {object_id!r} is already on the "
                       f"wire from {existing.get('formation') or existing.get('source')!r}; "
@@ -23894,6 +24086,7 @@ def _form_compound_edges(state: FlowState, step: CompiledStep, bundle: Any, *,
             }
             if sent is not None:
                 rel["evidence_span"] = [int(sent["start"]), int(sent["end"])]
+            _FM.add(rel, _formed)
             by_triple[triple] = rel
             rels.append(rel)
             made += 1
@@ -24770,6 +24963,7 @@ def _score_and_birth(state: FlowState, step: CompiledStep, bundle: Any, *,
                 "threshold": round(float(score.threshold), 6),
                 "cue_vector_maximum": score.maximum,
                 "first_cue_at": score.first_cue_at,
+                "cue_read": _cue_element(sent, score.hits),
             })
             here = list(in_sentence.get(int(sent["index"]), ()))
             # === AMENDMENT-3 §1 · BIRTH THE SPAN'S MEMBERS ==================
@@ -24841,6 +25035,11 @@ class _ClaimScore:
         return tuple(self._r.get("cues") or ())
 
     @property
+    def read(self) -> Dict[str, Any]:
+        """The cues' written spans and tokens, for the formation record."""
+        return dict(self._r.get("cue_read") or {"tokens": self.hits})
+
+    @property
     def first_cue_at(self) -> Optional[int]:
         """Where the first cue stood — carried, not re-found.
 
@@ -24862,7 +25061,8 @@ def _cue_claim_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predica
                      by_triple: Dict[Tuple[str, str, str], Dict[str, Any]], rels: List[Dict[str, Any]], module: str,
                      parse_cache: Dict[str, Any], prior: Optional[Mapping[str, Any]] = None,
                      window: Optional[Sequence[Mapping[str, Any]]] = None,
-                     beyond: Sequence[Tuple[int, TypedObject]] = ()) -> int:
+                     beyond: Sequence[Tuple[int, TypedObject]] = (),
+                     read: Mapping[str, Any] = MappingProxyType({})) -> int:
     """Seat choice at the cue-claim seat. ``pool``: the written self-references (and the subject-typed
     candidates) before the first cue as (offset, candidate, self-reference hit or None); ``here``: every candidate
     of the sentence. All ordered pairs go to the relationship collapse (producer `cue_claim`).
@@ -24906,7 +25106,7 @@ def _cue_claim_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predica
     return _emit_seat_pairs(state, step, predicate=predicate, sent=sent, pairs=pairs, record=record,
                             site="cue_claim", canonical=canonical, seats=seats, by_triple=by_triple, rels=rels,
                             module=module, formation=OBJECT_SEAT_TYPED_OFFERINGS, evidence_source=SOURCE_CUE_CLAIM,
-                            producer=_RP.PRODUCER_CUE_CLAIM, prior=prior, window=window or None)
+                            producer=_RP.PRODUCER_CUE_CLAIM, prior=prior, window=window or None, read=read)
 
 
 def _seat_claimed_spans(state: FlowState, step: CompiledStep, bundle: Any, *,
@@ -25002,7 +25202,8 @@ def _seat_claimed_spans(state: FlowState, step: CompiledStep, bundle: Any, *,
                 window=_win, beyond=_beyond,
                 prior={"bundle": bundle, "basis": BASIS_CUE_CLAIM, "seats": ("subject",), "seeding_floor": False,
                        "markers_out": prior_markers,
-                       "detail": {"cue_sum": float(claim.get("cue_sum") or 0.0), "seat_basis": "seat_choice"}})
+                       "detail": {"cue_sum": float(claim.get("cue_sum") or 0.0), "seat_basis": "seat_choice"}},
+                read={"element": _FM.CUE_TOKENS, "reason": OBJECT_SEAT_TYPED_OFFERINGS, **score.read})
             continue
         elif before:
             subject, self_at = before[-1][1], before[-1][2]
@@ -25065,10 +25266,18 @@ def _seat_claimed_spans(state: FlowState, step: CompiledStep, bundle: Any, *,
                 continue
             seen.add(object_id)
             triple = (subject_id, predicate, object_id)
+            _formed = _formation(
+                state, sent, producer=_RP.PRODUCER_CUE_CLAIM, element=_FM.CUE_TOKENS,
+                reason=OBJECT_SEAT_TYPED_OFFERINGS, **score.read, basis=_FM.DECLARED_STRENGTH,
+                confidence=round(min(1.0, score.total / score.threshold if score.threshold else 1.0), 6),
+                subject=([s0 + self_at[0], s0 + self_at[0] + self_at[1]] if self_at is not None
+                         else _written_span(before[-1][0], before[-1][1])),
+                object=_written_span(pos, obj))
             if triple in by_triple:
                 existing = by_triple[triple]
                 existing["support"] = int(existing.get("support", 1)) + 1
                 _RP.corroborate(existing, _RP.PRODUCER_CUE_CLAIM, min(1.0, score.total / score.threshold if score.threshold else 1.0))   # c20: the producer that met this edge
+                _FM.add(existing, _formed)
                 _mark(state, step, SPAN_CLAIM_MECHANISM, "no_op",
                       f"{predicate!r} {subject_id!r} -> {object_id!r} is "
                       f"already on the wire from "
@@ -25098,6 +25307,7 @@ def _seat_claimed_spans(state: FlowState, step: CompiledStep, bundle: Any, *,
                 ],
             }
             rel["evidence_span"] = [int(sent["start"]), int(sent["end"])]
+            _FM.add(rel, _formed)
             by_triple[triple] = rel
             rels.append(rel)
             made += 1
@@ -25387,6 +25597,16 @@ def _common_verb_groups(cands: Sequence[Any], *, text: str, sent_start: int, bun
     return [groups[k] for k in sorted(groups, key=lambda k: (k is None, k or (0, 0, "")))]
 
 
+def _type_signature_read(sent: Mapping[str, Any], score: Any) -> Dict[str, Any]:
+    """What a type signature read beside the two types: the sentence's declared cues, or no word at all."""
+    from kgspin_core.execution._cue_claim import TYPE_SIGNATURE_MECHANISM
+    hits = tuple(score.hits) if score is not None else ()
+    if not hits:
+        return {"element": _FM.NO_ELEMENT, "reason": TYPE_SIGNATURE_MECHANISM,
+                "support": (int(sent.get("start", 0)), int(sent.get("end", 0)))}
+    return {"element": _FM.CUE_TOKENS, "reason": TYPE_SIGNATURE_MECHANISM, **_cue_element(sent, hits)}
+
+
 def _type_signature_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predicate: str,
                           sent: Mapping[str, Any], score: Any, here: Sequence[Tuple[int, TypedObject]],
                           canonical: Mapping[str, TypedObject], subjects: Sequence[TypedObject],
@@ -25487,7 +25707,7 @@ def _type_signature_pairs(state: FlowState, step: CompiledStep, spec: Any, *, pr
                                             site="type_signature", canonical=canonical, seats=seats,
                                             by_triple=by_triple, rels=rels, module=module,
                                             formation=TYPE_SIGNATURE_MECHANISM, evidence_source=SOURCE_CUE_CLAIM,
-                                            producer=_RP.PRODUCER_CUE_CLAIM)
+                                            producer=_RP.PRODUCER_CUE_CLAIM, read=_type_signature_read(sent, score))
             return emitted
     _parsed = True
     if cue_at is not None:
@@ -25506,7 +25726,7 @@ def _type_signature_pairs(state: FlowState, step: CompiledStep, spec: Any, *, pr
     return _emit_seat_pairs(state, step, predicate=predicate, sent=sent, pairs=pairs, record=record,
                             site="type_signature", canonical=canonical, seats=seats, by_triple=by_triple, rels=rels,
                             module=module, formation=TYPE_SIGNATURE_MECHANISM, evidence_source=SOURCE_CUE_CLAIM,
-                            producer=_RP.PRODUCER_CUE_CLAIM)
+                            producer=_RP.PRODUCER_CUE_CLAIM, read=_type_signature_read(sent, score))
 
 
 def _form_by_type_signature(state: FlowState, step: CompiledStep, bundle: Any, *,
@@ -25815,12 +26035,20 @@ def _form_by_type_signature(state: FlowState, step: CompiledStep, bundle: Any, *
                               reason_code=COORDINATED_MEMBERS)
                         continue
                     triple = (subject_id, predicate, object_id)
+                    _cue_near = int(sent.get("start", 0)) + int((score.first_cue_at if score is not None else None) or 0)
+                    _formed = _formation(
+                        state, sent, producer=_RP.PRODUCER_CUE_CLAIM, basis=_FM.DECLARED_STRENGTH,
+                        confidence=round(min(1.0, float(weight) + (score.total if score is not None and score.hits
+                                                                   else 0.0)), 6),
+                        subject=_span_near(sent, subject, _cue_near), object=_span_near(sent, obj, _cue_near),
+                        **_type_signature_read(sent, score))
                     if triple in by_triple:
                         existing = by_triple[triple]
                         existing["support"] = int(existing.get("support", 1)) + 1
                         _RP.corroborate(existing, _RP.PRODUCER_CUE_CLAIM,   # c20: the producer that met this edge
                                         min(1.0, float(weight) + (score.total if score is not None and score.hits
                                                                   else 0.0)))
+                        _FM.add(existing, _formed)
                         _mark(state, step, TYPE_SIGNATURE_MECHANISM, "no_op",
                               f"{predicate!r} {subject_id!r} -> {object_id!r} "
                               f"is already on the wire; the type signature "
@@ -25896,6 +26124,7 @@ def _form_by_type_signature(state: FlowState, step: CompiledStep, bundle: Any, *
                             _seat_trace(obj, canonical, "object",
                                         seats["object_types"]),
                         ],
+                        _FM.FORMATIONS_KEY: [_formed],
                     }
                     by_triple[triple] = rel
                     rels.append(rel)
@@ -26277,7 +26506,8 @@ def _trigger_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predicate
                    negatives: Optional[Mapping[Tuple[int, str], Sequence[str]]] = None,
                    licence_arming: Optional[str] = None, filer: Optional[TypedObject] = None,
                    nominal_of: Optional[Callable[..., Any]] = None,
-                   prior: Optional[Mapping[str, Any]] = None, cue_start: int, cue_end: int, parse: Any, canonical: Mapping[str, TypedObject],
+                   prior: Optional[Mapping[str, Any]] = None, cue_start: int, cue_end: int, token: str = "",
+                   parse: Any, canonical: Mapping[str, TypedObject],
                    seats: Mapping[str, Any], subj_types: set, obj_types: set,
                    by_triple: Dict[Tuple[str, str, str], Dict[str, Any]], rels: List[Dict[str, Any]],
                    bundle: Any = None, decl: Optional[Mapping[str, Any]] = None,
@@ -26369,7 +26599,20 @@ def _trigger_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predicate
     return _emit_seat_pairs(state, step, predicate=predicate, sent=sent, pairs=pairs, record=record, site="trigger",
                             canonical=canonical, seats=seats, by_triple=by_triple, rels=rels, module="trigger",
                             formation="seat_pair", evidence_source=SOURCE_ANCHOR, producer=_RP.PRODUCER_ANCHOR,
-                            prior=prior, window=window)
+                            prior=prior, window=window,
+                            read={"element": _FM.ANCHOR_TOKEN, "reason": "trigger", "tokens": (token,),
+                                  "spans": ((cue_start, cue_end),)})
+
+
+def _candidate_span(c: Any) -> Optional[List[int]]:
+    """Where a seat candidate is written: its own occurrence; None for one nothing wrote."""
+    return [int(c.start), int(c.end)] if int(c.end) > int(c.start) >= 0 else _written_span(c.start, c.obj)
+
+
+def _last_written_before(sent: Mapping[str, Any], obj: TypedObject, before: int) -> Optional[List[int]]:
+    """The last place the sentence names ``obj`` before the offset ``before``; None where it does not."""
+    s0 = int(sent["start"])
+    return max(([s0 + a, s0 + b] for a, b in _seat_spans(sent, obj) if a < before), default=None)
 
 
 def _emit_seat_pairs(state: FlowState, step: CompiledStep, *, predicate: str, sent: Mapping[str, Any],
@@ -26378,7 +26621,8 @@ def _emit_seat_pairs(state: FlowState, step: CompiledStep, *, predicate: str, se
                      rels: List[Dict[str, Any]], module: str, formation: str, evidence_source: str,
                      producer: str, extra: Optional[Mapping[str, Any]] = None,
                      prior: Optional[Mapping[str, Any]] = None,
-                     window: Optional[Sequence[Mapping[str, Any]]] = None) -> int:
+                     window: Optional[Sequence[Mapping[str, Any]]] = None,
+                     read: Mapping[str, Any] = MappingProxyType({}), filer_at: Optional[Sequence[int]] = None) -> int:
     """Every ordered pair of the hit goes to the relationship collapse with the
     pair's confidence (the weaker saturated seat mass) in place of the producer's fixed confidence; the collapse
     decides. An edge already on the wire is corroborated by this producer, never duplicated. One `seat_choice`
@@ -26386,7 +26630,11 @@ def _emit_seat_pairs(state: FlowState, step: CompiledStep, *, predicate: str, se
 
     ``window``: the hit's stretch (a declared sentence window). A pair whose seats and anchor or cue lie in
     different sentences is stamped with ``sentences_apart`` and ``sentence_indexes``, and its evidence is the covered
-    stretch (:func:`_window_evidence`); a pair inside one sentence is today's edge."""
+    stretch (:func:`_window_evidence`); a pair inside one sentence is today's edge.
+
+    ``read``: what the site read to link the pair (its element, :func:`_formation`'s words), for the formation record;
+    a site whose candidates carry no offsets gives the endpoint spans with it. ``filer_at``: where the site's text names
+    the filer it seated as a candidate without a place, for the same record."""
     from kgspin_core.execution._seat_choice import SEAT_CHOICE, SEAT_CHOICE_MECHANISM
     made = 0
     text = str(sent.get("text", ""))
@@ -26402,8 +26650,12 @@ def _emit_seat_pairs(state: FlowState, step: CompiledStep, *, predicate: str, se
         # An edge resting on a resolved self-reference mention carries the FLAG (the written token
         # and its offsets per seat); it casts nothing
         _sref = pr.record.get("self_reference")
+        _formed = _formation(state, sent, producer=producer, confidence=pr.confidence, basis=_FM.MEASURED,
+                             **{"subject": _candidate_span(pr.subject) or filer_at,
+                                "object": _candidate_span(pr.object) or filer_at, **read})
         if triple in by_triple:
             existing = by_triple[triple]
+            _FM.add(existing, _formed)
             if _sref and not existing.get("self_reference"):
                 existing["self_reference"] = True
                 existing["self_reference_mention"] = dict(_sref)
@@ -26434,6 +26686,7 @@ def _emit_seat_pairs(state: FlowState, step: CompiledStep, *, predicate: str, se
                           "object_mass": pr.record["object_mass"]},
             **({"self_reference": True, "self_reference_mention": dict(_sref)} if _sref else {}),
             **dict(extra or {}),
+            _FM.FORMATIONS_KEY: [_formed],
         }
         if _far:
             _stamp_window(rel, _far, _doc, window, {"subject": _written_span(pr.subject.start, subj),
@@ -27044,7 +27297,8 @@ def _list_unit_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predica
                      protagonist: Optional[TypedObject], registrant_fits: bool, seats: Mapping[str, Any],
                      by_triple: Dict[Tuple[str, str, str], Dict[str, Any]], rels: List[Dict[str, Any]],
                      module: str, self_re: Any = None, bundle: Any = None,
-                     first_cue_end: Optional[int] = None) -> int:
+                     first_cue_end: Optional[int] = None, read: Mapping[str, Any] = MappingProxyType({}),
+                     filer_at: Optional[Sequence[int]] = None) -> int:
     """Seat choice at the list unit's seat: the named candidates before the cue, the filer (through
     `filer_unwritten`, only where nothing is named) and the unit's members, all ordered pairs to the relationship
     collapse (producer `cue_claim`, formation `list_unit`). Members carry the `list_member` signal.
@@ -27137,7 +27391,7 @@ def _list_unit_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predica
     return _emit_seat_pairs(state, step, predicate=predicate, sent=sent, pairs=pairs, record=record,
                             site="list_unit", canonical=canonical, seats=seats, by_triple=by_triple, rels=rels,
                             module=module, formation="list_unit", evidence_source=SOURCE_CUE_CLAIM,
-                            producer=_RP.PRODUCER_CUE_CLAIM)
+                            producer=_RP.PRODUCER_CUE_CLAIM, read=read, filer_at=filer_at)
 
 
 def _list_unit_without_spans_over_several(
@@ -27580,6 +27834,7 @@ def _form_list_units(state: FlowState, step: CompiledStep, bundle: Any, *,
                           object_types=sorted(obj_types),
                           surface=registered.attributes.get("surface"),
                           reason_code=LIST_MEMBER_BORN)
+            _header_read = {"element": _FM.LIST_HEADER, "reason": "list_unit", **_cue_element(sent, score.hits)}
             if phase == "seat" and seat_spec_ is not None:
                 made += _list_unit_pairs(
                     state, step, seat_spec_, predicate=predicate, sent=sent, named=named, members=members,
@@ -27587,7 +27842,9 @@ def _form_list_units(state: FlowState, step: CompiledStep, bundle: Any, *,
                     obj_types=obj_types, protagonist=protagonist, registrant_fits=registrant_fits,
                     seats=seats, by_triple=by_triple, rels=rels, module=module, self_re=self_re, bundle=bundle,
                     first_cue_end=min((h.at + len(h.spelling or h.token) for h in score.hits
-                                       if h.at == first_cue), default=None))
+                                       if h.at == first_cue), default=None), read=_header_read,
+                    filer_at=(_last_written_before(sent, protagonist, int(first_cue))
+                              if protagonist is not None else None))
                 continue
             _region = ((unit.region_start, unit.members[-1][1]) if unit is not None
                        else (0, len(text)))
@@ -27686,8 +27943,16 @@ def _form_list_units(state: FlowState, step: CompiledStep, bundle: Any, *,
                 if phase == "discover":
                     continue          # the edge is the seat's, after the collapse
                 triple = (subject_id, predicate, member_id)
+                _formed = _formation(
+                    state, sent, producer=_RP.PRODUCER_CUE_CLAIM, basis=_FM.DECLARED_STRENGTH, **_header_read,
+                    confidence=round(min(1.0, float(weight) + score.total), 6),
+                    subject=(_written_span(int(sent["start"]) + int(named[-1][0]), named[-1][1])
+                             if subject_basis == "clause_subject"
+                             else _last_written_before(sent, subject, int(first_cue))),
+                    object=_span_near(written_in[member_id], member, int(sent["start"]) + int(first_cue)))
                 if triple in by_triple:
                     existing = by_triple[triple]
+                    _FM.add(existing, _formed)
                     existing["support"] = int(existing.get("support", 1)) + 1
                     _RP.corroborate(existing, _RP.PRODUCER_CUE_CLAIM, min(1.0, float(weight) + score.total))   # c20: the producer that met this edge
                     continue
@@ -27704,6 +27969,7 @@ def _form_list_units(state: FlowState, step: CompiledStep, bundle: Any, *,
                         _seat_trace(subject, canonical, "subject", seats["subject_types"]),
                         _seat_trace(member, canonical, "object", seats["object_types"]),
                     ],
+                    _FM.FORMATIONS_KEY: [_formed],
                 }
                 by_triple[triple] = rel
                 rels.append(rel)
@@ -30047,6 +30313,15 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                            "object": _written_span(_nearest_occurrence(scope, obj_end, anchor_at), obj_end)}
                           if _far else None)
             _judged = _cross_sentence_judgement(_doc_text, _win_b, _far, _far_spans) if _far else None
+            _formed = _anchor_formation(
+                state, _bundle(ctx), sent, hit,
+                reason=(ENUMERATION_REASON if _enum is not None else COORDINATED_SUBJECT if _coord is not None
+                        else "anchor_binder"),
+                **({"confidence": _conf, "basis": _FM.MEASURED} if "pairs" in _seat_conf else {}),
+                subject=_written_span(_nearest_occurrence(scope, subject, anchor_at), subject),
+                object=((int(sent["start"]) + _enum.span[0], int(sent["start"]) + _enum.span[1])
+                        if _enum is not None and sent
+                        else _written_span(_nearest_occurrence(scope, obj_end, anchor_at), obj_end)))
             _outcome = _sieve_edge(
                 state, step, _bundle(ctx),
                 predicate=hit.predicate,
@@ -30061,6 +30336,10 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                 seat_spans=_judged[1] if _judged else None,
             )
             if _outcome is not None:
+                _SV.shadow(state, step, ctx, [{
+                    "subject": subj_id, "predicate": hit.predicate, "object": obj_id, "confidence": _conf,
+                    "evidence_source": SOURCE_ANCHOR,
+                    _FM.FORMATIONS_KEY: [_formed]}], refused_today=str(_outcome.refusal))
                 if seat_trace is not None:
                     _attr_bind(state, step, hit, sent, seat_trace, "refused",
                                f"refused by the {_outcome.refusal} precision lever",
@@ -30078,6 +30357,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                     state, step, by_triple[triple], predicate=hit.predicate, triple=triple,
                     sentence_index=hit.sentence_index, module="bind_relationships"):
                 existing = by_triple[triple]
+                _FM.add(existing, _formed)
                 _RP.nearest(existing, _far[0] if _far else 0, _far[1] if _far else None)
                 existing["support"] += 1
                 existing["confidence"] = max(existing["confidence"], _conf)
@@ -30121,6 +30401,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                     _seat_trace(subject, canonical, "subject", seats["subject_types"]),
                     _seat_trace(obj_end, canonical, "object", seats["object_types"]),
                 ],
+                _FM.FORMATIONS_KEY: [_formed],
             }
             if _direction:
                 # item 3: the head pair's orientation; an enumerated object or a
@@ -30313,7 +30594,9 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                  evidence_markers=markers)
 
 
+from kgspin_core.flow import _formations as _FM  # noqa: E402
 from kgspin_core.flow import _rel_producers as _RP  # noqa: E402  (schema 6.3.35 collapse)
+from kgspin_core.flow import _shadow_verdicts as _SV  # noqa: E402
 from kgspin_core.flow._seat_verdict import (  # noqa: E402
     AMBIGUOUS_NOT_SEATED as _SV_AMBIGUOUS, SEATED as _SV_SEATED, UNTYPED as _SV_UNTYPED,
     SeatReads as _SeatReads,
@@ -30702,6 +30985,9 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
                   list_id=_t.get("list_id"), sentence_index=_t.get("sentence_index"),
                   score=r.get("confidence"), source=r.get("source"),
                   closed_at=_cm.CLOSED_AT_ADMIT, reason_code=_cm.CO_MEMBER_RETRACTED)
+    # === WHAT EVIDENCE-BY-EVIDENCE JUDGING WOULD DECIDE, RECORDED ================
+    # Before any judgment below removes an edge; refuses nothing (kgspin_core/flow/_shadow_verdicts.py)
+    _SV.shadow(state, step, ctx, rels)
     # A NEGATED ANCHOR GOVERNS ITS PAIR FOR EVERY PRODUCER: refused on the merits, before any support is tallied
     rels = _negated_edges(state, step, rels)
     # === (a) · AN EDGE NEEDS TYPED ENDPOINTS ============================
@@ -31768,6 +32054,8 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     # === RULE PROVENANCE + SPANS ON WHAT SHIPS ====
     _stamp_rule_provenance(state, step, _bundle(ctx), entities=admitted, rels=admitted_rels,
                            services=ctx.services)
+    # === EACH FORMATION NAMES THE VOTES AND BIRTHS IT CAST (record only) =========
+    _stamp_formation_votes(state, admitted_rels)
     # === WHAT SHIPS IS IN DOCUMENT OFFSETS ======================
     # LAST: every stamp above reads the layout spans it was written against.
     admitted_rels = _stamp_document_spans(state, entities=admitted, rels=admitted_rels)
@@ -32227,6 +32515,19 @@ def _stamp_evidence_offsets(state: FlowState, step: CompiledStep, *,
 LAYOUT_SPAN_KEY = "layout_span"
 
 
+def _stamp_formation_votes(state: FlowState, rels: Sequence[MutableMapping[str, Any]]) -> None:
+    """Every formation record on ``rels`` names the typing votes its reading cast and the endpoints it gave birth to
+    (:func:`~kgspin_core.flow._formations.stamp_votes`)."""
+    from kgspin_core.execution._list_unit import NOT_OWN_EVIDENCE
+    if not rels:
+        return
+    of: Dict[str, List[TypedObject]] = {}
+    for obj in state.get("entity_candidate"):
+        of.setdefault(identity_of(obj), []).append(obj)
+    for rel in rels:
+        _FM.stamp_votes(rel, {s: of.get(str(rel.get(s)), ()) for s in ("subject", "object")}, NOT_OWN_EVIDENCE)
+
+
 def _stamp_document_spans(state: FlowState, *, entities: Sequence[TypedObject],
                           rels: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
     """What ships names characters of the DOCUMENT core was handed.
@@ -32244,14 +32545,16 @@ def _stamp_document_spans(state: FlowState, *, entities: Sequence[TypedObject],
     never another occurrence of the same words). The layout
     span is kept as ``layout_span`` (the basis its ``all_spans`` and markers'
     ``cast_span`` share). Idempotent: an entity already carrying ``layout_span``
-    is not mapped twice. An admitted edge's ``evidence_span`` is mapped the same
-    way on a COPY (the candidate record stays its producer's). A coordinate
+    is not mapped twice. An admitted edge's ``evidence_span`` is mapped the same way on a COPY (the candidate record
+    stays its producer's); so are its formation records' spans, and one in a sentence the layout pass wrote is placed
+    in the row or block that sentence came from (:class:`~kgspin_core.execution._evidence_offsets.RecordPlaces`). A coordinate
     change, not a decision: no event; identity and ledger are untouched.
     """
-    from kgspin_core.execution._evidence_offsets import LayoutOffsetMap, document_span
+    from kgspin_core.execution._evidence_offsets import LayoutOffsetMap, RecordPlaces, document_span
 
     layout = state.one("layout_document") if state.has("layout_document") else {}
     offset_map = LayoutOffsetMap(layout.get("inserted_blocks") or ())
+    places = RecordPlaces(layout)
     for obj in entities:
         attrs = obj.attributes
         if LAYOUT_SPAN_KEY in attrs:
@@ -32267,6 +32570,8 @@ def _stamp_document_spans(state: FlowState, *, entities: Sequence[TypedObject],
         if span is not None:
             mapped = document_span(span, offset_map)
             rel = {**rel, "evidence_span": list(mapped) if mapped is not None else None}
+        if rel.get(_FM.FORMATIONS_KEY):
+            rel = {**rel, _FM.FORMATIONS_KEY: _FM.moved(rel[_FM.FORMATIONS_KEY], places.words, places.support)}
         out.append(rel)
     return out
 
@@ -32680,6 +32985,7 @@ def sieve_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
             survivors.append(rel)
             continue
         refused_by[str(outcome.refusal)] = refused_by.get(str(outcome.refusal), 0) + 1
+        _SV.shadow(state, step, ctx, [rel], refused_today=str(outcome.refusal))
         if state.verbose:
             state.attribute(
                 step, producer="sieve", decision="refused",

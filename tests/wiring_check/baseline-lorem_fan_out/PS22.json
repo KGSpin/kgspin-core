@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Pellen Inc.",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    11
+   ]
+  }
+ ],
+ "relationships": []
+}

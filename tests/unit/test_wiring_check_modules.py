@@ -503,6 +503,84 @@ def test_run_lorem_end_to_end_with_a_stand_in_extractor(tmp_path):
     assert {p.name: p.read_bytes() for p in base.iterdir()} == before
 
 
+def _meta(bed, pid, **more):
+    """Write more keys into a passage's ``passage.json`` and load the bed again."""
+    from kgspin_core.wiring_check.bed import load_bed
+    path = bed.passage(pid).dir / "passage.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), **more}))
+    return load_bed(bed.blueprint_root)
+
+
+READING = {"flow": "lorem_deep", "subject": "Talbrin", "predicate": "acquired", "object": "SpinCo", "reason": "trigger"}
+
+
+def test_a_reading_a_passage_is_there_for_must_be_made(tmp_path, capsys):
+    from kgspin_core.wiring_check import run_lorem
+    from kgspin_core.wiring_check.__main__ import main
+    core = tmp_path / "core"
+    (core / "scripts/spec").mkdir(parents=True)
+    formed = [{"formation_reason": {"element": "anchor_token", "reason": "trigger"}}]
+    (core / "scripts/spec/run_extract.py").write_text(
+        FAKE_EXTRACTOR + f"""
+for f in pathlib.Path(a.out).glob("P1-output.json"):
+    doc = json.loads(f.read_text())
+    for r in doc["relationships"]:
+        r["formations"] = {formed!r}
+    f.write_text(json.dumps(doc))
+""")
+    bed = _meta(_bed(tmp_path, {"P1": ("Talbrin acquired SpinCo.", "SpinCo")}), "P1", readings=[READING])
+    base = tmp_path / "baseline"
+    assert run_lorem(bed, core_root=core, baseline_dir=base, work_dir=tmp_path / "w1", record=True).recorded
+    assert run_lorem(bed, core_root=core, baseline_dir=base, work_dir=tmp_path / "w2").ok
+    bed = _meta(bed, "P1", readings=[{**READING, "reason": "list_unit"}])
+    res = run_lorem(bed, core_root=core, baseline_dir=base, work_dir=tmp_path / "w3")
+    (row,) = res.report.rows
+    assert not res.ok and row.status == "unread" and not row.baseline_diff
+    assert row.error == "Talbrin -acquired-> SpinCo by list_unit: formed by ['trigger']"
+    # a record run writes no baseline over a reading that was not made, and says so
+    before = {p.name: p.read_bytes() for p in base.iterdir()}
+    assert main(["--core-root", str(core), "--blueprint", str(bed.blueprint_root), "lorem", "--record",
+                 "--baseline", str(base), "--work", str(tmp_path / "w5")]) == 1
+    assert "1 did not make a reading" in capsys.readouterr().err
+    assert {p.name: p.read_bytes() for p in base.iterdir()} == before
+    assert not run_lorem(bed, core_root=core, baseline_dir=tmp_path / "new", work_dir=tmp_path / "w6",
+                         record=True).recorded and not (tmp_path / "new").exists()
+    # a reading named for another flow is not asked of this one
+    bed = _meta(bed, "P1", readings=[{**READING, "reason": "list_unit", "flow": "other"}])
+    assert run_lorem(bed, core_root=core, baseline_dir=base, work_dir=tmp_path / "w4").ok
+
+
+def test_a_reading_is_found_by_the_names_of_its_ends():
+    from kgspin_core.wiring_check.graph import missing_readings
+    out = {"admitted_entities": [{"object_id": "a", "surface": "The Talbrin®"}, {"object_id": "b", "surface": "SpinCo"}],
+           "relationships": [{"subject": "a", "predicate": "acquired", "object": "b", "formations": [
+               {"formation_reason": {"reason": "model_probability"}}, {"formation_reason": {"reason": "trigger"}}]}]}
+    assert missing_readings(out, [READING], "lorem_deep") == []
+    assert missing_readings(out, [{**READING, "object": "Orvik"}], "lorem_deep") == [
+        "Talbrin -acquired-> Orvik by trigger: no such relationship"]
+    assert missing_readings(out, [{**READING, "subject": "SpinCo", "object": "Talbrin"}], "lorem_deep")
+
+
+@pytest.mark.parametrize("readings", [{"flow": "x"}, [{**READING, "reason": ""}], [{**READING, "more": "x"}],
+                                      [{k: v for k, v in READING.items() if k != "flow"}]])
+def test_a_malformed_reading_is_refused(tmp_path, readings):
+    from kgspin_core.wiring_check.bed import BedError
+    bed = _bed(tmp_path, {"P1": ("Talbrin acquired SpinCo.", None)})
+    with pytest.raises(BedError, match="passage P1: passage.json `readings`"):
+        _meta(bed, "P1", readings=readings)
+
+
+def test_a_manifest_naming_a_passage_that_is_not_there_is_refused(tmp_path):
+    from kgspin_core.wiring_check.bed import BedError, load_bed
+    bed = _bed(tmp_path, {"P1": ("Talbrin acquired SpinCo.", None)})
+    manifest = bed.root / "manifest.json"
+    manifest.write_text(json.dumps({"fields": {"f": {"status": "TAGGED", "passages": ["P1"]}}}))
+    load_bed(bed.blueprint_root)
+    manifest.write_text(json.dumps({"fields": {"f": {"status": "TAGGED", "passages": ["P1", "P2"]}}}))
+    with pytest.raises(BedError, match=r"passages the bed does not have: \['P2'\]"):
+        load_bed(bed.blueprint_root)
+
+
 def test_a_record_run_with_a_refused_passage_writes_nothing_and_exits_non_zero(tmp_path):
     from kgspin_core.wiring_check import run_lorem
     from kgspin_core.wiring_check.__main__ import main
@@ -581,10 +659,12 @@ def test_coverage_names_the_accepted_list_when_it_is_missing(tmp_path, capsys):
     assert err.startswith("FAIL the accepted list: no accepted list at ")
 
 
-def test_the_shipped_baselines_are_at_the_path_and_format_the_runner_reads():
-    from kgspin_core.wiring_check.__main__ import BASELINE
+@pytest.mark.parametrize("flow", ["", "-lorem_fan_out"])
+def test_the_shipped_baselines_are_at_the_path_and_format_the_runner_reads(flow):
+    from kgspin_core.wiring_check.__main__ import BASELINE as BASE
     from kgspin_core.wiring_check.graph import GRAPH_FORMAT
     from kgspin_core.wiring_check.runner import BASELINE_META, load_baselines
+    BASELINE = f"{BASE}{flow}"
     baselines = load_baselines(CORE / BASELINE)
     assert len(baselines) > 0
     assert {g.get("format") for g in baselines.values()} == {GRAPH_FORMAT}
@@ -626,6 +706,38 @@ def test_a_passage_naming_a_flow_variant_runs_on_it_in_its_own_batch(tmp_path, m
                     timeout_s=1)
     assert sorted(seen) == [("lorem_deep", str(bed.root / "flow")),
                             ("lorem_fan_out", str(bed.root / "flow/variants"))]
+
+
+@pytest.mark.parametrize("args, flow, folder", [
+    ([], None, "baseline"),
+    (["--flow", "lorem_fan_out"], "lorem_fan_out", "baseline-lorem_fan_out"),
+    (["--flow", "lorem_fan_out", "--baseline", "elsewhere"], "lorem_fan_out", None),
+])
+def test_the_lorem_check_runs_a_named_flow_against_that_flows_baselines(tmp_path, monkeypatch, args, flow, folder):
+    from kgspin_core.wiring_check import __main__ as cli
+    bed = _bed(tmp_path, {"P1": ("Talbrin acquired SpinCo.", None)})
+    _with_flow_variant(bed, "P1", "lorem_fan_out")
+    seen = {}
+
+    class Stop(Exception):
+        pass
+
+    def _run(_bed, **kw):
+        seen.update(kw)
+        raise Stop
+    monkeypatch.setattr(cli, "run_lorem", _run)
+    core = tmp_path / "core"
+    with pytest.raises(Stop):
+        cli.main(["--core-root", str(core), "--blueprint", str(tmp_path / "bp"), "lorem", *args])
+    assert seen["flow"] == (flow and bed.root / "flow/variants" / f"{flow}.FLOW.yaml")
+    assert seen["baseline_dir"] == (core / "tests/wiring_check" / folder if folder else core / "elsewhere")
+
+
+def test_the_lorem_check_refuses_a_flow_the_bed_does_not_ship(tmp_path, capsys):
+    from kgspin_core.wiring_check.__main__ import main
+    _bed(tmp_path, {"P1": ("Talbrin acquired SpinCo.", None)})
+    assert main(["--core-root", str(tmp_path), "--blueprint", str(tmp_path / "bp"), "lorem", "--flow", "none"]) == 1
+    assert "no lorem flow variant 'none'" in capsys.readouterr().err
 
 
 def test_a_passage_naming_a_flow_variant_the_bed_does_not_ship_is_refused(tmp_path):

@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Vantor Group",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    12
+   ]
+  }
+ ],
+ "relationships": []
+}

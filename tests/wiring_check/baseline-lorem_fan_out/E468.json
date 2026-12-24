@@ -1,0 +1,54 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Thenten Solution",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    63,
+    79
+   ]
+  },
+  {
+   "name": "Thulno Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    18
+   ]
+  },
+  {
+   "name": "Traerna Solution",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    32,
+    48
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Thulno Corporation",
+   "predicate": "offers",
+   "object": "Traerna Solution",
+   "confidence": 0.7909,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Traerna Solution",
+   "predicate": "derives_from",
+   "object": "Thenten Solution",
+   "confidence": 0.9745,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

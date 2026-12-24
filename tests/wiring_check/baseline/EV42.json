@@ -1,0 +1,46 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Nelven Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    25,
+    43
+   ]
+  },
+  {
+   "name": "Rosalin Gaethen",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    15
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Nelven Corporation",
+   "predicate": "bound_leader",
+   "object": "Rosalin Gaethen",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Rosalin Gaethen",
+   "predicate": "advises",
+   "object": "Nelven Corporation",
+   "confidence": 0.9792,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

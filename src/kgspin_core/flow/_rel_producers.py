@@ -37,6 +37,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, MutableMapping, Optional, Tuple
 
+from kgspin_core.flow import _formations as _FM
+
 #: The producer ids, in the FIXED order the mass is summed in (c36 (2)).
 PRODUCER_ANCHOR = "anchor"
 PRODUCER_BIND = "bind"
@@ -144,7 +146,8 @@ def corroborate(existing: MutableMapping[str, Any], producer: Optional[str], con
 
 
 def merge(kept: MutableMapping[str, Any], other: Mapping[str, Any]) -> None:
-    """Two edges folded into one (the undirected canonical write): every producer of ``other`` joins ``kept``."""
+    """Two edges folded into one (the undirected canonical write): every producer and every formation of ``other``
+    joins ``kept``."""
     nearest(kept, int(other.get(SENTENCES_APART_KEY) or 0), other.get(SENTENCE_INDEXES_KEY))
     other_rec = other.get(PRODUCERS_KEY)
     if not isinstance(other_rec, dict):
@@ -153,6 +156,7 @@ def merge(kept: MutableMapping[str, Any], other: Mapping[str, Any]) -> None:
                      if first else {})
     for producer, value in other_rec.items():
         corroborate(kept, producer, value)
+    _FM.join(kept, other)
 
 
 def collapse(rel: MutableMapping[str, Any], weights: Mapping[str, float], *,

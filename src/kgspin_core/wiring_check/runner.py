@@ -7,7 +7,8 @@ extractor is the one the quickstart runs, ``scripts/spec/run_extract.py`` of the
 graph a contributor sees is the graph a user gets. CPU inference (``KGSPIN_INFERENCE_BACKEND=torch-cpu``).
 
 The run fails by itself only on what it cannot judge: a crash (the extractor failed or wrote no graph for a passage),
-a passage with no recorded baseline, or a baseline whose passage is gone. A baseline difference or a lower score is
+a passage with no recorded baseline, a baseline whose passage is gone, or (EXPERIMENTAL) a reading the passage is there
+to show (its ``readings``) that no relationship's ``formations`` carries. A baseline difference or a lower score is
 reported, with every difference, and the reviewer decides; a change that is meant re-records the baselines
 (``record=True``) in the same pull request and says why.
 """
@@ -25,7 +26,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 from .bed import BedError, LoremBed, Passage, flow_name_of, merge_overlay, sha256_file
-from .graph import CONFIDENCE_DP, GRAPH_FORMAT, MENTIONS_KEY, canonical_graph, diff_graphs
+from .graph import CONFIDENCE_DP, GRAPH_FORMAT, MENTIONS_KEY, canonical_graph, diff_graphs, missing_readings
 from .report import PassageRow, WiringReport
 from .score import score_graph
 
@@ -38,7 +39,7 @@ class RunResult:
     #: the graph of every passage that ran: a crashed or refused passage has none
     graphs: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     out_dir: Optional[Path] = None
-    #: True when ``record=True`` wrote the baselines; a record run with a crashed passage writes nothing
+    #: True when ``record=True`` wrote the baselines; a record run with a crashed or unread passage writes nothing
     recorded: bool = False
 
     @property
@@ -190,8 +191,9 @@ def run_lorem(bed: LoremBed, *, core_root: Path, baseline_dir: Path, work_dir: P
     """Extract the bed's passages on the core tree at ``core_root`` and build the report.
 
     ``record=True`` writes the run's graphs as the new baselines (and ``meta.json``) after the report is built, so
-    the report still shows what changed. It writes only when every passage ran: if one crashed or was refused (for
-    instance, no ordinary-word lexicon), nothing is written, not even the graphs of the passages that ran, and
+    the report still shows what changed. It writes only when every passage ran and made the
+    readings it is there for: if one crashed, was refused (for instance, no ordinary-word lexicon) or is ``unread``,
+    nothing is written, not even the graphs of the other passages, and
     :attr:`RunResult.recorded` stays False. ``only`` restricts the run to some passage ids (the missing-baseline check
     is then skipped). ``extra_env`` is added to the extractor's environment (e.g. a ``PYTHONPATH`` that puts another
     engine tree's ``src`` first, to replay the passages on that engine with this runner). ``bundle`` and ``flow``
@@ -238,6 +240,10 @@ def run_lorem(bed: LoremBed, *, core_root: Path, baseline_dir: Path, work_dir: P
                 d = diff_graphs(before, g)
                 row.baseline_diff = d.lines()
                 row.status = "ok" if d.empty else "changed"
+            unread = missing_readings(out, p.readings, flow_name_of(
+                flow or (bed.flow_variant(p.flow_variant) if p.flow_variant else bed.flow)))
+            if unread:
+                row.status, row.error = "unread", "; ".join(unread)
         rows.append(row)
     if not only:
         for pid in sorted(set(baselines) - {p.id for p in bed.passages}):
@@ -253,8 +259,8 @@ def run_lorem(bed: LoremBed, *, core_root: Path, baseline_dir: Path, work_dir: P
               **({"relationship_fields_data": lexicon_identity(relationship_fields_data)}
                  if relationship_fields_data else {})}
     report = WiringReport(header=header, rows=rows)
-    crashed = [r.passage for r in rows if r.status == "crashed"]
-    if record and not crashed:
+    recorded = record and not any(r.status in ("crashed", "unread") for r in rows)
+    if recorded:
         baseline_dir.mkdir(parents=True, exist_ok=True)
         for pid, g in graphs.items():
             (baseline_dir / f"{pid}.json").write_text(json.dumps(g, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -268,4 +274,4 @@ def run_lorem(bed: LoremBed, *, core_root: Path, baseline_dir: Path, work_dir: P
             **({"relationship_fields_data": header["relationship_fields_data"]}
                if "relationship_fields_data" in header else {}),
             "passages": len(graphs)}, indent=1) + "\n", encoding="utf-8")
-    return RunResult(report=report, graphs=graphs, out_dir=work_dir, recorded=bool(record and not crashed))
+    return RunResult(report=report, graphs=graphs, out_dir=work_dir, recorded=recorded)

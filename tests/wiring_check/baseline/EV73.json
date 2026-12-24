@@ -1,0 +1,109 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Marisol Adeyinka",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    94,
+    110
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  },
+  {
+   "name": "Tove Arland",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    149,
+    160
+   ]
+  },
+  {
+   "name": "Wren Oyelaran",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    57,
+    70
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Marisol Adeyinka",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.9907,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "bound_leader",
+   "object": "Marisol Adeyinka",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "bound_leader",
+   "object": "Tove Arland",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "bound_leader",
+   "object": "Wren Oyelaran",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Tove Arland",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.9873,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Wren Oyelaran",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.991,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

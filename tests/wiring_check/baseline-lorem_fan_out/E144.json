@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Vashti Meridian",
+   "type": "BETA",
+   "confidence": null,
+   "span": [
+    0,
+    15
+   ]
+  }
+ ],
+ "relationships": []
+}

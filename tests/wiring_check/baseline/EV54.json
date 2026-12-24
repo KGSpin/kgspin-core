@@ -1,0 +1,55 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Halvern Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Vera Lisk",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    32,
+    41
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Halvern Corporation",
+   "predicate": "bound_leader",
+   "object": "Vera Lisk",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Vera Lisk",
+   "predicate": "holds_position_at",
+   "object": "Halvern Corporation",
+   "confidence": 0.9868,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "title",
+     "value": "President",
+     "raw": "President",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

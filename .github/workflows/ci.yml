@@ -341,10 +341,16 @@ jobs:
           .venv/bin/python -m kgspin_core.wiring_check --blueprint ../kgspin-blueprint lorem --coverage
           --allow-model-download --json lorem-report.json --markdown lorem-report.md
 
+      - name: Lorem passages against the baselines, on the fan-out flow
+        working-directory: kgspin-core
+        run: >-
+          .venv/bin/python -m kgspin_core.wiring_check --blueprint ../kgspin-blueprint lorem --flow lorem_fan_out
+          --allow-model-download --json lorem-fan-out-report.json --markdown lorem-fan-out-report.md
+
       - name: Lorem report
         if: always()
         working-directory: kgspin-core
-        run: test -f lorem-report.md && cat lorem-report.md >> "$GITHUB_STEP_SUMMARY" || true
+        run: cat lorem-report.md lorem-fan-out-report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 
       - name: Keep the reports
         if: always()
@@ -355,4 +361,6 @@ jobs:
             kgspin-core/coverage.json
             kgspin-core/lorem-report.json
             kgspin-core/lorem-report.md
+            kgspin-core/lorem-fan-out-report.json
+            kgspin-core/lorem-fan-out-report.md
           if-no-files-found: ignore

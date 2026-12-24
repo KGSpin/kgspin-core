@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brassvane Bank",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    14
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    53,
+    70
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Brassvane Bank",
+   "predicate": "divested",
+   "object": "Orvik Corporation",
+   "confidence": 0.8392,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

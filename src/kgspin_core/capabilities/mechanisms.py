@@ -878,6 +878,23 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "`applied` / `refused` per edge carry every contributor; the admitted edge carries the record "
            "(`producers`, `evidence_collapse`) for tuning. An anchor-type producer with no declared "
            "strength counts 1.0. Absent: the per-source floors judge, unchanged."),
+        _m("shadow_governance",
+           "Record only: a contrast marker (`precision.licensing_cue.inversion_cues`) governs the constituent it "
+           "introduces, read from the sentence's parse. Each item is one formation a contrast reaches: `mixed` (it "
+           "reads something inside the constituent and something outside it, so it would be refused) or `inside` "
+           "(wholly inside, so it would be kept). Decides nothing."),
+        _m("shadow_contrast_kill",
+           "Record only: a contrast whose constituent holds the relationship's own trigger word and names nobody "
+           "contradicts the word. The items are those words and the edges the negation gate would then refuse. "
+           "Decides nothing."),
+        _m("shadow_worth",
+           "Record only: each edge's formations at their own worth (their confidence less a failed licence, a failed "
+           "clause licence, a declared contradictor and the sentences their parts lie apart, never below 0), the "
+           "floor each would meet, and whether the edge would be admitted, beside what the headline's judgment says "
+           "today. Decides nothing."),
+        _m("shadow_independence",
+           "Record only: whether each endpoint of an edge settles in its seat's types without the votes "
+           "relationships and lists cast. Decides nothing."),
         _m("provenance_invariant",
            "D7 — WHAT THE ENGINE EMITS MUST BE IN THE DOCUMENT IT READ, "
            "enforced at emission because nine sites write an `evidence` string "

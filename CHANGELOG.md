@@ -4,6 +4,32 @@
 
 ### Added
 
+- **Every relationship says what each of its readings rests on.** An edge in the output carries `formations`: one record
+  per reading that formed it or met it again, in the order they came. A record names its `producer`; its
+  `formation_reason`, the kind of thing in the text that linked the endpoints (`element`: a trigger word, a possessive
+  clitic, cue words, a list header, a construction, or `none` for a model) and the rule that read it (`reason`); that
+  `element`'s spans and words; both `endpoint_spans`; the `support_span`, which may run past one sentence, and its
+  `sentence_index` (a first and last where it does); the `confidence` and its `confidence_basis` (`measured`,
+  `declared_strength`, or `undeclared`, which has no number); and the `votes` and `births` it caused. Spans are document
+  offsets. A reading of a table row or a signature block is placed in that row or block; a name or a word the row does
+  not write, or writes more than once, has no span. No decision reads the records; nothing else in the output moves. The binder turns the records with an edge
+  whose ends it swaps, and an edge that two edges fall together into keeps the records of both. The output grows: on a
+  long document (39,500 characters) the JSON was 42% larger on `discovery_deep` and 50% on `fan_out_deep`; the ledger
+  grew 8%, the run time did not.
+- **The ledger says what judging each reading on its own evidence would decide (record only).** Four records of the
+  ledger's suppression part, written at `admit`, and where the licensing lever refuses an edge: `shadow_governance` (a
+  reading that stands across a contrast such as "rather than X" would be refused, one wholly inside it kept, by the
+  sentence's parse), `shadow_contrast_kill` (a contrast that covers the trigger word and names nobody denies the
+  relationship), `shadow_worth` (each reading's confidence less what speaks against it, never below 0, and whether the
+  edge would stand, beside today's answer) and `shadow_independence` (whether both endpoints are what their seats ask
+  on evidence no relationship and no list cast). They refuse nothing, number no event and enter no decision's chain. A
+  contrast is read only in a flow that parses.
+- **The wiring check runs the lorem bed on another flow.** `lorem --flow NAME` runs every passage on one of the bed's
+  flow variants, against that flow's own baselines (`tests/wiring_check/baseline-NAME/`). The fan-out flow's are
+  recorded (`baseline-lorem_fan_out/`).
+- **The wiring check asks for the readings a passage is there to show.** (EXPERIMENTAL) A passage's `readings` each name
+  a flow, a relationship and a reason; a run whose relationship carries no `formations` record of that reason reports
+  the passage as `unread`, fails, and records no baseline. A bed whose manifest names a passage it does not have is refused.
 - A test that a bundle declaring `relationships.<REL>.timeline` (blueprint schema 6.3.51) loads and reads the same as
   one without it. The field is for a consumer of the extracts, which reads it from the compiled bundle; no extraction
   step reads it and the engine does not change.
