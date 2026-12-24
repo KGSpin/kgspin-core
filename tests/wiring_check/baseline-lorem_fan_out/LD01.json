@@ -1,0 +1,213 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Castrel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    3851,
+    3870
+   ]
+  },
+  {
+   "name": "Druvick",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    989,
+    996
+   ]
+  },
+  {
+   "name": "Harvell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    3605,
+    3624
+   ]
+  },
+  {
+   "name": "Jelvol",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    1307,
+    1313
+   ]
+  },
+  {
+   "name": "Orrin Talvek",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    3296,
+    3308
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    3343,
+    3360
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    4464,
+    4482
+   ]
+  },
+  {
+   "name": "Plomol",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    1404,
+    1410
+   ]
+  },
+  {
+   "name": "Quellor Suite",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    4190,
+    4203
+   ]
+  },
+  {
+   "name": "Quibundle",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    4220,
+    4229
+   ]
+  },
+  {
+   "name": "Vormask",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    4794,
+    4801
+   ]
+  },
+  {
+   "name": "Vormol",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    1150,
+    1156
+   ]
+  },
+  {
+   "name": "Wexlol",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    1464,
+    1470
+   ]
+  },
+  {
+   "name": "Wexlumber",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    2018,
+    2027
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Castrel Corporation",
+   "predicate": "is_subsidiary_of",
+   "object": "Orvik Corporation",
+   "confidence": 0.9983,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Orrin Talvek",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.98,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "is",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "chief operating officer",
+     "raw": "chief operating officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "acquired",
+   "object": "Harvell Corporation",
+   "confidence": 0.9849,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "competes_with",
+   "object": "Pellam Corporation",
+   "confidence": 0.9971,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "offers",
+   "object": "Quellor Suite",
+   "confidence": 0.6116,
+   "sources": [
+    "cue_claim",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "sells",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

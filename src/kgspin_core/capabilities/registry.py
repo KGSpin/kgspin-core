@@ -399,7 +399,7 @@ _TABLE: Tuple[Capability, ...] = (
         # blueprint judges its experimental cells
         # HERMETICALLY against that export. So a capability that took a policy
         # block without declaring this knob exported `knobs: []` while every
-        # flow of record wrote `birth_slugs.policy.{top_k, max_candidates_per_role}` — which reads, correctly and
+        # flow of record wrote `birth_slugs.policy.max_candidates_per_role` — which reads, correctly and
         # uselessly, as UNDECLARED_KNOB; blueprint's tests fail on exactly that.
         #
         # NOT required, and that is the difference from `observe_type`'s: an
@@ -417,7 +417,7 @@ _TABLE: Tuple[Capability, ...] = (
                 "The step's policy block, INLINE. Its entries are the "
                 "capability's declared policy table, not free-form.",
                 provenance=(
-                    "The three fan_out flows write `birth_slugs.policy.{max_candidates_per_role, top_k}`; both fire on real filings. "
+                    "The three fan_out flows write `birth_slugs.policy.max_candidates_per_role`. "
                     "NO `contracts.validate_*` exists for this block and none "
                     "is invented: it is validated ENTRY BY ENTRY against the "
                     "capability's own policy table by "
@@ -450,7 +450,10 @@ _TABLE: Tuple[Capability, ...] = (
                 "top_k",
                 KnobType.INTEGER,
                 "Cap on the whole-document candidate pool this step emits, "
-                "after the per-window cap.",
+                "after the per-window cap. ABSENT = no cap. The published "
+                "fan_out flows leave it out: the names written most often are "
+                "kept, so on a long document it drops the names written once "
+                "or twice, which most relationships are about.",
                 provenance="SPEC F8; legacy ScoringConfig.top_k = 50.",
                 minimum=1,
             ),

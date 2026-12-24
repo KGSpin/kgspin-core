@@ -22857,10 +22857,10 @@ def _birth_span_members(state: FlowState, step: CompiledStep, bundle: Any, *,
     WHY THIS IS THE FIX FOR TWO FINDINGS AT ONCE. The dev-bed diagnosis said the
     object seat was STARVED, not mis-ruled: on `fan_out_deep` the span was
     claimed 56 times on one filing, a subject was seated 44 times, and every
-    refusal was `no_object` — because `birth_slugs.policy.top_k: 50` caps a
-    206 kB filing at 32 candidates document-wide and the products were never
-    born. Birth here is bounded to CLAIMED SPANS, so the cap stops mattering
-    without any flow policy moving (F2), and the list-member arm that could
+    refusal was `no_object` — because `birth_slugs.policy.top_k: 50`, which the
+    published flows then set, capped a 206 kB filing at 32 candidates
+    document-wide and the products were never born. Birth here is bounded to
+    CLAIMED SPANS and reads no such cap (F2), and the list-member arm that could
     never be reached from this mode stops being the only way a member arrives
     (F3).
 

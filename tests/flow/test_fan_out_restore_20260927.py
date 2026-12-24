@@ -147,6 +147,12 @@ def test_the_whole_document_cap_cuts_the_rare_name_and_the_window_cap_keeps_it(t
     assert "birth_slugs.policy.top_k_scope" in reads, "the scope read is ledgered"
 
 
+def test_without_top_k_every_name_is_born(tmp_path):
+    whole = _run(_flow(tmp_path, "cap_none", birth_policy={"max_candidates_per_role": 50}), CAP_DOC, "none")
+    assert {"form report holdings", "acme holdings inc", "jane okonkwo ventures"} <= set(_slugs(whole))
+    assert not [e for e in _events(whole, "policy_cap", "applied", step="birth_slugs") if "dropped" in e["inputs"]]
+
+
 def test_window_scope_without_windows_fails_the_run(tmp_path):
     with pytest.raises(ExecutionError, match="top_k_scope=window needs anchor"):
         _run(_flow(tmp_path, "cap_nowin", birth_policy={"top_k": 1, "top_k_scope": "window"}),

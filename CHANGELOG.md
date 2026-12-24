@@ -36,6 +36,14 @@
 
 ### Changed
 
+- **The wiring check covers a long document.** The lorem bed gains LD01 (five plain statements among ninety other names)
+  and SC01 (a name born by `claim_spans`), with baselines on `lorem_deep` and `lorem_fan_out`; every older passage holds
+  about ten names at most, so no limit on a document's names could show. The blueprint's fan-out flows drop
+  `birth_slugs.policy.top_k: 50`, and `fan_out_deep` runs `enrich_relation_model` after `claim_spans`. On the 261 older
+  passages no baseline moves, on either flow. On long documents expect many more fan-out relationships, false ones among
+  them, and a slower run. No engine behaviour changes.
+- `birth_slugs.policy.top_k` stays as an optional setting with no default: absent, no name is dropped for the length of
+  the document. Its description now says so, and what a value costs on a long document.
 - **A name never ends on a possessive clitic, on every flow.** One rule (`_name_without_clitic`, reading the pack's
   `possessive_clitics`) strips a trailing "'s" / "'" from a surface before it is born, on discovery's detections and
   on the fan-out flow's proper-noun births (`birth_slugs`, `_proper_births_whole`), which kept it: "Orvik

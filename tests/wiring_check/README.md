@@ -228,6 +228,12 @@ passages (EV10, EV13-EV16A, EV18, EV19, EV23, EV24, EV26) admit a relationship t
 `field-coverage-known-gaps.json` loses the inversion cues, the switch of their licence, a cue's weight and the cue
 threshold, which now have passages.
 
+Baselines recorded with the long document (LD01) and the name born by the span claim (SC01), on both flows, for the
+fan-out flows without a cap on a document's names and with the relation model after `claim_spans`. No existing baseline
+moved, on either flow. Both passages name `readings`, so putting `top_k: 50` back, or the old step order, fails the
+check. On `lorem_fan_out` SC01 records a miss: the piece "Corvexa" is admitted beside "Corvexa® Desk Lamp". LD01
+records a few of its filler places as entities there, which its ideal graph does not grade.
+
 ## Binder baselines
 
 The binder program (`python -m kgspin_core.master_binding`) has its own recorded outputs under
