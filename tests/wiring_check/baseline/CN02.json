@@ -1,0 +1,73 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brisk Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    59,
+    76
+   ]
+  },
+  {
+   "name": "Halvern Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Orvik, Inc.",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    29,
+    39
+   ]
+  },
+  {
+   "name": "Pellen Corp.",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    42,
+    54
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Halvern Corporation",
+   "predicate": "acquired",
+   "object": "Brisk Corporation",
+   "confidence": 0.9981,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Halvern Corporation",
+   "predicate": "acquired",
+   "object": "Orvik, Inc.",
+   "confidence": 0.3,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Halvern Corporation",
+   "predicate": "acquired",
+   "object": "Pellen Corp.",
+   "confidence": 0.9965,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

@@ -53,7 +53,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 from kgspin_interface.relationship_fields import (
     FIELD_NAMES, FIELD_VALUE_SHAPES, REL_FIELDS_SCHEMA_REF, RelationshipFieldEntry)
 
-from kgspin_core.prompting.compliance import _top_level_object
+from kgspin_core.execution._agentic_helpers import reply_object
 from kgspin_core.relationship_fields.data import FieldsData
 from kgspin_core.relationship_fields.fillers import StatingSentence, discover_amount, discover_when
 
@@ -143,7 +143,7 @@ def parse_answer(answer: str, sentence: StatingSentence, *, declared: Mapping[st
     marker for the relationship; ``by``: the producer's name, written on every entry; ``data``: the field data whose
     readers check a value against its ``raw``."""
     result = AgenticResult()
-    doc = _top_level_object(answer)
+    doc = reply_object(answer)
     items = doc.get("fields") if doc is not None else None
     if not isinstance(items, list):
         result.drop("answer_malformed")

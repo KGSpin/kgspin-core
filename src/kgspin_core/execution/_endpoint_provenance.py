@@ -223,21 +223,14 @@ def self_reference_spans(record: str, window: Span, self_re: Optional["re.Patter
 
     ``self_re`` is the producers' one construction (``_self_reference_regex``), which they
     run on ``text.lower()``; the leftmost match is what their ``self_re.search`` returned.
-    Lower-casing that changes length (rare Unicode) falls back to the same pattern,
-    case-insensitive, on the original text, so offsets always index ``record``."""
+    Lower-casing keeps every character in place, so offsets always index ``record``."""
     if self_re is None:
         return []
     ws, we = window
     seg = record[ws:we]
-    low = seg.lower()
     from kgspin_core.execution import _self_reference_case as _src_case
-    if len(low) == len(seg):
-        hits = [(ws + m.start(), ws + m.end()) for m in _src_case.finditer(self_re, low, seg)]
-    elif isinstance(self_re, _src_case.SelfReferenceRe):     # a sensitive token reads the written text
-        hits = [(ws + m.start(), ws + m.end()) for m in self_re.finditer_written(seg)]
-    else:
-        pat = re.compile(self_re.pattern, re.IGNORECASE)
-        hits = [(ws + m.start(), ws + m.end()) for m in pat.finditer(seg)]
+    from kgspin_core.execution._word_edges import lower_in_place
+    hits = [(ws + m.start(), ws + m.end()) for m in _src_case.finditer(self_re, lower_in_place(seg), seg)]
     return [h for h in hits if h[1] > h[0]]
 
 

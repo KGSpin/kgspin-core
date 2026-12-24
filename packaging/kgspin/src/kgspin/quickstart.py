@@ -80,13 +80,20 @@ def runner_command(out: Path, passages: Path, allow_model_download: bool, python
     return cmd
 
 
-def summarise(out: Path, passages: Path, examples: int = 3) -> list[str]:
+def _written(out: Path) -> dict[Path, int]:
+    """Each graph in ``out`` and when it was written."""
+    return {f: f.stat().st_mtime_ns for f in out.glob("*-output.json")}
+
+
+def summarise(out: Path, passages: Path, examples: int = 3, before: Optional[dict[Path, int]] = None) -> list[str]:
     """One line per passage (entities, relationships) and up to ``examples`` relationships each, as
-    ``subject -[predicate]-> object``."""
+    ``subject -[predicate]-> object``. A graph that stood in ``out`` ``before`` the run and was not written again is
+    an earlier run's, so its passage has no output here."""
+    written = _written(out)
     lines, n_ent, n_rel = [], 0, 0
     for txt in sorted(passages.glob("*.txt")):
         f = out / f"{txt.stem}-output.json"
-        if not f.is_file():
+        if f not in written or written[f] == (before or {}).get(f):
             lines.append(f"  {txt.stem:<28} no output (see the runner's messages above)")
             continue
         o = json.loads(f.read_text(encoding="utf-8"))
@@ -178,8 +185,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     print(data_root.log_line(res), file=sys.stderr, flush=True)
     print(f"running {FLOW} on {n} passages (CPU, no LLM) -> {out}", flush=True)
     # cwd = the output folder: anything the runner writes relative to its working directory lands there
+    before = _written(out)
     r = subprocess.run(cmd, cwd=str(out), env=run_env, check=False)
-    print("\n".join(summarise(out, passages)))
+    print("\n".join(summarise(out, passages, before=before)))
+    if r.returncode != 0:
+        print(f"kgspin-quickstart: the run failed (exit code {r.returncode}); see the runner's messages above",
+              file=sys.stderr)
     return r.returncode
 
 

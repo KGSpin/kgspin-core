@@ -36,6 +36,13 @@ WORD_EDGE_CHAR = "[^\\W_" + _UNSPACED + "]"
 _WORD_EDGE_CHAR_RE = re.compile(WORD_EDGE_CHAR)
 
 
+def lower_in_place(text: str) -> str:
+    """``text`` in lower case, every character at its own offset. One letter's lower case is two characters
+    ("\u0130", the capital dotted I); it reads as "i" here. A text searched for offsets and the names looked for in
+    it are both lowered with this."""
+    return text.replace("\u0130", "i").lower()
+
+
 def is_word_edge_char(ch: str) -> bool:
     """Is ``ch`` one character that a whole-word match may not touch?"""
     return len(ch) == 1 and _WORD_EDGE_CHAR_RE.match(ch) is not None

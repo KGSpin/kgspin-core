@@ -71,57 +71,40 @@ def clean_json(text: str) -> str:
     return stripped.strip()
 
 
-def parse_entities_and_rels(text: str) -> Dict[str, Any]:
-    """Parse a ``{"entities": [...], "relationships": [...]}`` JSON
-    body with a lenient regex fallback for truncated responses."""
-    cleaned = clean_json(text)
+#: Where a JSON object with a key opens; any other brace is prose.
+_OBJECT_OPENS = re.compile(r'\{\s*"')
+
+
+def reply_object(text: str) -> Optional[Dict[str, Any]]:
+    """The one JSON object of a model's reply, or None: the whole reply (a code fence aside), else the object that
+    opens first in it, whatever prose stands around it and whatever braces that prose holds. An object that never
+    closes (a reply cut short) is none, and neither is a reply that is some other JSON value."""
+    cleaned = clean_json(text or "")
     try:
-        parsed = json.loads(cleaned)
-        if not isinstance(parsed, dict):
-            return {"entities": [], "relationships": []}
-        return {
-            "entities": parsed.get("entities", []) or [],
-            "relationships": parsed.get("relationships", []) or [],
-        }
+        doc = json.loads(cleaned)
     except json.JSONDecodeError:
-        match = re.search(r"\{.*\}", cleaned, re.DOTALL)
-        if match:
-            try:
-                parsed = json.loads(match.group(0))
-                return {
-                    "entities": parsed.get("entities", []) or [],
-                    "relationships": parsed.get("relationships", []) or [],
-                }
-            except json.JSONDecodeError:
-                pass
-        return {"entities": [], "relationships": []}
+        opens = _OBJECT_OPENS.search(cleaned)
+        try:
+            doc = json.JSONDecoder().raw_decode(cleaned, opens.start())[0] if opens else None
+        except json.JSONDecodeError:
+            doc = None
+    return doc if isinstance(doc, dict) else None
+
+
+def parse_entities_and_rels(text: str) -> Dict[str, Any]:
+    """The ``entities`` and ``relationships`` of a reply (:func:`reply_object`); empty lists where it has none."""
+    parsed = reply_object(text) or {}
+    return {"entities": parsed.get("entities") or [], "relationships": parsed.get("relationships") or []}
 
 
 def parse_entities_rels_map(text: str) -> Dict[str, Any]:
     """Variant that also extracts ``updated_entity_map`` for analyst.
 
-    Always returns a dict: top-level JSON of any other shape (a bare
-    list, string, number) is non-conforming analyst output and maps to
-    the empty fallback instead of leaking to callers.
+    Always returns a dict: a reply that is not one JSON object (:func:`reply_object`) is
+    non-conforming output and maps to the empty lists instead of leaking to callers.
     """
-    fallback = {"entities": [], "relationships": [], "updated_entity_map": []}
-    parsed: Any = None
-    try:
-        parsed = json.loads(text)
-    except json.JSONDecodeError:
-        try:
-            match = re.search(r"\{.*\}", text, re.DOTALL)
-            if match:
-                parsed = json.loads(match.group())
-        except Exception as exc:
-            logger.warning(
-                "agentic JSON fallback parse failed (%s: %s); "
-                "returning empty result",
-                type(exc).__name__, exc,
-            )
-    if not isinstance(parsed, dict):
-        return fallback
-    return parsed
+    parsed = reply_object(text)
+    return {"entities": [], "relationships": [], "updated_entity_map": []} if parsed is None else parsed
 
 
 def macro_chunk(
@@ -411,5 +394,6 @@ __all__ = [
     "clean_json",
     "parse_entities_and_rels",
     "parse_entities_rels_map",
+    "reply_object",
     "macro_chunk",
 ]

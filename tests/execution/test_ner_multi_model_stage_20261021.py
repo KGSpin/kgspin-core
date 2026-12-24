@@ -174,7 +174,8 @@ def test_merge_rejects_an_unknown_rule():
 def _other_bundle():
     return native_bundle(
         ontology={"COMPANY": {}, "SPONSOR_CODE": {"anchors": []}, "CONDITION": {}},
-        tiers={"ORG": ["COMPANY"], "OTHER": ["SPONSOR_CODE"], "DISEASE": ["CONDITION"]})
+        tiers={"ORG": ["COMPANY"], "OTHER": ["SPONSOR_CODE"], "DISEASE": ["CONDITION"]},
+        ner_models=block(A, B))                      # a parent beyond spaCy's own is legal where a model derives it
 
 
 def test_other_has_no_projection_row():

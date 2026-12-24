@@ -230,7 +230,7 @@ def native_bundle(*, ontology: dict | None = None, tiers: dict | None = None,
     vocab = {**_pack_defaults(), **(vocabulary or {})}
     _with_lists(compiled, vocab)
     if "ner_models" in top_level and "ner_models" in compiled:
-        top_level = {**top_level, "ner_models": {**dict(top_level["ner_models"] or {}), **compiled["ner_models"]}}
+        top_level = {**top_level, "ner_models": {**compiled["ner_models"], **dict(top_level["ner_models"] or {})}}
     base = minimal_native_bundle()._d  # the smallest artifact that loads
     ident = dict(base["identity"])
     ident.update(identity or {})

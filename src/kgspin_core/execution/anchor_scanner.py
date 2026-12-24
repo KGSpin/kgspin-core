@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ._anchor_reachability import phrase_scan_enabled
 from .anchor_head_gate import ANCHOR_SIGNAL_STRENGTH_KEY
 from ._fan_out_types import AnchorHit, AnchorScannerConfig
+from ._word_edges import lower_in_place
 from .embeddings import EmbeddingEngine
 from kgspin_core.surface import dispatch as _surface
 
@@ -420,7 +421,7 @@ def _scan_for_anchors(
         _sec_title = sent.get("section_title", "")
 
         # --- Keyword matching ---
-        text_lower = text.lower()
+        text_lower = lower_in_place(text)
         tokens = text_lower.split()
         # Tokens are cleaned ONCE per sentence and shared by the
         # single-token and phrase branches (identical strip set).

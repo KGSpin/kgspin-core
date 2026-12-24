@@ -1000,16 +1000,25 @@ def _setup(args, docs: List[Any]):
         if (d.path or d.scenario_dir) and not d.main_entity and not d.no_protagonist:
             _no_protagonist_refusal()
             return 2
+    texts, unreadable = {}, []
+    for f in (sorted(args.scenario_dir.glob("*.txt")) if args.scenario_dir else [d.path for d in docs if d.path]):
+        try:
+            texts[f] = f.read_text(encoding="utf-8-sig")          # a byte-order mark is not part of the text
+        except UnicodeDecodeError as exc:
+            unreadable.append(f"  {f}: byte {exc.start}")
+    if unreadable:
+        print("REFUSING TO START: not UTF-8 text; save it as UTF-8 and run again:\n" + "\n".join(unreadable),
+              file=sys.stderr)
+        return 2
     if args.scenario_dir:
-        jobs = [(args, None, f.stem, f.read_text(encoding="utf-8", errors="replace"), args.main_entity)
-                for f in sorted(args.scenario_dir.glob("*.txt"))]
+        jobs = [(args, None, f.stem, text, args.main_entity) for f, text in texts.items()]
         if not jobs:
             raise SystemExit(f"no *.txt in {args.scenario_dir}")
     else:
         jobs = []
         for d, normalizer_record in zip(docs, normalizer_records):
             if d.path:
-                text, main_entity = d.path.read_text(encoding="utf-8", errors="replace"), d.main_entity
+                text, main_entity = texts[d.path], d.main_entity
             else:
                 text, main_entity = load_doc(d.doc)
             main_entity = d.main_entity or main_entity

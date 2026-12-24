@@ -51,6 +51,7 @@ from kgspin_core.execution._agentic_helpers import (
     EVIDENCE_VALIDATED_MECHANISM, EVIDENCE_VALIDATION_KEY, WINDOW_CHUNK_OFFSETS, WINDOW_NUMBERED, cue_surfaces,
     evidence_window, relation_evidence_assertion, validate_agentic_relation, window_assertion,
 )
+from kgspin_core.execution._word_edges import search_whole
 from kgspin_core.flow.compiler import CompiledStep
 from kgspin_core.flow import protagonist as _protagonist
 from kgspin_core.flow.executor import Bindings, RunContext
@@ -1541,6 +1542,12 @@ class _EvidenceValidation:
             dotless_abbreviations=len(self._dotless), dotted_abbreviations=len(self._dotted))
 
 
+def _is_verified(record: Mapping[str, Any]) -> bool:
+    """Does the evidence the record carries stand verified?"""
+    from kgspin_core.evidence.validate import VERIFIED
+    return ((record.get("metadata") or {}).get(EVIDENCE_VALIDATION_KEY) or {}).get("evidence_status") == VERIFIED
+
+
 def _relation_cues(bundle: Any, predicate: str,
                    memo: Dict[str, Tuple[Tuple[str, bool], ...]]) -> Tuple[Tuple[str, bool], ...]:
     """``relationships.<predicate>.cues`` as ``(spelling, stem)`` pairs — the
@@ -1577,8 +1584,11 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
         sb._mark(state, step, "vocabulary_filter", "refused", refusal.reason,
                  **dict(refusal.detail), refusal_kind=refusal.kind, chunk=payload.get("chunk"))
 
+    #: object id -> {type: [claims, of them in a relationship's seat, the first confidence given with one]}
+    claims: Dict[str, Dict[str, List[Any]]] = {}
+
     def candidate(text: str, type_name: str, payload: Mapping[str, Any], enforcer: Any,
-                  confidence: Any = None) -> Optional[TypedObject]:
+                  confidence: Any = None, seated: bool = False) -> Optional[TypedObject]:
         nonlocal kept_entities
         surface = str(text or "").strip()
         if not surface:
@@ -1603,21 +1613,25 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
         obj = objects.get(object_id)
         if obj is None:
             attrs: Dict[str, Any] = {"surface": surface, "section_id": "default", "output_appearances": 0,
-                                     "agentic_type": type_name, "all_spans": [],
+                                     "all_spans": [],
                                      "agentic_template": str(payload.get("template", ""))}
             obj = TypedObject(object_id=object_id, markers=MarkerArray(), attributes=attrs)
             objects[object_id] = obj
             kept_entities += 1
-        at = str(payload.get("chunk_text", "")).find(written)
+        found = search_whole(str(payload.get("chunk_text", "")), written)
+        at = found.start() if found else -1
         span = _window_span(payload, at, len(written)) if at >= 0 else None
         if span is not None:
             spans = list(obj.attributes.get("all_spans") or [])
             if span not in spans:
                 spans.append(span)
             obj.attributes = dict(obj.attributes, all_spans=spans, span=obj.attributes.get("span") or span)
-        if confidence is not None and "agentic_confidence" not in obj.attributes:
+        claim = claims.setdefault(object_id, {}).setdefault(type_name, [0, 0, None])
+        claim[0] += 1
+        claim[1] += seated
+        if confidence is not None and claim[2] is None:
             try:
-                obj.attributes = dict(obj.attributes, agentic_confidence=float(confidence))
+                claim[2] = float(confidence)
             except (TypeError, ValueError):
                 pass
         obj.attributes = dict(obj.attributes, output_appearances=int(obj.attributes.get("output_appearances", 0)) + 1)
@@ -1674,15 +1688,18 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
             if refusal is not None:
                 refuse(refusal, payload)
                 continue
-            s_obj = candidate(subj.get("text"), s_type, payload, enforcer)
-            o_obj = candidate(obj_.get("text"), o_type, payload, enforcer)
+            s_obj = candidate(subj.get("text"), s_type, payload, enforcer, seated=True)
+            o_obj = candidate(obj_.get("text"), o_type, payload, enforcer, seated=True)
             if s_obj is None or o_obj is None or s_obj.object_id == o_obj.object_id:
                 continue
             key = (s_obj.object_id, pred, o_obj.object_id)
-            if key in triples:
-                triples[key]["support"] += 1
-                continue
-            kept_rels += 1
+            held = triples.get(key)
+            if held is not None:
+                held["support"] += 1
+                if payload.get("candidate_record") == "pre_module" or _is_verified(held):
+                    continue
+            else:
+                kept_rels += 1
             if payload.get("candidate_record") == "pre_module":
                 # main a65a214a1's record, exactly (the main_inline profile)
                 triples[key] = {
@@ -1699,7 +1716,7 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
                 continue
             assertion = relation_evidence_assertion(rel)
             quoted = str(assertion.get("quote") or "").strip()
-            triples[key] = {
+            record = {
                 "subject": s_obj.object_id, "predicate": pred, "object": o_obj.object_id,
                 # the model's quoted sentence when the prompt asked for one
                 # (evidence_required); else the chunk's head, as before
@@ -1716,8 +1733,11 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
                 "bound_on": [],
                 **_consensus_record(rel),
             }
-            verdict = validate(triples[key], assertion, payload, subj.get("text"), obj_.get("text"),
+            verdict = validate(record, assertion, payload, subj.get("text"), obj_.get("text"),
                                _relation_cues(bundle, pred, cue_memo))
+            if held is not None and not verdict.verified:
+                continue                    # the edge keeps the evidence it was first given
+            triples[key] = {**record, "support": held["support"]} if held is not None else record
             if not quoted and verdict.quote_span is not None and verdict.method == "positions":
                 # positions alone, located: the edge's quote is the text they name
                 # (the model's own assertion, read verbatim from the prepared text)
@@ -1735,8 +1755,12 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
         # one, else 1.0 marked uncalibrated in the derivation — attached as the
         # candidate's only marker, and the verdict carries it. No observation
         # runs: no pooling, no dominance test, no calibration.
-        claim = str(obj.attributes.get("agentic_type") or "")
-        conf = obj.attributes.pop("agentic_confidence", None)
+        # A name the model claimed as several types is the one it claimed most often; on a tie, the one it gave the
+        # name in a relationship's seat (it was read there with what the name does), then the one it gave first.
+        said = claims[obj.object_id]
+        claim = max(said, key=lambda t: (said[t][0], said[t][1]))
+        conf = said[claim][2]
+        obj.attributes = dict(obj.attributes, agentic_type=claim)
         given = conf is not None
         score = float(conf) if given else 1.0
         score = min(1.0, max(0.0, score))

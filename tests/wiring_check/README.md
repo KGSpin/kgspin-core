@@ -137,6 +137,15 @@ no "Chairman Dana Quillon" and keeps "Dana Quillon" and their `holds_position_at
 flow; on fan-out the fixed point forms no construction on it, so the fan-out side rests on the synthetic tests in
 `tests/flow/test_possessive_gate_both_flows.py`). `meta.json` names 174 passages.
 
+Baselines recorded for the corrected-behaviour passages CN01-CN07, LC01, LF01, LU01, MR02, NG15 and NG16. The changes
+they cover (a name that carries its legal form past a comma, and a person who does not; a legal form of several words, a
+negated pair whose endpoint has no recorded span, the best sentence of a relationship proposed from several, the capital
+dotted I, master records that share a surface) moved one existing baseline: RF06 (`Talbrin Corporation -acquired->
+Orvel Corporation`, 0.9892 to 0.9944, confidence only), because the model proposes the edge from two sentences and the
+one with the higher score is now kept. Two record known
+limits: CN03 (the first of two joined subjects gets no relationship, with or without a comma in its name) and LU01 (the
+cross-clause lever refuses the model's pairs at a list's colon, with or without an abbreviated name).
+
 Baselines recorded with the passages for names and seats on both flows (PS06-PS30). All but PS08, PS09, PS13, PS14
 and PS27 run on the flow variant `lorem_fan_out`; those five run on `lorem_deep`.
 - Naming: PS06 and PS11 (a name's own clitic and the one that ends it, straight and curly), PS16, PS17 and PS22 (a

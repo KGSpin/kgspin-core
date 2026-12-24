@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -131,3 +132,30 @@ def test_without_pip_the_spacy_install_uses_uv(monkeypatch):
     cmd = qs.spacy_install_command()
     assert cmd[:3] == ["uv", "pip", "install"] and cmd[cmd.index("--python") + 1] == sys.executable
     assert cmd[-1].endswith(f"#sha256={qs.SPACY_MODEL_SHA256}")
+
+
+def test_an_earlier_runs_graph_is_not_this_runs_result(monkeypatch, tmp_path, capsys):
+    passages, out = tmp_path / "p", tmp_path / "o"
+    passages.mkdir()
+    out.mkdir()
+    graph = json.dumps({"admitted_entities": [{"object_id": "d:ada", "surface": "Ada"}], "relationships": []})
+    for name in ("a", "b"):
+        (passages / f"{name}.txt").write_text("x")
+        (out / f"{name}-output.json").write_text(graph)
+    monkeypatch.setattr(qs, "spacy_model_installed", lambda: qs.SPACY_MODEL_VERSION)
+    monkeypatch.setattr(qs, "runner_path", lambda: Path(__file__))
+
+    real = subprocess.run
+
+    def run(cmd, **k):                     # the runner writes one graph again, then fails
+        if cmd[1] != str(Path(__file__)):
+            return real(cmd, **k)
+        written = out / "a-output.json"
+        written.write_text(graph)
+        os.utime(written, ns=(0, written.stat().st_mtime_ns + 1))
+        return subprocess.CompletedProcess([], 5)
+    monkeypatch.setattr(qs.subprocess, "run", run)
+    assert qs.main(["--out", str(out), "--passages", str(passages)]) == 5
+    got = capsys.readouterr()
+    assert "total: 1 entities" in got.out and "no output" in got.out
+    assert "failed (exit code 5)" in got.err

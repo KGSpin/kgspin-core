@@ -60,6 +60,8 @@ import re
 from dataclasses import dataclass
 from typing import Any, List, Sequence, Tuple
 
+from kgspin_core.execution._word_edges import lower_in_place
+
 __all__ = [
     "LIST_MEMBER_BIRTH",
     "MAX_MEMBER_TOKENS",
@@ -152,7 +154,7 @@ def _split_points(text: str, policy: Any) -> List[Tuple[int, int, str]]:
     for index, ch in enumerate(text):
         if ch in marks:
             out.append((index, index + 1, ch))
-    lowered = text.lower()
+    lowered = lower_in_place(text)
     for word in policy.words:
         start = 0
         while True:

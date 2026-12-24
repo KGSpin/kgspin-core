@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvane Corp",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    21,
+    32
+   ]
+  },
+  {
+   "name": "Tellmark Inc.",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    42,
+    55
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvane Corp",
+   "predicate": "acquired",
+   "object": "Tellmark Inc.",
+   "confidence": 0.9976,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

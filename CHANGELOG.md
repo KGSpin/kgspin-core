@@ -195,6 +195,64 @@
 
 ### Fixed
 
+- **A name written with a comma before its legal form is one name on the fan-out flows** ("Tarnoq Systems, Inc."). A
+  capitals run ended at every comma, so the name lost its legal form, its type evidence and most of its relationships,
+  and the form could open a name of its own ("Inc. and Pravik Corporation"). A run now crosses a comma when what follows
+  is a declared legal form (`linguistic.corporate_legal_forms`, the longest that fits), and ends on it. The form stays
+  with the next name when it opens one ("Orvik, AG Brisk"). Once the models have read the sentence, the readings at
+  that comma decide: one of a type that declares the legal forms as an anchor keeps the name whole; without one, a
+  reading that ends at the comma keeps its own name ("Dana Quillon, PC", a person whose letters are also a form), and
+  a comma no reading reaches ends the name ("<Place>, CO"). A bundle where no type declares the forms reads the name
+  whole when a reading crosses the comma. Known limits: a model that reads a place, or the words before a name, as one
+  company keeps the state or those words in the name ("Pellen of Denver, CO", "In Orvane, Trust Corporation"); and a
+  company every model reads as a person up to the comma still loses its form, which shows most on `fan_out_rapid`: it
+  reads names with one model. When a firm in the same text carries a person's name ("Dana Quillon" and "Dana Quillon,
+  Inc."), the person's relationship can be lost, as it already was without the comma. Names that were split hid some
+  wrong relationships that now appear, mostly deals that were called off and are read as done.
+- **A negated relationship is refused when an endpoint has no recorded span.** The gate looked at recorded spans only,
+  and passed what it could not place; the binder places a name by its written words. Both now do, and an edge that
+  still cannot be placed is refused when every anchor of its predicate in its evidence is negated. Known limit: a cue
+  counts whatever stands between it and the anchor, so "X not only acquired Y but also ..." and "X, though not
+  profitable, acquired Y" are read as denials. They always were when alone in a text; they now are beside other
+  sentences too.
+- **A declared value that cannot be read is refused when the bundle loads**, with its key named. A negation `window` or
+  `position` the reader cannot use, a cue longer than its window, and a cue that is empty or no text switched the
+  negation off; an unknown `seat_choice` key or signal, a negative weight, a bad closed value or a block that is no
+  mapping stopped the run at first use, and a weight that is no number was used; an unknown key or value of an anchor,
+  keyword, stoplist or suppress entry (`match`, `case`, `position`, ...) was read as the default; a
+  `confidence_floor` or `dominance_ratio` written as text was taken. Each is now refused at load, and so is every value
+  a type's or a relationship's view refuses. This includes two negation windows the schema allows: `window: 0`, and
+  `window: 1` with a cue of two words such as "no longer". A bare string (`ontology.suppress`, whose entry was dropped, or an entry's
+  `tokens`) is read as one token.
+- **A legal form of several words is stripped whole.** Only the last word was compared, so "Orvane Limited Liability
+  Company" and "Orvane" were two companies. Every reader now matches the declared form whole, by its one key. Such a
+  name now meets the clause rules that already held for "Orvane Corp", so a later sentence with its short form can lose
+  an edge on the discovery flows as it does there.
+- **Master records that share a surface name none of them.** The first in the file decided the type. Now the type they
+  all agree on is evidence, at the lowest confidence among them, and no record is named; where they differ there is
+  none (ledger `master_data_match`, reason code `ambiguous_surface`).
+- **A relationship the model proposes from several sentences stands on its best one.** The first was kept, so a weak
+  first sentence, or one that denies the relationship, lost an edge a later sentence states. The sentence with the
+  highest score is now kept; one whose every anchor of the predicate is negated comes last. Inside a sentence the first
+  proposal of a pair still speaks for it.
+- **A capital dotted I (U+0130) moves no offset.** Its lower case is two characters, so an anchor after it was looked up
+  at the wrong place and its edge was weakened or lost. Text is now lowered one character for one.
+- **The period of an abbreviated name does not end the clause of a colon list or a copula** ("Rivals of Orvane Corp.
+  are: ..."); the pack's `abbreviations` say which words those are.
+- **`case: sensitive` is read on an anchor beside the name** (`position: adjacent`), on the line under it and in its
+  table row, as it already was inside the name.
+- **A title beside any spelling of a name is evidence about it.** With "Orvik Corporation" and "ORVIK CORPORATION, warden"
+  in one text, the mention spelled otherwise than the candidate was skipped.
+- **An undirected edge written in its canonical order keeps each end's own span and sentence** (`seat_spans`, the
+  sentence indexes); only the endpoints were exchanged.
+- **Agentic replies.** The JSON object is read with prose around it, braces included, unless that prose opens an object
+  with a quoted key of its own before the reply (`{"entities": ...}`). A name the model gives two
+  types is the one it claims most often, and on a tie the one it gave it in a relationship; the first was kept and
+  could refuse the relationship. A repeated relationship keeps the quote that stands in the text. A name's position is
+  one where it is a whole word. The consensus judge reads a quote given as `{quote, ...}`.
+- **`run_extract.py` refuses a file that is not UTF-8**, by name and before a model loads; it replaced the letters it
+  could not read. A byte-order mark is no longer part of the text.
+- **The quickstart reports only the graphs its own run wrote**, and says when the run failed.
 - **A superseded proposal is dropped only while its superseder stands.** When an anchor-sourced re-assertion (an
   anchor bind, the possessive fixed point and the other fixed points) meets its pair already proposed by the relation
   model, it forms its own edge and marks the proposal superseded, and admission drops the proposal. Admission now

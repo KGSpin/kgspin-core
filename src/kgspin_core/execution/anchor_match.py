@@ -49,9 +49,9 @@ bundle; delimiters are structural punctuation.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional, Sequence, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
-from ._word_edges import search_whole
+from ._word_edges import lower_in_place, search_whole
 
 __all__ = [
     "TOKEN_STRIP_CHARS",
@@ -525,8 +525,13 @@ def _separator_len(text: str, start: int, forward: bool) -> Optional[int]:
     return None
 
 
+def _case_of(requested_case: Optional[str]) -> Callable[[str], str]:
+    """How a text and a token are read before they are compared: as written for ``sensitive``, else lower-cased."""
+    return str if requested_case == "sensitive" else lower_in_place
+
+
 def match_adjacent(text: str, spans: Sequence[Sequence[int]], token: str, *,
-                   surface: str = "") -> AnchorMatch:
+                   surface: str = "", requested_case: Optional[str] = None) -> AnchorMatch:
     """Does ``token`` ADJOIN one of ``spans`` in ``text``? F17.
 
     The contract ``position: adjacent`` actually asks for, adjudicated against
@@ -544,11 +549,12 @@ def match_adjacent(text: str, spans: Sequence[Sequence[int]], token: str, *,
     used and nothing here can backtrack (VP-Eng MAJOR-1): the cost is
     O(len(token)) per (span, side, token).
     """
-    needle = token.strip().lower()
+    read = _case_of(requested_case)
+    needle = read(token.strip())
     if not text or not needle or not spans:
         return AnchorMatch(False, WORD_BOUNDARY, ADJACENT,
                            reason=f"{token!r} has no adjacency to test")
-    lowered = text.lower()
+    lowered = read(text)
     for span in spans:
         try:
             start, end = int(span[0]), int(span[1])
@@ -753,8 +759,8 @@ def _in_regions(pos: int, regions: Sequence[Sequence[int]]) -> bool:
     return False
 
 
-def _opens_with(line: str, needle: str) -> bool:
-    """Does ``line`` OPEN with ``needle`` at a token boundary?
+def _opens_with(lowered: str, needle: str) -> bool:
+    """Does the line OPEN with ``needle`` at a token boundary (both read by :func:`_case_of`)?
 
     Opening rather than containing, and that is the decision: a title line
     states the office ("Senior Vice President,Chief Financial Officer"), while a
@@ -762,7 +768,7 @@ def _opens_with(line: str, needle: str) -> bool:
     ("…appoints Thomas D. Avelin and Marco Velatti, jointly…"). Requiring the open
     is what keeps the Power-of-Attorney paragraph out of the officer table.
     """
-    lowered = line.strip().lower()
+    lowered = lowered.strip()
     if not lowered.startswith(needle):
         return False
     return not _is_word_char(lowered[len(needle):len(needle) + 1])
@@ -796,6 +802,7 @@ def match_adjacent_layout(text: str, surface: str, token: str, *,
                           lines: Optional[Sequence[Tuple[int, int]]] = None,
                           transparent: Sequence[Sequence[int]] = (),
                           max_blank_lines: int = LAYOUT_MAX_BLANK_LINES,
+                          requested_case: Optional[str] = None,
                           ) -> AnchorMatch:
     """Does ``token`` open a line ADJOINING a line that IS ``surface``?
 
@@ -822,7 +829,8 @@ def match_adjacent_layout(text: str, surface: str, token: str, *,
     when the token opened a line just outside the window, and a plain refusal
     otherwise.
     """
-    needle = token.strip().lower()
+    read = _case_of(requested_case)
+    needle = read(token.strip())
     want = surface.strip()
     if not text or not needle or not want or not regions:
         return AnchorMatch(False, WORD_BOUNDARY, ADJACENT,
@@ -870,7 +878,7 @@ def match_adjacent_layout(text: str, surface: str, token: str, *,
                     continue          # a blank line is separation, not content
                 absorbing = False
                 distance += 1
-                if not _opens_with(line, needle):
+                if not _opens_with(read(line), needle):
                     # The FIRST non-blank line on this side is the adorning
                     # line or there is none: walking past it would let a title
                     # two signatories away adorn this name.
@@ -908,6 +916,7 @@ def match_adjacent_layout(text: str, surface: str, token: str, *,
 def match_adjacent_row(text: str, surface: str, token: str, *,
                        rows: Sequence[Sequence[int]] = (),
                        lines: Optional[Sequence[Tuple[int, int]]] = None,  # noqa: ARG001 — sibling-arm signature, see docstring
+                       requested_case: Optional[str] = None,
                        ) -> AnchorMatch:
     """Does ``token`` stand in the same table ROW as a line that IS ``surface``?
 
@@ -939,7 +948,8 @@ def match_adjacent_row(text: str, surface: str, token: str, *,
     Returns a plain refusal when nothing matches; there is no near-miss band,
     because "in the row or not" has no distance to report.
     """
-    needle = token.strip().lower()
+    read = _case_of(requested_case)
+    needle = read(token.strip())
     want = surface.strip()
     if not text or not needle or not want or not rows:
         return AnchorMatch(False, WORD_BOUNDARY, ADJACENT,
@@ -950,7 +960,7 @@ def match_adjacent_row(text: str, surface: str, token: str, *,
         except (TypeError, ValueError, IndexError):
             continue
         block = text[lo:hi]
-        if want not in block or needle not in block.lower():
+        if want not in block or needle not in read(block):
             # One containment test per row rejects almost every (row, token)
             # pair before a single line is split.
             continue
@@ -967,7 +977,7 @@ def match_adjacent_row(text: str, surface: str, token: str, *,
         for at, cell in cells:
             if at == name_at:
                 continue
-            if _contains_word(cell.strip().lower(), needle):
+            if _contains_word(read(cell.strip()), needle):
                 return AnchorMatch(
                     True, WORD_BOUNDARY, ADJACENT, match=WORD_BOUNDARY,
                     position=ROW, side=TRAILING if at > name_at else LEADING,

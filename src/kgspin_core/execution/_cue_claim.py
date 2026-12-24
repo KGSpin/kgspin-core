@@ -43,7 +43,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Optional, Sequence, Tuple
 
-from kgspin_core.execution._word_edges import search_stem
+from kgspin_core.execution._word_edges import lower_in_place, search_stem
 from kgspin_core.surface.patterns import active_block, matches
 
 __all__ = [
@@ -563,7 +563,7 @@ def score_sentence(cue_set: CueSet, text: str, *,
     masked: Tuple[Tuple[int, int], ...] = ()
     if mask:
         text, masked = cue_scan_residue(text, entity_spans=entity_spans)
-    low = text.lower()
+    low = lower_in_place(text)
     hits: dict = {}
     spellings: set = set()
     declared_spellings = {s.lower() for cue in cue_set.tokens
@@ -571,7 +571,7 @@ def score_sentence(cue_set: CueSet, text: str, *,
     for cue in cue_set.tokens:
         # every alternative is looked for: the cue stands at the EARLIEST of them, not at the first one declared
         for spelling in _alternatives(cue.token):
-            at = _find(low, spelling.lower(), stem=cue.stem)
+            at = _find(low, lower_in_place(spelling), stem=cue.stem)
             if at >= 0:
                 prior = hits.get(cue.key)
                 if prior is None or at < prior.at:

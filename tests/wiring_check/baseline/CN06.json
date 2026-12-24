@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Dana Quillon, PC",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    28,
+    40
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Dana Quillon, PC",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.9778,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

@@ -22,6 +22,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from kgspin_core.execution._agentic_helpers import relation_evidence_assertion
+
 __all__ = ["ConsensusError", "ShotGroup", "Judge", "ConsensusConfig", "parse_consensus", "MergedEdge",
            "MergedEntity", "Merge", "merge_shots", "pool_evidence", "pool_composition", "POOL_ROLES",
            "parse_verdict"]
@@ -243,8 +245,7 @@ def merge_shots(shots: Sequence[Sequence[Mapping[str, Any]]], normalize: Callabl
                 if sk is None or ok is None or not pred:
                     continue
                 key = (sk, pred, ok)
-                quote = raw.get("evidence")
-                quote = quote.strip() if isinstance(quote, str) else ""
+                quote = str(relation_evidence_assertion(raw).get("quote") or "").strip()
                 occ = (shot, int(payload.get("chunk_start", 0) or 0), str(payload.get("chunk_text", "")), quote)
                 e = edges.get(key)
                 if e is None:
@@ -377,14 +378,10 @@ def pool_composition(edge: MergedEdge, judge: Judge,
 def parse_verdict(text: str, vocabulary: Sequence[str]) -> Tuple[Optional[str], str]:
     """``(verdict token or None, reason)`` from a grader reply ``{"truth": ..., "reason": ...}``.
     A reply that names no declared token is ``(None, why)``: never kept."""
-    import json
+    from kgspin_core.execution._agentic_helpers import reply_object
     raw = text or ""
-    m = re.search(r"\{.*\}", raw, re.DOTALL)
-    try:
-        doc = json.loads(m.group(0)) if m else None
-    except (ValueError, TypeError):
-        doc = None
-    if not isinstance(doc, Mapping):
+    doc = reply_object(raw)
+    if doc is None:
         return None, f"unparseable grader reply ({raw[:120]!r})"
     truth = str(doc.get("truth") or "").strip()
     reason = str(doc.get("reason") or "").strip()

@@ -28,6 +28,7 @@ the parse's dependency labels (their per-seat sign is the fixed table below), ne
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
@@ -238,20 +239,34 @@ def _num(v: Any) -> Optional[float]:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
+#: The keys a ``seat_choice`` block may hold, and the retired ones :func:`seat_spec` refuses by name
+_KEYS = ("weights", *(f"{s}_seat" for s in ANCHOR_FRAME_SIGNALS), "list_member_seat", "lone_candidate_keeps_type",
+         "passive_voice", SENTENCE_WINDOW)
+_RETIRED_KEYS = ("floor", "margin", "self_reference_seat", "passive_subject_seat", "possessive_seat")
+
+
 def seat_spec(raw_bundle: Mapping[str, Any], predicate: str) -> Optional[SeatSpec]:
     """The predicate's seat-choice spec, or None when the bundle declares no block (the choice is not armed)."""
     base = ((raw_bundle.get("relationship_defaults") or {}).get("seat_choice") or {})
     over = (((raw_bundle.get("relationships") or {}).get(predicate) or {}).get("seat_choice") or {})
     if not base and not over:
         return None
+    for blk in (base, over):
+        if not isinstance(blk, Mapping):
+            raise ValueError(f"seat_choice: a mapping of keys, got {blk!r}")
+        for k in blk:
+            if k not in _KEYS and k not in _RETIRED_KEYS:
+                raise ValueError(f"seat_choice.{k}: not a seat-choice key (the keys: {', '.join(_KEYS)})")
     weights: Dict[str, float] = {}
     for blk in (base.get("weights") or {}, over.get("weights") or {}):
+        if not isinstance(blk, Mapping):
+            raise ValueError(f"seat_choice.weights: a mapping of signal to number, got {blk!r}")
         for k, v in blk.items():
             if k not in SIGNALS:
                 raise ValueError(f"seat_choice.weights.{k}: not a seat signal (the signals: {', '.join(SIGNALS)})")
             n = _num(v)
-            if n is None or (n < 0 and k not in SIGNED):
-                raise ValueError(f"seat_choice.weights.{k}: a weight is a number >= 0, got {v!r}")
+            if n is None or not math.isfinite(n) or (n < 0 and k not in SIGNED):
+                raise ValueError(f"seat_choice.weights.{k}: a weight is a finite number >= 0, got {v!r}")
             weights[k] = n
     for retired in ("floor", "margin"):
         if retired in base or retired in over:

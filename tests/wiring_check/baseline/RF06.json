@@ -25,7 +25,7 @@
    "subject": "Talbrin Corporation",
    "predicate": "acquired",
    "object": "Orvel Corporation",
-   "confidence": 0.9892,
+   "confidence": 0.9944,
    "sources": [
     "anchor",
     "model_proposal"

@@ -67,7 +67,7 @@ class _GateBundle(_ArtifactDouble):
             # OUTVOTABLE, not a veto: a `whole_surface` match would hard-veto
             # the candidate at admission and it would never reach the subject
             # pool at all, which tests admission rather than the gate.
-            "stoplist": [{"tokens": ["division"], "match": "substring"}],
+            "stoplist": [{"tokens": ["division"], "match": "compositional"}],
             "negation": ["not"],
         },
     }

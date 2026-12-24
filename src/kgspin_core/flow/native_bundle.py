@@ -345,7 +345,7 @@ class TypeView(_View):
         if raw is None:
             return None
         try:
-            value = float(raw)
+            value = _number(raw)
         except (TypeError, ValueError):
             raise self._b._refuse(
                 f"ontology.{self._name}.confidence_floor is {raw!r}",
@@ -492,9 +492,13 @@ class OntologyView(_View, Mapping):
                 "the silent-empty-set failure this refusal exists to prevent.",
             )
         out: List[Dict[str, Any]] = []
-        for entry in raw:
+        for i, entry in enumerate(raw):
+            if isinstance(entry, str):
+                entry = {"tokens": [entry]}
             if not isinstance(entry, Mapping):
-                continue
+                raise self._b._refuse(
+                    f"ontology.suppress[{i}] is {type(entry).__name__}, not a string or an anchor object",
+                    "An entry that cannot be read would suppress nothing.")
             use = str(entry.get("use", "suppress")).lower()
             if use != "suppress":
                 raise self._b._refuse(
@@ -1144,7 +1148,7 @@ class RelationshipView(_View):
             ratio = spec.get("dominance_ratio")
             if ratio is not None:
                 try:
-                    ratio = float(ratio)
+                    ratio = _number(ratio)
                 except (TypeError, ValueError):
                     ratio = float("nan")
                 if not 1.0 <= ratio <= 2.0:
@@ -1279,7 +1283,7 @@ class RelationshipView(_View):
         """One ``confidence_floor`` number, range-checked, or a load refusal. ``evidence_units``: a floor compared with SUMMED evidence (a seat's type evidence, an edge's producer mass) takes any
         finite value >= 0; a per-source floor or a weight stays in [0, 1]."""
         try:
-            value = float(raw)
+            value = _number(raw)
         except (TypeError, ValueError):
             raise self._b._refuse(
                 f"{where} is {raw!r}, which is not a number",
@@ -1717,7 +1721,7 @@ class NativeBundle:
         #: THE LOADER. The compiled artifact restructured under the YAML's own
         #: key paths, by ``COMPILED_TO_YAML`` — the ONE place a compiled name
         #: is read. Everything below reads ``self._y``.
-        self._y = _shape_or_refuse(source, _yaml_shape, self._d)
+        self._y = _token_lists(_shape_or_refuse(source, _yaml_shape, self._d))
         self._types: Dict[str, Mapping[str, Any]] = self._y["ontology"]["types"]
         self._tiers: Dict[str, Any] = self._y["ontology"]["tiers"]
         #: domain type -> its ONE spaCy parent (`ontology.<SPACY_TYPE>.<DOMAIN_TYPE>`).
@@ -1792,12 +1796,21 @@ class NativeBundle:
         #: embedded-master flag, its genre overrides and its two factors — after
         #: direction, which the undirected refusal reads.
         self._validate_embedded_master()
-        #: the seat choice's sentence window: known producer keys, integer widths >= 0, the relation model's width
-        #: on the defaults only, and a declared `sentence_distance` weight wherever a width is above 0
-        self._validate_sentence_window()
         #: an armed `formation.possessive_is_rel_marker` needs a declared `formation.possessor_seat` (subject or
         #: object): the possessor's seat is the bundle's, never a default
         self._validate_possessor_seat_declared()
+        #: the seat choice: its shape, keys, signals, weights and closed values, for every predicate
+        self._validate_seat_choice()
+        #: the seat choice's sentence window: known producer keys, integer widths >= 0, the relation model's width
+        #: on the defaults only, and a declared `sentence_distance` weight wherever a width is above 0
+        self._validate_sentence_window()
+        #: every entry that matches text: the adornments its use admits, with the values they admit
+        self._validate_entries()
+        #: every negation entry, on a type and on a relationship: a cue, a position and a window the readers can use
+        self._validate_negation()
+        #: every value a type's or a relationship's view reads is read once here: a value a view refuses is refused
+        #: before the first document, never in the middle of a run
+        self._validate_views()
         #: Schema 6.3.42:
         #: `list_vote.min_margin` is refused at load when it is not a number in [0, 1).
         self.list_vote_min_margin
@@ -2678,6 +2691,85 @@ class NativeBundle:
                     fix="Correct `seat_choice.sentence_window` / `seat_choice.weights.sentence_distance` in the "
                         "domain instance and recompile.") from None
 
+    def _validate_seat_choice(self) -> None:
+        """``seat_choice`` as the choice itself reads it (``_seat_choice.seat_spec``), for every predicate, at load: an
+        unknown key or signal, a weight that is no finite number of the right sign, or a value outside its set is
+        refused before the first document, never in the middle of a run."""
+        from kgspin_core.execution._seat_choice import seat_spec
+        base = ((self._d.get("relationship_defaults") or {}).get("seat_choice") or {})
+        for name in sorted(self._y["relationships"]):
+            over = self._rel_block(name).get("seat_choice") or {}
+            try:
+                seat_spec({"relationship_defaults": {"seat_choice": base},
+                           "relationships": {name: {"seat_choice": over}}}, name)
+            except ValueError as exc:
+                raise self._refuse(
+                    f"{exc} (read for relationships.{name})",
+                    "The seat choice decides which name takes which seat; a value it cannot read has no safe reading.",
+                    fix="Correct `seat_choice` in the domain instance and recompile.") from None
+
+    def _validate_views(self) -> None:
+        """Read every property of the ontology's and the relationships' views once."""
+        views = [self.ontology, *(self.ontology[t] for t in self._types),
+                 *(self.relationships[r] for r in sorted(self._y["relationships"]))]
+        for view in views:
+            for name in dir(type(view)):
+                if name.startswith("_") or not isinstance(getattr(type(view), name), property):
+                    continue
+                try:
+                    getattr(view, name)
+                except MalformedArtifact:
+                    raise
+                except ValueError as exc:
+                    raise self._refuse(str(exc), "A declared value its reader cannot use would stop the run.",
+                                       fix="Correct it in the domain instance and recompile.") from None
+
+    def _validate_entries(self) -> None:
+        """Every anchor, keyword, stoplist and suppress entry against the anchor-object union
+        (``capabilities/adornments.validate_entry``), at load: a value its reader does not know would be read as the
+        default, and an unknown key as nothing."""
+        from kgspin_core.capabilities.adornments import AnchorEntryError, validate_entry
+        rows = [(f"ontology.{t}.{kind}", kind, getattr(self.ontology[t], kind) if kind != "keywords" else
+                 self.ontology[t]._spec().get(kind) or ())
+                for t in self._types for kind in ("anchors", "keywords", "stoplist")]
+        rows += [("ontology.suppress", "stoplist", self.ontology.suppress)]
+        rows += [(f"relationships.{r}.anchors", "anchors", self._rel_block(r).get("anchors") or ())
+                 for r in sorted(self._y["relationships"])]
+        for where, kind, entries in rows:
+            for i, entry in enumerate(entries):
+                try:
+                    # `source` is provenance; `bind` and `assert` have their own readers
+                    validate_entry(kind, {k: v for k, v in entry.items() if k not in ("source", "bind", "assert")}
+                                   if isinstance(entry, Mapping) else entry)
+                except AnchorEntryError as exc:
+                    raise self._refuse(
+                        f"{where}[{i}]: {exc}",
+                        "An entry matches text the way its keys say; one that cannot be read would match another way.",
+                        fix=f"Correct {where}[{i}] in the domain instance and recompile.") from None
+
+    def _validate_negation(self) -> None:
+        """Every negation entry is one its reader can use (``_type_negation.cue_tokens``), at load: a cue dropped
+        because it, its window or its position cannot be read would assert what the text denies."""
+        from kgspin_core.capabilities.adornments import USES, AnchorEntryError, effective_adornments
+        from kgspin_core.execution._type_negation import cue_tokens
+        rows = [(f"ontology.{t}.negation", self.ontology[t].negation) for t in self._types]
+        rows += [(f"relationships.{r}.negation", self._rel_block(r).get("negation") or ())
+                 for r in sorted(self._y["relationships"])]
+        for where, entries in rows:
+            for i, entry in enumerate(entries):
+                try:
+                    effective = effective_adornments("negation", entry)
+                    unknown = sorted(set(effective) - {"tokens", "source", "use", *USES["negate"].admits})
+                    if unknown:
+                        raise ValueError(f"unknown key(s) {', '.join(unknown)}")
+                    cue_tokens([effective])
+                except (AnchorEntryError, ValueError) as exc:
+                    raise self._refuse(
+                        f"{where}[{i}]: {exc}",
+                        "A negation cue binds the anchor it stands beside; an entry that cannot be read would leave "
+                        "the negated statement asserted.",
+                        fix=f"Correct {where}[{i}] in the domain instance and recompile.") from None
+
     def _validate_possessor_seat_declared(self) -> None:
         """``formation.possessor_seat``, at load (blueprint's compile refuses the same):
 
@@ -3162,6 +3254,23 @@ def _enabled(raw: Any, where: str) -> bool:
 #: claimed it and declared NO bind — which is a different, and refusable,
 #: collision with an entry that does declare one.
 _UNSET = object()
+
+
+def _token_lists(node: Any) -> Any:
+    """``node`` with every entry's ``tokens`` a list: an entry of one token may write it bare (``tokens: Inc.``), and
+    every reader sees ``[Inc.]``."""
+    if isinstance(node, dict):
+        return {k: [v] if k == "tokens" and isinstance(v, str) else _token_lists(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_token_lists(v) for v in node]
+    return node
+
+
+def _number(value: Any) -> float:
+    """``value`` as a float when it is written as a number; text and booleans are none (``TypeError``)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{value!r} is not a number")
+    return float(value)
 
 
 def _entry_tokens(entry: Any) -> List[str]:

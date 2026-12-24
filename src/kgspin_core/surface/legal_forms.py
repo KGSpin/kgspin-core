@@ -248,6 +248,17 @@ class LegalForms:
             end -= n
         return end
 
+    def form_at_start(self, tokens: Sequence[str]) -> int:
+        """The token count of the LONGEST listed form ``tokens`` opens with; 0 when they open with none."""
+        best, joined = 0, ""
+        for n, token in enumerate(tokens, 1):
+            joined += form_key(token)
+            if len(joined) > self._max_key:
+                break
+            if form_key(token) and joined in self._by_key:
+                best = n
+        return best
+
     def digest_payload(self) -> List[Dict[str, Any]]:
         """A stable description (for provenance marks and cache keys)."""
         return [{"form": e.form, "aliases": list(e.aliases)} for e in self.entries]

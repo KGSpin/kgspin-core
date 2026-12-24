@@ -129,6 +129,7 @@ from kgspin_core.capabilities.span_completion_fns import (
 from kgspin_core.surface.legal_forms import form_key
 
 from ._native_precision import HARD_BOUNDARY_CHARS as _CLAUSE_BOUNDARY_CHARS
+from ._word_edges import lower_in_place
 
 #: C0b candidate-trace reason code for a malformed-surface refusal.
 MALFORMED_SURFACE_REASON = "malformed_surface"
@@ -453,12 +454,12 @@ def sibling_claims(
     stop a walk, so a wider match is the conservative direction), plus each
     recorded ``(start, end, type)`` span that lies inside ``source``."""
     out = []
-    low = source.lower()
+    low = lower_in_place(source)
     for surface, type_name in siblings:
         text = str(surface or "").strip()
-        if not text or text.lower() not in low:
+        if not text or lower_in_place(text) not in low:
             continue
-        for start, end in _occurrences(low, text.lower()):
+        for start, end in _occurrences(low, lower_in_place(text)):
             out.append(SiblingClaim(start, end, type_name, text))
     for start, end, type_name in spans:
         if 0 <= start < end <= len(source):

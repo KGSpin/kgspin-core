@@ -120,7 +120,7 @@ from typing import Any, Optional, Sequence
 from kgspin_core.surface.parser_facts import one_apostrophe
 from ._native_precision import HARD_BOUNDARY_CHARS
 from ._native_precision import edge_precision_block as _precision_block
-from ._word_edges import search_whole
+from ._word_edges import lower_in_place, search_whole
 
 #: C0b candidate-trace reason codes for the three refusals.
 CROSS_CLAUSE_REASON = "cross_clause"
@@ -507,7 +507,7 @@ def admit_relationship(
     if not policy.enabled or not sentence:
         return ADMITTED
 
-    text_lower = sentence.lower()
+    text_lower = lower_in_place(sentence)
     clauses = split_clauses(sentence, policy)
     if not clauses:
         return ADMITTED
@@ -521,8 +521,8 @@ def admit_relationship(
             subj_spans = _here(seat_spans.get("subject"))
             obj_spans = _here(seat_spans.get("object"))
         else:
-            subj_spans = _find_spans(text_lower, (subject_text or "").strip().lower())
-            obj_spans = _find_spans(text_lower, (object_text or "").strip().lower())
+            subj_spans = _find_spans(text_lower, lower_in_place((subject_text or "").strip()))
+            obj_spans = _find_spans(text_lower, lower_in_place((object_text or "").strip()))
         if not subj_spans and not obj_spans:
             if evidence_at is None or not 0 <= int(evidence_at) < len(sentence):
                 return LicensingVerdict(False, ENDPOINT_UNLOCATED_REASON)

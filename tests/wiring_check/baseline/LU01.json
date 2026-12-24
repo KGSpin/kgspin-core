@@ -1,0 +1,42 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brisk Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    83,
+    100
+   ]
+  },
+  {
+   "name": "Orvane Corp.",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    19,
+    31
+   ]
+  },
+  {
+   "name": "Quillon Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    59,
+    78
+   ]
+  },
+  {
+   "name": "Tellmark Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    37,
+    57
+   ]
+  }
+ ],
+ "relationships": []
+}

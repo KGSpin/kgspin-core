@@ -64,6 +64,7 @@ from typing import (Any, Callable, Collection, Dict, Iterable, List, Mapping, Na
                     Sequence, Tuple)
 
 from kgspin_core.execution._anchor_bind import UNIT_MASKED
+from kgspin_core.execution._word_edges import lower_in_place
 
 __all__ = [
     "LIST_UNIT_COLON",
@@ -202,7 +203,7 @@ def _past_titles(text: str, at: int, stop: int, titles: Collection[str]) -> int:
     phrases = sorted(titles, key=len, reverse=True)
     pos = at
     for _ in range(MAX_LEAD_TITLES):
-        low = text[pos:stop].lower()
+        low = lower_in_place(text[pos:stop])
         step = next((len(t) for t in phrases if t and low.startswith(t)
                      and len(low) > len(t) and low[len(t)].isspace()), 0)
         if not step:
@@ -313,7 +314,18 @@ def _chain(text: str, pieces: Sequence[Tuple[int, int]],
 _COPULA_WINDOW_TOKENS = 4
 
 
-def _copula_after(text: str, at: int, copulas: Sequence[str]) -> Optional[int]:
+def _clause_breaks(text: str, abbreviations: Collection[str]) -> bool:
+    """Does a clause end inside ``text``: a ``;`` before a space, or a period before one whose word is no declared
+    abbreviation ("Orvane Corp. are: ...")?"""
+    for m in re.finditer(r"[;.](?=\s)", text):
+        words = _WORD.findall(text[:m.start()]) if m.group(0) == "." else ()
+        if not words or words[-1].lower() not in abbreviations:
+            return True
+    return False
+
+
+def _copula_after(text: str, at: int, copulas: Sequence[str],
+                  abbreviations: Collection[str] = ()) -> Optional[int]:
     """L5 — the offset just after a declared copula standing within
     :data:`_COPULA_WINDOW_TOKENS` words of ``at`` with no clause break (``; . :``)
     before it, or None."""
@@ -327,7 +339,7 @@ def _copula_after(text: str, at: int, copulas: Sequence[str]) -> Optional[int]:
             while nxt < len(text) and text[nxt].isspace():
                 nxt += 1
             return nxt
-        if re.search(r"[;:]|\.$", tok):
+        if re.search(r"[;:]", tok) or _clause_breaks(tok + " ", abbreviations):
             return None
     return None
 
@@ -405,7 +417,7 @@ def find_list_unit(text: str, cue_hits: Iterable[Tuple[int, int]],
             spans_at[s] = (s, e, o)
     first = hits[0][0]
     colon = text.find(":", first)
-    if colon >= 0 and not re.search(r"[;.]\s", text[first:colon]):
+    if colon >= 0 and not _clause_breaks(text[first:colon], abbreviations):
         members: List[Tuple[int, int, Any]] = []
         seg_start = colon + 1
         for seg in re.finditer(r"[^;]+", text[seg_start:]):
@@ -424,7 +436,7 @@ def find_list_unit(text: str, cue_hits: Iterable[Tuple[int, int]],
             # _COPULA_WINDOW_TOKENS words of the last cue, in the same clause, opens
             # the list after it; the copula is the claim, so the list may open on a
             # BORN member (the first brand is not swallowed by the header).
-            cop = _copula_after(text, end, copulas)
+            cop = _copula_after(text, end, copulas, abbreviations)
             if cop is not None:
                 stop = text.find(";", cop)
                 stop = len(text) if stop < 0 else stop
@@ -675,7 +687,7 @@ def find_list_units_without_cue(text: str, spans: Iterable[Tuple[int, int, Any]]
         if s not in spans_at or e > spans_at[s][1]:
             spans_at[s] = (s, e, o)
     colon = text.find(":")
-    if colon >= 0 and not re.search(r"[;.]\s", text[:colon]):
+    if colon >= 0 and not _clause_breaks(text[:colon], abbreviations):
         members: List[Tuple[int, int, Any]] = []
         skipped: List[Skipped] = []
         segments: List[Tuple[int, List[Tuple[int, int, Any]], List[Skipped]]] = []

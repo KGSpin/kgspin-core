@@ -5,12 +5,12 @@
   "version": "0.3.3"
  },
  "blueprint": {
-  "commit": "ab3d6df2e54c59b2bdd8759b289c96c4b8f8b631"
+  "commit": "c0ffdce662aa48b841d26a8e034075395dc907e7"
  },
- "bundle_sha256": "174183d78ab200c6fc1284ca83fc8eaafb844d46c39241e44de90ba7483a384f",
+ "bundle_sha256": "abf409bd71adf7b34ab8cbad7a0534d4fc0ce800922f8a34730a08915b09e0a7",
  "flow": "lorem_deep",
  "inputs": {
-  "bundle/lorem.compiled.json": "174183d78ab200c6fc1284ca83fc8eaafb844d46c39241e44de90ba7483a384f",
+  "bundle/lorem.compiled.json": "abf409bd71adf7b34ab8cbad7a0534d4fc0ce800922f8a34730a08915b09e0a7",
   "bundle/variants/acquired-enumeration.yaml": "209e06516d2b3d0151aaa7834ce2d43f4ff94eadc57d0059507a700472088afb",
   "bundle/variants/competitors-co-members.yaml": "960340a4a4d502284d49f6a2aaad670ad37e624bf194b0f4f54b43076767563d",
   "bundle/variants/mentions-record.yaml": "3a2ce224787df7b5b419d1efc25da86db828be6c45c7df594bf94aa140d314ca",
@@ -20,10 +20,10 @@
   "flow/lorem_deep.FLOW.yaml": "bb32ee3b7f629a66ec4af3c759c7dbba07adc518c20d360420fd0e46ce6d7769",
   "flow/variants/lorem_fan_out.FLOW.yaml": "544d10d13c10b3924a4860e2f24b72c9b07b077634669548edc78aa8546baae7",
   "genre/lorem.GENRE.yaml": "4a365ff1414f0b54053831ec75e944f9b3985490a013b6fa7d01150b41d6a6c1",
-  "master-data.json": "38af4effc2eb8e9877fe49892df6643d78a2e5ed83dd716c1c0063c9737cacb2"
+  "master-data.json": "55112e1897d83e86ddb5d39f608675773ca5c8df72f58954d2088b4565e7ca6d"
  },
  "confidence_dp": 4,
  "ordinary_lexicon": "wordnet-3.0@sha256:640db279c949a88f61f851dd54ebbb22d003f8b90b85267042ef85a3781d3a52+morphy-detach.json@sha256:23609b82da340729d00fa8cc5fae58ef1852f23518e165c3e6918b76b21c0ca1",
  "relationship_fields_data": "relationship-fields-en-0.2.0@sha256:f105c481e4501353c5ec0429fd4b686a8ce8e7af3f91452ebb61b08a1b015ac9",
- "passages": 199
+ "passages": 212
 }

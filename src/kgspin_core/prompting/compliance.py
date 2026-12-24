@@ -19,9 +19,8 @@ it is an extra the model may have nothing for. The CALLER decides which stated k
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple
+from typing import Optional, Tuple
 
 from kgspin_core.capabilities.vocabularies import REPLY_KEYS_MISSING, REPLY_NOT_A_JSON_OBJECT
 
@@ -53,30 +52,16 @@ def required_keys(stated_schema: Optional[str]) -> Tuple[str, ...]:
     return tuple(k for k in CORE_KEYS if isinstance(doc.get(k), list) and doc[k])
 
 
-def _top_level_object(text: str) -> Optional[dict]:
-    from kgspin_core.execution._agentic_helpers import clean_json
-    raw = clean_json(text or "")
-    try:
-        doc: Any = json.loads(raw)
-    except (TypeError, ValueError):
-        m = re.search(r"\{.*\}", raw, re.DOTALL)
-        try:
-            doc = json.loads(m.group(0)) if m else None
-        except (TypeError, ValueError):
-            doc = None
-    return doc if isinstance(doc, dict) else None
-
-
 def check_reply(text: str, required: Tuple[str, ...],
                 stated: Optional[Tuple[str, ...]] = None) -> Optional[Violation]:
     """``None`` when the reply is one JSON object carrying every ``required`` key (each a
     list); else the :class:`Violation`.
 
-    The reply is read the way the engine's parser reads it (fenced JSON cleaned, else the
-    first ``{...}`` span). A reply that is not one JSON object always violates, and its
-    ``missing`` names the ``stated`` keys (default: ``required``) — what the repair restates.
+    The reply is read by the engine's own parser (``reply_object``). A reply that is not one JSON object always
+    violates, and its ``missing`` names the ``stated`` keys (default: ``required``) — what the repair restates.
     """
-    doc = _top_level_object(text)
+    from kgspin_core.execution._agentic_helpers import reply_object
+    doc = reply_object(text)
     if doc is None:
         return Violation(REPLY_NOT_A_JSON_OBJECT, tuple(stated if stated is not None else required))
     missing = tuple(k for k in required if not isinstance(doc.get(k), list))

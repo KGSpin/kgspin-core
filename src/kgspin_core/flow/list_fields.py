@@ -257,6 +257,7 @@ LIST_FIELDS: Mapping[str, ListField] = {f.field: f for f in (
            _SURFACE),
     _field("honorifics", WORDS, *_MASK_READERS,
            _r("get_bundle_honorifics", _G3_STEPS, "G3"),
+           _r("birth_slugs", ("birth_slugs",), "", inferred=True),
            _SURFACE),
     _field("list_delimiters", WORDS,
            _r("licensing_clause_window", _BIND_SIEVE, "Q3", conditional=True),

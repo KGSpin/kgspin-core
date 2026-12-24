@@ -45,6 +45,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
+from kgspin_core.capabilities.adornments import NEGATION_POSITIONS
 from kgspin_core.execution.anchor_match import TOKEN_STRIP_CHARS, tokenise
 
 #: A sentence ends at a terminal mark followed by whitespace. The window never
@@ -62,22 +63,29 @@ Blockers = Sequence[Tuple[Tuple[str, ...], frozenset]]
 
 
 def cue_tokens(entries: Iterable[Mapping[str, Any]]) -> List[Cue]:
-    """``[(cue token tuple, position, window, cue text)]`` from EFFECTIVE entries."""
+    """``[(cue token tuple, position, window, cue text)]`` from EFFECTIVE entries.
+
+    An entry whose ``position`` or ``window`` cannot be read, or a cue that is no text, holds no word or is longer than
+    its window, is refused (``ValueError``), never skipped: a negation that is dropped asserts what the text denies.
+    The bundle loader reads every entry through here."""
     out: List[Cue] = []
     for eff in entries:
         tokens = eff.get("tokens")
         tokens = [tokens] if isinstance(tokens, str) else list(tokens or ())
-        position = str(eff.get("position") or "preceding").lower()
-        try:
-            window = int(eff.get("window"))
-        except (TypeError, ValueError):
-            continue
+        position, window = eff.get("position"), eff.get("window")
+        if position not in NEGATION_POSITIONS:
+            raise ValueError(f"negation position {position!r}: one of {', '.join(NEGATION_POSITIONS)}")
+        if isinstance(window, bool) or not isinstance(window, int) or window < 1:
+            raise ValueError(f"negation window {window!r}: a whole number of tokens, 1 or more")
+        if not tokens:
+            raise ValueError("a negation entry with no cue")
         for tok in tokens:
-            if not isinstance(tok, str):
-                continue
-            seq = tuple(tokenise(tok))
-            if seq and window >= len(seq):
-                out.append((seq, position, window, tok))
+            seq = tuple(tokenise(tok)) if isinstance(tok, str) else ()
+            if not seq:
+                raise ValueError(f"negation cue {tok!r}: a word or a phrase")
+            if window < len(seq):
+                raise ValueError(f"negation cue {tok!r}: {len(seq)} tokens, longer than its window of {window}")
+            out.append((seq, position, window, tok))
     return out
 
 
