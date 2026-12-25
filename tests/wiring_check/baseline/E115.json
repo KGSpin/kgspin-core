@@ -27,12 +27,11 @@
    "object": "Tove Arland",
    "confidence": 0.7197,
    "sources": [
-    "anchor",
     "bind",
     "cue_claim",
     "model_proposal"
    ],
-   "support": 2
+   "support": 3
   },
   {
    "subject": "Tove Arland",

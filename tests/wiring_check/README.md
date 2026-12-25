@@ -249,6 +249,43 @@ and no score changes on the older passages (1089/1236 and 1024/1236). What moves
 LW01-LW04 each change one setting of the licensing window, which judges edges on `lorem_deep`; there each meets its
 ideal graph. On `lorem_fan_out` LW03 and LW04 record misses: the flow does not read the window for them.
 
+Baselines re-recorded for admission judging each reading on its own worth (blueprint schema 6.3.53), and recorded with
+the licence-weight passages (LW05-LW07). A reading of the text no longer replaces a proposal of the same fact: both stay
+on the edge, and each is judged with what speaks against it. No entity changes and no older passage scores lower
+(1204/1348 to 1211/1348 on `lorem_deep`, 1136/1348 to 1139/1348 on `lorem_fan_out`):
+
+- Edges gained on `lorem_deep`, all true: EV03 (`Orvik Corporation -offers->` both products), EV04 (`Castrel Corporation
+  -is_subsidiary_of-> Orvik Corporation`) and LU01 (three `competes_with`). The licence test refused the edge for its
+  trigger word; it now takes that word's reading to 0 and leaves the model's to its own floor.
+- Edges lost, all false: EV30 on both flows (the contradictor now lowers the summed mass too), and LW03 and LW04's
+  `Orvik Corporation -offers-> Vessal Kit` on `lorem_fan_out` (the licensing window is read at admission, which both
+  flows reach).
+- Where a trigger word and the relation model read one edge, the reading in front is now mostly the model's: it was the
+  trigger word's. The confidence shown changes on 11 and 8 edges; it is always what the reading in front
+  states, and `worth` holds what admission judged.
+- `support` rises on 57 and 134 edges, because a model's reading that a trigger word used to replace is now counted.
+- Every edge with a floor per source now names its `producer`, and every reading its `against`, `worth` and `stands`.
+
+LW05 and LW06 meet their ideal on both flows. LW07 does on `lorem_fan_out`, which does not parse the clause; on
+`lorem_deep` it records one miss, the trigger word's reading of the nearest company as the buyer.
+
+Baselines re-recorded for a contrast phrase denying only the words it introduces, and recorded with the contrast passages
+(CT01-CT16, CX01-CX10). Of the 289 older passages 11 move on each flow, and none scores lower (1222/1360 to 1233/1360 on
+`lorem_deep`, 1151/1360 to 1163/1360 on `lorem_fan_out`):
+
+- Edges lost, all false: EV10, EV13 (two), EV14, EV15, EV16A, EV19, EV23, EV24 (two on `lorem_fan_out`) and EV26's
+  `acquired`. Each took a name or a word the contrast sets aside.
+- Edge gained, true: EV26's `Orvik Corporation -divested-> Harvell Corporation`, which the denied purchase excluded.
+- LW05 and LW06 have a new text. "Without delay, acquired" no longer costs the trigger word its licence; an aside
+  between dashes does.
+
+The CX passages are written to break the rule: 3 of 10 meet their ideal on each flow, and the misses are left standing.
+CX03 records the one true edge the rule costs ("without Harvell Corporation, which it acquired": "it" is not read as the
+subject). CT07 and CT08 keep a false purchase stated wholly inside a contrast; CT12 admits one on `lorem_deep` because
+"is almost absent" introduces nothing. CT16 holds the rule that a bound anchor a contrast denies refuses no proposal: were it to
+refuse, `lorem_deep` would lose the true `Larkspan Corporation -is_subsidiary_of-> Orvik Corporation` and `lorem_fan_out`
+would keep it on the trigger word's reading alone (0.2293 for 0.9903).
+
 ## Binder baselines
 
 The binder program (`python -m kgspin_core.master_binding`) has its own recorded outputs under

@@ -53,7 +53,7 @@
    "subject": "Orvik Corporation",
    "predicate": "offers",
    "object": "Quellor Suite",
-   "confidence": 0.9809,
+   "confidence": 1.0,
    "sources": [
     "cue_claim",
     "model_proposal"

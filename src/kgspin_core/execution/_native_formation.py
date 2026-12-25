@@ -69,6 +69,8 @@ __all__ = [
     "FORMATION_MAPS",
     "FORMATION_PARAMETERS",
     "FORMATION_SEATS",
+    "FORMATION_WEIGHTS",
+    "clause_licence_weight",
     "FORMATION_FEATURES_C7",
     "FORMATION_FEATURES_TWO_MODES",
     "FORMATION_VOCABULARY",
@@ -159,6 +161,10 @@ FORMATION_PARAMETERS: Mapping[str, int] = {
     "structural_token_min_lower_occurrences": 1,
 }
 
+#: Weights, each a number of 0 or more: what a failed check of this block takes off a reading's worth at admission. Not
+#: declared: the reading is taken to 0.
+FORMATION_WEIGHTS: tuple = ("clause_licence_weight",)
+
 #: The value the R&D branch measured for each parameter (design rev 1 §4, §5).
 FORMATION_DESIGN_CONSTANTS: Mapping[str, int] = {
     "subject_clause_gap_tokens": 4,
@@ -184,7 +190,7 @@ FORMATION_SEATS: Mapping[str, tuple] = {
 
 #: Every key the block may carry.
 FORMATION_KEYS: tuple = (FORMATION_FEATURES + tuple(FORMATION_PARAMETERS) + tuple(FORMATION_MAPS)
-                         + tuple(FORMATION_SEATS))
+                         + tuple(FORMATION_SEATS) + FORMATION_WEIGHTS)
 
 VALUE_SOURCE_DECLARED = "declared"
 VALUE_SOURCE_STRUCTURAL_FALLBACK = "structural_fallback"
@@ -340,6 +346,12 @@ def possessor_seat(bundle: Any, predicate: Optional[str]) -> Optional[str]:
     outside the set reads None here; it is refused at load, where the message can name it."""
     raw = formation_block(bundle, predicate).get("possessor_seat")
     return raw if isinstance(raw, str) and raw in FORMATION_SEATS["possessor_seat"] else None
+
+
+def clause_licence_weight(bundle: Any, predicate: Optional[str]) -> Optional[float]:
+    """``formation.clause_licence_weight`` as declared for ``predicate``, or None."""
+    raw = formation_block(bundle, predicate).get("clause_licence_weight")
+    return None if raw is None else float(raw)
 
 
 def formation_enabled(bundle: Any, predicate: Optional[str],

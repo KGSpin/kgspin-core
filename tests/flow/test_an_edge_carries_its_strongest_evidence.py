@@ -4,23 +4,18 @@ and what a hierarchy's parent rests on. Every name is invented; no model is load
 
 from __future__ import annotations
 
-from types import SimpleNamespace as NS
-
 import pytest
 
-from kgspin_core.capabilities import CAPABILITIES
+from kgspin_core.capabilities.relationship_sources import is_proposal
 from kgspin_core.flow import _formations as FM
+from kgspin_core.flow import _reading_worth as RW
 from kgspin_core.flow import _rel_producers as RP
 from kgspin_core.flow import spine_bindings as sb
-from kgspin_core.flow.compiler import CompiledStep
 from kgspin_core.flow.state import FlowState
 from tests.flow import test_fan_out_reads_seats_as_discovery as seats
 from tests.flow.test_every_formation_records_its_evidence import SOLD, edge
 from tests.flow.test_prd139_embedded_master_flow import run
 from tests.unit import test_bug1070_agentic_subject_seat_20261204 as agentic
-
-ADMIT = CompiledStep(0, CAPABILITIES["admit"], (), {})
-
 
 def _rec(producer="cue_claim", confidence=0.5, sentence=0, reason="type_signature", element=FM.CUE_TOKENS, **over):
     return FM.record(**{**dict(producer=producer, element=element, reason=reason, confidence=confidence,
@@ -31,61 +26,47 @@ def _rec(producer="cue_claim", confidence=0.5, sentence=0, reason="type_signatur
 # ------------------------------------------------------------------ never below 0
 
 
-@pytest.fixture
-def priced(monkeypatch):
-    """A relationship whose contradictor ("formerly") and sentence distance each weigh 0.5."""
-    monkeypatch.setattr(sb, "_seat_spec_of", lambda bundle, predicate: NS(
-        weights={"contradictor": 0.5, "sentence_distance": 0.5}))
-    monkeypatch.setattr(sb, "_seat_decl", lambda bundle, predicate: {"contradictors": ["formerly"]})
+PRICED = {"confidence_floor": dict.fromkeys(("anchor", "construction", "cue_claim", "model_proposal",
+                                              "agentic_proposal"), 0.0),
+          "contradictors": [{"tokens": ["formerly"]}],
+          "seat_choice": {"weights": {"contradictor": {"value": 0.5}, "sentence_distance": {"value": 0.5}}}}
 
 
 def _rel(confidence, evidence="Lorem supplies Ipsum.", apart=0, **over):
-    return {"subject": "d:lorem", "predicate": "supplies", "object": "d:ipsum", "confidence": confidence,
+    return {"subject": "d:lorem", "predicate": "acquired", "object": "d:ipsum", "confidence": confidence,
             "evidence": evidence, "evidence_source": "anchor", RP.SENTENCES_APART_KEY: apart, **over}
 
 
-@pytest.mark.parametrize("confidence, evidence, apart, judged, spent", [
-    (0.9, "Lorem supplies Ipsum.", 0, 0.9, False),
-    (0.9, "Lorem formerly supplied Ipsum.", 0, 0.4, False),
-    (0.3, "Lorem formerly supplied Ipsum.", 0, 0.0, True),
-    (0.5, "Lorem formerly supplied Ipsum.", 0, 0.0, True),
-    (0.9, "Lorem supplies Ipsum.", 2, 0.0, True),
-    (0.6, "Lorem formerly supplied Ipsum.", 1, 0.0, True),
-    (0.0, "Lorem supplies Ipsum.", 0, 0.0, False),          # 0 with nothing against it is compared as it is
-    (0.0, "Lorem formerly supplied Ipsum.", 0, 0.0, True)])
-def test_a_reduction_stops_at_zero_and_says_that_it_spent_the_edge(priced, confidence, evidence, apart, judged, spent):
-    rel = _rel(confidence, evidence, apart)
-    assert sb._judged_confidence(None, rel) == (judged, spent)
-    value = sb._contradicted_confidence(FlowState(), ADMIT, None, rel, confidence)
-    assert sb._distanced_confidence(FlowState(), ADMIT, None, rel, value) == judged
+def _judged(rel, **fields):
+    """An edge with no reading records, judged on its producers' confidences and its own quote."""
+    from kgspin_core.flow.native_bundle import NativeBundle
+    art = seats._artifact()
+    art["relationships"]["acquired"].update({**PRICED, **fields})
+    if "mass" in art["relationships"]["acquired"]["confidence_floor"]:
+        art["relationships"]["acquired"]["evidence_weights"] = {p: {"value": w} for p, w in WEIGHTS.items()}
+    return RW.Judge(FlowState(), NativeBundle(art), {"acquired"}).judge(rel)
 
 
-@pytest.mark.parametrize("evidence, floor, admitted", [
-    ("Lorem supplies Ipsum.", 0.0, True), ("Lorem formerly supplied Ipsum.", 0.0, False),
-    ("Lorem formerly supplied Ipsum.", 0.4, False)])
-def test_an_edge_a_reduction_spent_clears_no_floor(priced, monkeypatch, evidence, floor, admitted):
-    monkeypatch.setattr(sb, "_rel_confidence_floors", lambda bundle: {"supplies": {"anchor": floor}})
-    from tests._native_bundle_double import minimal_native_bundle
-    from kgspin_core.algebra.calibration import Calibrator
-    from kgspin_core.capabilities.contracts import Graduation
-    state = FlowState()
-    state.put("entity_candidate", [])
-    rel = _rel(0.3 if "formerly" in evidence else 0.0, evidence)
-    state.put("relationship_candidate", [rel])
-    step = CompiledStep(0, CAPABILITIES["admit"], (), {}, graduation=Graduation(min_rel_support=0))
-    monkeypatch.setattr(sb, "_seat_family_gate", lambda *a, **k: [rel])
-    sb.admit(state, step, NS(services={"bundle": minimal_native_bundle(), "calibrator": Calibrator({})}))
-    refused = [e for e in state.signals.events if e.mechanism == "rel_confidence_floor" and e.outcome == "refused"
-               and e.inputs.get("subject") == "d:lorem"]
-    assert bool(refused) is not admitted
-    assert not refused or refused[0].inputs["score"] == 0.0
+@pytest.mark.parametrize("confidence, evidence, apart, worth, stands", [
+    (0.9, "Lorem supplies Ipsum.", 0, 0.9, True),
+    (0.9, "Lorem formerly supplied Ipsum.", 0, 0.4, True),
+    (0.3, "Lorem formerly supplied Ipsum.", 0, 0.0, False),
+    (0.5, "Lorem formerly supplied Ipsum.", 0, 0.0, False),
+    (0.9, "Lorem supplies Ipsum.", 2, 0.0, False),
+    (0.6, "Lorem formerly supplied Ipsum.", 1, 0.0, False),
+    (0.0, "Lorem supplies Ipsum.", 0, 0.0, True),           # 0 with nothing against it is compared as it is
+    (0.0, "Lorem formerly supplied Ipsum.", 0, 0.0, False)])
+def test_what_speaks_against_a_reading_stops_at_zero_and_a_spent_reading_clears_no_floor(confidence, evidence, apart,
+                                                                                         worth, stands):
+    (j,) = _judged(_rel(confidence, evidence, apart))
+    assert (j.worth, j.stands, j.confidence) == (worth, stands, confidence)
 
 
 def test_the_summed_mass_stops_at_zero():
-    rel = {**_rel(0.4, apart=3), "producers": {"anchor": 0.4}}
-    mass, contributors = RP.collapse(rel, {"anchor": 1.0}, strength_declared=True, distance_weight=0.5)
-    assert mass == 0.0 and contributors[-1]["part"] == -1.5       # what the distance says is recorded whole
-    assert not RP.admitted(mass, 0.0)
+    (j,) = judged = _judged(_rel(0.4, apart=3, producers={"anchor": 0.4}), confidence_floor={"mass": 0.0})
+    mass, (row,) = RP.collapse(judged)
+    assert mass == row["mass"] == 0.0 and row["against"] == {"sentence_distance": 1.5}      # what it says is recorded whole
+    assert not RP.admitted(mass, 0.0) and not j.stands
 
 
 # ------------------------------------------------------------------ the headline
@@ -93,6 +74,12 @@ def test_the_summed_mass_stops_at_zero():
 
 WEIGHTS = {"anchor": 1.0, "bind": 1.0, "cue_claim": 1.0, "embedded_master": 1.0, "model_proposal": 0.6,
            "construction": 1.0, "agentic_proposal": 0.6}
+
+
+def _front(records, signal_strength):
+    rel = _rel(None, formations=records)
+    RW.stamp(rel, _judged(rel, confidence_floor={"mass": 0.0}, signal_strength=signal_strength))
+    return RP.headline(rel)
 
 
 @pytest.mark.parametrize("records, head", [
@@ -103,16 +90,15 @@ WEIGHTS = {"anchor": 1.0, "bind": 1.0, "cue_claim": 1.0, "embedded_master": 1.0,
     ([_rec("cue_claim", 0.5), _rec("cue_claim", 0.5)], 0),                # a tie: the earlier reading
     ([_rec("cue_claim", 0.5), _rec("anchor", 0.5)], 1),                   # a tie: the earlier producer
     ([_rec("cue_claim", 0.9), _rec("anchor", None)], 1),                  # nobody stated a confidence: full strength
-    ([_rec("cue_claim", 0.9, sentence=[0, 1]), _rec("cue_claim", 0.7)], 1),        # two sentences cost 0.3
+    ([_rec("cue_claim", 0.9, sentence=[0, 1]), _rec("cue_claim", 0.7)], 1),        # two sentences cost 0.5
     ([], None)])
 def test_the_headline_is_the_formation_worth_most(records, head):
-    assert RP.headline({"formations": records}, WEIGHTS, strength_declared=True, distance_weight=0.3) == head
+    assert _front(records, signal_strength=1.0) == head
 
 
 def test_a_strength_no_bundle_declared_is_weighed_in_full():
-    records = [_rec("cue_claim", 0.9), _rec("anchor", 0.0)]
-    assert RP.headline({"formations": records}, WEIGHTS, strength_declared=False) == 1
-    assert RP.headline({"formations": records}, WEIGHTS, strength_declared=True) == 0
+    assert RP.weighed_as("anchor", 0.0, False)[0] == 1.0
+    assert RP.weighed_as("anchor", 0.0, True)[0] == 0.0
 
 
 def test_the_headline_is_copied_whole_with_its_confidence_as_carried():
@@ -141,14 +127,11 @@ def _summed(art, predicate):
 
 
 @pytest.mark.parametrize("summed", [True, False])
-def test_only_an_edge_judged_on_its_summed_mass_carries_a_headline(summed):
+def test_every_admitted_edge_carries_its_headline_whole(summed):
     art = _summed(seats._artifact(), "offers") if summed else seats._artifact()
     rel = edge(run("d", art, text=SOLD), "orvik corporation", "offers", "vessal kit")
     assert len(rel["formations"]) > 1
-    if not summed:
-        assert "formation_reason" not in rel and "support_span" not in rel
-        return
-    best = max(rel["formations"], key=lambda f: f["confidence"])
+    best = max((f for f in rel["formations"] if f["stands"]), key=lambda f: f["worth"])
     # whole, in document offsets, with the votes it cast
     assert {k: rel[k] for k in best} == best
     assert SOLD[slice(*rel["support_span"])].startswith("Orvik Corporation sells")
@@ -178,15 +161,15 @@ def test_a_floor_per_source_reads_an_undeclared_confidence_by_its_source(source,
 def test_a_summed_floor_weighs_an_undeclared_confidence_in_full(producer):
     rel = _rel(None, confidence_basis=FM.UNDECLARED, evidence_source=producer)
     RP.corroborate(rel, producer, 0.4)                                    # the same producer again, now with a number
-    mass, (only,) = RP.collapse(rel, {producer: 0.5}, strength_declared=True)
-    assert mass == 0.5 and only["confidence"] == 1.0
+    mass, (only,) = RP.collapse(_judged(rel, confidence_floor={"mass": 0.1}))
+    assert mass == WEIGHTS[producer] and only["confidence"] == 1.0
 
 
-def test_an_undeclared_edge_a_contradictor_reduces_still_states_none(priced):
+def test_an_undeclared_edge_a_contradictor_reduces_still_states_none():
     rel = _rel(None, "Lorem formerly supplied Ipsum.", confidence_basis=FM.UNDECLARED,
                evidence_source="agentic_proposal")
-    assert sb._judged_confidence(None, rel) == (0.5, False)
-    assert sb._contradicted_confidence(FlowState(), ADMIT, None, rel, 1.0) == 0.5
+    (j,) = _judged(rel)
+    assert (j.confidence, j.worth, j.stands) == (1.0, 0.5, True)
     assert rel["confidence"] is None
 
 
@@ -251,10 +234,10 @@ def test_an_edge_names_what_its_parent_rests_on(flow, sentence, declared, parent
 # ------------------------------------------------------------------ a construction and an assertion by their own names
 
 
-@pytest.mark.parametrize("source, kind", [("construction", "anchor"), ("agentic_proposal", "model_proposal"),
-                                          ("anchor", "anchor"), ("cue_claim", "cue_claim"), (None, None)])
-def test_a_finer_source_keeps_the_rules_of_its_kind(source, kind):
-    assert sb.kind_of({"evidence_source": source}) == kind
+@pytest.mark.parametrize("source, proposal", [("model_proposal", True), ("agentic_proposal", True), ("anchor", False),
+                                              ("construction", False), ("cue_claim", False), (None, False)])
+def test_only_a_model_and_an_llm_propose_an_edge_no_word_states(source, proposal):
+    assert is_proposal({"evidence_source": source}) is proposal
 
 
 @pytest.mark.parametrize("slot, cell", [("confidence_floor", "construction"), ("confidence_floor", "agentic_proposal"),
@@ -288,6 +271,8 @@ def test_the_licensing_window_reads_its_declared_settings(settings, sentence, ad
     art["relationships"]["acquired"]["precision"] = {"licensing_cue": {
         "enabled": "enabled", "cue_window_tokens": 4, "inversion_cues": [], **settings}}
     policy = LW.policy_from_bundle(NativeBundle(art), "acquired")
-    got = LW.admit_relationship(sentence=sentence, subject_text="Orvik Corporation", object_text="Harvell Corporation",
-                                cues=["acquired"], policy=policy)
-    assert bool(got) is admitted, got
+    word = "acquired" if "acquired" in sentence else "elsewhere"
+    at = sentence.find(word) if word in sentence else len(sentence) + 5
+    names = [[sentence.index(n), sentence.index(n) + len(n)] for n in ("Orvik Corporation", "Harvell Corporation")]
+    reading = _rec("anchor", element=FM.ANCHOR_TOKEN, spans=[[at, at + len(word)]], subject=names[0], object=names[1])
+    assert (RW.licence(reading, sentence, 0, policy) is None) is admitted

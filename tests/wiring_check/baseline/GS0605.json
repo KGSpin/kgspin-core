@@ -25,7 +25,7 @@
    "subject": "Corvane Corporation",
    "predicate": "offers",
    "object": "Sarnet Suite",
-   "confidence": 0.9353,
+   "confidence": 1.0,
    "sources": [
     "cue_claim",
     "model_proposal"

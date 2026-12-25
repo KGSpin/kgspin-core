@@ -20,17 +20,5 @@
    ]
   }
  ],
- "relationships": [
-  {
-   "subject": "Corvane Corporation",
-   "predicate": "acquired",
-   "object": "Harvell Corporation",
-   "confidence": 0.9346,
-   "sources": [
-    "anchor",
-    "model_proposal"
-   ],
-   "support": 2
-  }
- ]
+ "relationships": []
 }

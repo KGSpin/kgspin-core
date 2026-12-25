@@ -1,0 +1,55 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Harvell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    85,
+    104
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    58,
+    75
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    17,
+    35
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "acquired",
+   "object": "Harvell Corporation",
+   "confidence": 0.9952,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "competes_with",
+   "object": "Pellam Corporation",
+   "confidence": 0.9501,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

@@ -36,11 +36,10 @@
    "object": "Larkspan Corporation",
    "confidence": 0.9938,
    "sources": [
-    "anchor",
     "bind",
     "model_proposal"
    ],
-   "support": 1
+   "support": 2
   }
  ]
 }

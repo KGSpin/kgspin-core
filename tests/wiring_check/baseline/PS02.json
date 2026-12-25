@@ -27,9 +27,11 @@
    "object": "Orvik Corporation",
    "confidence": 0.9796,
    "sources": [
+    "construction",
     "model_proposal"
    ],
-   "support": 1
+   "support": 2,
+   "formation": "possessive_fixed_point"
   },
   {
    "subject": "Orvik Corporation",

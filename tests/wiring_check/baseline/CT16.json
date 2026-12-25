@@ -1,0 +1,56 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Larkspan Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    20
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    40,
+    57
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Larkspan Corporation",
+   "predicate": "bound_subsidiary",
+   "object": "Orvik Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "bind"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Larkspan Corporation",
+   "predicate": "is_subsidiary_of",
+   "object": "Orvik Corporation",
+   "confidence": 0.9903,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "is",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

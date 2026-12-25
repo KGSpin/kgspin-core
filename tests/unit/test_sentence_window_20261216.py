@@ -194,17 +194,6 @@ def test_the_side_pick_reads_inside_the_stretch_only():
 
 # -- the distance price and the closest formation -------------------------------------------------------------------
 
-def test_collapse_adds_one_negative_contributor_per_sentence_apart():
-    rel = {RP.PRODUCERS_KEY: {"anchor": 1.0}, RP.SENTENCES_APART_KEY: 2}
-    mass, contributors = RP.collapse(rel, {"anchor": 1.0}, strength_declared=True, distance_weight=0.25)
-    assert mass == 0.5
-    assert contributors[-1] == {"signal": "sentence_distance", "weight": 0.25, "raw": -2.0, "part": -0.5,
-                                "mass": -0.5}
-    same, _c = RP.collapse({RP.PRODUCERS_KEY: {"anchor": 1.0}}, {"anchor": 1.0}, strength_declared=True,
-                           distance_weight=0.25)
-    assert same == 1.0
-
-
 def test_the_closest_formation_counts_and_a_one_sentence_formation_removes_the_stamp():
     rel = {RP.SENTENCES_APART_KEY: 2, RP.SENTENCE_INDEXES_KEY: {"subject": 0, "object": 2, "anchor": 0}}
     RP.nearest(rel, 3, {"subject": 0, "object": 3, "anchor": 0})
@@ -222,29 +211,27 @@ def test_the_closest_formation_counts_and_a_one_sentence_formation_removes_the_s
 
 # -- the clause judgement over a covered stretch ---------------------------------------------------------------------
 
-def _judge(text, subj, obj, cue):
-    from kgspin_core.execution._licensing_clause_window import LicensingWindowPolicy, admit_relationship
-    sents = _layout(text)
-    window = sents
-    s_at, o_at = text.index(subj), text.index(obj)
-    far = SB._window_formation(window, sents[0], s_at, o_at)
-    assert far is not None
-    body, spans = SB._cross_sentence_judgement(text, window, far, {"subject": [s_at, s_at + len(subj)],
-                                                                   "object": [o_at, o_at + len(obj)]})
-    return admit_relationship(sentence=body, subject_text=subj, object_text=obj, cues=[cue],
-                              policy=LicensingWindowPolicy(enabled=True), seat_spans=spans)
+def _licence(text, subj, obj, cue):
+    from kgspin_core.execution._licensing_clause_window import LicensingWindowPolicy
+    from kgspin_core.flow import _formations as FM
+    from kgspin_core.flow._reading_worth import licence
+
+    def at(words):
+        return text.index(words), text.index(words) + len(words)
+    reading = FM.record(producer="anchor", element=FM.ANCHOR_TOKEN, reason="governance", confidence=0.3,
+                        basis=FM.MEASURED, support_span=(0, len(text)), sentence_index=[0, 1], subject=at(subj),
+                        object=at(obj), spans=[at(cue)])
+    return licence(reading, text, 0, LicensingWindowPolicy(enabled=True))
 
 
 def test_a_sentence_end_inside_the_stretch_is_not_a_clause_cut():
-    v = _judge("Brassvane Corporation countersigned the lease. Orvik Corporation held the copy.",
-               "Brassvane Corporation", "Orvik Corporation", "countersigned")
-    assert v.admitted, v
+    assert _licence("Brassvane Corporation countersigned the lease. Orvik Corporation held the copy.",
+                    "Brassvane Corporation", "Orvik Corporation", "countersigned") is None
 
 
 def test_the_lever_s_own_cut_applies_across_the_stretch():
-    v = _judge("Brassvane Corporation countersigned the lease: the copy stayed. Orvik Corporation held the copy.",
-               "Brassvane Corporation", "Orvik Corporation", "countersigned")
-    assert not v.admitted and v.reason == "cross_clause"
+    assert _licence("Brassvane Corporation countersigned the lease: the copy stayed. Orvik Corporation held the copy.",
+                    "Brassvane Corporation", "Orvik Corporation", "countersigned") == "cross_clause"
 
 
 def test_the_covered_stretch_runs_from_the_first_to_the_last_covered_sentence():

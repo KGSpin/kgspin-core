@@ -59,17 +59,7 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 1
-  },
-  {
-   "subject": "Pellam Corporation",
-   "predicate": "is_subsidiary_of",
-   "object": "Darvale Corporation",
-   "confidence": 0.1962,
-   "sources": [
-    "anchor"
-   ],
-   "support": 1
+   "support": 2
   }
  ]
 }

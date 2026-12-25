@@ -59,7 +59,7 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 3,
+   "support": 4,
    "fields": [
     {
      "field": "title",

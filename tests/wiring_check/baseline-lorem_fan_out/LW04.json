@@ -53,32 +53,12 @@
    "subject": "Orvik Corporation",
    "predicate": "offers",
    "object": "Quellor Suite",
-   "confidence": 0.9838,
+   "confidence": 1.0,
    "sources": [
     "cue_claim",
     "model_proposal"
    ],
    "support": 2,
-   "fields": [
-    {
-     "field": "tense",
-     "value": "present",
-     "raw": "sells",
-     "status": "parsed",
-     "by": "rules:fields/relationship-fields-en@0.2.0"
-    }
-   ]
-  },
-  {
-   "subject": "Orvik Corporation",
-   "predicate": "offers",
-   "object": "Vessal Kit",
-   "confidence": 1.0,
-   "sources": [
-    "cue_claim"
-   ],
-   "support": 1,
-   "formation": "typed_offerings_in_span",
    "fields": [
     {
      "field": "tense",

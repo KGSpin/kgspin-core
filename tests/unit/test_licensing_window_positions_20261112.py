@@ -1,17 +1,13 @@
-"""the licensing window judges from the edge's own positions, never from spelling.
+"""The licence of a trigger's reading is judged from the positions the reading recorded, never from spelling.
 
-Before: an endpoint not found AS WRITTEN made the lever pass the edge ("Arrow Electronics Inc." recorded, "Arrow
-Electronics" written), so on AVNET sentence 417 Arrow's list pairs passed and Future-WPG, Future-WT, WPG-WT and
-Mouser-Digi-Key were refused because ":" and ";" closed the cue's clause. Now:
-
-* an edge formed from a cue's LIST (``list_cue_at``) is judged in the clause holding the governing cue;
-* recorded seat spans place the endpoints; an UNWRITTEN seat (None) stands in the other endpoint's clause;
-* with neither placed, both stand at the edge's evidence span; with nothing at all, the edge is refused
-  ``licensing_endpoint_unlocated`` — never passed by default.
+* a member of a LIST (``list_cue_at``) stands in the clause of its list's header;
+* recorded seat spans place the endpoints; an UNWRITTEN seat stands in the other endpoint's clause.
 """
-from kgspin_core.execution._licensing_clause_window import (
-    ENDPOINT_UNLOCATED_REASON, NO_LICENSING_CUE_REASON, LicensingWindowPolicy, admit_relationship,
-)
+import pytest
+
+from kgspin_core.execution._licensing_clause_window import CROSS_CLAUSE_REASON, LicensingWindowPolicy
+from kgspin_core.flow import _formations as FM
+from kgspin_core.flow._reading_worth import licence
 
 POLICY = LicensingWindowPolicy(enabled=True)
 S = ("The Company's major competitors include: Arrow Electronics, Future Electronics, World Peace Group for EC; "
@@ -19,39 +15,31 @@ S = ("The Company's major competitors include: Arrow Electronics, Future Electro
 CUE = S.index("competitors")
 
 
-def _judge(subj, obj, **kw):
-    return admit_relationship(sentence=S, subject_text=subj, object_text=obj, cues=("competitors",),
-                              policy=POLICY, predicate="competes_with", **kw)
+def _licence(subj, obj, start=0, **kw):
+    def at(name):
+        return None if name is None else (S.index(name) + start, S.index(name) + len(name) + start)
+    return licence(FM.record(producer="anchor", element=FM.ANCHOR_TOKEN, reason="enumeration", confidence=0.3,
+                             basis=FM.MEASURED, support_span=(start, start + len(S)), sentence_index=0,
+                             subject=at(subj), object=at(obj), spans=[(CUE + start, CUE + start + 11)], **kw),
+                   S, start, POLICY)
 
 
-def test_a_list_pair_after_the_colon_is_refused_without_its_cue_and_admitted_with_it():
-    assert _judge("Future Electronics", "World Peace Group").reason == NO_LICENSING_CUE_REASON
-    assert _judge("Future Electronics", "World Peace Group", list_cue_at=CUE).admitted
+@pytest.mark.parametrize("subj, obj", [("Future Electronics", "World Peace Group"),
+                                       ("Mouser Electronics", "Digi-Key Electronics")])
+@pytest.mark.parametrize("start", [0, 400])
+def test_a_list_pair_is_licensed_by_its_header_and_by_nothing_else(subj, obj, start):
+    assert _licence(subj, obj, start) is not None
+    assert _licence(subj, obj, start, list_cue_at=CUE + start) is None
 
 
-def test_a_list_pair_after_the_semicolon_belongs_to_the_cues_clause():
-    assert _judge("Mouser Electronics", "Digi-Key Electronics").reason == NO_LICENSING_CUE_REASON
-    assert _judge("Mouser Electronics", "Digi-Key Electronics", list_cue_at=CUE).admitted
+def test_an_unwritten_seat_stands_with_the_other_one():
+    assert _licence(None, "The Company") is None
+    assert _licence(None, "Future Electronics") is not None
+    assert _licence(None, None) is None                          # nothing written: the trigger's own clause is all there is
 
 
-def test_an_unlocated_endpoint_no_longer_passes_by_default():
-    # "Arrow Electronics Inc." is not written; it stands in the other endpoint's clause, which has no cue
-    assert _judge("Arrow Electronics Inc.", "Future Electronics").reason == NO_LICENSING_CUE_REASON
-
-
-def test_recorded_seat_spans_place_the_endpoints_and_an_unwritten_seat_joins_the_other():
-    fut = S.index("Future Electronics")
-    spans = {"subject": None, "object": (fut, fut + len("Future Electronics"))}
-    assert _judge("Halvorsen Industries, Inc.", "Future Electronics", seat_spans=spans).reason \
-        == NO_LICENSING_CUE_REASON
-    co = S.index("The Company")
-    spans = {"subject": (co, co + 11), "object": (CUE, CUE + 5)}
-    assert _judge("Halvorsen Industries, Inc.", "x", seat_spans=spans).admitted
-
-
-def test_nothing_placed_falls_to_the_evidence_span_then_refuses():
-    assert _judge("Nowhere Inc.", "Elsewhere LLC", evidence_at=CUE).admitted
-    assert _judge("Nowhere Inc.", "Elsewhere LLC").reason == ENDPOINT_UNLOCATED_REASON
+def test_two_clauses_are_named_as_such():
+    assert _licence("The Company", "Future Electronics") == CROSS_CLAUSE_REASON
 
 
 def test_an_undirected_predicates_two_seats_read_each_others_seat_cast_votes():

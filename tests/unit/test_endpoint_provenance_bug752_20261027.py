@@ -27,8 +27,7 @@ def _rel_spans(record, quote_span, forms=None, **mentions):
     if quote_span is not None:
         rel["evidence_offsets"] = {"char_start": quote_span[0], "char_end": quote_span[1]}
     return RP.edge_spans(rel, record=record, mention_spans=lambda e: mentions.get(e, []),
-                         written_forms=lambda e: (forms or {}).get(e, []), cue_surfaces=lambda _p: [],
-                         model_proposal="model_proposal")
+                         written_forms=lambda e: (forms or {}).get(e, []), cue_surfaces=lambda _p: [])
 
 
 def test_c7_endpoint_after_quote_truncation():

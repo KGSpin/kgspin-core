@@ -13,6 +13,7 @@ from kgspin_core.algebra.objects import TypedObject
 from kgspin_core.algebra.observation import observe
 from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.capabilities.contracts import ObservationPolicy
+from kgspin_core.flow import _reading_worth as _RW
 from kgspin_core.flow import spine_bindings as sb
 from kgspin_core.flow.compiler import CompiledStep
 from kgspin_core.flow.native_bundle import NativeBundle
@@ -86,10 +87,16 @@ def _edge(subject, obj, *, sentence, bind=False, model=True, predicate="acquired
     return rel
 
 
-@pytest.mark.parametrize("bind, elsewhere, predicate, refused", [
-    (True, False, "acquired", True), (False, False, "acquired", False), (True, True, "acquired", False),
-    (True, False, "competes_with", False)])
-def test_a_model_proposal_that_reverses_a_bound_anchor_of_its_sentence_is_refused(bind, elsewhere, predicate, refused):
+@pytest.mark.parametrize("bind, elsewhere, predicate, against, refused", [
+    (True, False, "acquired", None, True), (False, False, "acquired", None, False),
+    (True, True, "acquired", None, False), (True, False, "competes_with", None, False),
+    # worth 0 without its licence, or denied by a contrast, it states no direction
+    (True, False, "acquired", _RW.LICENSING, False), (True, False, "acquired", _RW.CONTRAST, False)])
+def test_a_model_proposal_that_reverses_a_bound_anchor_of_its_sentence_is_refused(monkeypatch, bind, elsewhere, predicate,
+                                                                                  against, refused):
+    judge = _RW.Judge.judge
+    monkeypatch.setattr(_RW.Judge, "judge", lambda self, rel: judge(self, rel) if against is None else [
+        j._replace(against={against: 1.0}, worth=0.0) for j in judge(self, rel)])
     said, other = f"{FIRST} acquired {SECOND}.", f"{SECOND} and {FIRST} met."
     artifact = build_artifact()
     artifact["relationships"]["competes_with"]["direction"] = "undirected"

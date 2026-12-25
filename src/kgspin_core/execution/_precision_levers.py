@@ -40,9 +40,9 @@ THE ORDER IS LOAD-BEARING
 2. **T2 malformed refusal** — decidable on the completed surface alone.
 3. **T1 generic-endpoint sieve** (``_generic_endpoint_sieve``).
 4. **Lever 4 citation shape** (``_citation_shape_sieve``) — cheap, closed,
-   and it runs before the clause window so a citation endpoint never has to
-   be reasoned about linguistically.
-5. **T3 licensing clause window** (``_licensing_clause_window``).
+   so a citation endpoint never has to be reasoned about linguistically.
+The licensing cue is not in this order: it refuses no pair. It is judged per reading at admission
+(``flow/_reading_worth``).
 
 Every lever is independently flag-gated and every gate defaults OFF, so a
 bundle that opts into none of them pays four dict lookups and gets
@@ -91,12 +91,6 @@ from ._generic_endpoint_sieve import (
     generic_endpoint_sieve_enabled,
     policy_from_bundle as _sieve_policy,
 )
-from ._licensing_clause_window import (
-    INVERTED_CUE_REASON,
-    admit_relationship as _window_admit,
-    licensing_clause_window_enabled,
-    policy_from_bundle as _window_policy,
-)
 from ._predicate_exclusion import (
     ExclusionDrop,
     exclusion_reason,
@@ -130,22 +124,14 @@ class LeverOutcome:
     subject_extended: bool = False
     object_extended: bool = False
     refusal: Optional[str] = None
-    #: WHAT the refusing lever matched — the lexicon tokens, the inversion
-    #: phrase, the citation pattern. Contract 1.3's ``value_used`` for the
+    #: WHAT the refusing lever matched — the lexicon tokens, the
+    #: citation pattern. Contract 1.3's ``value_used`` for the
     #: refusal event, and the F1-CONTENT sprint's reason for existing: with the
     #: lists now DOMAIN vocabulary, "a lever refused" is not actionable and
     #: "the `generic_noun_lexicon` entry 'memory' matched" is. ``None`` on an
     #: admitting outcome, and on a refusal whose lever matches no content
     #: (the malformed-surface arm judges a shape, not a list).
     matched: Optional[Any] = None
-    #: The licensing window's CUE WINDOW (``cue_window_tokens``, as the policy
-    #: resolved it) when the inversion lookback actually ran over a cue on this
-    #: edge, else ``None``. The window participates in the decision only then:
-    #: with no cue in a shared clause, or no inversion cue declared, no value of
-    #: it can move the edge, and a read key stamped there would claim a read
-    #: that decided nothing.
-    cue_window_consulted: Optional[int] = None
-
     @property
     def admitted(self) -> bool:
         return self.refusal is None
@@ -166,31 +152,7 @@ def any_lever_enabled(bundle: Any, predicate: Optional[str] = None,
         or span_completion_enabled(bundle, object_type)
         or generic_endpoint_sieve_enabled(bundle, predicate)
         or citation_shape_sieve_enabled(bundle, predicate)
-        or licensing_clause_window_enabled(bundle, predicate)
     )
-
-
-def cues_from_constraints(constraints: Any) -> tuple:
-    """Licensing cues for a predicate out of its ``relationship_constraints``.
-
-    Reads the compiled ``anchor_keywords.keywords`` list (what
-    ``pattern_compiler`` routes a bundle's authored anchors into), then
-    ``positive_examples``. Returns an empty tuple when the predicate declares
-    neither — and T3's ``no_licensing_cue`` arm is a no-op on an empty cue
-    set, so a predicate with no anchors is never refused for lacking one it
-    could not have.
-    """
-    if not isinstance(constraints, dict):
-        return ()
-    anchors = constraints.get("anchor_keywords")
-    if isinstance(anchors, dict):
-        keywords = anchors.get("keywords")
-        if keywords:
-            return tuple(str(k) for k in keywords if str(k).strip())
-    examples = constraints.get("positive_examples")
-    if examples:
-        return tuple(str(k) for k in examples if str(k).strip())
-    return ()
 
 
 #: F1 CONTENT (schema v6.3.3: "the lists are DOMAIN
@@ -238,8 +200,8 @@ REFUSAL_LEAF_KEYS: dict = {
     # cannot reach a cross-clause refusal.
     "no_licensing_cue": "licensing_cue.enabled",
     "inverted_licensing_cue": "licensing_cue.inversion_cues",
+    "contrast_denied": "licensing_cue.inversion_cues",
     "cross_clause": "licensing_cue.enabled",
-    "licensing_endpoint_unlocated": "licensing_cue.enabled",
 }
 
 
@@ -299,13 +261,9 @@ def apply_levers(
     confidence: float,
     sentence: str,
     predicate: Optional[str] = None,
-    cues: Sequence[str] = (),
     coref_keys: Iterable[str] = (),
     subject_span: Optional[tuple] = None,
     object_span: Optional[tuple] = None,
-    seat_spans: Optional[dict] = None,
-    evidence_at: Optional[int] = None,
-    list_cue_at: Optional[int] = None,
 ) -> LeverOutcome:
     """Run the armed levers in order and return the first refusal.
 
@@ -320,14 +278,12 @@ def apply_levers(
     ``_span_completion.verified_anchor``); an offset in a different coordinate
     system simply falls back to the sentence-scoped search.
 
-    ``predicate`` names the relationship whose levers run; ``cues`` is its own
-    licensing vocabulary, the declared anchors.
+    ``predicate`` names the relationship whose levers run.
     """
     subj = subject_text or ""
     obj = object_text or ""
     subj_extended = False
     obj_extended = False
-    window_consulted: Optional[int] = None
 
     # --- T2: span completeness (rewrite) then the malformed refusal ---
     #
@@ -398,35 +354,7 @@ def apply_levers(
                  or _citation_matched(obj, _cit_policy)),
             )
 
-    # --- T3: licensing-cue clause window + inversion guard ---
-    if licensing_clause_window_enabled(bundle, predicate):
-        policy = _window_policy(bundle, predicate)
-        verdict = _window_admit(
-            sentence=sentence,
-            subject_text=subj,
-            object_text=obj,
-            cues=cues,
-            policy=policy,
-            predicate=predicate,
-            seat_spans=seat_spans,
-            evidence_at=evidence_at,
-            list_cue_at=list_cue_at,
-        )
-        # The lookback ran iff a cue was seen in a shared clause and the lever
-        # declares inversion cues to look for: an admission licensed by a cue,
-        # or the inverted refusal. Every other outcome never reached it.
-        if policy.inversion_markers and (
-                verdict.reason == INVERTED_CUE_REASON
-                or (verdict.admitted and verdict.matched_cue)):
-            window_consulted = policy.inversion_lookback_tokens
-        if not verdict.admitted:
-            return LeverOutcome(
-                subj, obj, subj_extended, obj_extended, verdict.reason,
-                verdict.matched_cue, window_consulted,
-            )
-
-    return LeverOutcome(subj, obj, subj_extended, obj_extended, None,
-                        cue_window_consulted=window_consulted)
+    return LeverOutcome(subj, obj, subj_extended, obj_extended, None)
 
 
 def exclusions_from_bundle(bundle: Any) -> Any:
@@ -514,7 +442,6 @@ __all__ = [
     "any_lever_enabled",
     "apply_exclusions",
     "apply_levers",
-    "cues_from_constraints",
     "empty_content_levers",
     "exclusions_from_bundle",
 ]

@@ -38,8 +38,9 @@ them, which is a second reason nobody turned it on.
   1. span completion (a REWRITE — before anything judges the surface),
   2. the malformed refusal (decidable on the completed surface alone),
   3. the generic-endpoint sieve,
-  4. the citation-shape sieve (cheap and closed, before the clause window),
-  5. the licensing-cue clause window.
+  4. the citation-shape sieve (cheap and closed).
+
+The licensing-cue clause window refuses no pair: it lowers what one reading is worth at admission.
 
 ``_precision_levers.apply_levers`` still owns that order. This module owns only
 WHERE THE BLOCKS COME FROM, so the two concerns cannot drift into each other.
@@ -56,6 +57,7 @@ from typing import Any, Mapping, Optional
 __all__ = [
     "HARD_BOUNDARY_CHARS",
     "PRECISION_BLOCKS",
+    "SIEVE_BLOCKS",
     "SPAN_COMPLETION_KEY",
     "bundle_key_for_span_completion",
     "bundle_key_for_precision",
@@ -73,6 +75,10 @@ PRECISION_BLOCKS: tuple = (
     "citation_shape_sieve",
     "licensing_cue",
 )
+
+#: The sub-blocks that refuse a pair at the edge sieves. ``licensing_cue`` is not one: it is judged per reading at
+#: admission (``flow/_reading_worth``).
+SIEVE_BLOCKS: tuple = ("generic_endpoint_sieve", "citation_shape_sieve")
 
 #: The per-type entity-side key, as the schema spells it.
 SPAN_COMPLETION_KEY = "span_completion"
@@ -156,5 +162,5 @@ def any_edge_lever_enabled(bundle: Any, predicate: Optional[str]) -> bool:
     """
     return any(
         bool(edge_precision_block(bundle, predicate, block).get("enabled", False))
-        for block in PRECISION_BLOCKS
+        for block in SIEVE_BLOCKS
     )

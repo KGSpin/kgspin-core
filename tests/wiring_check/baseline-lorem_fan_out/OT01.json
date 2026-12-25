@@ -30,7 +30,7 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 4,
+   "support": 5,
    "fields": [
     {
      "field": "tense",

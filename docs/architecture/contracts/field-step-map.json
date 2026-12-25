@@ -481,16 +481,14 @@
         {
           "seam": "kgspin_core.execution._licensing_clause_window:_cue_window",
           "steps": [
-            "bind_relationships",
-            "sieve_relationships"
+            "admit"
           ],
           "mode": "value"
         },
         {
           "seam": "kgspin_core.execution._licensing_clause_window:_schema_at_least",
           "steps": [
-            "bind_relationships",
-            "sieve_relationships"
+            "admit"
           ],
           "mode": "value"
         }
@@ -640,8 +638,7 @@
         {
           "seam": "kgspin_core.execution._licensing_clause_window:policy_from_bundle",
           "steps": [
-            "bind_relationships",
-            "sieve_relationships"
+            "admit"
           ],
           "mode": "value"
         },
@@ -2835,14 +2832,6 @@
           "mode": "iteration"
         },
         {
-          "seam": "kgspin_core.flow.spine_bindings:_licensing_cues",
-          "steps": [
-            "bind_relationships",
-            "sieve_relationships"
-          ],
-          "mode": "iteration"
-        },
-        {
           "seam": "kgspin_core.flow.spine_bindings:_negation_blockers",
           "steps": [
             "claim_spans",
@@ -3141,14 +3130,6 @@
           "steps": [
             "enrich_relation_model",
             "extract_relationships_hmodule"
-          ],
-          "mode": "value"
-        },
-        {
-          "seam": "kgspin_core.flow.spine_bindings:_licensing_cues",
-          "steps": [
-            "bind_relationships",
-            "sieve_relationships"
           ],
           "mode": "value"
         },

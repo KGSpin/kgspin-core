@@ -45,12 +45,12 @@
    "subject": "Orchard",
    "predicate": "offers",
    "object": "Opal Engine™",
-   "confidence": 0.3477,
+   "confidence": 0.3,
    "sources": [
     "construction",
     "model_proposal"
    ],
-   "support": 2,
+   "support": 3,
    "formation": "possessive_fixed_point"
   }
  ]

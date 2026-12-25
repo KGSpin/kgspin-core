@@ -302,8 +302,10 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "licensed by the clause: the trigger's reading-order subject must stand in its clause "
            "(`refused`, `subject_outside_clause`); the trigger records per (predicate, sentence) "
            "which agent the clause licenses (`applied`/`no_op`, `clause_licence_read`); admission "
-           "refuses a model proposal whose subject that reading did not license "
-           "(`refused`, `model_proposal_agent_unlicensed`)."),
+           "takes `clause_licence_weight` off every reading but the anchor's own whose subject that "
+           "reading did not license (`applied`, `agent_unlicensed`) or whose object stands in a clause "
+           "about another name (`applied`, `object_in_relative_clause`); with no weight declared the "
+           "reading is taken to 0."),
         _m("possessor_parent",
            "Formation landing 2026-09-25 (element O, C6; armed by "
            "`relationships.<REL>.formation.possessor_parent`) — on a predicate whose "
@@ -873,25 +875,12 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
         _m("rel_evidence_collapse",
            "Schema 6.3.35 — a predicate declaring `evidence_weights` and "
            "`confidence_floor: {mass}` is judged on the SUMMED mass of every producer that formed the edge "
-           "(anchor, bind, cue_claim, embedded_master, model_proposal; each its weight x its strongest "
-           "confidence), summed in that fixed order and admitted at or above the one floor (no epsilon). "
+           "(each its best reading: weight x confidence less what speaks against it), summed in one fixed "
+           "order and admitted above the one floor. "
            "`applied` / `refused` per edge carry every contributor; the admitted edge carries the record "
            "(`producers`, `evidence_collapse`) for tuning. An anchor-type producer with no declared "
-           "strength counts 1.0. Absent: the per-source floors judge, unchanged."),
-        _m("shadow_governance",
-           "Record only: a contrast marker (`precision.licensing_cue.inversion_cues`) governs the constituent it "
-           "introduces, read from the sentence's parse. Each item is one formation a contrast reaches: `mixed` (it "
-           "reads something inside the constituent and something outside it, so it would be refused) or `inside` "
-           "(wholly inside, so it would be kept). Decides nothing."),
-        _m("shadow_contrast_kill",
-           "Record only: a contrast whose constituent holds the relationship's own trigger word and names nobody "
-           "contradicts the word. The items are those words and the edges the negation gate would then refuse. "
-           "Decides nothing."),
-        _m("shadow_worth",
-           "Record only: each edge's formations at their own worth (their confidence less a failed licence, a failed "
-           "clause licence, a declared contradictor and the sentences their parts lie apart, never below 0), the "
-           "floor each would meet, and whether the edge would be admitted, beside what the headline's judgment says "
-           "today. Decides nothing."),
+           "strength counts 1.0. Absent: each reading meets its own source's floor, and one that reaches "
+           "it admits the edge."),
         _m("shadow_independence",
            "Record only: whether each endpoint of an edge settles in its seat's types without the votes "
            "relationships and lists cast. Decides nothing."),
@@ -1312,8 +1301,10 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
         _m("precision_lever",
            "F1. One of the five D1 precision levers evaluated on the native "
            "seams -- span completion and its malformed refusal at `admit` "
-           "(entity side), the generic-endpoint, citation-shape and "
-           "licensing-cue guards at `bind_relationships` (edge side). The "
+           "(entity side), the generic-endpoint and citation-shape guards at "
+           "`bind_relationships` and `sieve_relationships` (edge side), and the "
+           "licensing cue at `admit`, judged per reading: a lost licence takes the "
+           "cue's declared `weight` off that reading's worth, all of it where none is declared. The "
            "ORDER is the mechanism (a generic-endpoint judgement made before "
            "span completion judges a fragment the completion would have "
            "repaired), so every lever reports under one name with its "

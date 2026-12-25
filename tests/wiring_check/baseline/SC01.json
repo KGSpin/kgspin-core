@@ -25,7 +25,7 @@
    "subject": "Orvik Corporation",
    "predicate": "offers",
    "object": "Corvexa® Desk Lamp",
-   "confidence": 0.6052,
+   "confidence": 1.0,
    "sources": [
     "cue_claim",
     "model_proposal"

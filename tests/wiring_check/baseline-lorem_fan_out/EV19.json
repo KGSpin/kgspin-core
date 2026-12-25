@@ -50,17 +50,6 @@
     "model_proposal"
    ],
    "support": 1
-  },
-  {
-   "subject": "Orvik Global Holdings Corporation",
-   "predicate": "is_subsidiary_of",
-   "object": "Darvale Corporation",
-   "confidence": 0.9206,
-   "sources": [
-    "anchor",
-    "model_proposal"
-   ],
-   "support": 1
   }
  ]
 }

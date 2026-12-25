@@ -30,6 +30,7 @@ CORE = REPO / "src" / "kgspin_core"
 REL_FORMATION = (
     "flow/spine_bindings.py",
     "flow/agentic_bindings.py",
+    "flow/_reading_worth.py",
     "capabilities/relationship_sources.py",
 )
 
@@ -114,8 +115,9 @@ def test_the_floor_map_has_exactly_one_read_site_in_rel_formation():
     source = (CORE / "flow" / "spine_bindings.py").read_text()
     assert source.count(_THE_FLOOR_READ) == 1, (
         "the view is read once, inside `_rel_confidence_floors`")
-    assert source.count("_rel_confidence_floors(") == 2, (
-        "its definition and its ONE caller at the admission gate")
+    judge = (CORE / "flow" / "_reading_worth.py").read_text()
+    assert (source.count("_rel_confidence_floors("), judge.count("_rel_confidence_floors(")) == (1, 1), (
+        "its definition and its ONE caller, the judge admission asks")
 
 
 def test_the_source_names_are_read_from_the_one_authority():

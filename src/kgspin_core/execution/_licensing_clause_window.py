@@ -1,21 +1,19 @@
-"""Lever 3 — licensing-cue clause window + inversion guard
-
-Governing: the precision diagnosis report
-§2.2 (``R3_NO_LICENSING_VERB`` 111/640 · **35
-sole**; ``R3_INVERTED`` 22/640 · **8 sole**; ``R3_CROSS_CLAUSE`` 16/640 · **6
-sole**) and §4.1 lever 3 — "the most surgical of the four", and the one class
-that is **worse on EDGAR than on arXiv** (5.4 % vs 2.5 %), so it pays twice.
+"""The licensing-cue clause window: does a trigger word license THIS reading?
 
 THE MECHANIC
 ------------
-A predicate's licensing cue being *somewhere in the sentence* is not evidence
-that the cue licenses THESE two endpoints. Three refusals, in order:
+A relationship's trigger being *somewhere in the sentence* is not evidence that it licenses THESE two endpoints. A
+reading a trigger word formed loses its licence, in order:
 
 1. ``cross_clause`` — the endpoints do not share a clause;
-2. ``no_licensing_cue`` — they share a clause, but the predicate's cue is not
-   inside it;
-3. ``inverted`` — the cue is inside the clause but sits under negation or
-   contrast (``rather than relying on``, ``instead of``, ``is almost absent``).
+2. ``no_licensing_cue`` — they share a clause, but the reading's own trigger is not inside it;
+3. ``inverted_licensing_cue`` — only in a flow that does not parse: the trigger is inside the clause but right behind
+   a negation or a contrast (``rather than relying on``, ``instead of``). Where a parse reads the sentence, what a
+   contrast phrase introduces is known and the phrase denies exactly that (``flow/_contrast``); it takes no licence.
+
+This module holds the clause cut, the inversion lookback and the declared settings. The question itself is asked per
+reading at admission (``flow/_reading_worth.licence``), where a lost licence lowers what that reading is worth by the
+declared ``weight``. It never refuses the relationship.
 
 THE CLAUSE-BOUNDARY RISK NOTE, PINNED IN CODE
 ---------------------------------------------
@@ -33,8 +31,8 @@ false". A bundle that merely lists ``and`` in ``clause_separators`` gets it
 dropped; it has to say so in the dedicated field, where a reviewer will see it.
 ``Nvidia offers Orin AGX and Thor`` therefore keeps both objects by default.
 
-THE INVERSION GUARD IS CUE-SCOPED
----------------------------------
+THE INVERSION GUARD IS CUE-SCOPED (a flow without a parse)
+----------------------------------------------------------
 An inversion marker anywhere in the sentence would kill true facts in any
 sentence that also contains a contrast. The guard instead requires the marker
 to sit immediately before the *matched cue occurrence*, within
@@ -46,13 +44,14 @@ is caught; a sentence that merely contains ``rather`` elsewhere is not.
 CONFIG — ``relationships.<REL>.precision.licensing_cue``
 --------------------------------------------------------
 
-``enabled``                    bool, default False (⇒ byte-identical parity)
+``enabled``                    bool, default False (no reading is judged)
 ``window``                     str, must be ``clause``; any other value FAILS LOUD
 ``clause_separators``          list[str] — subordinators; bundle CONTENT.
                                ``and``/``or``/``nor``/``,`` are refused unless
                                ``bare_and_is_a_boundary`` is explicitly true.
 ``bare_and_is_a_boundary``     bool, **default False** — the §4.1 risk note as a dial
-``inversion_cues``             list[str] — negation/contrast phrases; bundle CONTENT
+``inversion_cues``             list[str] — negation/contrast phrases; bundle CONTENT. Each denies the words it
+                               introduces, for every reading (``flow/_contrast``)
 ``cue_window_tokens``          int, default 4 — the CUE WINDOW: how many tokens
                                before the matched cue an inversion marker must sit
                                to count. **Schema v6.3.3 only**, and it is the
@@ -80,8 +79,8 @@ side), and a domain that wrote ``window_tokens`` believes it set the window —
 silently ignoring it is the declared-and-inert defect this programme removes.
 ``require_cue_in_clause``      bool, default True — the ``no_licensing_cue`` arm
 ``refuse_cross_clause``        bool, default True — the ``cross_clause`` arm
-
-THE CUES are the edge's own relationship's: the caller hands in the declared anchors (``cues``).
+``weight``                     number >= 0 — what a lost licence takes off the reading's worth. Not declared: the reading
+                               is taken to 0. Schema 6.3.53.
 """
 
 from __future__ import annotations
@@ -105,21 +104,17 @@ from __future__ import annotations
 # ---------------------------------------------------------------------------
 import re
 from dataclasses import dataclass
-from typing import Any, Optional, Sequence
+from typing import Any, Optional
 
 from kgspin_core.surface.parser_facts import one_apostrophe
 from ._native_precision import HARD_BOUNDARY_CHARS
 from ._native_precision import edge_precision_block as _precision_block
-from ._word_edges import lower_in_place, search_whole
+from ._word_edges import search_whole
 
 #: C0b candidate-trace reason codes for the three refusals.
 CROSS_CLAUSE_REASON = "cross_clause"
 NO_LICENSING_CUE_REASON = "no_licensing_cue"
 INVERTED_CUE_REASON = "inverted_licensing_cue"
-#: No endpoint of the edge can be placed in the sentence — not by the producer's recorded
-#: seat spans, not as written, not by the edge's own evidence span. The lever no longer passes such an edge.
-ENDPOINT_UNLOCATED_REASON = "licensing_endpoint_unlocated"
-
 #: Markers that may NEVER be a clause boundary, whatever the bundle says: the pack's ``list_delimiters`` block, read
 #: whole (vocabulary review R2, rule 3), plus the comma (punctuation, not vocabulary). The diagnosis'
 #: §4.1 risk note in executable form: crossing these kills true object conjunctions. The block lacks ``nor`` (lost:
@@ -168,22 +163,8 @@ class LicensingWindowPolicy:
     inversion_lookback_tokens: int = DEFAULT_INVERSION_LOOKBACK_TOKENS
     require_cue_in_clause: bool = True
     refuse_cross_clause: bool = True
-
-
-@dataclass(frozen=True)
-class LicensingVerdict:
-    """The window's answer. ``admitted`` is the only field a seam must honor."""
-
-    admitted: bool
-    reason: str = "admitted"
-    #: The cue occurrence that licensed the fact, when one did.
-    matched_cue: Optional[str] = None
-
-    def __bool__(self) -> bool:  # pragma: no cover - ergonomic sugar
-        return self.admitted
-
-
-ADMITTED = LicensingVerdict(True)
+    #: What a lost licence takes off a reading's worth; None: the reading is taken to 0.
+    weight: Optional[float] = None
 
 
 # ---------------------------------------------------------------------------
@@ -297,6 +278,17 @@ def _cue_window(bundle: Any, block: dict) -> int:
         return DEFAULT_INVERSION_LOOKBACK_TOKENS
 
 
+def _weight(block: dict) -> Optional[float]:
+    """The declared price of a lost licence, or None where the bundle declares none."""
+    value = block.get("weight")
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value < float("inf"):
+        raise LicensingWindowError(f"relationships.<REL>.precision.licensing_cue.weight is {value!r}; it is a number "
+                                   f"of 0 or more.")
+    return float(value)
+
+
 def policy_from_bundle(bundle: Any, predicate: Optional[str] = None) -> LicensingWindowPolicy:
     """Build the lever-3 policy from ``precision_pass.licensing_cue_windows``.
 
@@ -333,6 +325,7 @@ def policy_from_bundle(bundle: Any, predicate: Optional[str] = None) -> Licensin
         inversion_lookback_tokens=max(0, lookback),
         require_cue_in_clause=_bool(block, "require_cue_in_clause", True),
         refuse_cross_clause=_bool(block, "refuse_cross_clause", True),
+        weight=_weight(block),
     )
 
 
@@ -375,16 +368,6 @@ def split_clauses(sentence: str, policy: LicensingWindowPolicy) -> list:
     return [(s, e) for s, e in spans if text[s:e].strip()]
 
 
-def _find_spans(text_lower: str, needle: str) -> list:
-    """Whole-word-ish occurrences of ``needle`` (already lower-cased)."""
-    if not needle:
-        return []
-    pattern = re.compile(
-        r"(?<![0-9A-Za-z])" + re.escape(needle) + r"(?![0-9A-Za-z])"
-    )
-    return [(m.start(), m.end()) for m in pattern.finditer(text_lower)]
-
-
 def _tokens_before(text_lower: str, pos: int, count: int) -> str:
     """The ``count`` word-tokens immediately preceding ``pos``, re-joined."""
     if count <= 0 or pos <= 0:
@@ -394,27 +377,6 @@ def _tokens_before(text_lower: str, pos: int, count: int) -> str:
         return ""
     tail = words[-count:]
     return text_lower[tail[0].start():pos]
-
-
-def _folded_cue_spans(sentence: str, cues: Sequence[str], predicate: Optional[str]) -> list:
-    """``[(start, end, cue)]`` — the predicate's cues found in ``sentence`` through its ``cue_fold``.
-
-    The anchor scan finds a predicate's anchors through ``relationships.<P>.cue_fold`` under surface v2
-    (``anchor_scanner._scan_for_anchors`` → ``surface.dispatch.compile_anchor_keywords`` / ``anchor_matches_v2``).
-    This window then looked for the cue by exact lower-cased text only, so a hit the fold found ("competed with"
-    for the anchor "competes with" under ``[lemma]``) was refused ``no_licensing_cue``. The same two dispatch
-    functions match the cues here, so the scan and the licence read one fold. Empty under surface v1, without a
-    predicate, or when the predicate's fold is ``exact`` alone (the exact lower-cased match below already decides
-    those, and an exact fold must leave every admission byte-identical)."""
-    from kgspin_core.surface import dispatch as _surface
-    from kgspin_core.surface.folds import FoldSet
-
-    run = _surface.active()
-    if run is None or not predicate or not cues or run.cue_fold(str(predicate)).kinds == FoldSet().kinds:
-        return []
-    compiled, entries = _surface.compile_anchor_keywords(run, [(str(c), str(predicate), None) for c in cues])
-    return [(start, end, kw) for start, end, kw, _p, _c, _f in
-            _surface.anchor_matches_v2(run, sentence, compiled, entries)]
 
 
 def is_inverted(
@@ -437,121 +399,7 @@ def is_inverted(
     return None
 
 
-# ---------------------------------------------------------------------------
-# The admission decision
-# ---------------------------------------------------------------------------
-
-
-def admit_relationship(
-    *,
-    sentence: str,
-    subject_text: str,
-    object_text: str,
-    cues: Sequence[str],
-    policy: LicensingWindowPolicy,
-    predicate: Optional[str] = None,
-    seat_spans: Optional[dict] = None,
-    evidence_at: Optional[int] = None,
-    list_cue_at: Optional[int] = None,
-) -> LicensingVerdict:
-    """Admit or refuse a relationship on licensing-window grounds.
-
-    Returns :data:`ADMITTED` unchanged whenever the lever is off.
-
-    WHERE THE ENDPOINTS STAND (an endpoint not found AS WRITTEN once made the lever pass the edge, so a verdict
-    turned on spelling — "Company X Inc." recorded, "Company X" written).
-    All offsets are sentence-relative:
-
-    * ``list_cue_at`` — the edge was formed from a cue's LIST (a ``list_id`` edge: registrant-to-member or a member
-      pair). The list belongs to the cue's clause whatever ":" or ";" stands between them, so both endpoints are
-      judged in the clause holding the governing cue;
-    * ``seat_spans`` — ``{"subject": (a, b) | None, "object": (a, b) | None}``, the producer's recorded seat
-      positions; ``None`` is an UNWRITTEN seat (the registrant put into an empty seat);
-    * otherwise each endpoint is found as written.
-
-    An endpoint with no position (unwritten, or not found) stands in the clause of the other; with neither placed,
-    both stand at ``evidence_at`` (the edge's own evidence span). Nothing placed at all is
-    :data:`ENDPOINT_UNLOCATED_REASON` — never a pass by default.
-    """
-    if not policy.enabled or not sentence:
-        return ADMITTED
-
-    text_lower = lower_in_place(sentence)
-    clauses = split_clauses(sentence, policy)
-    if not clauses:
-        return ADMITTED
-    if list_cue_at is not None and 0 <= int(list_cue_at) < len(sentence):
-        subj_spans = obj_spans = [(int(list_cue_at), int(list_cue_at) + 1)]
-    else:
-        if seat_spans is not None:
-            # a recorded span outside this sentence (a record continued past a line break) places nothing here
-            def _here(span):
-                return [tuple(span)] if span and span[0] is not None and 0 <= int(span[0]) < len(sentence) else []
-            subj_spans = _here(seat_spans.get("subject"))
-            obj_spans = _here(seat_spans.get("object"))
-        else:
-            subj_spans = _find_spans(text_lower, lower_in_place((subject_text or "").strip()))
-            obj_spans = _find_spans(text_lower, lower_in_place((object_text or "").strip()))
-        if not subj_spans and not obj_spans:
-            if evidence_at is None or not 0 <= int(evidence_at) < len(sentence):
-                return LicensingVerdict(False, ENDPOINT_UNLOCATED_REASON)
-            subj_spans = obj_spans = [(int(evidence_at), int(evidence_at) + 1)]
-        subj_spans = subj_spans or obj_spans
-        obj_spans = obj_spans or subj_spans
-
-    cue_list = [str(c).strip().lower() for c in (cues or ()) if str(c).strip()]
-    folded = _folded_cue_spans(sentence, cue_list, predicate) if cue_list else []
-
-    def _clause_of(span):
-        for start, end in clauses:
-            if start <= span[0] < end:
-                return (start, end)
-        return None
-
-    shared = []
-    for s in subj_spans:
-        s_clause = _clause_of(s)
-        if s_clause is None:
-            continue
-        for o in obj_spans:
-            if _clause_of(o) == s_clause:
-                shared.append(s_clause)
-    if not shared:
-        if policy.refuse_cross_clause:
-            return LicensingVerdict(False, CROSS_CLAUSE_REASON)
-        return ADMITTED
-
-    # A cue inside a shared clause, not under inversion, licenses the fact.
-    inverted_marker = None
-    saw_cue = False
-    for start, end in shared:
-        clause_lower = text_lower[start:end]
-        for cue in cue_list:
-            for c_start, _c_end in _find_spans(clause_lower, cue):
-                saw_cue = True
-                marker = is_inverted(clause_lower, c_start, policy)
-                if marker is None:
-                    return LicensingVerdict(True, "admitted", cue)
-                inverted_marker = marker
-        # The cues the predicate's cue_fold finds (empty unless the fold is wider than exact).
-        for f_start, _f_end, cue in folded:
-            if start <= f_start < end:
-                saw_cue = True
-                marker = is_inverted(clause_lower, f_start - start, policy)
-                if marker is None:
-                    return LicensingVerdict(True, "admitted", cue)
-                inverted_marker = marker
-
-    if saw_cue:
-        # Every cue occurrence in every shared clause was inverted.
-        return LicensingVerdict(False, INVERTED_CUE_REASON, inverted_marker)
-    if policy.require_cue_in_clause and cue_list:
-        return LicensingVerdict(False, NO_LICENSING_CUE_REASON)
-    return ADMITTED
-
-
 __all__ = [
-    "ADMITTED",
     "BLOCK",
     "LicensingWindowError",
     "REQUIRED_WINDOW",
@@ -563,13 +411,10 @@ __all__ = [
     "LEGACY_CUE_WINDOW_KEY",
     "HARD_BOUNDARY_CHARS",
     "INVERTED_CUE_REASON",
-    "ENDPOINT_UNLOCATED_REASON",
-    "LicensingVerdict",
     "LicensingWindowPolicy",
     "NO_LICENSING_CUE_REASON",
     "REFUSED_BOUNDARY_BLOCK",
     "REFUSED_BOUNDARY_PUNCTUATION",
-    "admit_relationship",
     "is_inverted",
     "licensing_clause_window_enabled",
     "policy_from_bundle",

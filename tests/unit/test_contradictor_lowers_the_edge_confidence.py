@@ -1,4 +1,4 @@
-"""A declared contradictor in an edge's evidence lowers the edge's own confidence, not only the floor comparison."""
+"""A declared contradictor in a reading's sentence lowers what the reading is worth, once; its confidence is what was read."""
 from types import SimpleNamespace
 
 from kgspin_core.capabilities import CAPABILITIES
@@ -7,28 +7,8 @@ from kgspin_core.flow.compiler import CompiledStep
 from kgspin_core.flow.state import FlowState
 
 
-def test_the_lowered_confidence_is_written_to_the_edge(monkeypatch):
-    monkeypatch.setattr(sb, "_seat_spec_of", lambda bundle, predicate: SimpleNamespace(weights={"contradictor": 0.25}))
-    monkeypatch.setattr(sb, "_seat_decl", lambda bundle, predicate: {"contradictors": ["formerly"]})
-    rel = {"subject": "d:lorem", "predicate": "supplies", "object": "d:ipsum", "confidence": 0.9,
-           "evidence": "Lorem formerly supplied Ipsum."}
-    state, step = FlowState(), CompiledStep(0, CAPABILITIES["admit"], (), {})
-    assert sb._contradicted_confidence(state, step, None, rel, 0.9) == 0.65
-    assert rel["confidence"] == 0.65
-
-
-def test_no_contradictor_leaves_the_edge_alone(monkeypatch):
-    monkeypatch.setattr(sb, "_seat_spec_of", lambda bundle, predicate: SimpleNamespace(weights={"contradictor": 0.25}))
-    monkeypatch.setattr(sb, "_seat_decl", lambda bundle, predicate: {"contradictors": ["formerly"]})
-    rel = {"subject": "d:lorem", "predicate": "supplies", "object": "d:ipsum", "confidence": 0.9,
-           "evidence": "Lorem supplies Ipsum."}
-    state, step = FlowState(), CompiledStep(0, CAPABILITIES["admit"], (), {})
-    assert sb._contradicted_confidence(state, step, None, rel, 0.9) == 0.9
-    assert rel["confidence"] == 0.9
-
-
-def test_the_admitted_edge_carries_the_confidence_lowered_once(monkeypatch):
-    # through the admit step: the edge it emits is lowered by the weight once, and one contradictor event is recorded
+def test_the_reading_is_judged_on_its_worth_and_the_edge_carries_its_confidence(monkeypatch):
+    # through the admit step: the worth is lowered by the weight once, and one contradictor event is recorded
     from kgspin_core.algebra.calibration import Calibrator
     from kgspin_core.algebra.markers import EvidenceMarker, MarkerArray
     from kgspin_core.algebra.objects import TypedObject
@@ -49,7 +29,7 @@ def test_the_admitted_edge_carries_the_confidence_lowered_once(monkeypatch):
 
     monkeypatch.setattr(sb, "_seat_spec_of", lambda bundle, predicate: SimpleNamespace(weights={"contradictor": 0.25}))
     monkeypatch.setattr(sb, "_seat_decl", lambda bundle, predicate: {"contradictors": ["formerly"]})
-    monkeypatch.setattr(sb, "_rel_confidence_floors", lambda bundle: {"supplies": {"anchor": 0.5}})
+    monkeypatch.setattr(sb, "_rel_confidence_floors", lambda bundle: {"supplies": {"anchor": 0.65}})
     state = FlowState()
     state.put("entity_candidate", [_cand("Lorem", 0), _cand("Ipsum", 25)])
     state.put("relationship_candidate", [{"subject": "default:lorem", "predicate": "supplies", "object": "default:ipsum",
@@ -67,5 +47,5 @@ def test_the_admitted_edge_carries_the_confidence_lowered_once(monkeypatch):
     monkeypatch.setattr(sb, "_mark", _counting_mark)
     sb.admit(state, step, ctx)
     (edge,) = state.get("admitted_relationship")
-    assert edge["confidence"] == 0.65
+    assert edge["confidence"] == 0.9
     assert applied == [0.65]

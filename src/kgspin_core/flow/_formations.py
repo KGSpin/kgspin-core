@@ -2,8 +2,8 @@
 
 A FORMATION is one producer's one reading of one place in the text that put an edge on the wire, or met an edge that was
 already there. Each formation writes what it read, and nothing it did not read, and the edge carries them all under
-``formations``, in the order they were made. The record decides no admission: no judgment, floor or merge reads it. An
-edge judged on a summed floor carries one of them as its headline (:func:`._rel_producers.headline`).
+``formations``, in the order they were made. Admission judges each one on its own evidence (:mod:`._reading_worth`), and
+the edge carries one of them as its headline (:func:`._rel_producers.headline`).
 
 One record holds:
 
@@ -19,6 +19,10 @@ One record holds:
 * ``sentence_index``: the sentence of the support span, or ``[first, last]`` where it crosses sentences.
 * ``confidence`` and ``confidence_basis``: ``measured`` (a probability or a seat-choice mass), ``declared_strength``
   (a number the bundle declares) or ``undeclared``, and then the confidence is None.
+* ``list_cue_at``: only on a list member's reading, where the trigger word that opens the list stands. The member is
+  read there: in that word's clause, and in its sentence.
+* ``worth``, ``against`` and ``stands`` (added at admission): the confidence less what speaks against the reading, what
+  was taken off by name, and whether the reading holds the edge up.
 * ``votes`` and ``births``: the typing votes this reading cast on its endpoints, and the endpoints it gave birth to
   (added at admission, :func:`stamp_votes`).
 
@@ -57,6 +61,9 @@ HIERARCHY_EVIDENCE_KEY = "hierarchy_evidence"
 SELF_REFERENCE = "self_reference"
 STRUCTURED_FIELD = "structured_field"
 
+#: The record key of the offset where a list's trigger word stands.
+LIST_CUE_AT = "list_cue_at"
+
 Span = Tuple[int, int]
 _OTHER = {"subject": "object", "object": "subject"}
 
@@ -86,7 +93,8 @@ def sentence_range(support: Optional[Sequence[int]], sentences: Iterable[Mapping
 def record(*, producer: str, element: str, reason: str, confidence: Any, basis: str,
            support_span: Optional[Sequence[int]], sentence_index: Union[int, List[int], None],
            subject: Optional[Sequence[int]] = None, object: Optional[Sequence[int]] = None,  # noqa: A002 - a seat name
-           spans: Iterable[Sequence[int]] = (), tokens: Iterable[str] = ()) -> Dict[str, Any]:
+           spans: Iterable[Sequence[int]] = (), tokens: Iterable[str] = (),
+           list_cue_at: Optional[int] = None) -> Dict[str, Any]:
     """One formation's record (the fields are the module's)."""
     if element not in ELEMENT_KINDS or basis not in BASES:
         raise ValueError(f"not a formation record: element {element!r}, confidence basis {basis!r}")
@@ -100,6 +108,7 @@ def record(*, producer: str, element: str, reason: str, confidence: Any, basis: 
         "sentence_index": sentence_index,
         "confidence": None if basis == UNDECLARED or confidence is None else float(confidence),
         "confidence_basis": basis,
+        **({} if list_cue_at is None else {LIST_CUE_AT: int(list_cue_at)}),
     }
 
 
@@ -139,7 +148,12 @@ def moved(formations: Iterable[Mapping[str, Any]], to: Callable[[Sequence[int]],
     def at(span: Optional[Sequence[int]], to: Callable[[Sequence[int]], Optional[Sequence[int]]] = to
            ) -> Optional[List[int]]:
         return _span(to(span)) if span else None
-    return [{**f, "support_span": at(f["support_span"], support),
+    def head(f: Mapping[str, Any]) -> Dict[str, Any]:
+        if LIST_CUE_AT not in f:
+            return {}
+        there = at((f[LIST_CUE_AT], f[LIST_CUE_AT] + 1))
+        return {LIST_CUE_AT: there and there[0]}
+    return [{**f, **head(f), "support_span": at(f["support_span"], support),
              "endpoint_spans": {s: at(v) for s, v in f["endpoint_spans"].items()},
              "element": f["element"] and {**f["element"], "spans": [s for s in map(at, f["element"]["spans"]) if s]}}
             for f in formations]
@@ -159,11 +173,12 @@ _VOTE_BASES = {
 
 
 def sentences_apart(formation: Mapping[str, Any]) -> int:
-    """How many sentences lie between the first and the last sentence of the formation's support."""
-    return max(0, len(_sentences(formation["sentence_index"])) - 1)
+    """How many sentences lie between the first and the last sentence of the formation's support; 0 for a list member,
+    which is read where its list opens."""
+    return 0 if formation.get(LIST_CUE_AT) is not None else max(0, len(sentences(formation["sentence_index"])) - 1)
 
 
-def _sentences(value: Any) -> range:
+def sentences(value: Any) -> range:
     if isinstance(value, (list, tuple)):
         return range(int(value[0]), int(value[1]) + 1)
     return range(0) if value is None else range(int(value), int(value) + 1)
@@ -183,7 +198,7 @@ def _cast_by(formation: Mapping[str, Any], predicate: str, seat: str, detail: Ma
     if at is None:
         head = str(detail.get("list_unit") or "").partition(":")[0]
         at = int(head) if head.isdigit() else None
-    return at is None or int(at) in _sentences(formation["sentence_index"])
+    return at is None or int(at) in sentences(formation["sentence_index"])
 
 
 def stamp_votes(rel: MutableMapping[str, Any], endpoints: Mapping[str, Sequence[Any]], families: Iterable[str]) -> None:

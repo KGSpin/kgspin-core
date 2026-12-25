@@ -25,7 +25,7 @@
    "subject": "Orvane Corporation",
    "predicate": "acquired",
    "object": "Quillon Corporation",
-   "confidence": 0.9533,
+   "confidence": 0.961,
    "sources": [
     "model_proposal"
    ],

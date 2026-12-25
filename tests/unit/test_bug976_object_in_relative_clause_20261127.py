@@ -1,5 +1,5 @@
-"""A model proposal whose OBJECT stands only inside a relative clause about ANOTHER
-candidate is refused at admit, beside the agent check.
+"""A reading whose OBJECT stands only inside a relative clause about ANOTHER candidate fails the clause licence,
+beside the agent check.
 
 "Talbrin Corporation acquired Orvel Corporation, which owned Kesh Corporation.": the trigger licenses Talbrin as the
 agent, and GLiREL proposes Talbrin -> Kesh (E1568). Kesh is the object of "which owned", a clause about Orvel. Before,
@@ -51,21 +51,20 @@ def _run(monkeypatch, *, doc, licensed=("talbrin",), armed=True, spans=SPANS):
     monkeypatch.setattr(SB, "_clause_licence_on", lambda _b, _p: (armed, None))
     monkeypatch.setattr(SB, "main_entity_id", lambda _st: None)
     monkeypatch.setattr(SB, "_seat_parse", lambda _text: doc)
-    marks = _run.marks = []
-    monkeypatch.setattr(SB, "_mark", lambda _st, _sp, mech, outcome, _why="", **kw:
-                        marks.append((mech, outcome, dict(kw, why=_why))))
     read = N(mechanism=SB.CLAUSE_LICENCE, inputs={"reason_code": SB.CLAUSE_LICENCE_READ, "predicate": "acquired",
                                                   "sentence_index": 0, "licensed": list(licensed)})
     rels = [{"subject": "talbrin", "predicate": "acquired", "object": o, "evidence": TEXT,
              "evidence_source": SB.SOURCE_MODEL_PROPOSAL, "source": "hmodule"} for o in ("orvel", "kesh")]
-    kept = SB._clause_licence_gate(_State([read], cands), None, None, rels)
-    return [r["object"] for r in kept], [kw.get("reason_code") for _, o, kw in marks if o == "refused"]
+    ask = SB._clause_licence_reader(_State([read], cands), object(), {"acquired"})
+    failed = {r["object"]: ask(r, [0]) for r in rels} if ask else {}
+    _run.found = [why for why in failed.values() if why]
+    return [r["object"] for r in rels if not failed.get(r["object"])], [why[0] for why in _run.found]
 
 
 def test_the_object_inside_a_relative_clause_about_another_candidate_is_refused(monkeypatch):
     kept, refused = _run(monkeypatch, doc=_doc_relcl())
     assert kept == ["orvel"]
-    assert refused == [SB.MODEL_PROPOSAL_OBJECT_IN_RELATIVE_CLAUSE]
+    assert refused == [SB.OBJECT_IN_RELATIVE_CLAUSE]
 
 
 def test_control_without_a_relative_clause_keeps_both_objects(monkeypatch):
@@ -90,21 +89,19 @@ def test_a_predicate_with_the_licence_off_is_untouched(monkeypatch):
 
 def test_the_agent_check_is_unchanged(monkeypatch):
     kept, refused = _run(monkeypatch, doc=_doc_relcl(), licensed=("orvel",))
-    assert kept == [] and refused == [SB.MODEL_PROPOSAL_AGENT_UNLICENSED] * 2
+    assert kept == [] and refused == [SB.AGENT_UNLICENSED] * 2
 
 
-def test_the_refusal_names_the_clause_by_its_candidate_not_its_head_word(monkeypatch):
+def test_the_record_names_the_clause_by_its_candidate_not_its_head_word(monkeypatch):
     """the record named the clause "about 'Corporation'" (the parse's head word); it names the
     candidate mention holding that head ("Orvel Corporation"). The decision is unchanged."""
     _run(monkeypatch, doc=_doc_relcl())
-    (kw,) = [kw for _, o, kw in _run.marks if o == "refused"]
-    assert kw["antecedent"] == list(SPANS["orvel"])
-    assert "which is about 'Orvel Corporation'" in kw["why"]
-    assert kw["relative_clause"] == [48, 76]
+    ((_code, (index, clause, _text)),) = _run.found
+    assert (index, clause) == (0, (*SPANS["orvel"], 48, 76))
 
 
 def test_a_head_word_in_no_candidate_mention_is_named_as_itself(monkeypatch):
     spans = {"talbrin": (0, 19), "orvel": (100, 117), "kesh": (60, 76)}   # no candidate holds Corporation@35
     _run(monkeypatch, doc=_doc_relcl(), spans=spans)
-    (kw,) = [kw for _, o, kw in _run.marks if o == "refused"]
-    assert kw["antecedent"] == [35, 46] and "which is about 'Corporation'" in kw["why"]
+    ((_code, (_index, clause, _text)),) = _run.found
+    assert clause[:2] == (35, 46)

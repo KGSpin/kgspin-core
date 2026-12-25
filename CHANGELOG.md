@@ -12,18 +12,13 @@
   `sentence_index` (a first and last where it does); the `confidence` and its `confidence_basis` (`measured`,
   `declared_strength`, or `undeclared`, which has no number); and the `votes` and `births` it caused. Spans are document
   offsets. A reading of a table row or a signature block is placed in that row or block; a name or a word the row does
-  not write, or writes more than once, has no span. No decision reads the records; nothing else in the output moves. The binder turns the records with an edge
+  not write, or writes more than once, has no span. The binder turns the records with an edge
   whose ends it swaps, and an edge that two edges fall together into keeps the records of both. The output grows: on a
   long document (39,500 characters) the JSON was 42% larger on `discovery_deep` and 50% on `fan_out_deep`; the ledger
   grew 8%, the run time did not.
-- **The ledger says what judging each reading on its own evidence would decide (record only).** Four records of the
-  ledger's suppression part, written at `admit`, and where the licensing lever refuses an edge: `shadow_governance` (a
-  reading that stands across a contrast such as "rather than X" would be refused, one wholly inside it kept, by the
-  sentence's parse), `shadow_contrast_kill` (a contrast that covers the trigger word and names nobody denies the
-  relationship), `shadow_worth` (each reading's confidence less what speaks against it, never below 0, and whether the
-  edge would stand, beside today's answer) and `shadow_independence` (whether both endpoints are what their seats ask
-  on evidence no relationship and no list cast). They refuse nothing, number no event and enter no decision's chain. A
-  contrast is read only in a flow that parses.
+- **The ledger says what one more judgment of a reading would decide (record only).** `shadow_independence`, a record of
+  the ledger's suppression part written at `admit`: whether both endpoints are what their seats ask on evidence no
+  relationship and no list cast. It refuses nothing, numbers no event and enters no decision's chain.
 - **The wiring check runs the lorem bed on another flow.** `lorem --flow NAME` runs every passage on one of the bed's
   flow variants, against that flow's own baselines (`tests/wiring_check/baseline-NAME/`). The fan-out flow's are
   recorded (`baseline-lorem_fan_out/`).
@@ -43,6 +38,46 @@
 
 ### Changed
 
+- **A contrast phrase denies the words it introduces, and nothing else.** The phrases are the relationship's
+  `precision.licensing_cue.inversion_cues` ("rather than", "instead of", "without"); the words one introduces are read
+  from the sentence's parse. A reading whose parts (its two names and its relationship word) stand on both sides of them
+  is worth 0, whichever producer formed it; a reading that names no word of its own, a relation model's, is read with
+  the declared word that stands between its names. A reading wholly inside a contrast, or wholly outside, is untouched;
+  "its" inside stands for the subject of the statement. So "acquired Harvell Corporation instead of Pellam Corporation"
+  gives one purchase, and "divested, instead of acquired, Harvell Corporation" the sale and no purchase. The ledger says
+  what was denied and by which phrase (`precision_lever`, reason code `contrast_denied`). Until now a phrase within
+  `cue_window_tokens` before a trigger word cost that word its licence, whatever it introduced, and a relation model's
+  reading was never asked; that window is now read only in a flow that does not parse. Such a flow reads no contrast,
+  and its ledger says so (`contrast_unread`).
+- **Every reading of a relationship is judged on its own evidence.** A reading is worth its confidence (times its
+  producer's weight on a summed floor) less what speaks against that reading, never below 0. On a floor per source each
+  reading meets its own source's floor, and the edge stands if any of them reaches it; on a summed floor each producer
+  adds its best reading. Every edge, on both kinds of floor, shows the reading worth most of those that hold it up:
+  `confidence`, `evidence_source`, `producer` and rule provenance are that reading's, copied whole. Two readings never
+  combine into a confidence. Each record in `formations` now also says its `worth`, what was taken off (`against`) and
+  whether it `stands`. `confidence`, `against` and `worth` stay three separate fields; `worth` is the number a consumer
+  should threshold and sort on.
+- **Nothing takes another reading's place.** An anchor, a possessive, a compound or a master's name that met a relation
+  model's edge for the same fact replaced it, and one refusal then removed both. Each now forms its own edge, meets the
+  gates on its own evidence, and the two become one edge just before the floor (`provenance_dedupe`, reason code
+  `one_edge_per_triple`; the supports add up). The refusal code `anchor_edge_over_proposal` and the key `superseded_by`
+  on an edge are gone.
+- **A lost licence costs the reading that lost it, in every flow.** `precision.licensing_cue` refused the edge at
+  `sieve_relationships` and `bind_relationships`; it is now asked at `admit` of each reading a trigger word formed, at
+  that word, and takes the setting's `weight` off its worth (blueprint schema 6.3.53; none declared: all of it). A
+  relation model's reading, an LLM's, a possessive's and two types in one sentence have no licence to lose. A list
+  member stands where its list's header stands (`list_cue_at` on its record), in the header's clause and sentence. The
+  fan-out flows read the licence of every trigger's edge, not only the binder's.
+- **The clause licence is asked of every reading but the anchor's own**, not of a relation model's only, and takes
+  `formation.clause_licence_weight` off (none declared: all of it). Its reason codes are `agent_unlicensed` and
+  `object_in_relative_clause`, as `applied` events of `clause_licence`.
+- **A contradictor and a sentence distance lower the readings they reach.** The contradictor is looked for in the
+  sentences a reading's support stands in, and the distance is that reading's own. The edge keeps the confidence that
+  was read; the lowered number is the record's `worth`.
+- An edge that states no confidence because its relationship declares no `signal_strength` stands on a floor of 0 only
+  when a construction formed it, as an anchor's does.
+- `relationship_sources.kind_of` and `KIND_OF_SOURCE` are removed; `is_proposal` says whether a model or an LLM asserted
+  the edge. The ledger's `shadow_worth` record is gone: admission applies what it described.
 - **The main entity fills only a seat the text leaves empty; it never turns a pair.** Where a relationship's two seats
   want one type, `relationships.<REL>.protagonist_role` used to turn any pair the main entity was a side of: the relation
   model's proposals on every flow that runs one, and the anchors' pairs of a relationship without a weighted seat choice.
@@ -61,25 +96,20 @@
   proposal of the same pair the other way round from the same sentence is refused at `admit` (`endpoint_direction`,
   reason `model_proposal_reverses_bound_anchor`), as one that reverses a written nominal already was. "Rather than a
   rival, Castrel Corporation is a subsidiary of Darvale Corporation" gave both directions. An anchor without a `bind`
-  refuses nothing.
+  refuses nothing, nor does one that a contrast denies, or whose trigger word lost its licence and is worth 0 for it.
 - **Breaking for bundles: two edge producers have their own names (blueprint schema 6.3.52).** `construction` is an
   edge read off how two names are written together (a possessive, a name written as another's modifier, a maker inside
   its product's name), stamped `anchor` before; `agentic_proposal` is an edge an LLM asserted, stamped
   `model_proposal` before. A per-source `confidence_floor` map and an `evidence_weights` map must each name them: a
   bundle without the two cells is refused at load, naming them. Given the `anchor` and `model_proposal` values, no edge
-  appears or disappears. Every rule that treated these edges as an anchor's or a model's still does
-  (`relationship_sources.kind_of`): the licensing window, the merge of an anchor over a model's proposal, the document
-  subject. On a summed floor an edge that a declared word and a construction both state now adds two producers, not
+  appears or disappears. On a summed floor an edge that a declared word and a construction both state now adds two producers, not
   one. No bundle the blueprint ships declares a summed floor on a relationship with a construction.
 - **A confidence never falls below 0, and an edge that spends all of its own clears no floor.** What a contradictor or
   a sentence distance takes off stops at 0, on a floor per source and in a summed mass; an edge taken to 0 is refused
   even at a floor of 0.0, where it was compared as 0 >= 0. An edge whose confidence is 0 with nothing against it is
   compared as before.
-- **An edge judged on a summed floor carries its strongest reading.** Its `confidence`, `evidence_source`, `producer`
-  and rule provenance are those of the reading with the largest weight times confidence (less what the sentence distance
-  takes off), not of the reading that came first. A relationship with a floor per source keeps the first reading's, or
-  the one that took it over, since that is the number its floor reads. The quoted sentence, its offsets and the
-  direction stay the first reading's on both.
+- An edge's quoted sentence, its offsets and its direction are those of the first reading of the text (of the first
+  proposal where nothing read it), whichever reading is in front.
 - **A confidence nobody stated is null.** An officer-table row carried 0.0 and an LLM's assertion 1.0 (marked
   uncalibrated); both now carry `confidence: null` with `confidence_basis: undeclared`. A summed floor weighs one at
   1.0; on a floor per source each stands where it stood (a table row on a floor of 0.0 only, an LLM's assertion on any).

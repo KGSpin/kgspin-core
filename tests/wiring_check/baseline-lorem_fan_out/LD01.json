@@ -138,7 +138,7 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 2
+   "support": 3
   },
   {
    "subject": "Orrin Talvek",
@@ -149,7 +149,7 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 2,
+   "support": 3,
    "fields": [
     {
      "field": "tense",
@@ -176,7 +176,7 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 1
+   "support": 2
   },
   {
    "subject": "Orvik Corporation",
@@ -187,13 +187,13 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 1
+   "support": 2
   },
   {
    "subject": "Orvik Corporation",
    "predicate": "offers",
    "object": "Quellor Suite",
-   "confidence": 0.6116,
+   "confidence": 1.0,
    "sources": [
     "cue_claim",
     "model_proposal"

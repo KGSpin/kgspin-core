@@ -26,26 +26,21 @@ declares no ``signal_strength`` counts confidence 1.0; so does any reading that 
 of an officer table, an LLM's assertion). The edge says so (``confidence`` null, ``confidence_basis: undeclared``) and
 never carries the 1.0 as if someone had measured it.
 
-NEVER BELOW 0. A term that speaks against an edge lowers what it is worth to 0 at most, and an edge a term took to 0
-adds nothing, whatever the floor (:func:`worth`).
+NEVER BELOW 0. What speaks against a reading lowers its worth to 0 at most, and a reading something took to 0 adds
+nothing, whatever the floor (:func:`worth`; the terms are :mod:`._reading_worth`'s). Each producer adds its best reading.
 
-THE HEADLINE (:func:`headline`). An edge judged on the summed mass carries, beside all its ``formations``, the whole
-record of the one that is worth most: its producer, its confidence as carried, what it read and where.
+THE HEADLINE (:func:`headline`). Every admitted edge carries, beside all its ``formations``, the whole record of the one
+worth most among those that hold it up: its producer, its confidence as carried, what it read and where, what it is
+worth and what was taken off. The readings of an edge never combine into a confidence.
 
-THE SENTENCE DISTANCE. An edge formed across sentences (a declared ``seat_choice.sentence_window`` above 0) carries
-``sentences_apart`` (max - min of the sentence indexes of its seats and its anchor or cue). The CLOSEST formation
-counts: a formation inside one sentence (every producer that takes no window) sets it to 0, and an edge that never
-carried it was formed inside one sentence. Under the collapse the distance enters as one negative contributor after
-the producers (``sentence_distance``, weight ``w``, raw ``-d``, part ``-w*d``), so the sum still faces one floor; the
-mass written is never below 0.
-
-Absent (no ``evidence_weights`` / no mass floor on the predicate) = today's behaviour: the per-source floor of the
-first producer. Core holds no number: every weight and floor is the artifact's.
+Absent (no ``evidence_weights`` / no mass floor on the predicate): the floors are per source, each reading meets its own
+source's floor, and the edge stands on any reading that reaches it. Core holds no number: every weight and floor is the
+artifact's.
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Mapping, MutableMapping, Optional, Tuple
+from typing import Any, Dict, List, Mapping, MutableMapping, Optional, Sequence, Tuple
 
 from kgspin_core.flow import _formations as _FM
 
@@ -70,8 +65,9 @@ PRODUCER_KEY = "producer"
 #: confidence to state (``undeclared``, beside ``confidence: None``) and by the headline.
 BASIS_KEY = "confidence_basis"
 #: What a floor per source compares for an edge that states no confidence, by its source: an officer-table row stands on
-#: a floor of 0 only; an LLM's assertion passed the vocabulary filter and stands on any.
-UNDECLARED_ON_A_SOURCE_FLOOR = {PRODUCER_ANCHOR: 0.0, PRODUCER_AGENTIC_PROPOSAL: 1.0}
+#: a floor of 0 only, as does a pattern whose relationship declares no strength; an LLM's assertion passed the vocabulary
+#: filter and stands on any.
+UNDECLARED_ON_A_SOURCE_FLOOR = {PRODUCER_ANCHOR: 0.0, PRODUCER_CONSTRUCTION: 0.0, PRODUCER_AGENTIC_PROPOSAL: 1.0}
 
 #: The collapse's verdict on one edge: ``{mass, floor, admitted, contributors: [{producer, confidence, weight,
 #: mass, confidence_basis}]}``, in :data:`PRODUCERS` order.
@@ -103,8 +99,10 @@ def worth(confidence: float, weight: float, terms: Mapping[str, float]) -> Tuple
     """``(worth, cut)``: ``weight * confidence`` less every term, never below 0; ``cut`` when a term took it to 0, and
     then it adds nothing, whatever the floor."""
     against = sum(terms.values())
+    if not against:
+        return weight * confidence, False       # exact: no term, no rounding
     value = lowered(weight * confidence, against)
-    return value, against > 0 and value <= 0
+    return value, value <= 0
 
 
 def weighed_as(producer: str, confidence: Optional[float], strength_declared: bool) -> Tuple[float, str]:
@@ -146,12 +144,6 @@ def initial_producer(rel: Mapping[str, Any]) -> Optional[str]:
         return str(stamped)
     source = rel.get("evidence_source")
     return str(source) if source in PRODUCERS else None
-
-
-def same_kind(one: Optional[str], other: Optional[str]) -> bool:
-    """Do two producers read the same kind of evidence (:data:`~.relationship_sources.KIND_OF_SOURCE`)?"""
-    from kgspin_core.capabilities.relationship_sources import KIND_OF_SOURCE
-    return KIND_OF_SOURCE.get(one, one) == KIND_OF_SOURCE.get(other, other)
 
 
 def _record(rel: MutableMapping[str, Any]) -> Dict[str, Optional[float]]:
@@ -223,47 +215,30 @@ def merge(kept: MutableMapping[str, Any], other: Mapping[str, Any]) -> None:
     _FM.join(kept, other)
 
 
-def collapse(rel: MutableMapping[str, Any], weights: Mapping[str, float], *,
-             strength_declared: bool, distance_weight: Optional[float] = None) -> Tuple[float, List[Dict[str, Any]]]:
-    """``(mass, contributors)`` of one edge: each recorded producer's weight x confidence, summed in
-    :data:`PRODUCERS` order. ``contributors`` is the per-producer record written to the ledger and the output.
-    ``distance_weight``: the declared ``sentence_distance`` weight; where it is given and the edge carries
-    ``sentences_apart`` above 0, one negative contributor follows the producers (``-w*d``)."""
-    rec = _record(rel)
+def collapse(judged: Sequence[Any]) -> Tuple[float, List[Dict[str, Any]]]:
+    """``(mass, contributors)`` of one edge's judged readings (:class:`~._reading_worth.Judged`): each producer's best
+    reading, summed in :data:`PRODUCERS` order. ``contributors`` is the per-producer record written to the ledger and
+    the output; ``against`` names what was taken off a reading, where something was."""
     mass = 0.0
     contributors: List[Dict[str, Any]] = []
     for producer in PRODUCERS:
-        if producer not in rec:
+        own = [j for j in judged if j.producer == producer]
+        if not own:
             continue
-        confidence, basis = weighed_as(producer, rec[producer], strength_declared)
-        weight = float(weights.get(producer, 0.0))
-        part = weight * confidence
-        mass += part
-        contributors.append({"producer": producer, "confidence": confidence, "weight": weight, "mass": part,
-                             "confidence_basis": basis})
-    d = int(rel.get(SENTENCES_APART_KEY) or 0)
-    if distance_weight is not None and d > 0:
-        w = float(distance_weight)
-        part = -w * d
-        mass = lowered(mass, w * d)
-        contributors.append({"signal": DISTANCE_SIGNAL, "weight": w, "raw": -float(d), "part": round(part, 6),
-                             "mass": round(part, 6)})
+        best = max(own, key=lambda j: j.worth)
+        mass += best.worth
+        contributors.append({"producer": producer, "confidence": best.confidence, "weight": best.weight,
+                             "mass": best.worth, "confidence_basis": best.basis,
+                             **({"against": dict(best.against)} if best.against else {})})
     return mass, contributors
 
 
-def headline(rel: Mapping[str, Any], weights: Mapping[str, float], *, strength_declared: bool,
-             distance_weight: Optional[float] = None) -> Optional[int]:
-    """Which formation of an edge judged on the summed mass is worth most: the producer's weight x the confidence it is
-    weighed at, less the sentence distance. On a tie the earlier producer in :data:`PRODUCERS`, then the earlier
-    reading. None for an edge with no records."""
-    def rank(at: int) -> Tuple[float, int, int]:
-        f = formations[at]
-        producer = str(f["producer"])
-        value, _cut = worth(weighed_as(producer, f["confidence"], strength_declared)[0], weights.get(producer, 0.0),
-                            {DISTANCE_SIGNAL: (distance_weight or 0.0) * _FM.sentences_apart(f)})
-        return value, -PRODUCERS.index(producer), -at
+def headline(rel: Mapping[str, Any]) -> Optional[int]:
+    """Which of an admitted edge's formations is worth most among those that hold it up. On a tie the earlier producer
+    in :data:`PRODUCERS`, then the earlier reading. None for an edge with no judged records."""
     formations = rel.get(_FM.FORMATIONS_KEY) or ()
-    return max(range(len(formations)), key=rank, default=None)
+    return max((at for at, f in enumerate(formations) if f.get("stands")),
+               key=lambda at: (formations[at]["worth"], -PRODUCERS.index(formations[at]["producer"]), -at), default=None)
 
 
 def with_headline(rel: Mapping[str, Any], at: Optional[int]) -> Dict[str, Any]:

@@ -25,11 +25,12 @@
    "subject": "Orvik Corporation",
    "predicate": "acquired",
    "object": "Harvell Corporation",
-   "confidence": 0.4957,
+   "confidence": 0.9957,
    "sources": [
+    "anchor",
     "model_proposal"
    ],
-   "support": 1
+   "support": 2
   }
  ]
 }

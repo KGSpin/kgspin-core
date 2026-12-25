@@ -83,7 +83,7 @@ from kgspin_core.capabilities.evidence_families import (
 #: edge to be judged by a floor nobody meant, and the receipt
 #: (docs/contracts/core-evidence-families.json) would not know.
 from kgspin_core.capabilities.relationship_sources import (
-    KIND_OF_SOURCE, SOURCE_ANCHOR, SOURCE_CONSTRUCTION, SOURCE_CUE_CLAIM, SOURCE_MODEL_PROPOSAL, kind_of, source_of,
+    SOURCE_ANCHOR, SOURCE_CONSTRUCTION, SOURCE_CUE_CLAIM, SOURCE_MODEL_PROPOSAL, is_proposal, source_of,
 )
 from kgspin_core.capabilities.vocabularies import (
     ANCHOR_BIND_PARSED_KINDS as _ANCHOR_BIND_PARSED_KINDS,
@@ -12185,11 +12185,8 @@ def _form_embedded_master_edges(state: FlowState, step: CompiledStep, bundle: An
                     **_declared_strength(bundle, predicate), support=(a, b),
                     **({"subject": _head_at, "object": (a, b)} if p["seat"] == SEAT_SUBJ
                        else {"subject": (a, b), "object": _head_at}))
-                # An anchor-sourced edge supersedes a model proposal for the
-                # same fact (as compound_formation's does); else it raises support
-                if triple in by_triple and not _anchor_takes_over(
-                        state, step, by_triple[triple], predicate=predicate, triple=triple,
-                        sentence_index=int((sent or {}).get("index", -1)), module=module):
+                # It forms its own edge beside a proposal for the same fact; else it raises support
+                if triple in by_triple and not is_proposal(by_triple[triple]):
                     existing = by_triple[triple]
                     existing["support"] = int(existing.get("support", 1)) + 1
                     _RP.corroborate(existing, _RP.PRODUCER_EMBEDDED_MASTER,
@@ -17045,9 +17042,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                 _m_at = {identity_of(obj_end): _pick_span(_obj_pick), identity_of(_judged): _member_at}
                 _mformed = _anchor_formation(state, bundle, sent, hit, reason=COORDINATED_SUBJECT,
                                              subject=_m_at.get(_mtriple[0]), object=_m_at.get(_mtriple[2]))
-                if _mtriple in by_triple and not _anchor_takes_over(
-                        state, step, by_triple[_mtriple], predicate=hit.predicate,
-                        triple=_mtriple, sentence_index=sent["index"]):
+                if _mtriple in by_triple and not is_proposal(by_triple[_mtriple]):
                     _existing = by_triple[_mtriple]
                     _existing["support"] = int(_existing.get("support", 1)) + 1
                     _RP.corroborate(_existing, _RP.PRODUCER_ANCHOR, getattr(hit, "confidence", None))   # c20: the producer that met this edge
@@ -17279,9 +17274,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                 _written_at.setdefault(identity_of(_pk[1]), _pick_span(_pk))
         _formed = _anchor_formation(state, bundle, sent, hit, reason="trigger",
                                     subject=_written_at.get(triple[0]), object=_written_at.get(triple[2]))
-        if triple in by_triple and not _anchor_takes_over(
-                state, step, by_triple[triple], predicate=hit.predicate, triple=triple,
-                sentence_index=sent["index"]):
+        if triple in by_triple and not is_proposal(by_triple[triple]):
             existing = by_triple[triple]
             existing["support"] = int(existing.get("support", 1)) + 1
             _RP.corroborate(existing, _RP.PRODUCER_ANCHOR, getattr(hit, "confidence", None))   # c20: the producer that met this edge
@@ -17346,7 +17339,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
         _after_cue_colon = ":" in _gap and not re.search(r"[;.]", _gap)
         if _lid is not None or _after_cue_colon or \
                 {(int(sent["index"]), triple[2]), (int(sent["index"]), triple[0])} & _list_heads:
-            rel[LIST_CUE_AT_KEY] = int(trigger_at)   # r59/r62/r63: what the cue introduces belongs to its clause
+            _formed[_FM.LIST_CUE_AT] = int(trigger_at)      # what the cue introduces belongs to its clause
         _FM.add(rel, _formed)
         rel[SEAT_SPANS_KEY] = {"subject": _written_at.get(triple[0]), "object": _written_at.get(triple[2])}
         by_triple[triple] = rel
@@ -18184,10 +18177,12 @@ def _armed_precision_leaves(bundle: Any, predicate: Optional[str]) -> List[Tuple
     ``empty_content_levers`` keeps, and for the same reason: an admitting event
     must not cost more than the admission.
     """
-    from kgspin_core.execution._native_precision import edge_precision_block
+    from kgspin_core.execution._native_precision import SIEVE_BLOCKS, edge_precision_block
 
     out: List[Tuple[str, Any]] = []
     for lever, content_key in _LEVER_CONTENT_KEYS:
+        if lever not in SIEVE_BLOCKS:
+            continue
         block = edge_precision_block(bundle, predicate, lever)
         if not block.get("enabled", False):
             continue
@@ -18237,21 +18232,73 @@ ALIAS_DISTINCT_DESIGNATIONS: str = "distinct_legal_designations"
 ALIAS_DESIGNATION_AMBIGUOUS: str = "designation_ambiguous"
 
 
+def _announce_levers(state: FlowState, step: CompiledStep, bundle: Any, predicate: Optional[str],
+                     levers: Collection[str], announced: set, at: Mapping[str, Any]) -> None:
+    """Of ``levers``, say once per run which this relationship arms with nothing to look for, and which it declares
+    switched off."""
+    from kgspin_core.execution._native_precision import edge_precision_block
+    from kgspin_core.execution._precision_levers import empty_content_levers
+
+    # === F1 CONTENT · AN ARMED LEVER WITH AN EMPTY LIST SAYS SO ===
+    #
+    # The levers' lists are DOMAIN vocabulary, tuned
+    # like a stoplist. v6.3.2 shipped the SWITCHES and left the CONTENT behind,
+    # and a sieve with an empty lexicon admits everything — the v6.8 sweep
+    # measured 3 256 admitted and 0 refused across every passage, three levers
+    # that never once reached a refusing branch. That reads as "the levers do
+    # nothing"; the truth was "the levers were never given anything to do", and
+    # NOTHING IN THE RUN SAID WHICH.
+    #
+    # It still admits — refusing on an empty list would refuse everything — but
+    # it never admits SILENTLY again. Once per run per predicate per lever,
+    # because a lever armed on six predicates is six declarations and one event
+    # would name only one of them.
+    for _lever, _content_key in empty_content_levers(bundle, predicate):
+        if _lever not in levers or (predicate, _lever) in announced:
+            continue
+        announced.add((predicate, _lever))
+        _mark(state, step, "precision_lever", "no_op",
+              f"{predicate!r} arms the {_lever} lever and its "
+              f"{_content_key!r} is EMPTY, so it can refuse nothing and "
+              f"admits every edge it sees. An armed lever with no content "
+              f"and a satisfied lever look identical in the output; this "
+              f"event is the difference. The list is DOMAIN vocabulary "
+              f"— supply it in the instance, or "
+              f"disarm the lever",
+              predicate=predicate, **at,
+              reason_code="lexicon_empty", lever=_lever,
+              **_bundle_input(
+                  f"relationships.{predicate}.precision."
+                  f"{_lever}.{_content_key}", []))
+
+    # A DECLARED-AND-DISARMED lever reads its switch: the value is what kept
+    # the lever out of this edge's judgement. Once per run per predicate.
+    for _lever in levers:
+        _block = edge_precision_block(bundle, predicate, _lever)
+        if "enabled" not in _block or _block.get("enabled"):
+            continue
+        if (predicate, _lever, "disabled") in announced:
+            continue
+        announced.add((predicate, _lever, "disabled"))
+        _mark(state, step, "precision_lever", "no_op",
+              f"{predicate!r} declares the {_lever} lever DISARMED, so it judges "
+              f"no edge of this predicate on this run",
+              predicate=predicate, **at,
+              reason_code="lever_disabled", lever=_lever,
+              **_bundle_input(
+                  f"relationships.{predicate}.precision.{_lever}.enabled", False))
+
+
 def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
                 predicate: Optional[str],
                 subject_text: str, object_text: str,
                 subject_type: Optional[str], object_type: Optional[str],
                 confidence: float, sentence: str,
                 sentence_index: Optional[int],
-                announced_empty: set,
-                cues: Sequence[str] = (),
-                seat_spans: Optional[dict] = None, evidence_at: Optional[int] = None,
-                list_cue_at: Optional[int] = None) -> Optional[Any]:
+                announced_empty: set) -> Optional[Any]:
     """THE EDGE-SIDE PRECISION SIEVES — one implementation, any seam.
 
-    These three levers — the
-    generic-endpoint sieve, the citation-shape sieve and the licensing-cue
-    clause window — used to live INSIDE ``bind_relationships``, which is a step
+    These levers — the generic-endpoint sieve and the citation-shape sieve — used to live INSIDE ``bind_relationships``, which is a step
     only the three ``fan_out`` flows carry. On ``discovery_deep`` + trigger, the
     flow of record that forms offers, edges are made by
     ``extract_relationships_trigger`` / ``extract_relationships_hmodule`` and go
@@ -18276,28 +18323,17 @@ def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
     the empty-content announcements first — unconditionally, before the arm
     check, because an armed lever with an empty list is a fact about the
     ARTIFACT and must be said on a run where nothing refuses — then span
-    completion, the malformed refusal, generic endpoint, citation shape,
-    licensing window.
-
-    THE CUES. ``cues`` is the licensing vocabulary the
-    FORMATION holds — :func:`_licensing_cues` of the predicate when the edge was
-    formed by an anchor, ``()`` otherwise. Before, no seam passed any, the cue
-    list was always empty, and the licensing lever's inversion guard and no-cue
-    arm could never refuse on a native flow: only ``cross_clause`` could.
+    completion, the malformed refusal, generic endpoint, citation shape. The
+    licensing cue refuses no pair: it is judged per reading at admission.
 
     THE READ KEYS (read-key instrumentation). Every decision event names, beside
     the leaf that decided it, the lever SWITCHES that armed it
-    (``<lever>.enabled``) and — only when the inversion lookback ran — the
-    ``cue_window_tokens`` it ran with. A lever the predicate declares and
+    (``<lever>.enabled``). A lever the predicate declares and
     DISARMS reads its switch too: once per run per predicate per lever, as an
     ``entered`` record (``lever_disabled``).
     """
-    from kgspin_core.execution._native_precision import (
-        PRECISION_BLOCKS, any_edge_lever_enabled, edge_precision_block,
-    )
-    from kgspin_core.execution._precision_levers import (
-        apply_levers, empty_content_levers,
-    )
+    from kgspin_core.execution._native_precision import SIEVE_BLOCKS, any_edge_lever_enabled
+    from kgspin_core.execution._precision_levers import apply_levers
 
     #: ``sentence_index`` is OMITTED rather than written ``null`` when the seam
     #: has none: ``bind_relationships`` always holds the anchor's sentence, and
@@ -18308,57 +18344,10 @@ def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
     #: this logic is asserted not to move.
     _at = {} if sentence_index is None else {"sentence_index": sentence_index}
 
-    # === F1 CONTENT · AN ARMED LEVER WITH AN EMPTY LIST SAYS SO ===
-    #
-    # The levers' lists are DOMAIN vocabulary, tuned
-    # like a stoplist. v6.3.2 shipped the SWITCHES and left the CONTENT behind,
-    # and a sieve with an empty lexicon admits everything — the v6.8 sweep
-    # measured 3 256 admitted and 0 refused across every passage, three levers
-    # that never once reached a refusing branch. That reads as "the levers do
-    # nothing"; the truth was "the levers were never given anything to do", and
-    # NOTHING IN THE RUN SAID WHICH.
-    #
-    # It still admits — refusing on an empty list would refuse everything — but
-    # it never admits SILENTLY again. Once per run per predicate per lever,
-    # because a lever armed on six predicates is six declarations and one event
-    # would name only one of them.
-    for _lever, _content_key in empty_content_levers(bundle, predicate):
-        if (predicate, _lever) in announced_empty:
-            continue
-        announced_empty.add((predicate, _lever))
-        _mark(state, step, "precision_lever", "no_op",
-              f"{predicate!r} arms the {_lever} lever and its "
-              f"{_content_key!r} is EMPTY, so it can refuse nothing and "
-              f"admits every edge it sees. An armed lever with no content "
-              f"and a satisfied lever look identical in the output; this "
-              f"event is the difference. The list is DOMAIN vocabulary "
-              f"— supply it in the instance, or "
-              f"disarm the lever",
-              predicate=predicate, **_at,
-              reason_code="lexicon_empty", lever=_lever,
-              **_bundle_input(
-                  f"relationships.{predicate}.precision."
-                  f"{_lever}.{_content_key}", []))
+    _announce_levers(state, step, bundle, predicate, SIEVE_BLOCKS, announced_empty, _at)
 
     def _switch(lever: str) -> Tuple[str, Any]:
         return (f"relationships.{predicate}.precision.{lever}.enabled", True)
-
-    # A DECLARED-AND-DISARMED lever reads its switch: the value is what kept
-    # the lever out of this edge's judgement. Once per run per predicate.
-    for _lever in PRECISION_BLOCKS:
-        _block = edge_precision_block(bundle, predicate, _lever)
-        if "enabled" not in _block or _block.get("enabled"):
-            continue
-        if (predicate, _lever, "disabled") in announced_empty:
-            continue
-        announced_empty.add((predicate, _lever, "disabled"))
-        _mark(state, step, "precision_lever", "no_op",
-              f"{predicate!r} declares the {_lever} lever DISARMED, so it judges "
-              f"no edge of this predicate on this run",
-              predicate=predicate, **_at,
-              reason_code="lever_disabled", lever=_lever,
-              **_bundle_input(
-                  f"relationships.{predicate}.precision.{_lever}.enabled", False))
 
     if not any_edge_lever_enabled(bundle, predicate):
         return None
@@ -18371,13 +18360,7 @@ def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
         confidence=confidence,
         sentence=sentence,
         predicate=predicate,
-        cues=tuple(cues or ()),
-        seat_spans=seat_spans, evidence_at=evidence_at, list_cue_at=list_cue_at,
     )
-    _window_read = (
-        (f"relationships.{predicate}.precision.licensing_cue.cue_window_tokens",
-         _outcome.cue_window_consulted)
-        if _outcome.cue_window_consulted is not None else (None, None))
     if not _outcome.admitted:
         _refusal_key = _refusal_bundle_key(predicate, _outcome.refusal)
         _lever_of = _REFUSAL_LEVER.get(str(_outcome.refusal))
@@ -18388,7 +18371,7 @@ def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
               f"{object_text!r} refused by the "
               f"{_outcome.refusal} lever; the domain arms it on this "
               f"predicate and the ORDER (span completion -> malformed -> "
-              f"generic endpoint -> citation shape -> licensing window) "
+              f"generic endpoint -> citation shape) "
               f"is what decided which lever spoke first",
               predicate=predicate, **_at,
               reason_code=_outcome.refusal,
@@ -18411,7 +18394,7 @@ def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
                   # if any, travels as context.
                   True if _refusal_key.endswith(".enabled") else _outcome.matched,
                   precision_block=dict(_rel_precision(bundle, predicate)),
-                  **_reads(_refusal_switch, _window_read)))
+                  **_reads(_refusal_switch)))
         return _outcome
     # The ADMITTING side. One event per ARMED lever, each
     # naming its own leaf: "which documents did the generic-endpoint sieve
@@ -18428,9 +18411,7 @@ def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
               predicate=predicate, **_at,
               reason_code="admitted",
               **_bundle_input(_leaf_key, _leaf_value,
-                              **_reads(_switch(_lever),
-                                          _window_read if _lever == "licensing_cue"
-                                          else (None, None))))
+                              **_reads(_switch(_lever))))
     if not _armed_leaves:
         # Armed by a lever this map has no content leaf for (the
         # span-completion malformed arm). The block is what decided it and
@@ -18452,10 +18433,6 @@ def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
 _REFUSAL_LEVER: Dict[str, str] = {
     "generic_endpoint": "generic_endpoint_sieve",
     "citation_shape": "citation_shape_sieve",
-    "no_licensing_cue": "licensing_cue",
-    "inverted_licensing_cue": "licensing_cue",
-    "cross_clause": "licensing_cue",
-    "licensing_endpoint_unlocated": "licensing_cue",
 }
 
 
@@ -18504,33 +18481,6 @@ def _list_lead_titles(bundle: Any) -> frozenset:
         if isinstance(e, dict) and str(e.get("position") or "") != "trailing" for t in (e.get("tokens") or ()))
     return frozenset(titles - only_trailing)
 
-def _licensing_cues(bundle: Any, predicate: Optional[str]) -> Tuple[str, ...]:
-    """The licensing vocabulary of an ANCHOR-formed edge.
-
-    The predicate's own declared anchor tokens — the vocabulary one of which
-    formed the edge — so the licensing lever can see the cue that licensed it:
-    the inversion guard (an inversion cue within ``cue_window_tokens`` before
-    the anchor) and the no-cue arm (the anchor outside every clause the two
-    endpoints share) become reachable on native flows. This is the fallback
-    ``_precision_levers.apply_levers`` already documents ("the cues the calling
-    seam already holds"); no seam passed it.
-
-    A joined cue's hyphen (``-based``) is not part of the word the
-    clause search looks for, so it is stripped. Content only, from the bundle;
-    an edge NOT formed by an anchor (a model proposal, a cue claim) is passed
-    no cues and its licensing judgement is unchanged.
-    """
-    rel = bundle.relationships.get(predicate) if predicate else None
-    if rel is None:
-        return ()
-    out: List[str] = []
-    for token in rel.anchor_scan.get("keywords") or ():
-        word = str(token).strip().strip("-").strip()
-        if word and word not in out:
-            out.append(word)
-    return tuple(out)
-
-
 def _rel_precision(bundle: Any, predicate: Optional[str]) -> Mapping[str, Any]:
     """``relationships.<REL>.precision`` for one predicate, or ``{}``."""
     rel = bundle.relationships.get(predicate) if predicate else None
@@ -18551,7 +18501,7 @@ def _anchor_strength_read(bundle: Any, predicate: str, source: str) -> Tuple[Any
     declared ``signal_strength`` (the scanner copies it onto the hit, the binder
     onto the edge), so the anchor floor judges that value and the output edge
     carries it. ``(None, None)`` for any other source."""
-    if KIND_OF_SOURCE.get(source, source) != SOURCE_ANCHOR:
+    if source not in (SOURCE_ANCHOR, SOURCE_CONSTRUCTION):
         return (None, None)
     rel = bundle.relationships.get(predicate)
     if rel is None:
@@ -19168,10 +19118,10 @@ def _possessor_before(text: str, trigger_at: int, floor: int,
 CLAUSE_LICENCE = "clause_licence"
 CLAUSE_LICENCE_READ = "clause_licence_read"
 SUBJECT_OUTSIDE_CLAUSE = "subject_outside_clause"
-MODEL_PROPOSAL_AGENT_UNLICENSED = "model_proposal_agent_unlicensed"
-#: a model proposal whose OBJECT stands only inside a relative clause about ANOTHER candidate ("<A> acquired
+AGENT_UNLICENSED = "agent_unlicensed"
+#: a reading whose OBJECT stands only inside a relative clause about ANOTHER candidate ("<A> acquired
 #: <B>, which owned <C>": C is B's, not A's) is not the trigger clause's own argument
-MODEL_PROPOSAL_OBJECT_IN_RELATIVE_CLAUSE = "model_proposal_object_in_relative_clause"
+OBJECT_IN_RELATIVE_CLAUSE = "object_in_relative_clause"
 _CLAUSE_GAP_TOKENS = 4
 
 
@@ -19406,68 +19356,30 @@ def _structural_token_gate(state: FlowState, step: CompiledStep, ctx: RunContext
     return kept
 
 
-def _clause_licence_gate(state: FlowState, step: CompiledStep, ctx: RunContext,
-                         rels: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """K1 — a MODEL PROPOSAL on a K-armed predicate is licensed by its sentence's own
-    reading. The trigger records, per (predicate, sentence), which subject the clause
-    licenses (`clause_licence/clause_licence_read`; none when it left the seat
-    empty). A proposal whose sentence was read and whose subject is not licensed is
-    refused (`model_proposal_agent_unlicensed`): "the impairment of <Drug> and costs
-    related to the acquisition of <Target>" does not make the drug the acquirer. A
-    sentence the trigger never read keeps today's behaviour.
-
-    the agent check alone let a proposal with the licensed agent through whatever its OBJECT was. A proposal
-    whose object stands only inside a relative clause about ANOTHER candidate ("<A> acquired <B>, which owned <C>":
-    the model proposes A -> C) is refused too (`model_proposal_object_in_relative_clause`), read from the sentence's
-    shared parse (`_relative_clauses`). A clause about the proposal's own subject, or one holding the subject too, is
-    that subject's reading and refuses nothing."""
-    read = _clause_licence_reader(state, _bundle(ctx), {str(r.get("predicate") or "") for r in rels})
-    if read is None:
-        return rels
-    layout = (state.one("layout_document") if state.has("layout_document") else None) or {}
-    kept: List[Dict[str, Any]] = []
-    for rel in rels:
-        pred = str(rel.get("predicate") or "")
-        found = (read(rel, _edge_sentences(layout.get("sentences") or (), rel))
-                 if kind_of(rel) == SOURCE_MODEL_PROPOSAL else None)
-        if found is None:
-            kept.append(rel)
-            continue
-        reason, at = found
-        _refuse_edge(rel, reason)
-        if reason == MODEL_PROPOSAL_OBJECT_IN_RELATIVE_CLAUSE:
-            _idx, (_a0, _a1, _c0, _c1), _text = at
-            _mark(state, step, CLAUSE_LICENCE, "refused",
-                  f"{pred!r} {rel.get('subject')!r} -> {rel.get('object')!r}: the object stands only inside the "
-                  f"relative clause {_text[_c0:_c1]!r}, which is about {_text[_a0:_a1]!r}, not the proposal's "
-                  f"subject; it is not the trigger clause's argument — the proposal is refused",
-                  predicate=pred, subject=rel.get("subject"), object=rel.get("object"),
-                  sentence_index=_idx, relative_clause=[_c0, _c1], antecedent=[_a0, _a1],
-                  source=rel.get("source"), reason_code=MODEL_PROPOSAL_OBJECT_IN_RELATIVE_CLAUSE)
-            continue
-        _idx, allowed = at
-        _mark(state, step, CLAUSE_LICENCE, "refused",
-              f"{pred!r} {rel.get('subject')!r} -> {rel.get('object')!r}: the model proposed "
-              f"{rel.get('subject')!r} as the agent, but the sentence's own reading licenses "
-              f"{sorted(allowed) or 'no agent'} — the proposal is refused",
-              predicate=pred, subject=rel.get("subject"), object=rel.get("object"),
-              sentence_index=_idx, licensed=sorted(allowed), source=rel.get("source"),
-              reason_code=MODEL_PROPOSAL_AGENT_UNLICENSED)
-    return kept
-
-
-def _edge_sentences(sentences: Iterable[Mapping[str, Any]], rel: Mapping[str, Any]) -> List[int]:
-    """The sentences an edge's evidence prefix opens."""
-    prefix = str(rel.get("evidence", ""))[:_EVIDENCE_CHARS].strip()
-    return [int(s["index"]) for s in sentences if str(s.get("text", ""))[:_EVIDENCE_CHARS].strip() == prefix]
+def _clause_licence_weight(bundle: Any, predicate: str) -> Optional[float]:
+    """``relationships.<REL>.formation.clause_licence_weight``: what a failed clause licence takes off a reading's worth;
+    None where the bundle declares none, and the reading is then taken to 0."""
+    from kgspin_core.execution._native_formation import clause_licence_weight
+    return clause_licence_weight(bundle, predicate)
 
 
 def _clause_licence_reader(state: FlowState, bundle: Any, predicates: Collection[str]
                            ) -> Optional[Callable[[Mapping[str, Any], Sequence[int]], Optional[Tuple[str, Any]]]]:
-    """The clause licence as a question: ``read(edge, sentence indexes)`` is ``(reason code, where)`` when the
-    sentences' own reading refuses the edge's subject or its object (the two cases of :func:`_clause_licence_gate`),
-    None when it does not, when the trigger read none of them, or when the predicate is not armed. None where nothing
-    is armed or nothing was read."""
+    """K1, the clause licence, as a question: ``read(edge, sentence indexes)`` is ``(reason code, where)`` when the
+    sentences' own reading speaks against the edge's subject or its object, None when it does not, when the trigger read
+    none of them, or when the predicate is not armed. None where nothing is armed or nothing was read.
+
+    The trigger records, per (predicate, sentence), which subject the clause licenses (``clause_licence_read``; none when
+    it left the seat empty). Two cases:
+
+    * another subject than the licensed one (``agent_unlicensed``): "the impairment of <Drug> and costs related to the
+      acquisition of <Target>" does not make the drug the acquirer;
+    * an object that stands only inside a relative clause about ANOTHER candidate (``object_in_relative_clause``): "<A>
+      acquired <B>, which owned <C>" does not say A acquired C. Read from the sentence's shared parse
+      (`_relative_clauses`). A clause about the edge's own subject, or one holding the subject too, is that subject's
+      reading and speaks against nothing.
+
+    Admission asks it of every reading but the anchor's own (:mod:`._reading_worth`)."""
     armed = {p for p in predicates if p and _clause_licence_on(bundle, p)[0]}
     if not armed:
         return None
@@ -19498,9 +19410,9 @@ def _clause_licence_reader(state: FlowState, bundle: Any, predicates: Collection
             # empty seat (protagonist_role), nothing else may (design §4.1 K1)
             allowed = {registrant}
         if rel.get("subject") not in allowed:
-            return MODEL_PROPOSAL_AGENT_UNLICENSED, (keys[0][1], allowed)
+            return AGENT_UNLICENSED, (keys[0][1], allowed)
         found = _object_in_foreign_relative_clause(rel, [sent_of[k[1]] for k in keys if k[1] in sent_of], by_ident)
-        return None if found is None else (MODEL_PROPOSAL_OBJECT_IN_RELATIVE_CLAUSE, found)
+        return None if found is None else (OBJECT_IN_RELATIVE_CLAUSE, found)
     return read
 
 
@@ -19605,7 +19517,7 @@ def _written_nominal_direction_gate(state: FlowState, step: CompiledStep, ctx: R
     kept: List[Dict[str, Any]] = []
     for rel in rels:
         pred = str(rel.get("predicate") or "")
-        if not pred or kind_of(rel) != SOURCE_MODEL_PROPOSAL \
+        if not pred or not is_proposal(rel) \
                 or _rel_seats(bundle, pred).get("direction") == "undirected":
             kept.append(rel)
             continue
@@ -19632,12 +19544,18 @@ def _written_nominal_direction_gate(state: FlowState, step: CompiledStep, ctx: R
     return kept
 
 
+def _parses(ctx: RunContext) -> bool:
+    """Does the flow parse its sentences, so that a contrast in one can be read?"""
+    return any(s.capability.parses for s in getattr(getattr(ctx, "flow", None), "steps", ()))
+
+
 def _bound_anchor_direction_gate(state: FlowState, step: CompiledStep, ctx: RunContext,
                                  rels: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """The written nominal's rule for a BOUND anchor: on a DIRECTED predicate a relation model's proposal that reverses
     the pair an anchor's declared ``bind`` seated in the same sentence is refused. The bind names the word that fills
     each seat; the model scores the pair. An anchor without a ``bind``, or whose seats rest on the weighted choice or on
-    reading order, has not stated the direction, and refuses nothing."""
+    reading order, has not stated the direction, and refuses nothing; nor does one that a contrast denies, or whose
+    trigger word lost its licence and is worth 0 for it."""
     by_evidence = _evidence_sentences(state)
 
     def sentences(rel: Mapping[str, Any]) -> List[int]:
@@ -19647,11 +19565,15 @@ def _bound_anchor_direction_gate(state: FlowState, step: CompiledStep, ctx: RunC
     if not bound:
         return rels
     bundle = _bundle(ctx)
+    judge = _RW.Judge(state, bundle, {pred for _s, pred, _o, _i in bound}, parses=_parses(ctx))
+    bound -= {(rel["subject"], rel["predicate"], rel["object"], i) for rel in rels
+              if (rel.get(DIRECTION_STAMP_KEY) or {}).get("basis") == RP_DIRECTION_BIND
+              and all({_RW.CONTRAST, _RW.LICENSING} & j.against.keys() and not j.worth for j in judge.judge(rel)) for i in sentences(rel)}
     kept: List[Dict[str, Any]] = []
     for rel in rels:
         pred = str(rel.get("predicate") or "")
         at = [i for i in sentences(rel) if (rel.get("object"), pred, rel.get("subject"), i) in bound]
-        if not at or kind_of(rel) != SOURCE_MODEL_PROPOSAL or _rel_seats(bundle, pred).get("direction") == "undirected":
+        if not at or not is_proposal(rel) or _rel_seats(bundle, pred).get("direction") == "undirected":
             kept.append(rel)
             continue
         _refuse_edge(rel, BOUND_ANCHOR_DIRECTION_PRECEDENCE)
@@ -19687,7 +19609,7 @@ def _write_undirected_once(state: FlowState, step: CompiledStep, ctx: RunContext
       ``relation_direction`` records the proposed order and the canonical one;
     * two edges that are one edge in canonical order are written ONCE: the first
       on the wire keeps its evidence, ``support`` adds up (support counts
-      assertions), ``confidence`` is the larger, and a different producer is
+      assertions), the readings of both stand on it, and a different producer is
       listed in ``corroborated_by`` — ``relation_direction/applied``,
       ``undirected_one_edge``, naming both proposals and the edge key.
 
@@ -19745,7 +19667,6 @@ def _write_undirected_once(state: FlowState, step: CompiledStep, ctx: RunContext
             kept = by_key[key]
             kept["support"] = int(kept.get("support", 1)) + int(rel.get("support", 1))
             _RP.merge(kept, rel)   # c20: both directions' producers on the one edge
-            _RP.carry_stronger(kept, rel.get("confidence"))
             if rel.get("source") and rel.get("source") != kept.get("source") \
                     and rel.get("source") not in (kept.get("corroborated_by") or ()):
                 kept["corroborated_by"] = list(kept.get("corroborated_by") or ()) + [
@@ -19813,24 +19734,17 @@ def _rel_collapse_table(bundle: Any) -> Mapping[str, Tuple[Dict[str, float], flo
     return out
 
 
-def _admit_by_collapse(state: FlowState, step: CompiledStep, rel: Dict[str, Any],
-                       cfg: Tuple[Dict[str, float], float, bool], bundle: Any = None) -> bool:
-    """One edge through the collapse: its producers' summed mass against the predicate's mass floor. The record
-    (every contributor, its confidence, weight and mass) is written on the edge (``producers``,
-    ``evidence_mass``) and in the ledger, admitted or not. An edge formed across sentences (``sentences_apart``
-    d > 0) adds one negative contributor, the declared ``sentence_distance`` weight x -d."""
-    weights, floor, strength_declared = cfg
+def _admit_by_collapse(state: FlowState, step: CompiledStep, rel: Dict[str, Any], judged: Sequence[_RW.Judged],
+                       floor: float) -> bool:
+    """One edge through the collapse: the best reading of each of its producers, summed, against the predicate's mass
+    floor. The record (every contributor, its confidence, weight and mass, and what was taken off) is written on the edge
+    (``evidence_collapse``) and in the ledger, admitted or not."""
     predicate = str(rel.get("predicate") or "")
-    _d = int(rel.get(_RP.SENTENCES_APART_KEY) or 0)
-    _w = _distance_weight(bundle, predicate) if (_d > 0 and bundle is not None) else None
-    mass, contributors = _RP.collapse(rel, weights, strength_declared=strength_declared, distance_weight=_w)
+    mass, contributors = _RP.collapse(judged)
     ok = _RP.admitted(mass, floor)
-    if _w is not None:
-        _mark_distance(state, step, rel, _d, _w, f"the `sentence_distance` weight {_w} x {_d} enters the summed mass "
-                                                 f"as {round(-_w * _d, 6)}", None)
     rel[_RP.COLLAPSE_KEY] = {"mass": mass, "floor": floor, "admitted": ok, "contributors": contributors}
-    _terms = " + ".join(f"{c['producer']} {c['weight']} x {c['confidence']}" if "producer" in c
-                        else f"{c['signal']} {c['weight']} x {c['raw']}" for c in contributors)
+    _terms = " + ".join(f"{c['producer']} {c['weight']} x {c['confidence']}"
+                        + "".join(f" - {t} {by}" for t, by in c.get("against", {}).items()) for c in contributors)
     _mark(state, step, _RP.MECHANISM, "applied" if ok else "refused",
           f"{predicate!r} {rel.get('subject')!r} -> {rel.get('object')!r}: summed producer mass {mass} "
           f"({_terms or 'none'}) "
@@ -19842,6 +19756,110 @@ def _admit_by_collapse(state: FlowState, step: CompiledStep, rel: Dict[str, Any]
     if not ok:
         _refuse_edge(rel, "rel_confidence_floor")
     return ok
+
+
+def _one_edge_per_triple(state: FlowState, step: CompiledStep, rels: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """``rels`` with one edge per triple, every reading of it on that edge.
+
+    A reading of the text forms its own edge beside a proposal for the same fact, and a later resolution may move an
+    edge onto a triple already on the wire. Each has met every gate above on its own evidence; from here on they are one
+    fact, and its readings are judged side by side. The edge read in the text says how it was quoted and seated (the
+    first of them; the first proposal where nothing read it); the supports add up."""
+    held: Dict[Tuple[Any, Any, Any], Dict[str, Any]] = {}
+    for rel in sorted(rels, key=is_proposal):
+        triple = (rel.get("subject"), rel.get("predicate"), rel.get("object"))
+        have = held.setdefault(triple, rel)
+        if have is rel:
+            continue
+        _RP.merge(have, rel)
+        have["support"] = int(have.get("support", 1)) + int(rel.get("support", 1))
+        _mark(state, step, "provenance_dedupe", "applied",
+              f"{triple[1]!r} {triple[0]!r} -> {triple[2]!r} stands on the wire from {source_of(have)!r} and from "
+              f"{source_of(rel)!r}: one edge with the readings of both, support {have['support']}",
+              predicate=triple[1], subject=triple[0], object=triple[2], evidence_source=source_of(rel),
+              support=have["support"], reason_code=ONE_EDGE_PER_TRIPLE)
+    kept = {id(r) for r in held.values()}
+    return [r for r in rels if id(r) in kept]
+
+
+#: Reason code: two edges of one triple became one.
+ONE_EDGE_PER_TRIPLE = "one_edge_per_triple"
+
+
+def _record_terms(state: FlowState, step: CompiledStep, bundle: Any, rel: Mapping[str, Any],
+                  judged: Sequence[_RW.Judged], policy: Any, announced: set) -> None:
+    """What spoke against the readings of one edge, in the ledger: one event per term and reason, naming each reading it
+    lowered; and, where the relationship's licensing cue is armed, the readings that kept their licence."""
+    predicate = str(rel.get("predicate") or "")
+    who = {"predicate": predicate, "subject": rel.get("subject"), "object": rel.get("object")}
+    named = f"{predicate!r} {rel.get('subject')!r} -> {rel.get('object')!r}"
+    base = f"relationships.{predicate}"
+    _announce_levers(state, step, bundle, predicate, ("licensing_cue",), announced, {})
+    looked = ((f"{base}.precision.licensing_cue.cue_window_tokens", policy.inversion_lookback_tokens)
+              if policy.inversion_markers else (None, None))
+    switch = (f"{base}.precision.licensing_cue.enabled", True)
+    if policy.enabled:
+        kept = [j.record_of() for j in judged if j.record is not None and not {_RW.CONTRAST, _RW.LICENSING} & j.against.keys()
+                and j.record["formation_reason"]["element"] in _RW.TRIGGER_ELEMENTS]
+        if kept:
+            _mark(state, step, "precision_lever", "applied",
+                  f"{named}: {len(kept)} reading(s) a trigger formed are licensed by it", **who, readings=kept,
+                  reason_code="admitted",
+                  **_bundle_input(f"{base}.precision.licensing_cue.inversion_cues", list(policy.inversion_markers),
+                                  **_reads(switch, looked)))
+    found: Dict[Tuple[str, str], List[_RW.Judged]] = {}
+    for j in judged:
+        for term, why in j.why.items():
+            reason = {_RW.CONTRAST: CONTRAST_DENIED, _RW.LICENSING: why, _RW.CLAUSE_LICENCE: why[0] if term == _RW.CLAUSE_LICENCE else None,
+                      _RW.CONTRADICTOR: "contradictor_applied",
+                      _RP.DISTANCE_SIGNAL: "sentence_distance_applied"}[term]
+            found.setdefault((term, str(reason)), []).append(j)
+    for (term, reason), lowered in found.items():
+        why, readings = lowered[0].why[term], [j.record_of() for j in lowered]
+        by = lowered[0].against[term]
+        said = f"{named}: {reason}; {len(lowered)} reading(s) worth {[j.worth for j in lowered]} after it"
+        if term == _RW.CONTRAST:
+            _mark(state, step, "precision_lever", "applied", said, **who, readings=readings, contrast=why, reason_code=reason,
+                  **_bundle_input(_refusal_bundle_key(predicate, reason), list(policy.inversion_markers),
+                                  **_reads(switch)))
+        elif term == _RW.LICENSING:
+            key = _refusal_bundle_key(predicate, reason)
+            read = switch if key != switch[0] else (None, None)
+            weight = (f"{base}.precision.licensing_cue.weight", policy.weight) if policy.weight is not None else (None, None)
+            _mark(state, step, "precision_lever", "applied", said, **who, readings=readings, reason_code=reason,
+                  **_bundle_input(key, True if key == switch[0] else list(policy.inversion_markers),
+                                  **_reads(read, looked if reason == "inverted_licensing_cue" else (None, None), weight)))
+        elif term == _RW.CLAUSE_LICENCE:
+            at = why[1]
+            where = ({"sentence_index": at[0], "licensed": sorted(at[1])} if reason == AGENT_UNLICENSED else
+                     {"sentence_index": at[0], "antecedent": list(at[1][:2]), "relative_clause": list(at[1][2:])})
+            declared = _clause_licence_weight(bundle, predicate)
+            key = "acquirer_clause_licence" if declared is None else "clause_licence_weight"
+            _mark(state, step, CLAUSE_LICENCE, "applied", said, **who, **where, readings=readings, reason_code=reason,
+                  **_bundle_input(_formation_key(predicate, key), True if declared is None else declared))
+        else:
+            weight = _admission_weight(bundle, predicate, term)
+            raw = -1.0 if term == _RW.CONTRADICTOR else -float(why)
+            key, value = ((f"{base}.contradictors", list(_seat_decl(bundle, predicate).get("contradictors") or ()))
+                          if term == _RW.CONTRADICTOR else (f"{base}.seat_choice.weights.{term}", weight))
+            _mark(state, step, "seat_choice", "applied", said, **who, site="admission", readings=readings,
+                  **({"sentences_apart": int(why)} if term == _RP.DISTANCE_SIGNAL else {}),
+                  seat_choice={"pairs": [{"subject": rel.get("subject"), "object": rel.get("object"),
+                                          "confidence": lowered[0].worth,
+                                          "pair_contributors": [{"signal": term, "weight": weight, "raw": raw,
+                                                                 "part": -by}]}]},
+                  reason_code=reason, **_bundle_input(key, value))
+
+
+#: Reason code: a reading stands across a contrast (:mod:`._contrast`).
+CONTRAST_DENIED = "contrast_denied"
+#: Reason code: a declared contrast phrase stands in the text of a flow that does not parse, so nothing read it.
+CONTRAST_UNREAD = "contrast_unread"
+
+
+def _admission_weight(bundle: Any, predicate: str, term: str) -> float:
+    """The declared seat-choice weight of an admission term."""
+    return float(_seat_spec_of(bundle, predicate).weights[term])
 
 
 def _rel_confidence_floors(bundle: Any) -> Mapping[str, float]:
@@ -20633,10 +20651,9 @@ def _enumerate_trigger_objects(state: FlowState, step: CompiledStep, bundle: Any
             markers_out=markers)
         triple = (subj_id, hit.predicate, obj_id)
         _formed = _anchor_formation(state, bundle, sent, hit, reason=ENUMERATION_REASON, subject=subject_span,
+                                    list_cue_at=sent_start + int(getattr(hit, "anchor_start", 0) or 0),
                                     object=(sent_start + m.span[0], sent_start + m.span[1]))
-        if triple in by_triple and not _anchor_takes_over(
-                state, step, by_triple[triple], predicate=hit.predicate, triple=triple,
-                sentence_index=sent["index"]):
+        if triple in by_triple and not is_proposal(by_triple[triple]):
             existing = by_triple[triple]
             existing["support"] = int(existing.get("support", 1)) + 1
             _RP.corroborate(existing, _RP.PRODUCER_ANCHOR, getattr(hit, "confidence", None))   # c20: the producer that met this edge
@@ -20656,8 +20673,7 @@ def _enumerate_trigger_objects(state: FlowState, step: CompiledStep, bundle: Any
             "evidence": _evidence_prefix(sent["text"], "_enumerate_trigger_objects"), "support": 1,
             "source": "trigger", "evidence_source": SOURCE_ANCHOR,
             "formation": ENUMERATION_REASON,
-            **({"list_id": lid, LIST_CUE_AT_KEY: sent_start + int(getattr(hit, "anchor_start", 0) or 0)}
-               if lid is not None else {}),
+            **({"list_id": lid} if lid is not None else {}),
             "evidence_span": [sent_start + m.span[0], sent_start + m.span[1]],
             "bound_on": [
                 _seat_trace(subject, canonical, "subject", seats["subject_types"]),
@@ -20799,11 +20815,8 @@ def _list_continuations(hit: Any, sent: Mapping[str, Any], head: Tuple[int, int]
 
 #: A trigger's object list continued into the clause after ";".
 LIST_CONTINUES_PAST_SEMICOLON = "list_continues_past_semicolon"
-#: On a trigger-formed edge, each seat's written span (document offsets; None for an
-#: unwritten seat), and on an edge formed from a cue's list, the governing cue's document offset. The sieve's
-#: licensing window reads them instead of searching the sentence for the surface.
+#: On a trigger-formed edge, each seat's written span (document offsets; None for an unwritten seat).
 SEAT_SPANS_KEY = "seat_spans"
-LIST_CUE_AT_KEY = "list_cue_at"
 #: A list member past a ";" whose clause holds another trigger.
 LIST_STOPS_AT_NEW_TRIGGER = "list_stops_at_new_trigger"
 
@@ -20858,12 +20871,12 @@ def _co_member_list_pairs(state: FlowState, step: CompiledStep, bundle: Any, *, 
             triple = (subj_id, hit.predicate, obj_id)
             _first, _second = (sa, sb) if subj_id == a_id else (sb, sa)
             _formed = _anchor_formation(state, bundle, sent, hit, reason="co_member_list",
+                                        list_cue_at=s0 + int(getattr(hit, "anchor_start", 0) or 0),
                                         subject=(s0 + _first[0], s0 + _first[1]),
                                         object=(s0 + _second[0], s0 + _second[1]))
             held = by_triple.get(triple) or by_triple.get((obj_id, hit.predicate, subj_id))
-            if held is not None and not _anchor_takes_over(state, step, held, predicate=hit.predicate,
-                                                           triple=triple, sentence_index=s_idx):
-                # only a model proposal yields to the anchor's pair; the reading stands beside what formed the edge
+            if held is not None and not is_proposal(held):
+                # the reading stands beside what formed the edge
                 _FM.join(held, {_FM.FORMATIONS_KEY: ([_formed] if held.get("subject") == subj_id
                                                      else _FM.flipped([_formed]))})
                 continue
@@ -20873,7 +20886,7 @@ def _co_member_list_pairs(state: FlowState, step: CompiledStep, bundle: Any, *, 
                    "confidence": float(getattr(hit, "confidence", 0.0) or 0.0),
                    "evidence": _evidence_prefix(str(sent["text"]), "_co_member_list_pairs"), "support": 1,
                    "source": "trigger", "evidence_source": SOURCE_ANCHOR, "formation": "co_member_list",
-                   "list_id": list_id, LIST_CUE_AT_KEY: s0 + int(getattr(hit, "anchor_start", 0) or 0),
+                   "list_id": list_id,
                    "seat_spans": {"subject": [s0 + (sa if subj_id == a_id else sb)[0],
                                               s0 + (sa if subj_id == a_id else sb)[1]],
                                   "object": [s0 + (sb if subj_id == a_id else sa)[0],
@@ -21277,9 +21290,7 @@ def _seat_officer_table_rows(state: FlowState, step: CompiledStep, bundle: Any,
                 spans=((_after + _title.start(), _after + _title.end()) if _title else span,), tokens=(token,),
                 confidence=None, basis=_FM.UNDECLARED, support=span,
                 subject=(_name_at, _name_at + len(_name)) if _name_at >= 0 else None)
-            if triple in by_triple and not _anchor_takes_over(
-                    state, step, by_triple[triple], predicate=triple[1], triple=triple,
-                    sentence_index=(sentence or {}).get("index")):
+            if triple in by_triple and not is_proposal(by_triple[triple]):
                 existing = by_triple[triple]
                 existing["support"] = int(existing.get("support", 1)) + 1
                 _RP.corroborate(existing, _RP.PRODUCER_ANCHOR, None)   # c20: the producer that met this edge
@@ -21811,17 +21822,13 @@ def _fan_out_bind_arm(state: FlowState, step: CompiledStep, bundle: Any, *,
     return made_n
 
 
-#: An anchor bind's own edge over another producer's proposal.
-ANCHOR_EDGE_OVER_PROPOSAL = "anchor_edge_over_proposal"
-
-
 def _formation(state: FlowState, sent: Optional[Mapping[str, Any]], *, producer: str, element: str, reason: str,
                confidence: Any, basis: str, spans: Sequence[Optional[Sequence[int]]] = (), tokens: Sequence[str] = (),
                subject: Optional[Sequence[int]] = None, object: Optional[Sequence[int]] = None,  # noqa: A002
-               support: Optional[Sequence[int]] = None) -> Dict[str, Any]:
+               support: Optional[Sequence[int]] = None, list_cue_at: Optional[int] = None) -> Dict[str, Any]:
     """One formation's evidence record (:mod:`~kgspin_core.flow._formations`): what this producer read, in document
     offsets. ``support``: the text it read where that is not simply what covers its element and both endpoints (a model
-    reads the whole sentence). It decides nothing."""
+    reads the whole sentence). ``list_cue_at``: where the trigger of the list stands, for a member of one."""
     if support is None and (spans or subject or object):
         support = _FM.hull([*spans, subject, object])
     here = [int(sent["start"]), int(sent["end"])] if sent is not None and "end" in sent else None
@@ -21833,7 +21840,7 @@ def _formation(state: FlowState, sent: Optional[Mapping[str, Any]], *, producer:
                                 if state.has("layout_document") else ())
     return _FM.record(producer=producer, element=element, reason=reason, confidence=confidence, basis=basis,
                       spans=spans, tokens=tokens, subject=subject, object=object, support_span=support,
-                      sentence_index=at)
+                      sentence_index=at, list_cue_at=list_cue_at)
 
 
 def _anchor_formation(state: FlowState, bundle: Any, sent: Optional[Mapping[str, Any]], hit: Any, *, reason: str,
@@ -21866,36 +21873,6 @@ def _span_near(sent: Optional[Mapping[str, Any]], obj: Any, at: int) -> Optional
     s0 = int(sent["start"])
     spans = [[s0 + a, s0 + b] for a, b in _seat_spans(sent, obj)]
     return min(spans, key=lambda s: (max(s[0] - at, at - s[1], 0), s[0])) if spans else None
-
-
-def _anchor_takes_over(state: FlowState, step: CompiledStep, held: MutableMapping[str, Any], *,
-                       predicate: str, triple: Tuple[str, str, str],
-                       sentence_index: Any, module: str = "trigger") -> bool:
-    """The anchor-over-proposal rule for every anchor-sourced RE-ASSERTION, not only the bind.
-
-    A declared fixed point (an anchor, read by the reading-order rule, a
-    coordinated subject, an enumerated member, an officer-table row, the
-    possessive fixed point) that meets its pair already on the wire as a MODEL
-    PROPOSAL does not merge into it as support: merged, the edge kept the
-    proposal's ``evidence_source`` and was judged on the ``model_proposal``
-    floor, which refused a TRUE anchor-formed edge (JPM: Bank, N.A. and
-    Securities LLC ``is_subsidiary_of`` the registrant, 0.43 / 0.36 < 0.5).
-    The proposal is marked superseded (``admit`` drops it) and the caller forms
-    the anchor's own edge. Returns True when it did so. A held edge from any
-    other source keeps the merge-as-support rule."""
-    if kind_of(held) != SOURCE_MODEL_PROPOSAL or held.get("superseded_by"):
-        return False
-    held["superseded_by"] = SOURCE_ANCHOR
-    _mark(state, step, "rel_endpoint_binding", "applied",
-          f"{module}: {predicate!r} {triple[0]!r} -> {triple[2]!r} was already proposed "
-          f"by {held.get('source')!r} ({held.get('evidence_source')!r}); the anchor's "
-          f"re-assertion forms its own anchor-sourced edge and the proposal is superseded",
-          predicate=predicate, sentence_index=sentence_index, module=module,
-          subject=triple[0], object=triple[2],
-          superseded_source=held.get("source"),
-          superseded_evidence_source=held.get("evidence_source"),
-          reason_code=ANCHOR_EDGE_OVER_PROPOSAL)
-    return True
 
 
 def _emit_bound_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
@@ -21986,28 +21963,11 @@ def _emit_bound_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
     _row_at = int(bound.sentence.get("start", 0))
     _formed = _anchor_formation(
         state, bundle, _hit_sent, hit, producer=_RP.PRODUCER_BIND, reason="anchor_bind",
+        list_cue_at=(_anchor_at[0] if _hit_sent is not None
+                     and (bound.separator or bound.kind == BIND_KIND_COLON_LIST) else None),
         subject=subject_span or _span_near(_hit_sent, subject, _anchor_at[0]),
         object=(_row_at + int(bound.span[0]), _row_at + int(bound.span[1])))
-    _held = by_triple.get(triple)
-    if _held is not None and kind_of(_held) != SOURCE_ANCHOR:
-        # An anchor-bound assertion on a pair ANOTHER producer already proposed
-        # forms its OWN anchor-sourced edge, judged on the anchor floor. Merged
-        # as support it inherited the first producer's `evidence_source` — the
-        # H-module's 0.434 proposal, refused at `model_proposal` 0.5 — and the
-        # anchor's own assertion was never judged at all (JPM-001). The
-        # proposal is marked superseded and `admit` drops it, so the pair is
-        # one edge on the wire, not two.
-        _held["superseded_by"] = SOURCE_ANCHOR
-        _mark(state, step, "anchor_bind", "applied",
-              f"{predicate!r} {triple[0]!r} -> {triple[2]!r} was already "
-              f"proposed by {_held.get('source')!r} "
-              f"({_held.get('evidence_source')!r}); the anchor's bind forms its "
-              f"own anchor-sourced edge and the proposal is superseded",
-              predicate=predicate, sentence_index=bound.sentence["index"],
-              superseded_source=_held.get("source"),
-              superseded_evidence_source=_held.get("evidence_source"),
-              reason_code=ANCHOR_EDGE_OVER_PROPOSAL)
-    elif triple in by_triple:
+    if triple in by_triple and not is_proposal(by_triple[triple]):
         existing = by_triple[triple]
         existing["support"] = int(existing.get("support", 1)) + 1
         _RP.corroborate(existing, _RP.PRODUCER_BIND, getattr(hit, "confidence", None))
@@ -23810,9 +23770,7 @@ def _seat_possessive_directly(state: FlowState, step: CompiledStep, bundle: Any,
     triple = (subject_id, predicate, object_id)
     _formed = _formation(state, sent, producer=_RP.PRODUCER_CONSTRUCTION, **_construction_read(sent, rec, pseat),
                          **_declared_strength(bundle, predicate))
-    if triple in by_triple and not _anchor_takes_over(
-            state, step, by_triple[triple], predicate=predicate, triple=triple,
-            sentence_index=idx, module=module):
+    if triple in by_triple and not is_proposal(by_triple[triple]):
         existing = by_triple[triple]
         existing["support"] = int(existing.get("support", 1)) + 1
         _RP.corroborate(existing, _RP.PRODUCER_CONSTRUCTION,
@@ -23955,9 +23913,7 @@ def _form_compound_edges(state: FlowState, step: CompiledStep, bundle: Any, *,
                                  reason=COMPOUND_FORMATION, spans=(_lead_at,), tokens=(occ["lead"],),
                                  **_declared_strength(bundle, predicate), support=(a, b), subject=_lead_at,
                                  object=(a, b))
-            if triple in by_triple and not _anchor_takes_over(
-                    state, step, by_triple[triple], predicate=predicate, triple=triple,
-                    sentence_index=int((sent or {}).get("index", -1)), module=module):
+            if triple in by_triple and not is_proposal(by_triple[triple]):
                 existing = by_triple[triple]
                 existing["support"] = int(existing.get("support", 1)) + 1
                 _RP.corroborate(existing, _RP.PRODUCER_CONSTRUCTION, bundle.relationships[predicate].anchor_scan.get("signal_strength"))   # the producer that met this edge
@@ -24256,7 +24212,7 @@ def _model_proposal_seat_gate(state: FlowState, step: CompiledStep, bundle: Any,
     judged = refused = siblings = 0
     other_judged = other_refused = 0
     for rel in rels:
-        model = kind_of(rel) == SOURCE_MODEL_PROPOSAL
+        model = is_proposal(rel)
         if model != (scope == "model"):
             kept.append(rel)
             continue
@@ -26561,7 +26517,7 @@ def _emit_seat_pairs(state: FlowState, step: CompiledStep, *, predicate: str, se
                 existing["self_reference_mention"] = dict(_sref)
             existing["support"] = int(existing.get("support", 1)) + 1
             _RP.corroborate(existing, producer, pr.confidence, *((_far[0], _far[1]) if _far else (0, None)))
-            if (existing.get("seat_pair") is not None and _RP.same_kind(_RP.initial_producer(existing), producer)
+            if (existing.get("seat_pair") is not None and _RP.initial_producer(existing) == producer
                     and float(pr.confidence) > float(existing.get("confidence") or 0.0)):
                 # the same producer met its own pair again: one producer, one vote, its STRONGEST — the carried
                 # confidence (what the per-source floor reads) moves with the producer record, never stays at the
@@ -26810,63 +26766,6 @@ def _contradictor_in(text: str, tokens: Sequence[str]) -> Optional[str]:
     return None
 
 
-def _contradiction(bundle: Any, rel: Mapping[str, Any]) -> Optional[Tuple[str, float, Sequence[str]]]:
-    """``(token, weight, declared tokens)`` where a declared contradictor of the relationship stands in its evidence
-    and the predicate weighs it; None otherwise."""
-    predicate = str(rel.get("predicate") or "")
-    spec = _seat_spec_of(bundle, predicate)
-    if spec is None or not spec.weights.get("contradictor"):
-        return None
-    tokens = _seat_decl(bundle, predicate).get("contradictors") or ()
-    tok = _contradictor_in(str(rel.get("evidence") or ""), tokens)
-    return None if tok is None else (tok, float(spec.weights["contradictor"]), tokens)
-
-
-def _judged_confidence(bundle: Any, rel: Mapping[str, Any]) -> Tuple[Optional[float], bool]:
-    """``(value, spent)``: the confidence a floor per source judges ``rel`` at, less the weighted contradictor and the
-    weighted sentence distance, the reductions admission applies (``_contradicted_confidence``,
-    ``_distanced_confidence``), never below 0. ``spent``: a reduction took it to 0, and it clears no floor, a floor of 0
-    included. A value that is 0 with no reduction is compared as it is. ``(None, False)`` where the edge carries none.
-    Reads only: it records nothing and leaves the edge as it is."""
-    value = _RP.on_a_source_floor(rel)
-    if value is None:
-        return None, False
-    found = _contradiction(bundle, rel)
-    d = int(rel.get(_RP.SENTENCES_APART_KEY) or 0)
-    w = _distance_weight(bundle, str(rel.get("predicate") or "")) if d > 0 else None
-    against = [by for by in (found[1] if found is not None else 0.0, w * d if w is not None else 0.0) if by]
-    for by in against:
-        value = _RP.lowered(value, by)
-    return value, value <= 0 and any(by > 0 for by in against)
-
-
-def _contradicted_confidence(state: FlowState, step: CompiledStep, bundle: Any, rel: Dict[str, Any],
-                             value: float) -> float:
-    """A relationship whose evidence carries one of its predicate's declared contradictors
-    (`relationships.<REL>.contradictors`, PROPOSED row) has its confidence lowered by the weighted `contradictor`
-    signal (raw -1 x the seat-choice weight), whichever producer formed it. Recorded as a `seat_choice` contribution
-    on the pair. Unchanged where the predicate declares no contradictor, no seat-choice block, or a zero weight."""
-    predicate = str(rel.get("predicate") or "")
-    found = _contradiction(bundle, rel)
-    if found is None:
-        return value
-    tok, w, tokens = found
-    lowered = _RP.lowered(value, w)
-    _mark(state, step, "seat_choice", "applied",
-          f"{predicate!r} {rel.get('subject')!r} -> {rel.get('object')!r}: the declared contradictor {tok!r} stands in "
-          f"its evidence; confidence {value} lowered by the `contradictor` weight {w} to {lowered}",
-          predicate=predicate, subject=rel.get("subject"), object=rel.get("object"), site="admission",
-          seat_choice={"pairs": [{"subject": rel.get("subject"), "object": rel.get("object"), "confidence": lowered,
-                                  "pair_contributors": [{"signal": "contradictor", "weight": w, "raw": -1.0,
-                                                         "part": -w}]}]},
-          reason_code="contradictor_applied",
-          **_bundle_input(f"relationships.{predicate}.contradictors", list(tokens)))
-    # the edge carries the lowered confidence, not only the floor comparison; one that states none still states none
-    if not _RP.undeclared(rel):
-        rel["confidence"] = lowered
-    return lowered
-
-
 def _sentence_window_of(bundle: Any, predicate: str) -> Mapping[str, int]:
     """The predicate's declared sentence window per producer (``seat_choice.sentence_window``, merged, with the key
     each width came from; ``{}`` where none is declared). Read apart from the seat-choice block, so a width edit
@@ -27021,16 +26920,6 @@ def _written_span(at: Any, obj: Any) -> Optional[List[int]]:
     return [int(at), int(at) + len(str(obj.attributes.get("surface", "")))]
 
 
-def _cross_sentence_judgement(doc: str, window: Sequence[Mapping[str, Any]], far: Tuple[int, Mapping[str, Any]],
-                              seat_spans: Mapping[str, Optional[List[int]]]) -> Tuple[str, Dict[str, Any]]:
-    """What the licensing clause lever judges for an edge formed across sentences, in every flow: the covered
-    stretch's text and the seats' spans relative to its start. A sentence end inside the stretch is not a clause
-    cut; the lever's own cuts (its hard punctuation and the bundle's separators) apply across the whole stretch."""
-    a, b = _covered_span(window, far[1]) or (0, 0)
-    rel_spans = {k: ((int(v[0]) - a, int(v[1]) - a) if v else None) for k, v in seat_spans.items()}
-    return doc[a:b], rel_spans
-
-
 def _model_window_formation(stretch: Sequence[Mapping[str, Any]], centre: int, head: TypedObject, tail: TypedObject,
                             in_sentence: Mapping[int, Sequence[TypedObject]]) -> Any:
     """A relation-model proposal in the window centred on ``centre``: ``False`` where neither endpoint stands in the
@@ -27070,48 +26959,13 @@ def _distance_weight(bundle: Any, predicate: str) -> Optional[float]:
     return float(spec.weights["sentence_distance"])
 
 
-def _distanced_confidence(state: FlowState, step: CompiledStep, bundle: Any, rel: Mapping[str, Any],
-                          value: float) -> float:
-    """A relationship formed across sentences (``sentences_apart`` d > 0, a declared sentence window) has its
-    confidence lowered by the weighted ``sentence_distance`` pair signal (raw -d x the seat-choice weight), whichever
-    producer formed it; recorded as a `seat_choice` contribution on the pair. Unchanged, and nothing recorded, at
-    d = 0 (every edge of a bundle that declares no window)."""
-    d = int(rel.get(_RP.SENTENCES_APART_KEY) or 0)
-    if d <= 0:
-        return value
-    predicate = str(rel.get("predicate") or "")
-    w = _distance_weight(bundle, predicate)
-    if w is None:
-        return value
-    lowered = _RP.lowered(value, w * d)
-    _mark_distance(state, step, rel, d, w, f"confidence {value} lowered by the `sentence_distance` weight {w} x {d} "
-                                           f"to {lowered}", lowered)
-    return lowered
-
-
-def _mark_distance(state: FlowState, step: CompiledStep, rel: Mapping[str, Any], d: int, w: float, what: str,
-                   lowered: Optional[float]) -> None:
-    """The `seat_choice` record of the distance term on one edge (both admission paths)."""
-    predicate = str(rel.get("predicate") or "")
-    _mark(state, step, "seat_choice", "applied",
-          f"{predicate!r} {rel.get('subject')!r} -> {rel.get('object')!r}: formed {d} sentence(s) apart; {what}",
-          predicate=predicate, subject=rel.get("subject"), object=rel.get("object"), site="admission",
-          sentences_apart=d, sentence_indexes=rel.get(_RP.SENTENCE_INDEXES_KEY),
-          seat_choice={"pairs": [{"subject": rel.get("subject"), "object": rel.get("object"),
-                                  **({"confidence": lowered} if lowered is not None else {}),
-                                  "pair_contributors": [{"signal": "sentence_distance", "weight": w,
-                                                         "raw": -float(d), "part": round(-w * d, 6)}]}]},
-          reason_code="sentence_distance_applied",
-          **_bundle_input(f"relationships.{predicate}.seat_choice.weights.sentence_distance", w))
-
-
 def _hit_pair_signals(state: FlowState, step: CompiledStep, bundle: Any, *, predicate: str,
                       sent: Mapping[str, Any], decl: Mapping[str, Any], module: str, cue_sum: float = 0.0,
                       pos_cache: Optional[Dict[Any, Any]] = None) -> Any:
     """The PAIR signals of one hit: `cue` (the sentence's cue-token sum,
     capped at 1) and `co_member` (+1 on a pair of co-members of one coordination; the weight's sign
     says what that means for the predicate). The `contradictor` signal acts at admission on every producer's
-    relationship (`_contradicted_confidence`)."""
+    relationship (:mod:`._reading_worth`)."""
     cache: Dict[Tuple[str, str], bool] = {}
     pc = pos_cache if pos_cache is not None else {}
 
@@ -27741,7 +27595,8 @@ def _form_list_units(state: FlowState, step: CompiledStep, bundle: Any, *,
                           object_types=sorted(obj_types),
                           surface=registered.attributes.get("surface"),
                           reason_code=LIST_MEMBER_BORN)
-            _header_read = {"element": _FM.LIST_HEADER, "reason": "list_unit", **_cue_element(sent, score.hits)}
+            _header_read = {"element": _FM.LIST_HEADER, "reason": "list_unit", **_cue_element(sent, score.hits),
+                            "list_cue_at": int(sent.get("start", 0)) + int(first_cue)}
             if phase == "seat" and seat_spec_ is not None:
                 made += _list_unit_pairs(
                     state, step, seat_spec_, predicate=predicate, sent=sent, named=named, members=members,
@@ -30139,19 +29994,20 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
             _obj_type = (canonical.get(obj_end.object_id, obj_end).verdict.type_name
                          if canonical.get(obj_end.object_id, obj_end).verdict
                          and canonical.get(obj_end.object_id, obj_end).verdict.typed else None)
-            # an edge formed across sentences (a declared anchor window) is judged over its covered stretch, with
-            # the seats where they are written - the same text and positions `sieve_relationships` reads for it
+            # an edge formed across sentences (a declared anchor window) is judged over its covered stretch, the same
+            # text `sieve_relationships` reads for it
             _far = (_window_formation(_win_b, sent, _nearest_occurrence(scope, subject, anchor_at),
                                       _nearest_occurrence(scope, obj_end, anchor_at)) if _win_b else None)
             _far_spans = ({"subject": _written_span(_nearest_occurrence(scope, subject, anchor_at), subject),
                            "object": _written_span(_nearest_occurrence(scope, obj_end, anchor_at), obj_end)}
                           if _far else None)
-            _judged = _cross_sentence_judgement(_doc_text, _win_b, _far, _far_spans) if _far else None
+            _cov = _covered_span(_win_b, _far[1]) if _far else None
             _formed = _anchor_formation(
                 state, _bundle(ctx), sent, hit,
                 reason=(ENUMERATION_REASON if _enum is not None else COORDINATED_SUBJECT if _coord is not None
                         else "anchor_binder"),
                 **({"confidence": _conf, "basis": _FM.MEASURED} if "pairs" in _seat_conf else {}),
+                list_cue_at=int(anchor_at) if _enum is not None else None,
                 subject=_written_span(_nearest_occurrence(scope, subject, anchor_at), subject),
                 object=((int(sent["start"]) + _enum.span[0], int(sent["start"]) + _enum.span[1])
                         if _enum is not None and sent
@@ -30163,17 +30019,11 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                 object_text=str(obj_end.attributes.get("surface", "")),
                 subject_type=_subj_type, object_type=_obj_type,
                 confidence=_conf,
-                sentence=_judged[0] if _judged else hit.sentence_text,
+                sentence=_doc_text[_cov[0]:_cov[1]] if _cov else hit.sentence_text,
                 sentence_index=hit.sentence_index,
                 announced_empty=_announced_empty,
-                cues=_licensing_cues(_bundle(ctx), hit.predicate),
-                seat_spans=_judged[1] if _judged else None,
             )
             if _outcome is not None:
-                _SV.shadow(state, step, ctx, [{
-                    "subject": subj_id, "predicate": hit.predicate, "object": obj_id, "confidence": _conf,
-                    "evidence_source": SOURCE_ANCHOR,
-                    _FM.FORMATIONS_KEY: [_formed]}], refused_today=str(_outcome.refusal))
                 if seat_trace is not None:
                     _attr_bind(state, step, hit, sent, seat_trace, "refused",
                                f"refused by the {_outcome.refusal} precision lever",
@@ -30187,9 +30037,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
             # those as ten edges makes degree a measure of how often a filing repeats
             # itself. One edge, with the repetitions recorded as support.
             triple = (subj_id, hit.predicate, obj_id)
-            if triple in by_triple and not _anchor_takes_over(
-                    state, step, by_triple[triple], predicate=hit.predicate, triple=triple,
-                    sentence_index=hit.sentence_index, module="bind_relationships"):
+            if triple in by_triple and not is_proposal(by_triple[triple]):
                 existing = by_triple[triple]
                 _FM.add(existing, _formed)
                 _RP.nearest(existing, _far[0] if _far else 0, _far[1] if _far else None)
@@ -30430,6 +30278,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
 
 from kgspin_core.flow import _formations as _FM  # noqa: E402
 from kgspin_core.flow import _rel_producers as _RP  # noqa: E402  (schema 6.3.35 collapse)
+from kgspin_core.flow import _reading_worth as _RW  # noqa: E402
 from kgspin_core.flow import _shadow_verdicts as _SV  # noqa: E402
 from kgspin_core.flow._seat_verdict import (  # noqa: E402
     AMBIGUOUS_NOT_SEATED as _SV_AMBIGUOUS, SEATED as _SV_SEATED, UNTYPED as _SV_UNTYPED,
@@ -30609,41 +30458,6 @@ def _voted_not_seated(state: FlowState, step: CompiledStep) -> int:
     return n
 
 
-def _fold_moved_edges(state: FlowState, step: CompiledStep, rels: Sequence[Dict[str, Any]],
-                      moved: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """``rels`` with one edge per triple where a later resolution moved an edge onto a triple already on the wire.
-
-    Had the two met when they were formed, the producer's dedupe would have made them one; they meet here on the same
-    terms: an anchor's edge takes over a model proposal (as in :func:`_anchor_takes_over`; the proposal is dropped below),
-    any other pair is one edge with the stronger confidence, both supports and every producer."""
-    if not moved:
-        return list(rels)
-    at = {(r.get("subject"), r.get("predicate"), r.get("object")) for r in moved}
-    held: Dict[Tuple[Any, Any, Any], Dict[str, Any]] = {}
-    folded: set = set()
-    # the model proposals first: an anchor's edge meets one, never the other way round
-    for rel in sorted(rels, key=lambda r: kind_of(r) != SOURCE_MODEL_PROPOSAL):
-        triple = (rel.get("subject"), rel.get("predicate"), rel.get("object"))
-        if triple not in at or rel.get("superseded_by"):
-            continue
-        have = held.get(triple)
-        if have is None:
-            held[triple] = rel
-            continue
-        if kind_of(have) == SOURCE_MODEL_PROPOSAL and kind_of(rel) != SOURCE_MODEL_PROPOSAL:
-            have["superseded_by"], held[triple] = SOURCE_ANCHOR, rel
-            continue
-        _RP.merge(have, rel)
-        have["support"] = int(have.get("support", 1)) + int(rel.get("support", 1))
-        _RP.carry_stronger(have, rel.get("confidence"))
-        folded.add(id(rel))
-        _mark(state, step, "provenance_dedupe", "applied",
-              f"{triple[1]!r} {triple[0]!r} -> {triple[2]!r} from {source_of(rel)!r} names the edge from "
-              f"{source_of(have)!r} since a later resolution moved an endpoint: one edge, support {have['support']}",
-              predicate=triple[1], subject=triple[0], object=triple[2], reason_code="endpoints_became_one_triple")
-    return [r for r in rels if id(r) not in folded]
-
-
 def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     """Graduation. Entityhood vetoes land here.
 
@@ -30679,9 +30493,7 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     live = {o.object_id: identity_of(o) for o in state.get("entity_candidate")}
     moved = 0
     _moves: List[Dict[str, Any]] = []   # one item per move
-    _moved_rels: List[Dict[str, Any]] = []
     for rel in rels:
-        _was_moved = moved
         for seat in ("subject", "object"):
             was = rel.get(seat)
             now = live.get(was, was)
@@ -30692,9 +30504,6 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
                                "edge_predicate": rel.get("predicate"),
                                "reason_code": "endpoint_recanonicalised",
                                "rule": "identity_of (a later resolution moved the identity)"})
-        if moved > _was_moved:
-            _moved_rels.append(rel)
-    rels = _fold_moved_edges(state, step, rels, _moved_rels)
     if _moves:
         _withheld(state, step, "provenance_dedupe",
                   "a relationship endpoint bound before a later resolution moved its identity "
@@ -30710,7 +30519,7 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     # enumeration arms, H-module, GLiREL, span claim, possessive, compound,
     # officer table, agentic — reaches here unstamped. Stamped HERE, where all
     # of them meet, so a new producer cannot escape it. Before any drop or
-    # refusal (anchor supersession included), so every edge on the wire —
+    # refusal, so every edge on the wire —
     # refused ones too — says what kind of relation it is. One index
     # per step, one dict lookup per edge. An artifact declaring no kind
     # anywhere stamps nothing: the edge dicts are what they were.
@@ -30741,55 +30550,6 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
                   f"edge(s) carry none — an absence stated, not assumed",
                   predicate=_p, edges=_n,
                   **_bundle_input(f"relationships.{_p}.relation_kind", None))
-    # A proposal an anchor bind SUPERSEDED (the anchor formed its own
-    # edge on the same pair) is not a second claim of that pair. Dropped here,
-    # before any support is tallied, with an event each. Only while the edge that superseded it is still on the wire:
-    # when a sieve removed that edge, the proposal is judged as itself (it met every lever on its own evidence).
-    _key = lambda r: (str(r.get("subject")), str(r.get("predicate")), str(r.get("object")))  # noqa: E731
-    # An edge below its own declared floor does not stand either: the floor refuses it below, and its refusal says
-    # nothing about the proposal, which is judged on its own source's floor.
-    _rel_floors = _rel_confidence_floors(_bundle(ctx))
-
-    def _clears_own_floor(r: Mapping[str, Any]) -> bool:
-        _cell = (_rel_floors.get(str(r.get("predicate") or "")) or {}).get(source_of(r))
-        _value, _spent = _judged_confidence(_bundle(ctx), r)
-        return _cell is None or _value is None or (_value >= _cell and not _spent)
-
-    _on_wire = {_key(r) for r in rels if not r.get("superseded_by")}
-    _held_pairs = {_key(r) for r in rels if not r.get("superseded_by") and _clears_own_floor(r)}
-    for r in rels:
-        if r.get("superseded_by") and _key(r) not in _held_pairs:
-            r.pop("superseded_by")
-            _low = _key(r) in _on_wire
-            _mark(state, step, "provenance_dedupe", "no_op",
-                  f"{r.get('predicate')!r} {r.get('subject')!r} -> {r.get('object')!r} from {r.get('source')!r} was "
-                  f"superseded by an anchor-sourced edge that "
-                  + ("is below its own declared floor and is refused there" if _low else "no longer stands")
-                  + ", so it is judged as itself",
-                  predicate=r.get("predicate"), subject=r.get("subject"), object=r.get("object"),
-                  superseded_source=r.get("source"),
-                  reason_code="superseding_edge_below_floor" if _low else "superseding_edge_removed")
-    _superseded = [r for r in rels if r.get("superseded_by")]
-    if _superseded:
-        rels = [r for r in rels if not r.get("superseded_by")]
-        # schema 6.3.35 (c20): the superseded proposal still FORMED the pair, so its producer joins the record of
-        # the edge that superseded it (one edge, every producer named; the collapse sums them)
-        _survivor = {(str(r.get("subject")), str(r.get("predicate")), str(r.get("object"))): r for r in rels}
-        for r in _superseded:
-            _keep = _survivor.get((str(r.get("subject")), str(r.get("predicate")), str(r.get("object"))))
-            if _keep is not None:
-                _RP.merge(_keep, r)
-                # the edge stays the anchor's and has cleared the anchor's own floor above, on its own confidence; it
-                # carries the stronger of the two, as one pair met by two producers does on discovery's trigger
-                _RP.carry_stronger(_keep, r.get("confidence"))
-        for r in _superseded:
-            _mark(state, step, "provenance_dedupe", "applied",
-                  f"{r.get('predicate')!r} {r.get('subject')!r} -> {r.get('object')!r} "
-                  f"from {r.get('source')!r} is superseded by the anchor-sourced "
-                  f"edge on the same pair; one edge, the anchor's",
-                  predicate=r.get("predicate"), subject=r.get("subject"),
-                  object=r.get("object"), superseded_source=r.get("source"),
-                  reason_code=ANCHOR_EDGE_OVER_PROPOSAL)
     # === AN UNDECIDED CO-MEMBER EDGE IS NEVER ADMITTED ===
     # A co-member edge is tagged undecided at the proposer and decided at the
     # collapse (`re_observe`). One still undecided here rode a flow with no
@@ -30817,7 +30577,7 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
                   list_id=_t.get("list_id"), sentence_index=_t.get("sentence_index"),
                   score=r.get("confidence"), source=r.get("source"),
                   closed_at=_cm.CLOSED_AT_ADMIT, reason_code=_cm.CO_MEMBER_RETRACTED)
-    # === WHAT EVIDENCE-BY-EVIDENCE JUDGING WOULD DECIDE, RECORDED ================
+    # === WHETHER EACH ENDPOINT STANDS ON ITS OWN EVIDENCE, RECORDED ================
     # Before any judgment below removes an edge; refuses nothing (kgspin_core/flow/_shadow_verdicts.py)
     _SV.shadow(state, step, ctx, rels)
     # A NEGATED ANCHOR GOVERNS ITS PAIR FOR EVERY PRODUCER: refused on the merits, before any support is tallied
@@ -31033,9 +30793,6 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     _kept_rels = _identity_refused_gate(state, step, _kept_rels)
     # Structural-token endpoints.
     _kept_rels = _structural_token_gate(state, step, ctx, _kept_rels)
-    # A model proposal's agent is licensed
-    # by its sentence's own reading.
-    _kept_rels = _clause_licence_gate(state, step, ctx, _kept_rels)
     # A model proposal reversing its sentence's WRITTEN nominal (directed
     # predicates only) — judged before the support tally, for the same reason.
     _kept_rels = _written_nominal_direction_gate(state, step, ctx, _kept_rels)
@@ -31057,6 +30814,10 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     # screens above, so their reason codes stand; before the support tally.
     rels = _seat_family_gate(state, step, _bundle(ctx), rels, seats=_seats)
 
+    # === ONE EDGE PER FACT, WITH EVERY READING OF IT ==============================
+    # Every gate above judged each edge on its own evidence; the floor judges the fact on all of it
+    rels = _one_edge_per_triple(state, step, rels)
+
     # THE CONFIDENCE FLOOR IS A MERIT FILTER, JUDGED BEFORE THE
     # SUPPORT TALLY. It ran after graduation, so an entity could graduate on the
     # support of an edge the floor then refused, and ship with no surviving
@@ -31067,7 +30828,7 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     # judge moved. (Predicate exclusion below still runs after graduation: it
     # chooses between two claims the document DID make.)
     below_floor = 0
-    #: (source) -> [edges judged, edges refused]. The per-source summary the
+    #: (source) -> [readings judged, readings below it]. The per-source summary the
     #: sprint's acceptance asks for: a floor that refused nothing still has to
     #: say which number it was and what it was applied to.
     _by_source: Dict[str, List[int]] = {}
@@ -31082,14 +30843,20 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     # Schema 6.3.35 · THE RELATIONSHIP EVIDENCE COLLAPSE: a predicate that declares
     # `evidence_weights` + `confidence_floor: {mass}` is judged on the summed mass of every producer that formed
     # the edge, against its one floor; the per-source floors above never see it.
-    _collapse = _rel_collapse_table(_bundle(ctx))
+    _judge = _RW.Judge(state, _bundle(ctx), {str(r.get("predicate") or "") for r in rels}, parses=_parses(ctx))
+    _collapse, _rel_floors = _judge.summed, _judge.floors
     _collapse_seen = [0, 0]
+    _announced_levers: set = set()
     for r in rels:
         _RP.ensure(r)        # c39/c20: every edge names the producers that formed it, collapse or not
+        _judged = _judge.judge(r)
+        _RW.stamp(r, _judged)
+        _record_terms(state, step, _bundle(ctx), r, _judged, _judge.at.policy(str(r.get("predicate") or "")),
+                      _announced_levers)
         _cfg = _collapse.get(str(r.get("predicate") or ""))
         if _cfg is not None:
             _collapse_seen[0] += 1
-            if _admit_by_collapse(state, step, r, _cfg, _bundle(ctx)):
+            if _admit_by_collapse(state, step, r, _judged, _cfg[1]):
                 _merit_rels.append(r)
             else:
                 _collapse_seen[1] += 1
@@ -31097,8 +30864,7 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
             continue
         _cells = _rel_floors.get(str(r.get("predicate") or ""))
         if _cells is not None:
-            _source = source_of(r)
-            if _source is None:
+            if source_of(r) is None:
                 unstamped += 1
                 _refuse_edge(r, "rel_evidence_source")
                 _mark(state, step, "rel_evidence_source", "refused",
@@ -31129,56 +30895,50 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
                         subject={"seat": "subject", "object_id": r.get("subject")},
                         object={"seat": "object", "object_id": r.get("object")})
                 continue
-            _floor = _cells[_source]
-            _seen = _by_source.setdefault(_source, [0, 0])
-            _seen[0] += 1
-            _pair = _by_pair.setdefault((str(r["predicate"]), _source), [0, 0, _floor])
-            _pair[0] += 1
-            _value = _RP.on_a_source_floor(r)
-            _spent = _judged_confidence(_bundle(ctx), r)[1]
-            if _value is not None:
-                _value = _contradicted_confidence(state, step, _bundle(ctx), r, _value)
-                _value = _distanced_confidence(state, step, _bundle(ctx), r, _value)
-            if _value is not None and (_value < _floor or _spent):
-                below_floor += 1
-                _seen[1] += 1
-                _pair[1] += 1
-                _refuse_edge(r, "rel_confidence_floor")
-                _mark(state, step, "rel_confidence_floor", "refused",
-                      f"{r['predicate']!r} {r.get('subject')!r} -> "
-                      f"{r.get('object')!r} carries confidence {_value}, "
-                      f"{'which what speaks against it took to 0, against' if _spent else 'below'} "
-                      f"the declared relationships.{r['predicate']}."
-                      f"confidence_floor.{_source} of {_floor} — the edge is "
-                      f"not emitted. source={_source} floor={_floor}. "
-                      f"Formation says an edge is POSSIBLE; the floor is where "
-                      f"the artifact says how sure it has to be, and how sure "
-                      f"depends on WHAT MADE IT: a model probability and a "
-                      f"cue-sum ratio are not the same quantity",
-                      predicate=r.get("predicate"), subject=r.get("subject"),
-                      object=r.get("object"), confidence=_value,
-                      formation=r.get("formation") or r.get("source"),
-                      evidence_source=_source, floor=_floor,
-                      score=_value, threshold=_floor,
-                      reason_code="rel_confidence_floor",
-                      **_bundle_input(
-                          f"relationships.{r['predicate']}.confidence_floor"
-                          f".{_source}",
-                          _floor))
-                if state.verbose:
-                    state.attribute(
-                        step, producer="admission", decision="refused",
-                        reason=f"carried confidence {_value} "
-                               f"{'(what speaks against it took it to 0) does not clear' if _spent else 'is below'} "
-                               f"the declared floor {_floor} for rel-evidence "
-                               f"source {_source!r}",
-                        predicate=str(r.get("predicate") or ""),
-                        subject={"seat": "subject", "object_id": r.get("subject")},
-                        object={"seat": "object", "object_id": r.get("object")},
-                        score=_value)
-                continue
+            for _j in _judged:
+                _source = _RP.source_for(str(_j.producer))
+                for _count in (_by_source.setdefault(_source, [0, 0]),
+                               _by_pair.setdefault((str(r["predicate"]), _source), [0, 0, _j.floor])):
+                    _count[0] += 1
+                    _count[1] += not _j.stands
+        if not any(_j.stands for _j in _judged):
+            below_floor += 1
+            _refuse_edge(r, "rel_confidence_floor")
+            # the reading worth most says why: its floor, or what took it to 0
+            _best = max(_judged, key=lambda j: j.worth)
+            _source, _floor = _RP.source_for(str(_best.producer)), _best.floor
+            _spent = bool(_best.against) and not _best.worth
+            _mark(state, step, "rel_confidence_floor", "refused",
+                  f"{r['predicate']!r} {r.get('subject')!r} -> {r.get('object')!r}: none of its {len(_judged)} reading(s) "
+                  f"reaches its floor. The one worth most is {_source}'s, worth {_best.worth}"
+                  + (f" after {dict(_best.against)}" if _best.against else "")
+                  + (f", {'which clears no floor' if _spent else 'below'}; the declared relationships."
+                     f"{r['predicate']}.confidence_floor.{_source} is {_floor}" if _floor is not None else
+                     ", and what speaks against it took it to 0")
+                  + ". The edge is not emitted",
+                  predicate=r.get("predicate"), subject=r.get("subject"), object=r.get("object"),
+                  confidence=_best.confidence, formation=r.get("formation") or r.get("source"),
+                  evidence_source=_source, floor=_floor, score=_best.worth, threshold=_floor,
+                  readings=[_j.record_of() for _j in _judged], reason_code="rel_confidence_floor",
+                  **(_bundle_input(f"relationships.{r['predicate']}.confidence_floor.{_source}", _floor)
+                     if _floor is not None else {}))
+            if state.verbose:
+                state.attribute(
+                    step, producer="admission", decision="refused",
+                    reason=f"none of its readings reaches its floor; the one worth most is {_source}'s, worth "
+                           f"{_best.worth} against {_floor}",
+                    predicate=str(r.get("predicate") or ""),
+                    subject={"seat": "subject", "object_id": r.get("subject")},
+                    object={"seat": "object", "object_id": r.get("object")}, score=_best.worth)
+            continue
         _merit_rels.append(r)
     rels = _merit_rels
+    for _p in sorted(_judge.contrasts.unread):
+        _mark(state, step, "precision_lever", "no_op",
+              f"a contrast phrase {_p!r} declares stands in a sentence no parse read, so what it introduces is not "
+              f"known and it denied no reading", predicate=_p, reason_code=CONTRAST_UNREAD,
+              **_bundle_input(f"relationships.{_p}.precision.licensing_cue.inversion_cues",
+                              list(_judge.at.policy(_p).inversion_markers)))
     if _collapse:
         _mark(state, step, _RP.MECHANISM, "applied" if _collapse_seen[0] else "no_op",
               f"{_collapse_seen[0]} edge(s) of {len(_collapse)} collapse predicate(s) judged on their summed "
@@ -31694,9 +31454,8 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
               unseated=unseated)
     if below_floor:
         _mark(state, step, "rel_confidence_floor", "applied",
-              f"{below_floor} edge(s) were refused for carrying confidence "
-              f"below their predicate's declared floor; each carries its own "
-              f"record",
+              f"{below_floor} edge(s) were refused because none of their "
+              f"readings reaches its floor; each carries its own record",
               refused=below_floor, reason_code="rel_confidence_floor")
     # ONE LINE PER REL-EVIDENCE SOURCE, naming the source and the floor read.
     # A FLOOR THAT REFUSED NOTHING STILL REPORTS: "the floor was never
@@ -31711,11 +31470,9 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
                         if _source in c})
         _mark(state, step, "rel_confidence_floor",
               "applied" if _refused else "no_op",
-              f"source={_source}: {_refused} of {_judged} edge(s) refused for "
-              f"carrying confidence below the floor their predicate declares "
-              f"for this source"
-              + ("; each refusal carries its own record" if _refused
-                 else " — every edge cleared it")
+              f"source={_source}: {_refused} of {_judged} reading(s) fall short of "
+              f"the floor their predicate declares for this source"
+              + ("" if _refused else " — every reading reached it")
               + f". Floors read: {_read}",
               evidence_source=_source, judged=_judged, refused=_refused,
               floors_read=[{"predicate": p, "floor": f} for p, f in _read],
@@ -31724,11 +31481,11 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
         _mark(state, step, "rel_confidence_floor",
               "applied" if _refused else "no_op",
               f"relationships.{_pred}.confidence_floor.{_source} = {_floor} judged "
-              f"{_judged} edge(s) and refused {_refused}",
-              # `edges_judged` / `edges_refused`, not `judged` / `refused`: those
+              f"{_judged} reading(s); {_refused} fell short",
+              # `readings_judged` / `readings_below`, not `judged` / `refused`: those
               # two names identify the per-SOURCE summary line to its readers.
-              predicate=_pred, evidence_source=_source, edges_judged=_judged,
-              edges_refused=_refused, reason_code="rel_confidence_floor_read",
+              predicate=_pred, evidence_source=_source, readings_judged=_judged,
+              readings_below=_refused, reason_code="rel_confidence_floor_read",
               **_bundle_input(f"relationships.{_pred}.confidence_floor.{_source}",
                               _floor, **_reads(_anchor_strength_read(_bundle(ctx), _pred, _source))))
     if unstamped:
@@ -31884,9 +31641,9 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
         state, step, ctx, entities=admitted, rels=admitted_rels)
     # === WHERE IN THE INPUT EACH QUOTE SITS ==========
     _stamp_evidence_offsets(state, step, entities=admitted, rels=admitted_rels)
-    # === THE HEADLINE OF AN EDGE JUDGED ON ITS SUMMED MASS =======================
+    # === THE HEADLINE: THE READING WORTH MOST =====================================
     # Chosen on what was admitted, so no judgment above reads it; carried below, once its spans are the document's
-    _heads = [_headline(_bundle(ctx), rel, _collapse) for rel in admitted_rels]
+    _heads = [_RP.headline(rel) for rel in admitted_rels]
     # === RULE PROVENANCE + SPANS ON WHAT SHIPS ====
     _stamp_rule_provenance(state, step, _bundle(ctx), entities=admitted, rels=admitted_rels,
                            services=ctx.services, headlines=_heads)
@@ -32353,16 +32110,6 @@ def _stamp_evidence_offsets(state: FlowState, step: CompiledStep, *,
 LAYOUT_SPAN_KEY = "layout_span"
 
 
-def _headline(bundle: Any, rel: Mapping[str, Any], collapse: Mapping[str, Tuple[Dict[str, float], float, bool]]
-              ) -> Optional[int]:
-    """Which of its formations an admitted edge carries as its headline (:func:`~._rel_producers.headline`); None on a
-    floor per source, where the headline is the reading admission judged."""
-    predicate = str(rel.get("predicate") or "")
-    cfg = collapse.get(predicate)
-    return None if cfg is None else _RP.headline(rel, cfg[0], strength_declared=cfg[2],
-                                                 distance_weight=_distance_weight(bundle, predicate))
-
-
 def _stamp_hierarchy_evidence(state: FlowState, bundle: Any, rels: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """An edge of a relationship that declares a ``hierarchy`` names the kinds of evidence its parent rests on
     (``hierarchy_evidence``, :func:`~._formations.hierarchy_evidence`), which master binding reads. An edge that rests
@@ -32587,8 +32334,7 @@ def _stamp_rule_provenance(state: FlowState, step: CompiledStep, bundle: Any, *,
         reads = index.reads_of(chain_ix)
         formed = RP.formation_step(rel)
         spans = RP.edge_spans(rel, record=record, mention_spans=_mentions,
-                              written_forms=_forms, cue_surfaces=_cue_surfaces,
-                              model_proposal=SOURCE_MODEL_PROPOSAL)
+                              written_forms=_forms, cue_surfaces=_cue_surfaces)
         for k in RP.SPAN_KEYS:
             placed[k] += spans.get(k) is not None
         _quote = str(rel.get("evidence") or "")
@@ -32638,7 +32384,7 @@ def _stamp_rule_provenance(state: FlowState, step: CompiledStep, bundle: Any, *,
         # The producer's direction stamp moves into the
         # provenance block; an unstamped edge gets the default for its source/seats
         _dir = rel.get(RP.DIRECTION_STAMP_KEY) or RP.default_direction(
-            rel, _rel_seats(bundle, triple[1]), SOURCE_MODEL_PROPOSAL)
+            rel, _rel_seats(bundle, triple[1]))
         anchor_ev = ev if ev is not None else events[at]
         prov = RP.provenance_record(anchor_ev, at, reads, formed, _dir)
         _shipped = _RP.with_headline(rel, headlines[i] if headlines else None)
@@ -32729,7 +32475,7 @@ def _stamp_rule_provenance(state: FlowState, step: CompiledStep, bundle: Any, *,
 def sieve_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
     """Run the edge-side precision sieves over the candidates ON THE WIRE.
 
-    The three D1 edge levers
+    The edge sieves (generic endpoint, citation shape, a malformed surface)
     are a JUDGEMENT ABOUT AN EDGE, and until this step they were a private part
     of ``bind_relationships`` — a step only the three ``fan_out`` flows carry.
     The discovery family forms its edges in ``extract_relationships_trigger``
@@ -32753,8 +32499,8 @@ def sieve_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
     declares is the SURVIVING set, and the run trace's ``emitted`` count is
     therefore what went on to ``admit``.
 
-    THE SENTENCE, AND THE ONE FIDELITY DIFFERENCE FROM THE BINDER. The
-    licensing-cue lever reads a clause window over the sentence. The binder has
+    THE SENTENCE, AND THE ONE FIDELITY DIFFERENCE FROM THE BINDER. The levers
+    read the sentence (span completion extends a name in it). The binder has
     ``hit.sentence_text`` in hand; a candidate on the wire carries only
     ``evidence``, which every producer writes as the first
     ``_EVIDENCE_CHARS`` characters of its sentence. So the FULL sentence is
@@ -32794,17 +32540,14 @@ def sieve_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
 
     # PREFIX -> (index, full text). A prefix two sentences share resolves to
     # NOTHING rather than to whichever came first: guessing between them would
-    # hand the licensing window a clause the edge was not made in, and a window
-    # judged on the wrong sentence is worse than one judged on 300 characters
-    # of the right one.
+    # hand the levers a sentence the edge was not made in, which is worse than
+    # 300 characters of the right one.
     by_prefix: Dict[str, Optional[Tuple[int, str]]] = {}
-    starts: Dict[int, int] = {}
     _layout_sents = state.one("layout_document")["sentences"]
     _layout_doc = str(state.one("layout_document").get("text") or "")
     for sent in _layout_sents:
         key = sent["text"][:_EVIDENCE_CHARS]
         by_prefix[key] = None if key in by_prefix else (int(sent["index"]), sent["text"])
-        starts[int(sent["index"])] = int(sent["start"])
 
     #: (predicate, lever) pairs whose empty list this run has already
     #: announced — per RUN, as at the binder.
@@ -32821,23 +32564,13 @@ def sieve_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
         evidence = str(rel.get("evidence") or "")
         recovered = by_prefix.get(evidence[:_EVIDENCE_CHARS])
         sentence_index, sentence = recovered if recovered else (None, evidence)
-        # The edge's own positions, sentence-relative — the producer's recorded seat spans,
-        # its evidence span, and (an edge formed from a cue's list) the governing cue
-        _s0 = starts.get(sentence_index) if sentence_index is not None else None
         _idx = rel.get(_RP.SENTENCE_INDEXES_KEY) if int(rel.get(_RP.SENTENCES_APART_KEY) or 0) > 0 else None
         _cov = _covered_span(_layout_sents, _idx) if isinstance(_idx, Mapping) else None
         if _cov is not None:
             # formed across sentences: judged over the covered stretch, as the binder judges it
-            sentence, _s0 = _layout_doc[_cov[0]:_cov[1]], _cov[0]
+            sentence = _layout_doc[_cov[0]:_cov[1]]
             sentence_index = _idx.get("anchor") if _idx.get("anchor") is not None else None
 
-        def _rel_at(doc_at):
-            return None if _s0 is None or doc_at is None else int(doc_at) - _s0
-        _seat_spans = None
-        if _s0 is not None and isinstance(rel.get(SEAT_SPANS_KEY), Mapping):
-            _seat_spans = {k: ((_rel_at(v[0]), _rel_at(v[1])) if v else None)
-                           for k, v in rel[SEAT_SPANS_KEY].items()}
-        _ev = rel.get("evidence_span")
         outcome = _sieve_edge(
             state, step, bundle,
             predicate=predicate,
@@ -32846,17 +32579,11 @@ def sieve_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
             confidence=_RP.on_a_source_floor(rel) or 0.0,
             sentence=sentence, sentence_index=sentence_index,
             announced_empty=announced,
-            cues=(_licensing_cues(bundle, predicate)
-                  if kind_of(rel) == SOURCE_ANCHOR else ()),
-            seat_spans=_seat_spans,
-            evidence_at=_rel_at(_ev[0]) if isinstance(_ev, (list, tuple)) and _ev else None,
-            list_cue_at=_rel_at(rel.get(LIST_CUE_AT_KEY)),
         )
         if outcome is None:
             survivors.append(rel)
             continue
         refused_by[str(outcome.refusal)] = refused_by.get(str(outcome.refusal), 0) + 1
-        _SV.shadow(state, step, ctx, [rel], refused_today=str(outcome.refusal))
         if state.verbose:
             state.attribute(
                 step, producer="sieve", decision="refused",

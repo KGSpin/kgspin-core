@@ -90,7 +90,7 @@ import re
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from kgspin_core.capabilities.relationship_sources import (
-    SOURCE_ANCHOR, SOURCE_CUE_CLAIM, SOURCE_MODEL_PROPOSAL, kind_of,
+    SOURCE_ANCHOR, SOURCE_CONSTRUCTION, SOURCE_CUE_CLAIM, SOURCE_MODEL_PROPOSAL, is_proposal, source_of,
 )
 from kgspin_core.execution._cue_claim import OBJECT_SEAT_TYPED_OFFERINGS, TYPE_SIGNATURE_MECHANISM
 from kgspin_core.execution._word_edges import stem_pattern
@@ -226,13 +226,11 @@ def direction_record(basis: str, determined: bool,
     return rec
 
 
-def default_direction(rel: Mapping[str, Any], seats: Mapping[str, Any],
-                      model_proposal: Optional[str] = None) -> Dict[str, Any]:
+def default_direction(rel: Mapping[str, Any], seats: Mapping[str, Any]) -> Dict[str, Any]:
     """The block for an edge its producer did not stamp: a model's proposal is the
     model's orientation; otherwise no direction rule is on record — the seat types
     fix it when they differ, and nothing fixes it when they are the same."""
-    if _source_family(rel) in MODEL_SOURCES or (
-            model_proposal is not None and kind_of(rel) == model_proposal):
+    if _source_family(rel) in MODEL_SOURCES or is_proposal(rel):
         return direction_record(DIRECTION_MODEL, True)
     undirected = bool(seats.get("symmetric")) or seats.get("direction") == "undirected"
     differ = set(seats.get("subject_types") or ()) != set(seats.get("object_types") or ())
@@ -357,13 +355,13 @@ def edge_score(rel: Mapping[str, Any]) -> Tuple[Optional[float], Optional[str], 
     guessed into a kind.
     """
     value = _finite(rel.get("confidence"))
-    evidence = kind_of(rel)
+    evidence = source_of(rel)
     # an edge that carries a headline record is scored on that record's own reading
     formation = (rel.get("formation_reason") or {}).get("reason") or rel.get("formation")
     family = _source_family(rel)
     if value is None or family == AGENTIC_SOURCE:
         return None, None, None
-    if evidence == SOURCE_ANCHOR:
+    if evidence in (SOURCE_ANCHOR, SOURCE_CONSTRUCTION):
         return value, SCORE_DECLARED_WEIGHT, value
     if evidence == SOURCE_CUE_CLAIM and formation in (TYPE_SIGNATURE_MECHANISM, LIST_UNIT_FORMATION):
         return value, SCORE_CUE_SUM, None
@@ -629,8 +627,7 @@ def _nearest(spans: Sequence[Tuple[int, int]], anchors: Sequence[Tuple[int, int]
 def edge_spans(rel: Mapping[str, Any], *, record: str,
                mention_spans: Callable[[Any], List[Tuple[int, int]]],
                written_forms: Callable[[Any], List[str]],
-               cue_surfaces: Callable[[str], List[Tuple[str, bool]]],
-               model_proposal: str) -> Dict[str, Any]:
+               cue_surfaces: Callable[[str], List[Tuple[str, bool]]]) -> Dict[str, Any]:
     """``source_span``, ``subject_span``, ``object_span``, ``cue_span`` and their basis.
 
     ``mention_spans(endpoint_id)`` returns the endpoint's mention spans in INPUT
@@ -666,7 +663,7 @@ def edge_spans(rel: Mapping[str, Any], *, record: str,
             placed.append(sp)
         else:
             basis[seat] = BASIS_UNPLACED
-    if kind_of(rel) == model_proposal:
+    if is_proposal(rel):
         basis["cue"] = BASIS_MODEL_PROPOSAL
     else:
         hits = [(start + a, start + b) for a, b in

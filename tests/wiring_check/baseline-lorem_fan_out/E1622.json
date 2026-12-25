@@ -27,9 +27,10 @@
    "object": "SpinCo",
    "confidence": 0.9913,
    "sources": [
+    "anchor",
     "model_proposal"
    ],
-   "support": 1
+   "support": 2
   }
  ]
 }

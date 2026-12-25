@@ -50,16 +50,6 @@
     "model_proposal"
    ],
    "support": 1
-  },
-  {
-   "subject": "Orvik Corporation",
-   "predicate": "is_subsidiary_of",
-   "object": "Darvale Corporation",
-   "confidence": 0.9508,
-   "sources": [
-    "model_proposal"
-   ],
-   "support": 1
   }
  ]
 }

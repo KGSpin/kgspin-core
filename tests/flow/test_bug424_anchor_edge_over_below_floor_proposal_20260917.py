@@ -1,6 +1,5 @@
 """An anchor-bound assertion on a pair another producer already
-proposed forms its OWN anchor-sourced edge (a review decision adopted at accept,
-2026-09-17 12:00; JPM-001).
+proposed forms its OWN anchor-sourced edge; admission judges the two readings side by side.
 
 Measured: the H-module proposed ``<bank> is_subsidiary_of <registrant>`` at
 0.434 (below ``model_proposal`` 0.5); the C5 bind asserted the same pair in the
@@ -22,7 +21,7 @@ from kgspin_core.capabilities.relationship_sources import (
 )
 from kgspin_core.flow import spine_bindings
 from kgspin_core.flow.compiler import CompiledStep
-from kgspin_core.flow.spine_bindings import ANCHOR_EDGE_OVER_PROPOSAL, _emit_bound_edge
+from kgspin_core.flow.spine_bindings import _emit_bound_edge
 from kgspin_core.flow.state import FlowState
 
 _PRED = "is_subsidiary_of"
@@ -64,9 +63,7 @@ def test_the_anchor_forms_its_own_edge_over_a_below_floor_proposal(monkeypatch):
     st, made, rels, now = _emit(monkeypatch, proposal)
     assert made and len(rels) == 1 and rels[0]["evidence_source"] == SOURCE_ANCHOR
     assert now is rels[0], "the anchor's edge now holds the pair"
-    assert proposal["superseded_by"] == SOURCE_ANCHOR and proposal["support"] == 1
-    assert any((e.inputs or {}).get("reason_code") == ANCHOR_EDGE_OVER_PROPOSAL
-               for e in st.signals.events)
+    assert proposal["support"] == 1 and proposal["confidence"] == 0.434       # the proposal is left as it was
 
 
 def test_control_a_second_anchor_assertion_still_merges_as_support(monkeypatch):
@@ -75,4 +72,3 @@ def test_control_a_second_anchor_assertion_still_merges_as_support(monkeypatch):
             "source": "trigger", "evidence_source": SOURCE_ANCHOR}
     _st, made, rels, now = _emit(monkeypatch, held)
     assert not made and rels == [] and now is held and held["support"] == 2
-    assert "superseded_by" not in held

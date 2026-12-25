@@ -23,11 +23,11 @@
  "relationships": [
   {
    "subject": "Orvik Corporation",
-   "predicate": "acquired",
+   "predicate": "divested",
    "object": "Harvell Corporation",
-   "confidence": 0.9631,
+   "confidence": 0.3,
    "sources": [
-    "model_proposal"
+    "anchor"
    ],
    "support": 1
   }

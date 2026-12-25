@@ -38,5 +38,36 @@
    ]
   }
  ],
- "relationships": []
+ "relationships": [
+  {
+   "subject": "Brisk Corporation",
+   "predicate": "competes_with",
+   "object": "Orvane Corp.",
+   "confidence": 0.9946,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Orvane Corp.",
+   "predicate": "competes_with",
+   "object": "Quillon Corporation",
+   "confidence": 0.9911,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Orvane Corp.",
+   "predicate": "competes_with",
+   "object": "Tellmark Corporation",
+   "confidence": 0.9917,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
 }

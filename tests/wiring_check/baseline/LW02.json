@@ -36,12 +36,12 @@
    "subject": "Tessa Marlow",
    "predicate": "holds_position_at",
    "object": "Orvik Corporation",
-   "confidence": 0.981,
+   "confidence": 0.3,
    "sources": [
     "construction",
     "model_proposal"
    ],
-   "support": 1,
+   "support": 2,
    "formation": "possessive_fixed_point"
   }
  ]

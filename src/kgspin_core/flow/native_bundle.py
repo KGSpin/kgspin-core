@@ -789,7 +789,7 @@ class RelationshipView(_View):
         """
         from kgspin_core.execution._native_formation import (
             FORMATION_FEATURES, FORMATION_KEYS, FORMATION_MAPS, FORMATION_PARAMETERS, FORMATION_SEATS,
-            FORMATION_VOCABULARY,
+            FORMATION_VOCABULARY, FORMATION_WEIGHTS,
         )
 
         block = self._spec().get("formation")
@@ -813,6 +813,15 @@ class RelationshipView(_View):
                         fix="Correct the value in the domain instance and "
                             "recompile.",
                     )
+                checked[str(feature)] = raw
+                continue
+            if str(feature) in FORMATION_WEIGHTS:
+                if isinstance(raw, bool) or not isinstance(raw, (int, float)) or not 0 <= raw < float("inf"):
+                    raise self._b._refuse(
+                        f"{where} is {raw!r}",
+                        "The schema declares a number of 0 or more: what a failed check takes off a reading's worth. "
+                        "Leave it unset to take the reading to 0.",
+                        fix="Correct the value in the domain instance and recompile.")
                 checked[str(feature)] = raw
                 continue
             if str(feature) in FORMATION_MAPS:

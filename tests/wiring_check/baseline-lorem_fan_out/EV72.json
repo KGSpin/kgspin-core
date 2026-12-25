@@ -48,7 +48,7 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 1,
+   "support": 2,
    "formation": "enumeration"
   },
   {
@@ -60,7 +60,7 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 1
+   "support": 2
   },
   {
    "subject": "Larkspan Corporation",
@@ -71,7 +71,7 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 1,
+   "support": 2,
    "formation": "enumeration"
   }
  ]

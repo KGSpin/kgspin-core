@@ -5,13 +5,14 @@
   "version": "0.3.3"
  },
  "blueprint": {
-  "commit": "180080bf14bb90da4e2e41fe3666aa35f7584c1f"
+  "commit": "bddd4e4147b8b00f645f48212019e4162506ec2b"
  },
- "bundle_sha256": "56f0425d12d96f0977b0a5fea587c23ebdf45c9c334ab64e727d7f39931d7887",
+ "bundle_sha256": "41982c0b9afe7a1929537567b8d264aa305b551f74d23388db3d98c988335cb5",
  "flow": "lorem_deep",
  "inputs": {
-  "bundle/lorem.compiled.json": "56f0425d12d96f0977b0a5fea587c23ebdf45c9c334ab64e727d7f39931d7887",
+  "bundle/lorem.compiled.json": "41982c0b9afe7a1929537567b8d264aa305b551f74d23388db3d98c988335cb5",
   "bundle/variants/acquired-enumeration.yaml": "c396b6852f34d225e234aab742bf5313339abc1a3add653962404b340b89f381",
+  "bundle/variants/clause-licence-weight.yaml": "643c7b2c4ec9a7e88d2200f723ea4954a5201d8cccbb956b4b9d522533ecbe45",
   "bundle/variants/competitors-co-members.yaml": "960340a4a4d502284d49f6a2aaad670ad37e624bf194b0f4f54b43076767563d",
   "bundle/variants/competitors-pairs.yaml": "111f897fdb8f12d0769c11f5095a20421c3a51b551232197fc46afe5d8552ac3",
   "bundle/variants/compound-offers.yaml": "d010b460654be76e18ba096708a86df4ea00df63e3ccb288252bf9070e38788f",
@@ -22,6 +23,7 @@
   "bundle/variants/licence-across-clauses.yaml": "628a327b2b1868ee4cbc2f3cab6313694d8feba16db2cee16f7528ead792ab4f",
   "bundle/variants/licence-and-ends-a-clause.yaml": "c5a076a8689dd9c47008a2effcf3db08f00f2dfd2fcb5586c8d2a0ecdcd6a06b",
   "bundle/variants/licence-clause-words.yaml": "18fc1dd23bee94c29b0070092655f13d33bc2a67da15a3a93dc5e6fca7524db4",
+  "bundle/variants/licence-weight.yaml": "cba386a940ebce79ed12f7c641b1182fca00f92f0847816bfca9f4b8a2c3ffcb",
   "bundle/variants/licence-without-a-cue.yaml": "a8b7a95625979cbc6256826331d7230634b8634b8e885800a650ddd2846785cb",
   "bundle/variants/mentions-record.yaml": "3a2ce224787df7b5b419d1efc25da86db828be6c45c7df594bf94aa140d314ca",
   "bundle/variants/officer-table-rows.yaml": "021cd6ca0ecdfd12851bdc12271c01e2ab89c7f0cf213c711c0725782bbb3c79",
@@ -38,5 +40,5 @@
  "confidence_dp": 4,
  "ordinary_lexicon": "wordnet-3.0@sha256:640db279c949a88f61f851dd54ebbb22d003f8b90b85267042ef85a3781d3a52+morphy-detach.json@sha256:23609b82da340729d00fa8cc5fae58ef1852f23518e165c3e6918b76b21c0ca1",
  "relationship_fields_data": "relationship-fields-en-0.2.0@sha256:f105c481e4501353c5ec0429fd4b686a8ce8e7af3f91452ebb61b08a1b015ac9",
- "passages": 286
+ "passages": 315
 }

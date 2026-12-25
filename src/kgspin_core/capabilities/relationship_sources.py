@@ -44,8 +44,8 @@ __all__ = [
     "SOURCE_ANCHOR",
     "SOURCE_CONSTRUCTION",
     "SOURCE_AGENTIC_PROPOSAL",
-    "KIND_OF_SOURCE",
-    "kind_of",
+    "PROPOSAL_SOURCES",
+    "is_proposal",
     "source_ids",
     "is_source",
     "assert_source",
@@ -189,19 +189,14 @@ REL_EVIDENCE_SOURCES: Mapping[str, RelSourceSpec] = {
     ),
 }
 
-#: A source that is a finer name of another. It has its own floor cell and its own weight; a rule that asks what KIND of
-#: evidence formed an edge (which edge takes over a proposal, which is judged on the licensing cue, what its number
-#: means) asks for the kind, so an edge meets the same rules under either name.
-KIND_OF_SOURCE: Mapping[str, str] = {
-    SOURCE_CONSTRUCTION: SOURCE_ANCHOR,
-    SOURCE_AGENTIC_PROPOSAL: SOURCE_MODEL_PROPOSAL,
-}
+#: The sources that assert a relationship and name no word of the text that says it. A reading of the text that meets a
+#: proposal forms its own edge, so each meets the gates on its own evidence; admission makes them one edge.
+PROPOSAL_SOURCES = frozenset({SOURCE_MODEL_PROPOSAL, SOURCE_AGENTIC_PROPOSAL})
 
 
-def kind_of(rel: Mapping) -> Optional[str]:
-    """The kind of evidence that formed one edge (:data:`KIND_OF_SOURCE`); None where no source is stamped."""
-    source = source_of(rel)
-    return KIND_OF_SOURCE.get(source, source)
+def is_proposal(rel: Mapping) -> bool:
+    """Did a model or an LLM assert this edge, and nothing in the text form it?"""
+    return source_of(rel) in PROPOSAL_SOURCES
 
 
 def source_ids() -> tuple:

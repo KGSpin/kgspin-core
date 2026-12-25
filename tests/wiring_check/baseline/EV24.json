@@ -75,17 +75,6 @@
   {
    "subject": "Orvik Corporation",
    "predicate": "is_subsidiary_of",
-   "object": "Darvale Corporation",
-   "confidence": 0.2033,
-   "sources": [
-    "anchor"
-   ],
-   "support": 1,
-   "formation": "seat_pair"
-  },
-  {
-   "subject": "Orvik Corporation",
-   "predicate": "is_subsidiary_of",
    "object": "Pellam Corporation",
    "confidence": 0.9982,
    "sources": [

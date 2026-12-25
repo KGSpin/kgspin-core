@@ -29,5 +29,16 @@
    ]
   }
  ],
- "relationships": []
+ "relationships": [
+  {
+   "subject": "Castrel Corporation",
+   "predicate": "is_subsidiary_of",
+   "object": "Orvik Corporation",
+   "confidence": 0.9741,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
 }

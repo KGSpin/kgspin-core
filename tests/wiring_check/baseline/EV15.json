@@ -43,16 +43,6 @@
   },
   {
    "subject": "Castrel Corporation",
-   "predicate": "competes_with",
-   "object": "Orvik Corporation",
-   "confidence": 0.5154,
-   "sources": [
-    "model_proposal"
-   ],
-   "support": 1
-  },
-  {
-   "subject": "Castrel Corporation",
    "predicate": "is_subsidiary_of",
    "object": "Darvale Corporation",
    "confidence": 0.9995,

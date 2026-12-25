@@ -39,7 +39,7 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 1,
+   "support": 2,
    "fields": [
     {
      "field": "when",
@@ -58,7 +58,7 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 1
+   "support": 2
   }
  ]
 }

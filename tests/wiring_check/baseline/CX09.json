@@ -1,0 +1,24 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Harvell Corporation, Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    41,
+    79
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    12,
+    30
+   ]
+  }
+ ],
+ "relationships": []
+}
