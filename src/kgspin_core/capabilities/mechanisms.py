@@ -1185,21 +1185,25 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "tuning signal: mass that never settles is a calibration problem."),
         _m("endpoint_direction",
            "Which candidate takes which seat: structurally determined when the "
-           "seat types differ, by protagonist_role when they do not and the "
-           "registrant is a side, and otherwise AMBIGUOUS and recorded as such "
+           "seat types differ, by the parse where it seats the pair, and "
+           "otherwise AMBIGUOUS and recorded as such "
            "(the residual s5.1 population). TYP-4: when every type-eligible "
            "candidate stands on one side of the anchor the binder binds on "
            "reading order (reason_code direction_undetermined_one_side, "
            "determined=false, first_seat from "
            "relationships.<REL>.reading_order_first_seat) instead of refusing. "
            "The discovery trigger rule reaches the same "
-           "implementation (module=trigger), and a registrant that is a side "
-           "takes its protagonist_role seat there (reason_code "
-           "direction_one_side_protagonist_role). Q-M1: where the parse seats one "
+           "implementation (module=trigger). A pair whose two ends are written "
+           "is never turned by protagonist_role, which seats the registrant "
+           "only in an empty seat (reason_code clause_subject where the pair "
+           "leaves it opposite that seat). Q-M1: where the parse seats one "
            "role and no type-eligible candidate stands on the other side, the next "
            "in reading order takes the other seat (seat basis parse+reading_order, "
            "reason_code direction_undetermined_parse_one_side, determined=false) "
-           "on both families. The admitted edge carries the outcome in "
+           "on both families. At admit a relation model's proposal that reverses "
+           "the seats an anchor's declared bind gave the pair in the same "
+           "sentence is refused (reason_code "
+           "model_proposal_reverses_bound_anchor). The admitted edge carries the outcome in "
            "rule_provenance.direction (basis, determined, first_seat)."),
         # `excludes_tie_break` STOOD HERE and is REMOVED (decision S5). It was declared on
         # bind_relationships and

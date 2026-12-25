@@ -1,0 +1,35 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Larkspan Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    32,
+    52
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "acquired",
+   "object": "Larkspan Corporation",
+   "confidence": 0.6954,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

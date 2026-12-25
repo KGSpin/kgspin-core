@@ -1,0 +1,44 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Larkspan Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    3
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    15,
+    32
+   ]
+  },
+  {
+   "name": "Velmora Banking Commission",
+   "type": "BETA",
+   "confidence": null,
+   "span": [
+    54,
+    80
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "is_subsidiary_of",
+   "object": "Larkspan Corporation",
+   "confidence": 0.9849,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

@@ -62,16 +62,6 @@
    "support": 2
   },
   {
-   "subject": "Darvale Corporation",
-   "predicate": "bound_subsidiary",
-   "object": "Castrel Corporation",
-   "confidence": 0.8847,
-   "sources": [
-    "model_proposal"
-   ],
-   "support": 1
-  },
-  {
    "subject": "Orvik Corporation",
    "predicate": "is_subsidiary_of",
    "object": "Darvale Corporation",

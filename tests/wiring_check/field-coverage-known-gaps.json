@@ -415,16 +415,6 @@
    "class": "no_passage",
    "reason": "No passage: no passage text has an inversion cue ('rather than', 'instead of', 'without')."
   },
-  "relationships/<REL_NAME>/protagonist_role": {
-   "class": "exercised_not_asserted",
-   "reason": "A protagonist role acts only when the passage has a main entity; none of the tagged passages (E001, E114, GN2085, GS0189) names one, so no fact of their ideal graphs depends on it.",
-   "overrides": [
-    "E001",
-    "E114",
-    "GN2085",
-    "GS0189"
-   ]
-  },
   "relationships/<REL_NAME>/reading_order_first_seat": {
    "class": "exercised_not_asserted",
    "reason": "Set (subject) on four predicates and read on their anchor hits (E021, E043, E217, E1568, E3117), but no ideal fact depends on it apart from the other seating rules."

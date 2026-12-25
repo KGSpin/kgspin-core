@@ -30,7 +30,7 @@ from kgspin_core.execution._list_unit import (
 )
 from kgspin_core.flow.spine_bindings import (
     SPAN_LIST_SEPARATOR, _born_member_extent, _clause_claimed_by_other,
-    _instance_shape_refusal, _split_at_boundaries, _would_reorient,
+    _instance_shape_refusal, _opposite_protagonist_seat, _split_at_boundaries,
 )
 
 CONNECTORS = ["and", "as well as", "or", "plus", "versus", "vs"]
@@ -330,12 +330,12 @@ def test_row6_a_third_party_sale_in_a_relative_clause_does_not_suppress():
     assert got is None
 
 
-def test_only_a_pair_holding_the_registrant_opposite_its_seat_would_reorient():
+def test_only_a_pair_holding_the_registrant_opposite_its_seat_asks_for_claim_precedence():
     reg, other = _obj("default:reg"), _obj("default:other")
-    assert _would_reorient(SEATS["acquired"], other, reg, "default:reg")
-    assert not _would_reorient(SEATS["acquired"], reg, other, "default:reg")
-    assert not _would_reorient({"subject_types": ["PERSON"], "object_types": ["COMPANY"],
-                                "protagonist_role": "object"}, other, reg, "default:reg")
+    assert _opposite_protagonist_seat(SEATS["acquired"], other, reg, "default:reg")
+    assert not _opposite_protagonist_seat(SEATS["acquired"], reg, other, "default:reg")
+    assert not _opposite_protagonist_seat({"subject_types": ["PERSON"], "object_types": ["COMPANY"],
+                                           "protagonist_role": "object"}, other, reg, "default:reg")
 
 
 def test_a_connector_inside_a_middle_item_is_not_a_list_separator():

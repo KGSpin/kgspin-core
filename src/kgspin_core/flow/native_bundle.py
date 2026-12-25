@@ -1514,8 +1514,9 @@ class RelationshipView(_View):
             "source": list(spec.get("subject_types") or []),
             "target": list(spec.get("object_types") or []),
             # Direction is structural where the seat types
-            # differ; where they do not, `protagonist_role` is what decides
-            # it whenever the registrant is one of the sides.
+            # differ; where they do not, the text decides it, and
+            # `protagonist_role` names the seat the registrant fills when the
+            # text leaves that seat empty.
             # Schema 6.3.27: `direction` is the declaration and
             # `symmetric` its one-version alias; both keys read the same answer,
             # so a reader of the old key sees the predicate `direction` states.

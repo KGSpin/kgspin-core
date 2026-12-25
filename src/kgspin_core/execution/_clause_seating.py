@@ -9,9 +9,9 @@ AUTHORITY: schema v6.3.16
 1. **clause_subject_precedence.** An EXPLICIT CLAUSE SUBJECT — a candidate whose
    token is the nominal subject of the trigger verb in ACTIVE voice — keeps the
    subject seat; ``protagonist_role`` seats the registrant only in an EMPTY seat
-   (a nominal trigger, an agentless passive). A trigger carrying a passive
-   auxiliary or an agent is never read as having an explicit subject; it falls
-   through to the passive-voice behaviour (the agent marker itself is deferred).
+   (a nominal trigger, an agentless passive) and never turns a pair whose two
+   ends are written. A trigger carrying a passive auxiliary or an agent is never
+   read as having an explicit subject.
 2. **claim_precedence.** Inside ONE clause (coordinating-conjunction boundaries
    between verbs), when the anchor of another same-type predicate P matches and
    P's reading seats the registrant in P's protagonist seat, the reading of Q

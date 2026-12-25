@@ -82,7 +82,7 @@ class _Bundle(_ArtifactDouble):
             "subject_types": ["CORPORATE_LEADER"], "object_types": ["COMPANY"],
             "symmetric": False, "protagonist_role": "object",
         },
-        # seats want the SAME type -> direction from protagonist_role
+        # seats want the SAME type -> direction from the text
         "acquired": {
             "anchors": ["acquired"], "signal_strength": 0.3,
             "subject_types": ["COMPANY"], "object_types": ["COMPANY"],
@@ -234,24 +234,24 @@ def test_direction_is_structural_when_the_seat_types_differ():
     assert all(e["outcome"] == "applied" for e in structural)
 
 
-def test_direction_uses_protagonist_role_when_the_seats_match():
-    """`acquired` is COMPANY -> COMPANY: nothing structural separates the seats,
-    so the registrant takes the seat `protagonist_role` names."""
-    state = _run()
-    by_role = [e for e in _events(state, "endpoint_direction")
-               if e["inputs"].get("basis") == "protagonist_role"]
-    assert by_role, "protagonist_role never decided a direction"
-    prot = _obj(state, "Acme Holdings Inc")
-    acquired = [r for r in state.get("relationship_candidate")
-                if r["predicate"] == "acquired"]
-    assert acquired, "the acquired anchor never bound"
-    assert all(r["subject"] == prot.object_id for r in acquired), (
-        "protagonist_role says the registrant is the SUBJECT of `acquired`"
-    )
+def test_two_written_companies_keep_the_texts_order_whatever_the_role():
+    """`acquired` is COMPANY -> COMPANY and both companies are written, so no seat is empty and `protagonist_role`
+    decides nothing: the registrant stays where the sentence puts it, under either value."""
+    for role in ("subject", "object"):
+        bundle = _Bundle()
+        bundle.RELATIONSHIPS = {**_Bundle.RELATIONSHIPS,
+                                "acquired": {**_Bundle.RELATIONSHIPS["acquired"], "protagonist_role": role}}
+        state = _run(bundle)
+        assert not [e for e in _events(state, "endpoint_direction")
+                    if e["inputs"].get("basis") == "protagonist_role"]
+        prot, other = _obj(state, "Acme Holdings Inc"), _obj(state, "Gamma Systems Inc")
+        acquired = {(r["subject"], r["object"]) for r in state.get("relationship_candidate")
+                    if r["predicate"] == "acquired"}
+        assert acquired == {(prot.object_id, other.object_id)}, role
 
 
 def test_residual_ambiguity_is_recorded_not_hidden():
-    """Where the seats match and the registrant is not a side, direction is NOT
+    """Where the seats match and no parse is at hand, direction is NOT
     determined — the residual s5.1 population, recorded as a no_op."""
     state = _run()
     for e in _events(state, "endpoint_direction"):

@@ -264,3 +264,21 @@ The binder program (`python -m kgspin_core.master_binding`) has its own recorded
 After a change meant to move an output, re-record with
 `pytest tests/unit/test_master_growth_lorem.py --record-binder-baselines`, check that every case still meets its
 ideal, and say in the change's description which recordings moved and why.
+
+Baselines recorded with the passages on who takes the parent's seat (PS31-PS48), on both flows, for a main entity that
+fills only a seat the text leaves empty. All 18 meet their ideal graphs on both flows. `field-coverage-known-gaps.json`
+loses `protagonist_role`, which now has passages. Four existing baselines move, the same way on both flows, all on
+`bound_subsidiary`; no other reading moves, and the older passages score 1115/1259 on `lorem_deep` (1112 before) and
+1048/1259 on `lorem_fan_out` (1045 before):
+
+- EV11, EV13 and EV24 lose "Darvale Corporation bound_subsidiary Castrel Corporation" (0.5771, 0.8847, 0.7302), a relation
+  model's proposal that reverses the seats the anchor's `bind` gave the pair in the same sentence. Their ideal graphs
+  name it as absent.
+- L27a keeps its edge and loses the model from its `sources` (0.598 to 0.3): the model reads "SpinCo's principal
+  subsidiary is Quenby Ipsum Corp" the wrong way round for this relationship. The main entity's seat used to turn that
+  proposal and count it as support; now it is refused, and the edge rests on the anchor alone.
+
+PS49 ("Orvik Corporation is a wholly owned subsidiary.", with the other company as the main entity) is recorded beside
+them: the main entity takes the parent's seat, which the text leaves empty, at the `filer_unwritten` weight its variant
+sets. It meets its ideal graph on `lorem_deep` (4/4) and misses the edge on `lorem_fan_out` (3/4), whose binder weighs the
+seats only where the anchor's sentence has two names. No other baseline moves with it.

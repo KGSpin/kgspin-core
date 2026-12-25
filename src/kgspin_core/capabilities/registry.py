@@ -829,11 +829,6 @@ _TABLE: Tuple[Capability, ...] = (
         mechanisms=("relation_model_enrichment", "endpoint_type_binding",
                     # Census #73, GLiREL's internal threshold / top_k
                     "glirel_score_threshold",
-                    # The SHARED
-                    # proposer `_relation_model_propose` ledgers its protagonist_role
-                    # orientation (read-key instrumentation) — declared on both
-                    # steps that reach it, so one decision wears one name.
-                    "endpoint_direction",
                     # D1 — the H-module proposal is a rel FIXED POINT and casts
                     # the seat prior over both endpoints before the seat test.
                     "seat_prior",
@@ -1332,6 +1327,8 @@ _TABLE: Tuple[Capability, ...] = (
             # the declared relation_kind stamped on every edge the anchor
             # binder did not already stamp — every other producer's.
             "relation_kind_stamp",
+            # A model proposal that reverses the seats a bound anchor of its sentence declares is refused.
+            "endpoint_direction",
             # Direction: an
             # undirected edge written once in canonical order; and a
             # model proposal reversing a WRITTEN nominal's direction is refused
@@ -1821,11 +1818,7 @@ _TABLE: Tuple[Capability, ...] = (
          "window_scoping",
          # List co-members (`co_member_provisional`): the
          # co-member edge goes on the wire tagged undecided.
-         "co_member_pairs",
-         # Read-key instrumentation:
-         # the proposer's protagonist_role orientation, which it always applied
-         # silently, is ledgered — flipped (`applied`) or consulted (`no_op`).
-         "endpoint_direction",),
+         "co_member_pairs",),
         summary="H-Module relationship extraction: the heavy proposer over typed candidates.",
         consumes=(
             Port(

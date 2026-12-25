@@ -5842,9 +5842,8 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
             protagonist_id=protagonist.object_id if protagonist is not None else None)
         if protagonist is not None:
             # Marked on the object, so later steps identify the registrant without
-            # re-deriving it from a surface match. Binding needs it: where a
-            # relationship's two seats want the same type, protagonist_role is what
-            # decides direction.
+            # re-deriving it from a surface match. Binding needs it: protagonist_role
+            # seats the registrant where the text leaves that seat empty.
             _protagonist.stamp(protagonist, _decl, placeholder_=placeholder_obj is not None)
         elif not main_entity:
             # === "NO PROTAGONIST DECLARED" IS ITS OWN RUN ==========
@@ -9453,14 +9452,11 @@ def collapse_co_member_pairs(state: FlowState, step: CompiledStep, ctx: RunConte
     return len(removed)
 
 
-#: item 1(b) — the reason code of a trigger edge oriented by
-#: the predicate's declared ``protagonist_role``.
-ORIENTED_BY_PROTAGONIST_ROLE = "protagonist_role"
-
-
-def _would_reorient(seats: Mapping[str, Any], subject: TypedObject, obj: TypedObject,
-                    protagonist_id: Optional[str]) -> bool:
-    """Would ``_orient_by_protagonist_role`` flip this pair? (Item 4.)"""
+def _opposite_protagonist_seat(seats: Mapping[str, Any], subject: TypedObject, obj: TypedObject,
+                               protagonist_id: Optional[str]) -> bool:
+    """Does this pair of a same-type predicate leave the registrant in the seat opposite the one its
+    ``protagonist_role`` names? Read by claim precedence only. It never turns the pair: the role fills a seat the text
+    leaves unwritten (:func:`_add_unwritten_filer`, the nominal's empty agent), and here both seats are written."""
     role = seats.get("protagonist_role")
     if not protagonist_id or role not in ("subject", "object") or not seats.get("subject_types") \
             or set(seats["subject_types"]) != set(seats["object_types"]):
@@ -9505,60 +9501,6 @@ def _clause_claimed_by_other(*, hit: Any, seats: Mapping[str, Any], sent: Mappin
             return str(other.predicate)
     return None
 
-
-def _orient_by_protagonist_role(state: FlowState, step: CompiledStep, seats: Mapping[str, Any],
-                                predicate: str, subject: TypedObject, obj: TypedObject,
-                                protagonist_id: Optional[str], sentence_index: int,
-                                module: str) -> Tuple[TypedObject, TypedObject]:
-    """Seat the registrant where ``relationships.<REL>.protagonist_role`` declares it.
-
-    THE SCHEMA DECLARES THIS (v6.3.14, ``protagonist_role``: "it decides direction
-    where the two seats share a type"), and two of core's three producers already
-    honoured it — the relation-model proposer and the fan-out binder. The trigger
-    rule did not: it seats the rightmost typed candidate BEFORE the anchor as the
-    subject, so a nominal or passive construction ("<target> ... before
-    <registrant>'s acquisition of the company", "<target> was acquired by
-    <registrant>") put the registrant in the object seat of `acquired`. All five
-    WRONG-DIRECTION edges on the five-filing set are that shape (item 1(b)).
-
-    Only when both seats want the same types (otherwise the verdicts decide) and
-    only when the registrant is one side; a pair without the registrant keeps
-    reading order — the construction-based rule for that residue is an open
-    request to blueprint (the schema's formation block is silent on it).
-    """
-    role = seats.get("protagonist_role")
-    if not protagonist_id or role not in ("subject", "object") or not seats.get("subject_types") \
-            or set(seats["subject_types"]) != set(seats["object_types"]):
-        return subject, obj
-    wrong = (role == "subject" and identity_of(obj) == protagonist_id
-             and identity_of(subject) != protagonist_id) or \
-            (role == "object" and identity_of(subject) == protagonist_id
-             and identity_of(obj) != protagonist_id)
-    if not wrong:
-        if protagonist_id in (identity_of(subject), identity_of(obj)):
-            # Read-key instrumentation: the registrant is a side, so the role
-            # was CONSULTED and already agrees with reading order. An `entered`
-            # record — the value took part, and another value would have moved
-            # the edge.
-            _mark(state, step, "endpoint_direction", "no_op",
-                  f"{module}: {predicate!r} {identity_of(subject)!r} -> "
-                  f"{identity_of(obj)!r} already seats the registrant where "
-                  f"protagonist_role={role!r} puts it; nothing to orient",
-                  predicate=predicate, sentence_index=sentence_index,
-                  basis="protagonist_role", module=module,
-                  reason_code="protagonist_role_kept",
-                  **_bundle_input(f"relationships.{predicate}.protagonist_role", role))
-        return subject, obj
-    _mark(state, step, "endpoint_direction", "applied",
-          f"{module}: {predicate!r} seated {identity_of(subject)!r} -> "
-          f"{identity_of(obj)!r} by reading order, but both seats want "
-          f"{'/'.join(seats['subject_types'])} and the predicate declares "
-          f"protagonist_role={role!r}: the registrant takes the {role} seat, so "
-          f"the edge is oriented {identity_of(obj)!r} -> {identity_of(subject)!r}",
-          predicate=predicate, sentence_index=sentence_index, basis="protagonist_role",
-          module=module, reason_code=ORIENTED_BY_PROTAGONIST_ROLE,
-          **_bundle_input(f"relationships.{predicate}.protagonist_role", role))
-    return obj, subject
 
 def _seat_universe(state: FlowState, step: CompiledStep, source: str) -> List[TypedObject]:
     """The candidates a binder may SEAT: every entity candidate minus the hard-vetoed.
@@ -9757,7 +9699,6 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
     seen: set = set(on_wire)
     proposed = skipped = corroborated = 0
     scored_by_triple: Dict[Tuple[str, str, str], float] = {}
-    protagonist_id = main_entity_id(state)
     windows: List[Dict[str, Any]] = []
     window_sents: List[Dict[str, Any]] = []
     # E5 — per_anchor_predicate (legacy fan_out_deep verifier): the windows
@@ -9971,35 +9912,10 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
             predicate = str(hit.get("label"))
             score = float(hit.get("score", 0.0))
 
-            # ORIENT BY protagonist_role, where the content declares one and a
-            # side is the registrant. GLiREL scores a pair, not a direction, and
-            # `acquired` declares COMPANY on BOTH seats, so nothing in the pair
-            # itself says which way it runs. The relationship already declares
-            # the answer for the registrant's case; using it is honouring
-            # content, not inventing a rule.
+            # THE MODEL'S ORDER STANDS. Both ends of a proposal are written in the sentence (a name, or a word that
+            # points at the registrant), so no seat is empty and `protagonist_role`, which fills only an empty seat,
+            # has nothing to say.
             seats = _rel_seats(bundle, predicate)
-            role = seats.get("protagonist_role")
-            if protagonist_id and role in ("subject", "object") and \
-                    set(seats["subject_types"]) == set(seats["object_types"]) and \
-                    protagonist_id in (subj_id, obj_id):
-                _flip = ((role == "subject" and obj_id == protagonist_id)
-                         or (role == "object" and subj_id == protagonist_id)) \
-                    and subj_id != obj_id
-                if _flip:
-                    subj_id, obj_id = obj_id, subj_id
-                    head, tail = tail, head
-                # read-key instrumentation: the role decided (flip) or was
-                # consulted and agreed (kept) — one record either way
-                _mark(state, step, "endpoint_direction", "applied" if _flip else "no_op",
-                      f"{source}: {predicate!r} proposal oriented {subj_id!r} -> "
-                      f"{obj_id!r} by protagonist_role={role!r}"
-                      + (" (flipped from the model's order)" if _flip else
-                         " (the model's order already agrees)"),
-                      predicate=predicate, sentence_index=sent["index"],
-                      basis="protagonist_role", module=source,
-                      reason_code=(ORIENTED_BY_PROTAGONIST_ROLE if _flip
-                                   else "protagonist_role_kept"),
-                      **_bundle_input(f"relationships.{predicate}.protagonist_role", role))
 
             # === CO-MEMBERS OF ONE COORDINATION (1a) =====
             #
@@ -10328,14 +10244,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                            f"{score:.3f} over the pair "
                            f"({str(hit.get('head_text', ''))!r}, "
                            f"{str(hit.get('tail_text', ''))!r}) in this sentence"
-                           + (f"; direction set by protagonist_role="
-                              f"{seats.get('protagonist_role')!r} because both seats "
-                              f"declare the same types and one side is the registrant"
-                              if protagonist_id and seats.get("protagonist_role") in
-                              ("subject", "object") and
-                              set(seats["subject_types"]) == set(seats["object_types"])
-                              else "; the relation model scores a PAIR, not a direction, and "
-                                   "nothing overrode the model's own orientation"),
+                           + "; the direction is the model's own order",
                     predicate=predicate, sentence_index=sent["index"],
                     sentence=sent["text"],
                     subject=_attr.seat(
@@ -16815,13 +16724,8 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                     _pair = _bind_one_side(
                         state, step, hit, [(0.0, _p, _o) for _p, _o in _side], trigger_at,
                         seats, tuple(sorted(subj_types)), lambda **_k: None, bundle,
-                        protagonist_id=protagonist_id, direction=_one_side_dir,
-                        module="trigger", co_member=_one_side_co_member)
-                    _bases_1 = {_seat_n: (_PROTAGONIST_ONE_SIDE
-                                          if _one_side_dir.get("basis") == RP_DIRECTION_PROTAGONIST
-                                          and _o is not None and identity_of(_o) == protagonist_id
-                                          else _POSITION_ONE_SIDE)
-                                for _seat_n, _o in zip(("subject", "object"), _pair)}
+                        direction=_one_side_dir, module="trigger", co_member=_one_side_co_member)
+                    _bases_1 = {_seat_n: _POSITION_ONE_SIDE for _seat_n in ("subject", "object")}
                 else:
                     _raw = (_pos_after if _empty_side == "subject" else
                             [(_p, _o) for _p, _o in _pos_before
@@ -17110,7 +17014,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                   or str(pick[1].attributes.get("surface", "")))
             return [int(pick[0]), int(pick[0]) + len(_w)]
         _head_dir = ((_one_side_dir or _trigger_direction(
-            seats, protagonist_id, subject, obj_end, _subj_basis, _obj_basis))
+            seats, _subj_basis, _obj_basis))
             if obj_end is not None else {})
         if subject_synth is None and obj_end is not None and not _one_side and (
                 not _dep_on or 0 <= before[-1][0] < trigger_at):
@@ -17135,13 +17039,9 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                                               or getattr(hit, "anchor_span", "") or ""),
                             "reason_code": COORDINATED_SUBJECT},
                     markers_out=markers)
-                _ms, _mo = _orient_by_protagonist_role(
-                    state, step, seats, hit.predicate, _judged, obj_end,
-                    protagonist_id, int(sent["index"]), "trigger")
                 _member_at = [int(sent["start"]) + int(_mspan[0]), int(sent["start"]) + int(_mspan[1])]
-                if identity_of(_ms) == identity_of(_judged):
-                    _c6_members.append((_judged, _member_at))
-                _mtriple = (identity_of(_ms), hit.predicate, identity_of(_mo))
+                _c6_members.append((_judged, _member_at))
+                _mtriple = (identity_of(_judged), hit.predicate, identity_of(obj_end))
                 _m_at = {identity_of(obj_end): _pick_span(_obj_pick), identity_of(_judged): _member_at}
                 _mformed = _anchor_formation(state, bundle, sent, hit, reason=COORDINATED_SUBJECT,
                                              subject=_m_at.get(_mtriple[0]), object=_m_at.get(_mtriple[2]))
@@ -17170,13 +17070,12 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                     "evidence": _evidence_prefix(sent["text"], "extract_relationships_trigger"), "support": 1,
                     "source": "trigger", "evidence_source": SOURCE_ANCHOR,
                     "bound_on": [
-                        _seat_trace(_ms, canonical, "subject", seats["subject_types"]),
-                        _seat_trace(_mo, canonical, "object", seats["object_types"]),
+                        _seat_trace(_judged, canonical, "subject", seats["subject_types"]),
+                        _seat_trace(obj_end, canonical, "object", seats["object_types"]),
                     ],
                     # item 3: a coordinated member stands beside the head subject
                     DIRECTION_STAMP_KEY: _trigger_direction(
-                        seats, protagonist_id, _ms, _mo, _subj_basis, _obj_basis,
-                        oriented=identity_of(_ms) != identity_of(_judged)),
+                        seats, _subj_basis, _obj_basis),
                 }
                 _FM.add(_mrel, _mformed)
                 by_triple[_mtriple] = _mrel
@@ -17309,36 +17208,24 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                 occurrences=occurrences_all(sent), canonical=canonical,
                 obj_types=obj_types, seats=seats, by_triple=by_triple, rels=rels, subject_span=_member_at,
                 markers=markers, coordinated_with=subject, direction=_head_dir)
-        # Item 1(b): the declared protagonist_role orients a same-type pair —
-        # AFTER the list walk, which reads the seats' positions in the text.
         # === CLAUSE SUBJECT PRECEDENCE, schema v6.3.16 ========
-        # `formation.clause_subject_precedence` (explicit_subject_first): an
-        # explicit ACTIVE clause subject keeps the subject seat; the registrant
-        # is seated by protagonist_role only into an EMPTY seat. Then
-        # `formation.claim_precedence` (per_clause): a reading that leaves the
-        # registrant OPPOSITE its protagonist seat is not formed when another
-        # same-type predicate's anchor claims the clause with the registrant in
-        # ITS protagonist seat. See `execution/_clause_seating`.
+        # Both seats are filled here, so the pair keeps the seats the text gave it: `protagonist_role` seats the
+        # registrant only in an EMPTY seat, and never turns a pair. A reading that leaves the registrant OPPOSITE its
+        # protagonist seat is not formed when another same-type predicate's anchor claims the clause with the
+        # registrant in ITS protagonist seat (`formation.claim_precedence`, per_clause). See
+        # `execution/_clause_seating`.
         _text = str(sent.get("text", ""))
         _explicit = False
-        _pre_orient = (identity_of(subject), identity_of(obj_end))
-        if _one_side:
-            # The shared one-side model already applied protagonist_role
-            # (or the parse seated one role, Q-M1, which protagonist_role never
-            # overrides); nothing here re-orients the pair
-            pass
-        elif _nominal_agent:
-            # ITEM 1 (batch 3.5): the nominal's written agent is explicit; protagonist_role
-            # fills an EMPTY seat only (v6.3.16 clause_subject_precedence)
+        _opposite = (not _one_side and subject_synth is None
+                     and _opposite_protagonist_seat(seats, subject, obj_end, protagonist_id))
+        if _nominal_agent and not _one_side:
+            # ITEM 1 (batch 3.5): the nominal's written agent is explicit
             _explicit = True
-        elif subject_synth is None and _subj_basis.startswith("dep:") \
-                and _would_reorient(seats, subject, obj_end, protagonist_id):
-            # A seat the PARSE filled is explicit — the clause-subject rule
-            # generalised from "explicit active subject" to "parse-seated
-            # subject" (an agent, a relative clause's antecedent, an xcomp's
-            # governor's subject). protagonist_role fills EMPTY seats only.
+        elif _opposite and _subj_basis.startswith("dep:"):
+            # A seat the PARSE filled is explicit: an agent, a relative clause's antecedent, an xcomp's governor's
+            # subject
             _explicit = True
-        elif subject_synth is None and _would_reorient(seats, subject, obj_end, protagonist_id):
+        elif _opposite:
             # EVERY written occurrence of the seated subject before the trigger:
             # the seating pool records an identity's FIRST occurrence, and the
             # one governing the verb is often a later one ("… with <X>, under
@@ -17353,27 +17240,17 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                     _explicit = explicit_active_subject(_doc, trig_rel, (_abs, _abs + len(_form)))
                     _base = _abs + len(_form)
                     _at = _find_word_bounded(_low[_base:], _form)
-        if _explicit and _nominal_agent:
-            if _would_reorient(seats, subject, obj_end, protagonist_id):
-                _mark(state, step, "endpoint_direction", "no_op",
-                      f"trigger: {hit.predicate!r} {identity_of(subject)!r} is the written "
-                      f"AGENT of the nominal trigger, so it keeps the subject seat; "
-                      f"protagonist_role seats the registrant only into an empty seat "
-                      f"(schema v6.3.16 clause_subject_precedence)",
-                      predicate=hit.predicate, sentence_index=sent["index"],
-                      subject=identity_of(subject), object=identity_of(obj_end),
-                      module="trigger", reason_code=NOMINAL_SEATING,
-                      **_bundle_input(f"relationships.{hit.predicate}.protagonist_role",
-                                      seats.get("protagonist_role")))
-        elif _explicit:
+        if _opposite:
             _mark(state, step, "endpoint_direction", "no_op",
-                  f"trigger: {hit.predicate!r} {identity_of(subject)!r} is the explicit "
-                  f"ACTIVE subject of the trigger verb, so it keeps the subject seat; "
-                  f"protagonist_role seats the registrant only into an empty seat "
-                  f"(schema v6.3.16 clause_subject_precedence)",
+                  f"trigger: {hit.predicate!r} {identity_of(subject)!r} -> {identity_of(obj_end)!r} leaves the "
+                  f"registrant opposite the seat its protagonist_role names; both seats are written, so the pair "
+                  f"stands: protagonist_role seats the registrant only into an empty seat (schema v6.3.16 "
+                  f"clause_subject_precedence)",
                   predicate=hit.predicate, sentence_index=sent["index"],
-                  subject=identity_of(subject), object=identity_of(obj_end),
-                  module="trigger", reason_code=CLAUSE_SUBJECT)
+                  subject=identity_of(subject), object=identity_of(obj_end), module="trigger",
+                  reason_code=NOMINAL_SEATING if _nominal_agent else CLAUSE_SUBJECT,
+                  **_bundle_input(f"relationships.{hit.predicate}.protagonist_role", seats.get("protagonist_role")))
+        if _opposite and not _nominal_agent:
             _claim = _clause_claimed_by_other(
                 hit=hit, seats=seats, sent=sent, sent_hits=hits_by_sentence.get(
                     int(sent["index"]), ()),
@@ -17394,13 +17271,8 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                       claimed_by=_claim, module="trigger",
                       reason_code=CLAIM_PRECEDENCE)
                 continue
-        elif not _one_side:
-            subject, obj_end = _orient_by_protagonist_role(
-                state, step, seats, hit.predicate, subject, obj_end, protagonist_id,
-                int(sent["index"]), "trigger")
         triple = (identity_of(subject), hit.predicate, identity_of(obj_end))
-        # Each seat's written span, by identity (the pair may have been re-oriented); an
-        # unwritten seat (the registrant put into an empty seat) records None
+        # Each seat's written span, by identity; an unwritten seat (the registrant put into an empty seat) records None
         _written_at: Dict[str, Optional[List[int]]] = {}
         for _pk in ((before[-1] if before else None), _obj_pick):
             if _pk is not None and int(_pk[0]) >= 0:
@@ -17462,9 +17334,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
             ],
             # item 3: how this pair was oriented
             DIRECTION_STAMP_KEY: (_one_side_dir or _trigger_direction(
-                seats, protagonist_id, subject, obj_end, _subj_basis, _obj_basis,
-                explicit=bool(_explicit),
-                oriented=(identity_of(subject), identity_of(obj_end)) != _pre_orient)),
+                seats, _subj_basis, _obj_basis, explicit=_explicit)),
         }
         _lid = (_v2_list_ids.get((int(sent["index"]), triple[2]))
                 or _v2_list_ids.get((int(sent["index"]), triple[0])))
@@ -19677,6 +19547,9 @@ def _object_in_foreign_relative_clause(rel: Mapping[str, Any], sentences: Sequen
 #: Reason code: a model proposal whose pair order reverses the direction
 #: its sentence's WRITTEN nominal states ("X's acquisition of Y").
 NOMINAL_DIRECTION_PRECEDENCE = "model_proposal_reverses_written_nominal"
+#: Reason code: a model proposal whose pair order reverses the seats a bound anchor
+#: of its sentence declares.
+BOUND_ANCHOR_DIRECTION_PRECEDENCE = "model_proposal_reverses_bound_anchor"
 
 
 def _evidence_sentences(state: FlowState) -> Dict[str, List[int]]:
@@ -19755,6 +19628,38 @@ def _written_nominal_direction_gate(state: FlowState, step: CompiledStep, ctx: R
               sentence_index=sentences[0], written_subject=reversed_pair[0],
               written_object=reversed_pair[1], source=rel.get("source"),
               score=rel.get("confidence"), reason_code=NOMINAL_DIRECTION_PRECEDENCE,
+              **_bundle_input(f"relationships.{pred}.direction", "directed"))
+    return kept
+
+
+def _bound_anchor_direction_gate(state: FlowState, step: CompiledStep, ctx: RunContext,
+                                 rels: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The written nominal's rule for a BOUND anchor: on a DIRECTED predicate a relation model's proposal that reverses
+    the pair an anchor's declared ``bind`` seated in the same sentence is refused. The bind names the word that fills
+    each seat; the model scores the pair. An anchor without a ``bind``, or whose seats rest on the weighted choice or on
+    reading order, has not stated the direction, and refuses nothing."""
+    by_evidence = _evidence_sentences(state)
+
+    def sentences(rel: Mapping[str, Any]) -> List[int]:
+        return by_evidence.get(str(rel.get("evidence", ""))[:_EVIDENCE_CHARS].strip(), [])
+    bound = {(rel["subject"], rel["predicate"], rel["object"], i) for rel in rels
+             if (rel.get(DIRECTION_STAMP_KEY) or {}).get("basis") == RP_DIRECTION_BIND for i in sentences(rel)}
+    if not bound:
+        return rels
+    bundle = _bundle(ctx)
+    kept: List[Dict[str, Any]] = []
+    for rel in rels:
+        pred = str(rel.get("predicate") or "")
+        at = [i for i in sentences(rel) if (rel.get("object"), pred, rel.get("subject"), i) in bound]
+        if not at or kind_of(rel) != SOURCE_MODEL_PROPOSAL or _rel_seats(bundle, pred).get("direction") == "undirected":
+            kept.append(rel)
+            continue
+        _refuse_edge(rel, BOUND_ANCHOR_DIRECTION_PRECEDENCE)
+        _mark(state, step, "endpoint_direction", "refused",
+              f"{pred!r} {rel.get('subject')!r} -> {rel.get('object')!r} from {rel.get('source')!r}: the model's pair "
+              f"order REVERSES the seats the bound anchor of sentence {at[0]} declares, so the proposal is refused",
+              predicate=pred, subject=rel.get("subject"), object=rel.get("object"), sentence_index=at[0],
+              source=rel.get("source"), score=rel.get("confidence"), reason_code=BOUND_ANCHOR_DIRECTION_PRECEDENCE,
               **_bundle_input(f"relationships.{pred}.direction", "directed"))
     return kept
 
@@ -28821,7 +28726,7 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
 
     ``sent`` / ``dep``: the anchor's sentence and the run's
     fan-out seating context. Where this function would seat by READING ORDER
-    (identical seat types, the registrant not a side), the parse seats first
+    (identical seat types), the parse seats first
     through the context's :class:`_DependencyPicker` — discovery's parse-first
     rule — and position stands only where the parse is silent. ``dep`` None
     (or its picker off) keeps the positional rule exactly.
@@ -29020,41 +28925,8 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
     pools = {"subject": subj_pool, "object": obj_pool}
     seat_types_of = {"subject": subj_types, "object": obj_types}
     subj_pool = sel_pool
-    role = seats.get("protagonist_role")
-    prot = next(((s, p, o) for s, p, o in subj_pool
-                 if protagonist_id and identity_of(o) == protagonist_id), None)
-    # Where the weighted seat choice is armed the registrant is an ordinary candidate, as on discovery's trigger: its
-    # declared role never outranks the sentence's own signals.
-    if (prot is not None and role in ("subject", "object")
-            and (sent is None or bundle is None or _seat_spec_of(bundle, hit.predicate) is None)):
-        other = next((o for _, _, o in subj_pool
-                      if identity_of(o) != protagonist_id), None)
-        _t(basis="protagonist_role", protagonist_role=role,
-           subject_rule=f"identical seat types, so the registrant takes the "
-                        f"{role} seat and the nearest other candidate takes the other",
-           object_rule=f"the registrant takes the {role} seat by protagonist_role")
-        if other is None:
-            _mark(state, step, "endpoint_type_binding", "refused",
-                  f"{hit.predicate!r} found only the registrant in scope; a "
-                  f"relationship needs a second participant",
-                  predicate=hit.predicate, sentence_index=hit.sentence_index,
-                  **_bundle_input(f"relationships.{hit.predicate}.protagonist_role", role))
-            _t(refusal="only the registrant is type-eligible in scope; a "
-                       "relationship needs a second participant")
-            return None, None
-        _mark(state, step, "endpoint_direction", "applied",
-              f"{hit.predicate!r} has identical seat types, so direction comes "
-              f"from protagonist_role={role!r}: the registrant takes the {role} "
-              f"seat",
-              predicate=hit.predicate, sentence_index=hit.sentence_index,
-              basis="protagonist_role",
-              **_bundle_input(f"relationships.{hit.predicate}.protagonist_role", role))
-        _d(RP_DIRECTION_PROTAGONIST, True)
-        return _floor_checked(state, step, hit, (prot[2], other) if role == "subject"
-                              else (other, prot[2]), floors, pools, _t,
-                              seat_types_of, canonical)
-
-    # Residual AMBIGUITY -- s5.1, now shrunk to non-protagonist symmetric cases.
+    # Residual AMBIGUITY -- s5.1. A registrant among the candidates is one of them: it is written, and
+    # `protagonist_role` fills only a seat nothing written fills.
     # reading order is POSITION: the pool is sorted by mass, so it is put in written order first (the last
     # candidate before the anchor and the first at or after it are the nearest ones, not the lightest ones).
     # Candidates at one position are ordered so that the heavier one is the nearer on BOTH sides, and at equal
@@ -29064,7 +28936,7 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
     after = [o for _, pos, o in sorted(subj_pool, key=lambda t: (t[1], -t[0], str(t[2].object_id)))
              if pos >= anchor_at]
     _t(basis="reading_order",
-       subject_rule="identical seat types and the registrant is not a side — "
+       subject_rule="identical seat types — "
                     "direction falls back to reading order and is NOT determined",
        object_rule="first type-eligible candidate at or after the anchor",
        symmetric=bool(seats.get("symmetric")))
@@ -29168,8 +29040,7 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
                       module="anchor_binder", reason_code=SEAT_BASIS,
                       **({"determined": False} if _qm1 else {}))
             _mark(state, step, "endpoint_direction", "applied" if _determined else "no_op",
-                  f"{hit.predicate!r} has identical seat types and the registrant is not "
-                  f"a side; the PARSE "
+                  f"{hit.predicate!r} has identical seat types; the PARSE "
                   + ("determines the direction" if _determined else
                      "seats one role and reading order the other — the direction is NOT "
                      "determined")
@@ -29228,7 +29099,7 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
         # of its anchor ("X and Y are compared") is still a pair.
         return _floor_checked(state, step, hit, _bind_one_side(
             state, step, hit, subj_pool, anchor_at, seats, subj_types, _t, bundle,
-            protagonist_id=protagonist_id, direction=direction),
+            direction=direction),
             floors, pools, _t, seat_types_of, canonical)
     # 'no_op' is the honest outcome in the closed vocabulary: the mechanism ran
     # and DETERMINED NOTHING. The edge is still bound, on reading order, and the
@@ -29236,7 +29107,7 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
     # indistinguishable from one the types decided.
     _mark(state, step, "endpoint_direction", "no_op",
           f"{hit.predicate!r} has identical seat types "
-          f"({'/'.join(_ordered(subj_types))}) and the registrant is not a side — "
+          f"({'/'.join(_ordered(subj_types))}) — "
           f"direction falls back to reading order and is NOT determined. "
           f"This is the residual s5.1 population, recorded rather than hidden",
           predicate=hit.predicate, sentence_index=hit.sentence_index,
@@ -29477,8 +29348,6 @@ ONE_SIDE_NEAREST_TO_ANCHOR = "nearest_to_anchor"
 ONE_SIDE_READING_ORDER = "reading_order"
 #: The `endpoint_direction` reason code of a TYP-4 one-side bind.
 DIRECTION_UNDETERMINED_ONE_SIDE = "direction_undetermined_one_side"
-#: A one-side bind oriented by the registrant's protagonist_role.
-DIRECTION_ONE_SIDE_PROTAGONIST = "direction_one_side_protagonist_role"
 #: Q-M1: the parse seated one role, reading order the other (not determined).
 DIRECTION_UNDETERMINED_PARSE_ONE_SIDE = "direction_undetermined_parse_one_side"
 #: Q-M1: the seat basis of the seat reading order filled beside a parse seat.
@@ -29522,7 +29391,7 @@ def _reading_key(pos: int, obj: TypedObject) -> Tuple[int, int, str]:
 def _bind_one_side(state: FlowState, step: CompiledStep, hit: Any,
                    pool: Sequence[Tuple[float, int, TypedObject]], anchor_at: int,
                    seats: Mapping[str, Any], seat_types_: Sequence[str],
-                   _t: Any, bundle: Any = None, *, protagonist_id: Optional[str] = None,
+                   _t: Any, bundle: Any = None, *,
                    direction: Optional[Dict[str, Any]] = None,
                    module: str = "anchor_binder",
                    co_member: Optional[Callable[[TypedObject, TypedObject], bool]] = None):
@@ -29550,12 +29419,9 @@ def _bind_one_side(state: FlowState, step: CompiledStep, hit: Any,
 
     The ONE implementation both families call — the fan-out
     binder from ``_seat_endpoints``, the discovery trigger rule from
-    ``extract_relationships_trigger`` (``module="trigger"``). A directed predicate
-    declaring ``protagonist_role`` whose registrant (``protagonist_id``) is among the
-    candidates seats it there and the nearest other candidate in reading order in the
-    other seat (``basis=protagonist``, determined) — on fan-out that case is decided
-    before this function is reached, so it only acts for discovery. ``direction``
-    (an out-parameter) receives the edge's direction block.
+    ``extract_relationships_trigger`` (``module="trigger"``). The registrant is a candidate
+    like any other: it is written here, and ``protagonist_role`` fills only a seat nothing
+    written fills. ``direction`` (an out-parameter) receives the edge's direction block.
 
     ``co_member`` (discovery): called on the chosen pair BEFORE it is bound; True
     means the two are co-members of one coordination — the co-member question (the
@@ -29620,32 +29486,6 @@ def _bind_one_side(state: FlowState, step: CompiledStep, hit: Any,
         _t(refusal="only one type-eligible participant in scope; a relationship "
                    "needs a second participant")
         return None, None
-    role = seats.get("protagonist_role")
-    prot = next((r for r in ranked if protagonist_id and identity_of(r[2]) == protagonist_id),
-                None)
-    if prot is not None and not symmetric and role in ("subject", "object"):
-        other = next(r for r in ranked if r is not prot)
-        pair_p = (prot[2], other[2]) if role == "subject" else (other[2], prot[2])
-        if co_member is not None and co_member(*pair_p):
-            return None, None
-        _t(basis="protagonist_role", protagonist_role=role, determined=True,
-           subject_rule=f"identical seat types, every type-eligible candidate on one side "
-                        f"of the anchor: the registrant takes the {role} seat by "
-                        f"protagonist_role",
-           object_rule="the first other type-eligible candidate in reading order")
-        _mark(state, step, "endpoint_direction", "applied",
-              f"{hit.predicate!r} has identical seat types and every type-eligible "
-              f"candidate stands on one side of the anchor; the registrant is a side, so "
-              f"direction comes from protagonist_role={role!r}: it takes the {role} seat",
-              predicate=hit.predicate, sentence_index=hit.sentence_index,
-              subject=identity_of(pair_p[0]), object=identity_of(pair_p[1]),
-              basis="protagonist_role", determined=True, participants=len(ranked),
-              module=module, reason_code=DIRECTION_ONE_SIDE_PROTAGONIST,
-              **_bundle_input(f"relationships.{hit.predicate}.protagonist_role", role))
-        if direction is not None:
-            direction.clear()
-            direction.update(_direction_block(seats, RP_DIRECTION_PROTAGONIST, True))
-        return pair_p
     if symmetric:
         nearest = sorted(ranked, key=lambda r: (abs(r[1] - anchor_at), r[0]))[:2]
         pair = sorted(nearest, key=lambda r: r[0])
@@ -29658,7 +29498,7 @@ def _bind_one_side(state: FlowState, step: CompiledStep, hit: Any,
         return None, None
     _mark(state, step, "endpoint_direction", "no_op",
           f"{hit.predicate!r} has identical seat types "
-          f"({'/'.join(_ordered(seat_types_))}), the registrant is not a side and every "
+          f"({'/'.join(_ordered(seat_types_))}) and every "
           f"type-eligible candidate stands on one side of the anchor — bound "
           + ("on the two candidates nearest the anchor; the predicate is "
              "symmetric, so direction carries no meaning"
@@ -29685,30 +29525,22 @@ def _bind_one_side(state: FlowState, step: CompiledStep, hit: Any,
 
 #: The seat bases of a discovery one-side bind (the seat-basis vocabulary)
 _POSITION_ONE_SIDE = "position:one_side_reading_order"
-_PROTAGONIST_ONE_SIDE = "protagonist:one_side"
 
 
-def _trigger_direction(seats: Mapping[str, Any], protagonist_id: Optional[str],
-                       subject: TypedObject, obj: TypedObject, subj_basis: str,
-                       obj_basis: str, *, explicit: bool = False,
-                       oriented: bool = False) -> Dict[str, Any]:
+def _trigger_direction(seats: Mapping[str, Any], subj_basis: str, obj_basis: str, *,
+                       explicit: bool = False) -> Dict[str, Any]:
     """Item 3 — the direction block of a pair the discovery trigger rule seated,
     from the seat bases it already recorded: seat types that differ
-    orient the pair (``none``, determined); ``protagonist_role`` re-oriented it
-    (``protagonist``); a seat the parse — or a parse-read shape (nominal,
-    possessor) — filled (``parse``); the registrant seated by protagonist_role or
-    a resolved self-reference (``protagonist``); else position (``reading_order``,
-    NOT determined)."""
+    orient the pair (``none``, determined); a seat the parse — or a parse-read
+    shape (nominal, possessor) — filled (``parse``); the registrant put into an
+    empty seat by protagonist_role (``protagonist``); else position
+    (``reading_order``, NOT determined)."""
     if set(seats.get("subject_types") or ()) != set(seats.get("object_types") or ()):
         return _direction_block(seats, RP_DIRECTION_NONE, True)
     bases = (str(subj_basis or ""), str(obj_basis or ""))
-    if oriented:
-        return _direction_block(seats, RP_DIRECTION_PROTAGONIST, True)
     if explicit or any(b.startswith(("dep:", "nominal:", "possessor:")) for b in bases):
         return _direction_block(seats, RP_DIRECTION_PARSE, True)
-    if any(b.startswith("protagonist") for b in bases) or (
-            protagonist_id and seats.get("protagonist_role") in ("subject", "object")
-            and protagonist_id in (identity_of(subject), identity_of(obj))):
+    if any(b.startswith("protagonist") for b in bases):
         return _direction_block(seats, RP_DIRECTION_PROTAGONIST, True)
     return _direction_block(seats, RP_DIRECTION_READING_ORDER, False)
 
@@ -31207,6 +31039,8 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
     # A model proposal reversing its sentence's WRITTEN nominal (directed
     # predicates only) — judged before the support tally, for the same reason.
     _kept_rels = _written_nominal_direction_gate(state, step, ctx, _kept_rels)
+    # The same for a bound anchor's declared seats.
+    _kept_rels = _bound_anchor_direction_gate(state, step, ctx, _kept_rels)
     # The possessive gate: judged BEFORE the support tally, for the reason above.
     rels = _possessive_seat_gate(state, step, _bundle(ctx), _kept_rels, ctx=ctx)
     # The model-proposal half, same placement and the same reason.

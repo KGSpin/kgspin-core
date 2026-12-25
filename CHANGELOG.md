@@ -43,6 +43,25 @@
 
 ### Changed
 
+- **The main entity fills only a seat the text leaves empty; it never turns a pair.** Where a relationship's two seats
+  want one type, `relationships.<REL>.protagonist_role` used to turn any pair the main entity was a side of: the relation
+  model's proposals on every flow that runs one, and the anchors' pairs of a relationship without a weighted seat choice.
+  With `protagonist_role: object`, a filer that is itself a subsidiary came out as its parent's parent ("Orvik
+  Corporation's parent, Larkspan Corporation" gave Larkspan is_subsidiary_of Orvik with Orvik as the main entity). The
+  schema has said since 6.3.16 that the role seats the main entity "only in an EMPTY seat"; now every step does that. A
+  pair with both ends written (a name, or a word for the main entity such as "our" or "the Company") keeps the order its
+  own evidence gives: the anchor's `bind`, the parse, the weighted choice, reading order, or the model's order. The role
+  still names the seat the main entity takes where the text writes nobody (an agentless nominal, "a wholly owned
+  subsidiary" with no owner; under a weighted seat choice, at the bundle's `filer_unwritten` weight), and claim
+  precedence still reads it. The relation-model steps write no
+  `endpoint_direction` event any more; reason codes `protagonist_role`, `protagonist_role_kept` and
+  `direction_one_side_protagonist_role` are gone. The cost: where the model reads a pair backwards and no anchor states
+  its direction, the role no longer turns it back.
+- **A relation model's proposal that reverses a bound anchor is refused.** Where an anchor's `bind` seated a pair, a
+  proposal of the same pair the other way round from the same sentence is refused at `admit` (`endpoint_direction`,
+  reason `model_proposal_reverses_bound_anchor`), as one that reverses a written nominal already was. "Rather than a
+  rival, Castrel Corporation is a subsidiary of Darvale Corporation" gave both directions. An anchor without a `bind`
+  refuses nothing.
 - **Breaking for bundles: two edge producers have their own names (blueprint schema 6.3.52).** `construction` is an
   edge read off how two names are written together (a possessive, a name written as another's modifier, a maker inside
   its product's name), stamped `anchor` before; `agentic_proposal` is an edge an LLM asserted, stamped
