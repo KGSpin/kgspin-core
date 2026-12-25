@@ -1,8 +1,8 @@
 {
   "_why": "blueprint's public 2Wiki example, compiled by blueprint; the tests' session-wide bundle. A byte copy of `path` at `blueprint_sha`; its sha256 is checked before use.",
-  "blueprint_sha": "6e015a81157ea0238bb00aae6f0319645c976d38",
+  "blueprint_sha": "88bf6bd74c426a4a0549d4d53a9536eb86e99b24",
   "path": "examples/twowiki.compiled.json",
-  "sha256": "2a945b5d4187791dbcf2545afc2e850a170dac6a41cea03b96eb9d94861443de",
+  "sha256": "6be8a35148a15419bb1a088e79f94258a5de50cc99165da1b1f36c77856db9a3",
   "source_path": "examples/twowiki.yaml",
-  "source_sha256": "3327e667f9f32cd70ca5f54f201194bd55359e24909051762150196dfb7c1eeb"
+  "source_sha256": "193d4b0fd73ff19aca4f57b655dd36e08f1e5fe805ca6db2cac5f398abbad4b6"
 }

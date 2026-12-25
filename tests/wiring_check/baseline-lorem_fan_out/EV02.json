@@ -45,7 +45,7 @@
    "object": "Quellor Suite",
    "confidence": 0.9096,
    "sources": [
-    "anchor",
+    "construction",
     "model_proposal"
    ],
    "support": 1,
@@ -57,7 +57,7 @@
    "object": "Vessal Kit",
    "confidence": 0.9527,
    "sources": [
-    "anchor",
+    "construction",
     "model_proposal"
    ],
    "support": 1,

@@ -42,6 +42,10 @@ __all__ = [
     "SOURCE_MODEL_PROPOSAL",
     "SOURCE_CUE_CLAIM",
     "SOURCE_ANCHOR",
+    "SOURCE_CONSTRUCTION",
+    "SOURCE_AGENTIC_PROPOSAL",
+    "KIND_OF_SOURCE",
+    "kind_of",
     "source_ids",
     "is_source",
     "assert_source",
@@ -51,6 +55,8 @@ __all__ = [
 SOURCE_MODEL_PROPOSAL = "model_proposal"
 SOURCE_CUE_CLAIM = "cue_claim"
 SOURCE_ANCHOR = "anchor"
+SOURCE_CONSTRUCTION = "construction"
+SOURCE_AGENTIC_PROPOSAL = "agentic_proposal"
 
 
 @dataclass(frozen=True)
@@ -74,19 +80,31 @@ class RelSourceSpec:
 REL_EVIDENCE_SOURCES: Mapping[str, RelSourceSpec] = {
     SOURCE_MODEL_PROPOSAL: RelSourceSpec(
         description=(
-            "An edge a MODEL proposed over a pair it was shown: GLiREL on both "
-            "the fan-out (`glirel`) and discovery (`hmodule`) bindings, and the "
-            "agentic family's template claim.  Nothing in the artifact said the "
-            "relation was there; the model did, and the engine took it."
+            "An edge the RELATION MODEL proposed over a pair it was shown, on "
+            "the fan-out and the discovery bindings.  Nothing in the artifact "
+            "said the relation was there; the model did, and the engine took it."
         ),
         confidence_meaning=(
-            "The model's own probability for the pair (agentic: the LLM's "
-            "stated confidence, or 1.0 marked uncalibrated).  It is NOT "
+            "The model's own probability for the pair.  It is NOT "
             "commensurable with a cue sum, and on the artifact of record it "
             "does not separate real edges from junk inside 0.30-0.40."
         ),
         produced_by=(
             "kgspin_core/flow/spine_bindings.py::_relation_model_propose",
+        ),
+    ),
+    SOURCE_AGENTIC_PROPOSAL: RelSourceSpec(
+        description=(
+            "An edge an LLM asserted in its answer to an extraction prompt (the "
+            "agentic family).  The vocabulary filter has kept only relationships "
+            "the artifact declares."
+        ),
+        confidence_meaning=(
+            "None: the LLM states no confidence for a relationship, so the edge "
+            "carries null (`confidence_basis: undeclared`).  A summed floor "
+            "weighs it at 1.0 and it stands on any floor in [0, 1]."
+        ),
+        produced_by=(
             "kgspin_core/flow/agentic_bindings.py::agentic_extract",
         ),
     ),
@@ -139,21 +157,51 @@ REL_EVIDENCE_SOURCES: Mapping[str, RelSourceSpec] = {
         ),
         confidence_meaning=(
             "The anchor entry's declared `signal_strength`, carried through as "
-            "the hit's confidence (0.0 where the entry declares none -- the "
-            "officer-table row, whose evidence is the row itself)."
+            "the hit's confidence (0.0 where the entry declares none).  An "
+            "officer-table row states none: its edge carries null and stands on "
+            "a floor of 0.0 only."
         ),
         produced_by=(
             "kgspin_core/flow/spine_bindings.py::bind_relationships",
             "kgspin_core/flow/spine_bindings.py::extract_relationships_trigger",
             "kgspin_core/flow/spine_bindings.py::_emit_bound_edge",
             "kgspin_core/flow/spine_bindings.py::_seat_officer_table_rows",
-            # The possessive / attributive fixed point, armed by the
-            # artifact's `formation` block — a structural anchor the domain
-            # declared, carrying the predicate's `signal_strength`.
+        ),
+    ),
+    SOURCE_CONSTRUCTION: RelSourceSpec(
+        description=(
+            "An edge read off how two names are written together, with no "
+            "declared word between them: a possessive or a name written as "
+            "another's modifier (the artifact's possessive marker) and a maker "
+            "written inside its product's name (`compound_formation`).  The "
+            "artifact names the relationship and the seats; the grammar of the "
+            "phrase links the two."
+        ),
+        confidence_meaning=(
+            "The seat choice's mass for the pair where the predicate declares "
+            "one, else the predicate's declared `signal_strength` (0.0 where it "
+            "declares none), as an anchor's."
+        ),
+        produced_by=(
             "kgspin_core/flow/spine_bindings.py::_seat_possessive_claims",
+            "kgspin_core/flow/spine_bindings.py::_form_compound_edges",
         ),
     ),
 }
+
+#: A source that is a finer name of another. It has its own floor cell and its own weight; a rule that asks what KIND of
+#: evidence formed an edge (which edge takes over a proposal, which is judged on the licensing cue, what its number
+#: means) asks for the kind, so an edge meets the same rules under either name.
+KIND_OF_SOURCE: Mapping[str, str] = {
+    SOURCE_CONSTRUCTION: SOURCE_ANCHOR,
+    SOURCE_AGENTIC_PROPOSAL: SOURCE_MODEL_PROPOSAL,
+}
+
+
+def kind_of(rel: Mapping) -> Optional[str]:
+    """The kind of evidence that formed one edge (:data:`KIND_OF_SOURCE`); None where no source is stamped."""
+    source = source_of(rel)
+    return KIND_OF_SOURCE.get(source, source)
 
 
 def source_ids() -> tuple:

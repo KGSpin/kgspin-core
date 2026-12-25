@@ -27,7 +27,7 @@
    "object": "Orvik Corporation",
    "confidence": 0.3,
    "sources": [
-    "anchor"
+    "construction"
    ],
    "support": 1,
    "formation": "possessive_fixed_point"

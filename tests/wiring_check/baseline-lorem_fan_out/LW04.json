@@ -1,0 +1,112 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    46,
+    64
+   ]
+  },
+  {
+   "name": "Quellor Suite",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    28,
+    41
+   ]
+  },
+  {
+   "name": "Vessal Kit",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    75,
+    85
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "competes_with",
+   "object": "Pellam Corporation",
+   "confidence": 0.9906,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "offers",
+   "object": "Quellor Suite",
+   "confidence": 0.9838,
+   "sources": [
+    "cue_claim",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "sells",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "offers",
+   "object": "Vessal Kit",
+   "confidence": 1.0,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "typed_offerings_in_span",
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "sells",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Pellam Corporation",
+   "predicate": "offers",
+   "object": "Vessal Kit",
+   "confidence": 0.9274,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "sells",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

@@ -25,7 +25,7 @@
    "subject": "Corvane Corporation",
    "predicate": "acquired",
    "object": "Harvell Corporation",
-   "confidence": 0.9954,
+   "confidence": 0.6294,
    "sources": [
     "anchor",
     "model_proposal"

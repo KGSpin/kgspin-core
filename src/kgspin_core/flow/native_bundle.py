@@ -1042,7 +1042,7 @@ class RelationshipView(_View):
           * ``confidence_floor: 0.3`` — a SCALAR, applying to every source; the
             mapping it produces is the pre-D4 behaviour exactly.
           * ``confidence_floor: {model_proposal: 0.5, cue_claim: 0.3,
-            anchor: 0.3}`` — a MAP, which is what v6.3.12 emits.
+            anchor: 0.3, construction: 0.3, agentic_proposal: 0.5}`` — a MAP.
 
         WHY THE MAP. The scalar
         compared three incommensurable quantities against one number: GLiREL's
@@ -1408,6 +1408,14 @@ class RelationshipView(_View):
         from kgspin_core.relation_direction import declared_direction
 
         return declared_direction(self._spec())[1]
+
+    @property
+    @derived_view(source="relationships.<REL_NAME>.hierarchy")
+    def parent_seat(self) -> Optional[str]:
+        """The seat that holds the parent (``hierarchy.parent_seat``); None for a relationship that is no hierarchy."""
+        from kgspin_core.master_binding.service import parent_seat_of
+
+        return parent_seat_of(self._name, self._spec())
 
     @property
     def embedded_master(self) -> str:

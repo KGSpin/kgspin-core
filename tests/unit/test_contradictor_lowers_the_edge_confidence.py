@@ -49,13 +49,12 @@ def test_the_admitted_edge_carries_the_confidence_lowered_once(monkeypatch):
 
     monkeypatch.setattr(sb, "_seat_spec_of", lambda bundle, predicate: SimpleNamespace(weights={"contradictor": 0.25}))
     monkeypatch.setattr(sb, "_seat_decl", lambda bundle, predicate: {"contradictors": ["formerly"]})
-    monkeypatch.setattr(sb, "_rel_confidence_floors", lambda bundle: {"supplies": {"lorem_src": 0.5}})
-    monkeypatch.setattr(sb, "source_of", lambda r: "lorem_src")
+    monkeypatch.setattr(sb, "_rel_confidence_floors", lambda bundle: {"supplies": {"anchor": 0.5}})
     state = FlowState()
     state.put("entity_candidate", [_cand("Lorem", 0), _cand("Ipsum", 25)])
     state.put("relationship_candidate", [{"subject": "default:lorem", "predicate": "supplies", "object": "default:ipsum",
                                           "confidence": 0.9, "evidence": "Lorem formerly supplied Ipsum.",
-                                          "source": "lorem_src", "evidence_source": "lorem_src"}])
+                                          "source": "lorem_src", "evidence_source": "anchor"}])
     step = CompiledStep(0, CAPABILITIES["admit"], (), {}, graduation=Graduation(min_rel_support=0))
     ctx = SimpleNamespace(services={"bundle": minimal_native_bundle(), "calibrator": Calibrator(weights)})
     real_mark, applied = sb._mark, []

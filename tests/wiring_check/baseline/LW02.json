@@ -1,0 +1,48 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  },
+  {
+   "name": "Tessa Marlow",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    20,
+    32
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "bound_leader",
+   "object": "Tessa Marlow",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Tessa Marlow",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.981,
+   "sources": [
+    "construction",
+    "model_proposal"
+   ],
+   "support": 1,
+   "formation": "possessive_fixed_point"
+  }
+ ]
+}

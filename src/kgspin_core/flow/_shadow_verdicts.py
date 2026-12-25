@@ -13,7 +13,7 @@ with an item per judgment (the ledger's part 5: no sequence number, no event cou
   than acquired, Harvell"). The word is contradicted, and the relationship would be refused where a negated anchor
   refuses it (``_negated_edges``).
 * ``shadow_worth``: each formation's worth, its confidence less the weighted terms that speak against it, never below 0
-  (:func:`worth`): a trigger's failed licence, the clause licence, a declared contradictor, the sentences its parts lie
+  (:func:`._rel_producers.worth`): a trigger's failed licence, the clause licence, a declared contradictor, the sentences its parts lie
   apart; then whether the edge would stand on its formations, beside what the headline's judgment says today.
 * ``shadow_independence``: whether each endpoint settles in its seat's types without the votes relationships and lists
   cast (``NOT_OWN_EVIDENCE``).
@@ -152,14 +152,6 @@ def licence(formation: Mapping[str, Any], text: str, start: int, policy: Any) ->
             return None
         why = W.INVERTED_CUE_REASON
     return why
-
-
-def worth(confidence: float, weight: float, terms: Mapping[str, float]) -> Tuple[float, bool]:
-    """``(worth, cut)``: ``weight * confidence`` less every term, never below 0; ``cut`` when a term took it to 0, and
-    then the formation adds nothing, whatever the floor."""
-    against = sum(terms.values())
-    value = round(max(0.0, weight * confidence - against), 6)
-    return value, against > 0 and value <= 0
 
 
 # ------------------------------------------------------------------ the judge
@@ -334,18 +326,16 @@ def _key(rel: Mapping[str, Any]) -> Tuple[str, str, str]:
 def _floor(cells: Optional[Mapping[str, Any]], producer: str) -> Optional[float]:
     """The declared floor a producer's formation meets, as admission reads it: its evidence source's own cell (a bind
     and a master's name are anchor evidence), and none where the relationship declares no cell for that source."""
-    from kgspin_core.capabilities.relationship_sources import is_source
-    return None if cells is None else cells.get(producer if is_source(producer) else _sb().SOURCE_ANCHOR)
+    return None if cells is None else cells.get(_RP.source_for(producer))
 
 
 def _today(bundle: Any, rel: Mapping[str, Any], cells: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
     """The headline's judgment on a per-source predicate, as admission makes it."""
     sb = _sb()
-    source, value = sb.source_of(rel), rel.get("confidence")
-    value = None if value is None else sb._judged_confidence(bundle, rel, float(value))
+    source, (value, spent) = sb.source_of(rel), sb._judged_confidence(bundle, rel)
     floor = None if cells is None else cells.get(source)
     return {"source": source, "confidence": value, "floor": floor,
-            "clears": floor is None or value is None or value >= floor}
+            "clears": floor is None or value is None or (value >= floor and not spent)}
 
 
 def shadow(state: Any, step: Any, ctx: Any, rels: Sequence[Dict[str, Any]], *,
@@ -405,10 +395,10 @@ def shadow(state: Any, step: Any, ctx: Any, rels: Sequence[Dict[str, Any]], *,
                 token = sb._contradictor_in(reader.text[start:end], decl.get("contradictors") or ()) if contra else None
                 if token is not None:
                     terms["contradictor"] = contra
-                apart = max(0, len(_FM._sentences(f["sentence_index"])) - 1)
+                apart = _FM.sentences_apart(f)
                 if distance and apart:
                     terms["distance"] = round(distance * apart, 6)
-                value, cut = worth(carried, weight, terms)
+                value, cut = _RP.worth(carried, weight, terms)
                 stands = not (found is not None and found["reading"] == "mixed") and key not in contradicted
                 floor = _floor(cells, f["producer"])
                 rows.append({"producer": f["producer"], "formation_reason": f["formation_reason"],
@@ -436,7 +426,7 @@ def shadow(state: Any, step: Any, ctx: Any, rels: Sequence[Dict[str, Any]], *,
             row, sides = _seat_independence(sb._rel_seats(bundle, predicate), key, independent)
             seats.append({**pair, "seats": sides, "would": "kept" if row else "refused"})
             rec["would_admit"] = rec["would_admit"] and row
-            refused = clause and next((m for rel in edges if sb.source_of(rel) == sb.SOURCE_MODEL_PROPOSAL
+            refused = clause and next((m for rel in edges if sb.kind_of(rel) == sb.SOURCE_MODEL_PROPOSAL
                                        for m in [clause(rel, sb._edge_sentences(reader.sentences.values(), rel))]
                                        if m is not None), None)
             rec["refused_today_by"] = refused[0] if refused else None
@@ -457,11 +447,11 @@ def shadow(state: Any, step: Any, ctx: Any, rels: Sequence[Dict[str, Any]], *,
 
 
 def _carried(rel: Mapping[str, Any], f: Mapping[str, Any], summed: Any) -> float:
-    """The confidence a formation is weighed at. One that declares none is read as today: 1.0 as a strength on a summed
-    floor (every strength does, where the relationship declares none), else the number its edge carries."""
-    if summed is not None and f["producer"] in _RP.STRENGTH_PRODUCERS and (f["confidence"] is None or not summed[2]):
-        return 1.0
-    return float(f["confidence"] if f["confidence"] is not None else rel.get("confidence") or 0.0)
+    """The confidence a formation is weighed at. One that declares none is read as admission reads it: 1.0 on a summed
+    floor (every strength is, where the relationship declares none), else what its edge is compared at."""
+    if summed is not None:
+        return _RP.weighed_as(f["producer"], f["confidence"], summed[2])[0]
+    return float(f["confidence"] if f["confidence"] is not None else _RP.on_a_source_floor(rel) or 0.0)
 
 
 def _independent(state: Any, ctx: Any, step: Any, who: set) -> Dict[str, Tuple[str, float]]:
@@ -483,4 +473,4 @@ def _seat_independence(seats: Mapping[str, Any], key: Tuple[str, str, str], inde
 
 
 __all__: Sequence[str] = ("CONTRAST_KILL", "GOVERNANCE", "INDEPENDENCE", "WORTH", "Governed", "governed", "licence",
-                          "shadow", "worth")
+                          "shadow")

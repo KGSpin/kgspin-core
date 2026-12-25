@@ -81,15 +81,23 @@ def hierarchy_of(compiled: Any) -> Dict[str, str]:
     refused by name; a predicate that declares no ``hierarchy`` is not a hierarchy predicate."""
     out: Dict[str, str] = {}
     for name, spec in _relationships_of(compiled).items():
-        h = spec.get("hierarchy") if isinstance(spec, Mapping) else None
-        if h is None:
-            continue
-        seat = str(h.get("parent_seat") or "") if isinstance(h, Mapping) else ""
-        if seat not in ("subject", "object"):
-            raise MalformedMasterBindingService(
-                f"relationships.{name}.hierarchy: {{parent_seat: subject|object}}; got {h!r}")
-        out[str(name)] = seat
+        seat = parent_seat_of(str(name), spec)
+        if seat is not None:
+            out[str(name)] = seat
     return out
+
+
+def parent_seat_of(name: str, spec: Any) -> Optional[str]:
+    """The seat that holds the parent in one relationship (``hierarchy.parent_seat``); None where it declares no
+    ``hierarchy``, refused by name where the declaration is malformed."""
+    h = spec.get("hierarchy") if isinstance(spec, Mapping) else None
+    if h is None:
+        return None
+    seat = str(h.get("parent_seat") or "") if isinstance(h, Mapping) else ""
+    if seat not in ("subject", "object"):
+        raise MalformedMasterBindingService(
+            f"relationships.{name}.hierarchy: {{parent_seat: subject|object}}; got {h!r}")
+    return seat
 
 
 def undirected_of(compiled: Any) -> Tuple[str, ...]:

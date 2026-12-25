@@ -173,8 +173,6 @@ def any_lever_enabled(bundle: Any, predicate: Optional[str] = None,
 def cues_from_constraints(constraints: Any) -> tuple:
     """Licensing cues for a predicate out of its ``relationship_constraints``.
 
-    The FALLBACK source, used when the bundle's
-    ``licensing_cue_windows.per_predicate_cues`` does not name the predicate.
     Reads the compiled ``anchor_keywords.keywords`` list (what
     ``pattern_compiler`` routes a bundle's authored anchors into), then
     ``positive_examples``. Returns an empty tuple when the predicate declares
@@ -322,8 +320,8 @@ def apply_levers(
     ``_span_completion.verified_anchor``); an offset in a different coordinate
     system simply falls back to the sentence-scoped search.
 
-    ``predicate`` selects the bundle's ``per_predicate_cues`` entry when one
-    exists; ``cues`` is the seam's own fallback vocabulary.
+    ``predicate`` names the relationship whose levers run; ``cues`` is its own
+    licensing vocabulary, the declared anchors.
     """
     subj = subject_text or ""
     obj = object_text or ""
@@ -403,16 +401,11 @@ def apply_levers(
     # --- T3: licensing-cue clause window + inversion guard ---
     if licensing_clause_window_enabled(bundle, predicate):
         policy = _window_policy(bundle, predicate)
-        # Bundle-authored per-predicate cues win over the seam's own
-        # vocabulary — the proposal's §1 row-4 finding is that per-relation
-        # nested config is silently dropped, so this block is the only place
-        # a bundle can express them at all.
-        effective_cues = policy.cues_for(predicate) or cues
         verdict = _window_admit(
             sentence=sentence,
             subject_text=subj,
             object_text=obj,
-            cues=effective_cues,
+            cues=cues,
             policy=policy,
             predicate=predicate,
             seat_spans=seat_spans,

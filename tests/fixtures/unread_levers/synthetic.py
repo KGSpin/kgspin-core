@@ -25,7 +25,7 @@ _NEGATION = {"tokens": ["not", "no longer", "formerly", "former", "previously", 
              "source": "literal"}
 _SEATS = lambda obj: {"subject": {"dominance_ratio": 1.25, "confidence_floor": {"COMPANY": 0.5}},  # noqa: E731
                       "object": {"dominance_ratio": 1.25, "confidence_floor": {obj: 0.5}}}
-_FLOOR = {"anchor": 0.0, "cue_claim": 0.3, "model_proposal": 0.5}
+_FLOOR = {"anchor": 0.0, "cue_claim": 0.3, "model_proposal": 0.5, "construction": 0.0, "agentic_proposal": 0.5}
 
 #: The pack blocks the probe flows read, as generic English (no instance names).
 _VOCABULARY = {

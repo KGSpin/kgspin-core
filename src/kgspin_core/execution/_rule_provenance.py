@@ -90,7 +90,7 @@ import re
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from kgspin_core.capabilities.relationship_sources import (
-    SOURCE_ANCHOR, SOURCE_CUE_CLAIM, SOURCE_MODEL_PROPOSAL,
+    SOURCE_ANCHOR, SOURCE_CUE_CLAIM, SOURCE_MODEL_PROPOSAL, kind_of,
 )
 from kgspin_core.execution._cue_claim import OBJECT_SEAT_TYPED_OFFERINGS, TYPE_SIGNATURE_MECHANISM
 from kgspin_core.execution._word_edges import stem_pattern
@@ -232,7 +232,7 @@ def default_direction(rel: Mapping[str, Any], seats: Mapping[str, Any],
     model's orientation; otherwise no direction rule is on record — the seat types
     fix it when they differ, and nothing fixes it when they are the same."""
     if _source_family(rel) in MODEL_SOURCES or (
-            model_proposal is not None and rel.get("evidence_source") == model_proposal):
+            model_proposal is not None and kind_of(rel) == model_proposal):
         return direction_record(DIRECTION_MODEL, True)
     undirected = bool(seats.get("symmetric")) or seats.get("direction") == "undirected"
     differ = set(seats.get("subject_types") or ()) != set(seats.get("object_types") or ())
@@ -357,8 +357,9 @@ def edge_score(rel: Mapping[str, Any]) -> Tuple[Optional[float], Optional[str], 
     guessed into a kind.
     """
     value = _finite(rel.get("confidence"))
-    evidence = rel.get("evidence_source")
-    formation = rel.get("formation")
+    evidence = kind_of(rel)
+    # an edge that carries a headline record is scored on that record's own reading
+    formation = (rel.get("formation_reason") or {}).get("reason") or rel.get("formation")
     family = _source_family(rel)
     if value is None or family == AGENTIC_SOURCE:
         return None, None, None
@@ -368,7 +369,7 @@ def edge_score(rel: Mapping[str, Any]) -> Tuple[Optional[float], Optional[str], 
         return value, SCORE_CUE_SUM, None
     if evidence == SOURCE_CUE_CLAIM and formation == OBJECT_SEAT_TYPED_OFFERINGS:
         return value, SCORE_CUE_RATIO, None
-    if evidence == SOURCE_MODEL_PROPOSAL and family in RELATION_MODEL_SOURCES:
+    if evidence == SOURCE_MODEL_PROPOSAL and (family in RELATION_MODEL_SOURCES or rel.get("formation_reason")):
         return value, SCORE_MODEL_PROPOSAL, None
     return None, None, None
 
@@ -665,7 +666,7 @@ def edge_spans(rel: Mapping[str, Any], *, record: str,
             placed.append(sp)
         else:
             basis[seat] = BASIS_UNPLACED
-    if rel.get("evidence_source") == model_proposal:
+    if kind_of(rel) == model_proposal:
         basis["cue"] = BASIS_MODEL_PROPOSAL
     else:
         hits = [(start + a, start + b) for a, b in

@@ -50,7 +50,8 @@ def _artifact() -> Dict[str, Any]:
     rel = _predicate("One company is owned or controlled by another, its parent.", "COMPANY", "is a subsidiary of",
                      kind="standard", anchors=("subsidiary", "subsidiaries"), role="object",
                      formation=_formation(possessor_seat="object"))
-    rel["confidence_floor"] = {"anchor": 0.25, "cue_claim": 0.3, "model_proposal": 0.5}
+    rel["confidence_floor"] = {"anchor": 0.25, "cue_claim": 0.3, "model_proposal": 0.5,
+                               "construction": 0.25, "agentic_proposal": 0.5}
     rel["seat_choice"] = {"anchor_attachment_seat": "object", "anchor_complement_seat": "subject",
                           "anchor_possessor_seat": "object"}
     art["relationships"]["is_subsidiary_of"] = rel
@@ -843,7 +844,8 @@ def _listing(floor: float) -> Dict[str, Any]:
     art = _artifact()
     rel = _predicate("One company gains control of another.", "COMPANY", "acquired", kind="standard",
                      anchors=("acquisition",), formation=_formation(possessor_seat="subject", enumeration="enabled"))
-    rel["confidence_floor"] = {"anchor": floor, "cue_claim": 0.9, "model_proposal": 0.9}
+    rel["confidence_floor"] = {"anchor": floor, "cue_claim": 0.9, "model_proposal": 0.9,
+                               "construction": floor, "agentic_proposal": 0.9}
     rel["seat_choice"] = {"anchor_attachment_seat": "object", "anchor_possessor_seat": "subject"}
     art["relationships"]["acquired"] = rel
     return art
@@ -890,7 +892,8 @@ def _rivals(floor: float = 0.0, co_member: float = 0.5) -> Dict[str, Any]:
                      "competes with", kind="standard", anchors=("competitors include",), symmetric=True, role=None,
                      formation=_formation(enumeration="enabled", co_member_pairs={"COMPANY": "cross"}))
     rel["direction"] = "undirected"
-    rel["confidence_floor"] = {"anchor": floor, "cue_claim": 0.9, "model_proposal": 0.9}
+    rel["confidence_floor"] = {"anchor": floor, "cue_claim": 0.9, "model_proposal": 0.9,
+                               "construction": floor, "agentic_proposal": 0.9}
     rel["seat_choice"] = {"anchor_attachment_seat": "either", "anchor_complement_seat": "either",
                           "anchor_possessor_seat": "either", "weights": {"co_member": {"value": co_member}}}
     art["relationships"]["competes_with"] = rel

@@ -470,7 +470,16 @@
   ],
   "relationship_sources": [
     {
-      "confidence_meaning": "The anchor entry's declared `signal_strength`, carried through as the hit's confidence (0.0 where the entry declares none -- the officer-table row, whose evidence is the row itself).",
+      "confidence_meaning": "None: the LLM states no confidence for a relationship, so the edge carries null (`confidence_basis: undeclared`).  A summed floor weighs it at 1.0 and it stands on any floor in [0, 1].",
+      "description": "An edge an LLM asserted in its answer to an extraction prompt (the agentic family).  The vocabulary filter has kept only relationships the artifact declares.",
+      "floor_key": "relationships.{PREDICATE}.confidence_floor.agentic_proposal",
+      "name": "agentic_proposal",
+      "produced_by": [
+        "kgspin_core/flow/agentic_bindings.py::agentic_extract"
+      ]
+    },
+    {
+      "confidence_meaning": "The anchor entry's declared `signal_strength`, carried through as the hit's confidence (0.0 where the entry declares none).  An officer-table row states none: its edge carries null and stands on a floor of 0.0 only.",
       "description": "An edge bound from a DECLARED anchor: the trigger rule, the anchor binder's `bind` block (including its colon-list and enumeration continuations), and the officer-table row whose title cell carries the predicate's declared token.  The artifact named the token, the predicate and the direction; the engine seated it.",
       "floor_key": "relationships.{PREDICATE}.confidence_floor.anchor",
       "name": "anchor",
@@ -478,8 +487,17 @@
         "kgspin_core/flow/spine_bindings.py::bind_relationships",
         "kgspin_core/flow/spine_bindings.py::extract_relationships_trigger",
         "kgspin_core/flow/spine_bindings.py::_emit_bound_edge",
-        "kgspin_core/flow/spine_bindings.py::_seat_officer_table_rows",
-        "kgspin_core/flow/spine_bindings.py::_seat_possessive_claims"
+        "kgspin_core/flow/spine_bindings.py::_seat_officer_table_rows"
+      ]
+    },
+    {
+      "confidence_meaning": "The seat choice's mass for the pair where the predicate declares one, else the predicate's declared `signal_strength` (0.0 where it declares none), as an anchor's.",
+      "description": "An edge read off how two names are written together, with no declared word between them: a possessive or a name written as another's modifier (the artifact's possessive marker) and a maker written inside its product's name (`compound_formation`).  The artifact names the relationship and the seats; the grammar of the phrase links the two.",
+      "floor_key": "relationships.{PREDICATE}.confidence_floor.construction",
+      "name": "construction",
+      "produced_by": [
+        "kgspin_core/flow/spine_bindings.py::_seat_possessive_claims",
+        "kgspin_core/flow/spine_bindings.py::_form_compound_edges"
       ]
     },
     {
@@ -493,13 +511,12 @@
       ]
     },
     {
-      "confidence_meaning": "The model's own probability for the pair (agentic: the LLM's stated confidence, or 1.0 marked uncalibrated).  It is NOT commensurable with a cue sum, and on the artifact of record it does not separate real edges from junk inside 0.30-0.40.",
-      "description": "An edge a MODEL proposed over a pair it was shown: GLiREL on both the fan-out (`glirel`) and discovery (`hmodule`) bindings, and the agentic family's template claim.  Nothing in the artifact said the relation was there; the model did, and the engine took it.",
+      "confidence_meaning": "The model's own probability for the pair.  It is NOT commensurable with a cue sum, and on the artifact of record it does not separate real edges from junk inside 0.30-0.40.",
+      "description": "An edge the RELATION MODEL proposed over a pair it was shown, on the fan-out and the discovery bindings.  Nothing in the artifact said the relation was there; the model did, and the engine took it.",
       "floor_key": "relationships.{PREDICATE}.confidence_floor.model_proposal",
       "name": "model_proposal",
       "produced_by": [
-        "kgspin_core/flow/spine_bindings.py::_relation_model_propose",
-        "kgspin_core/flow/agentic_bindings.py::agentic_extract"
+        "kgspin_core/flow/spine_bindings.py::_relation_model_propose"
       ]
     }
   ],

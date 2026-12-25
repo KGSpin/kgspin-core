@@ -30,12 +30,42 @@
 - **The wiring check asks for the readings a passage is there to show.** (EXPERIMENTAL) A passage's `readings` each name
   a flow, a relationship and a reason; a run whose relationship carries no `formations` record of that reason reports
   the passage as `unread`, fails, and records no baseline. A bed whose manifest names a passage it does not have is refused.
+- **A hierarchy edge says what its parent rests on.** An edge of a relationship that declares a `hierarchy` carries
+  `hierarchy_evidence`, a list with `self_reference` where any of its readings writes the parent as the document's own
+  reference to itself ("our wholly owned subsidiary", "the Company"; the bundle's `protagonist.self_reference` words),
+  and `structured_field` where a table's cell states it. A parent named in prose is neither, and an edge that rests
+  on neither kind has no such key. Extraction decides nothing on it. **The master binder does**: a coverage rule that
+  keeps a child out of coverage (`hierarchy_child_seat`) and names these kinds under `requires_evidence` found none on
+  any extract until now; it now acts on the edges that carry one.
 - A test that a bundle declaring `relationships.<REL>.timeline` (blueprint schema 6.3.51) loads and reads the same as
   one without it. The field is for a consumer of the extracts, which reads it from the compiled bundle; no extraction
   step reads it and the engine does not change.
 
 ### Changed
 
+- **Breaking for bundles: two edge producers have their own names (blueprint schema 6.3.52).** `construction` is an
+  edge read off how two names are written together (a possessive, a name written as another's modifier, a maker inside
+  its product's name), stamped `anchor` before; `agentic_proposal` is an edge an LLM asserted, stamped
+  `model_proposal` before. A per-source `confidence_floor` map and an `evidence_weights` map must each name them: a
+  bundle without the two cells is refused at load, naming them. Given the `anchor` and `model_proposal` values, no edge
+  appears or disappears. Every rule that treated these edges as an anchor's or a model's still does
+  (`relationship_sources.kind_of`): the licensing window, the merge of an anchor over a model's proposal, the document
+  subject. On a summed floor an edge that a declared word and a construction both state now adds two producers, not
+  one. No bundle the blueprint ships declares a summed floor on a relationship with a construction.
+- **A confidence never falls below 0, and an edge that spends all of its own clears no floor.** What a contradictor or
+  a sentence distance takes off stops at 0, on a floor per source and in a summed mass; an edge taken to 0 is refused
+  even at a floor of 0.0, where it was compared as 0 >= 0. An edge whose confidence is 0 with nothing against it is
+  compared as before.
+- **An edge judged on a summed floor carries its strongest reading.** Its `confidence`, `evidence_source`, `producer`
+  and rule provenance are those of the reading with the largest weight times confidence (less what the sentence distance
+  takes off), not of the reading that came first. A relationship with a floor per source keeps the first reading's, or
+  the one that took it over, since that is the number its floor reads. The quoted sentence, its offsets and the
+  direction stay the first reading's on both.
+- **A confidence nobody stated is null.** An officer-table row carried 0.0 and an LLM's assertion 1.0 (marked
+  uncalibrated); both now carry `confidence: null` with `confidence_basis: undeclared`. A summed floor weighs one at
+  1.0; on a floor per source each stands where it stood (a table row on a floor of 0.0 only, an LLM's assertion on any).
+- `precision.licensing_cue.per_predicate_cues` is no longer read: no schema declared it, and the cues are the
+  relationship's own anchors.
 - **The wiring check covers a long document.** The lorem bed gains LD01 (five plain statements among ninety other names)
   and SC01 (a name born by `claim_spans`), with baselines on `lorem_deep` and `lorem_fan_out`; every older passage holds
   about ten names at most, so no limit on a document's names could show. The blueprint's fan-out flows drop

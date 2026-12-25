@@ -43,9 +43,8 @@ fixture — "implements custom AllReduce kernels **rather than relying on**
 NCCL" — has ``rather than`` ending exactly where ``relying on`` begins, so it
 is caught; a sentence that merely contains ``rather`` elsewhere is not.
 
-CONFIG — ``entity_constraints.precision_pass.licensing_cue_windows``
---------------------------------------------------------------------
-Shape adopted from the consumer schema proposal (§3).
+CONFIG — ``relationships.<REL>.precision.licensing_cue``
+--------------------------------------------------------
 
 ``enabled``                    bool, default False (⇒ byte-identical parity)
 ``window``                     str, must be ``clause``; any other value FAILS LOUD
@@ -54,8 +53,6 @@ Shape adopted from the consumer schema proposal (§3).
                                ``bare_and_is_a_boundary`` is explicitly true.
 ``bare_and_is_a_boundary``     bool, **default False** — the §4.1 risk note as a dial
 ``inversion_cues``             list[str] — negation/contrast phrases; bundle CONTENT
-``per_predicate_cues``         {predicate: [cue, …]} — the licensing vocabulary,
-                               keyed by predicate name
 ``cue_window_tokens``          int, default 4 — the CUE WINDOW: how many tokens
                                before the matched cue an inversion marker must sit
                                to count. **Schema v6.3.3 only**, and it is the
@@ -84,14 +81,7 @@ silently ignoring it is the declared-and-inert defect this programme removes.
 ``require_cue_in_clause``      bool, default True — the ``no_licensing_cue`` arm
 ``refuse_cross_clause``        bool, default True — the ``cross_clause`` arm
 
-``per_predicate_cues`` exists because a consumer's probe (schema-proposal
-§1 row 4) established that a new key nested inside a ``relationship_patterns``
-entry compiles clean and is then **silently dropped** — so core's own plan's
-suggestion to carry lever-3 cues as "bundle anchors" would have been a no-op
-with no warning. Core reads ``per_predicate_cues[predicate]`` first and falls
-back to the cues the calling seam already holds
-(``RelationshipRule.trigger_keywords`` / the compiled
-``relationship_constraints[predicate].anchor_keywords``).
+THE CUES are the edge's own relationship's: the caller hands in the declared anchors (``cues``).
 """
 
 from __future__ import annotations
@@ -178,19 +168,6 @@ class LicensingWindowPolicy:
     inversion_lookback_tokens: int = DEFAULT_INVERSION_LOOKBACK_TOKENS
     require_cue_in_clause: bool = True
     refuse_cross_clause: bool = True
-    #: ``per_predicate_cues`` — the licensing vocabulary the bundle authored,
-    #: keyed by predicate. Empty ⇒ fall back to the seam's own cues.
-    per_predicate_cues: tuple = ()
-
-    def cues_for(self, predicate: Optional[str]) -> tuple:
-        """Bundle-authored cues for ``predicate``, or ``()``."""
-        if not predicate:
-            return ()
-        target = str(predicate).strip().lower()
-        for name, cues in self.per_predicate_cues:
-            if name == target:
-                return cues
-        return ()
 
 
 @dataclass(frozen=True)
@@ -349,13 +326,6 @@ def policy_from_bundle(bundle: Any, predicate: Optional[str] = None) -> Licensin
             w.strip().lower() for w in bundle.lists.require(
                 REFUSED_BOUNDARY_BLOCK, reader="licensing_clause_window")}
 
-    raw_cues = block.get("per_predicate_cues") or {}
-    per_predicate = tuple(
-        (str(name).strip().lower(), _lowered_tuple(cues))
-        for name, cues in (raw_cues.items() if isinstance(raw_cues, dict) else ())
-        if str(name).strip() and cues
-    )
-
     return LicensingWindowPolicy(
         enabled=bool(block.get("enabled", False)),
         boundary_markers=frozenset(markers),
@@ -363,7 +333,6 @@ def policy_from_bundle(bundle: Any, predicate: Optional[str] = None) -> Licensin
         inversion_lookback_tokens=max(0, lookback),
         require_cue_in_clause=_bool(block, "require_cue_in_clause", True),
         refuse_cross_clause=_bool(block, "refuse_cross_clause", True),
-        per_predicate_cues=per_predicate,
     )
 
 

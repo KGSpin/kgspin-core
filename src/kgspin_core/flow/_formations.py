@@ -1,8 +1,9 @@
-"""What formed a relationship: one evidence record per formation (record only).
+"""What formed a relationship: one evidence record per formation.
 
 A FORMATION is one producer's one reading of one place in the text that put an edge on the wire, or met an edge that was
 already there. Each formation writes what it read, and nothing it did not read, and the edge carries them all under
-``formations``, in the order they were made. The record decides nothing: no judgment, floor or merge reads it.
+``formations``, in the order they were made. The record decides no admission: no judgment, floor or merge reads it. An
+edge judged on a summed floor carries one of them as its headline (:func:`._rel_producers.headline`).
 
 One record holds:
 
@@ -50,6 +51,11 @@ MEASURED = "measured"
 DECLARED_STRENGTH = "declared_strength"
 UNDECLARED = "undeclared"
 BASES = frozenset({MEASURED, DECLARED_STRENGTH, UNDECLARED})
+
+#: The edge key naming what the parent of a hierarchy edge rests on, and its two values.
+HIERARCHY_EVIDENCE_KEY = "hierarchy_evidence"
+SELF_REFERENCE = "self_reference"
+STRUCTURED_FIELD = "structured_field"
 
 Span = Tuple[int, int]
 _OTHER = {"subject": "object", "object": "subject"}
@@ -115,6 +121,17 @@ def flipped(formations: Iterable[Mapping[str, Any]]) -> List[Dict[str, Any]]:
             for f in formations]
 
 
+def hierarchy_evidence(formations: Iterable[Mapping[str, Any]], parent_seat: str,
+                       self_reference: Callable[[Sequence[int]], bool]) -> List[str]:
+    """The kinds of evidence the parent of a hierarchy edge rests on, over all its formations: ``self_reference`` where
+    the parent is written as the document's own reference to itself ("we", "the Company"), ``structured_field`` where a
+    table's cell states the edge. A parent named in prose is neither."""
+    formations = list(formations)
+    ends = [f["endpoint_spans"][parent_seat] for f in formations]
+    return ([SELF_REFERENCE] if any(end and self_reference(end) for end in ends) else []) + (
+        [STRUCTURED_FIELD] if any(f["formation_reason"]["element"] == TABLE_CELL for f in formations) else [])
+
+
 def moved(formations: Iterable[Mapping[str, Any]], to: Callable[[Sequence[int]], Optional[Sequence[int]]],
           support: Callable[[Sequence[int]], Optional[Sequence[int]]]) -> List[Dict[str, Any]]:
     """The records with every span given in other offsets (``to``, and ``support`` for the supporting text; None for a
@@ -129,14 +146,21 @@ def moved(formations: Iterable[Mapping[str, Any]], to: Callable[[Sequence[int]],
 
 
 #: The seat-prior basis each producer's votes are cast under (``execution/_seat_prior.py``); an anchor's vote may be
-#: cast on the reading order, on the parse or on a construction.
+#: cast on the reading order or on the parse. An LLM's assertion and a master's name cast none.
 _VOTE_BASES = {
-    "anchor": frozenset({"declared_anchor", "dependency", "possessive"}),
+    "agentic_proposal": frozenset(),
+    "anchor": frozenset({"declared_anchor", "dependency"}),
     "bind": frozenset({"declared_anchor", "dependency"}),
+    "construction": frozenset({"possessive"}),
     "embedded_master": frozenset(),
     "cue_claim": frozenset({"cue_claim"}),
     "model_proposal": frozenset({"model_proposal"}),
 }
+
+
+def sentences_apart(formation: Mapping[str, Any]) -> int:
+    """How many sentences lie between the first and the last sentence of the formation's support."""
+    return max(0, len(_sentences(formation["sentence_index"])) - 1)
 
 
 def _sentences(value: Any) -> range:

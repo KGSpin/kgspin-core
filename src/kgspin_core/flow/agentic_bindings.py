@@ -46,7 +46,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from kgspin_core.execution import _self_reference_case as _src_case
 from kgspin_core.algebra import MarkerArray, TypedObject
-from kgspin_core.capabilities.relationship_sources import SOURCE_MODEL_PROPOSAL
+from kgspin_core.capabilities.relationship_sources import SOURCE_AGENTIC_PROPOSAL
 from kgspin_core.execution._agentic_helpers import (
     EVIDENCE_VALIDATED_MECHANISM, EVIDENCE_VALIDATION_KEY, WINDOW_CHUNK_OFFSETS, WINDOW_NUMBERED, cue_surfaces,
     evidence_window, relation_evidence_assertion, validate_agentic_relation, window_assertion,
@@ -1549,7 +1549,7 @@ def _assertion_formation(state: FlowState, *, rel: Mapping[str, Any], payload: M
                          quoted_at: Optional[Sequence[int]] = None) -> Dict[str, Any]:
     """The evidence record of one relationship an LLM asserted: the text it read (its own quote where it gave one that
     stands in the window it was shown, else that window), the two names where they are written there, and no confidence
-    - the model gave none for the relationship, and the 1.0 the edge carries is a constant."""
+    - the model gave none for the relationship."""
     layout = str((state.one("layout_document") or {}).get("text") or "") if state.has("layout_document") else ""
     text, window, _basis = evidence_window(payload, layout, chunk_offsets=offsets)
     placed = window is not None and text == layout
@@ -1560,7 +1560,7 @@ def _assertion_formation(state: FlowState, *, rel: Mapping[str, Any], payload: M
     def written(surface: Any) -> Optional[Tuple[int, int]]:
         found = search_whole(layout[support[0]:support[1]], str(surface or "")) if support and surface else None
         return (support[0] + found.start(), support[0] + found.end()) if found else None
-    return _sb()._formation(state, None, producer=_RP.PRODUCER_MODEL_PROPOSAL, element=_FM.NO_ELEMENT,
+    return _sb()._formation(state, None, producer=_RP.PRODUCER_AGENTIC_PROPOSAL, element=_FM.NO_ELEMENT,
                             reason="agentic_assertion", confidence=None, basis=_FM.UNDECLARED, support=support,
                             subject=written(subject), object=written(object))
 
@@ -1731,9 +1731,9 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
                 # main a65a214a1's record, exactly (the main_inline profile)
                 triples[key] = {
                     "subject": s_obj.object_id, "predicate": pred, "object": o_obj.object_id,
-                    "confidence": 1.0, "evidence": str(payload.get("chunk_text", ""))[:300],
+                    "confidence": None, _RP.BASIS_KEY: _FM.UNDECLARED, "evidence": str(payload.get("chunk_text", ""))[:300],
                     "support": 1, "source": f"agentic:{payload.get('template', '')}",
-                    "evidence_source": SOURCE_MODEL_PROPOSAL, "bound_on": [],
+                    "evidence_source": SOURCE_AGENTIC_PROPOSAL, "bound_on": [],
                     **_consensus_record(rel),
                     _FM.FORMATIONS_KEY: [_assertion_formation(state, **read)],
                 }
@@ -1748,16 +1748,15 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
                 "subject": s_obj.object_id, "predicate": pred, "object": o_obj.object_id,
                 # the model's quoted sentence when the prompt asked for one
                 # (evidence_required); else the chunk's head, as before
-                "confidence": 1.0, "evidence": quoted or str(payload.get("chunk_text", ""))[:300],
+                "confidence": None, _RP.BASIS_KEY: _FM.UNDECLARED, "evidence": quoted or str(payload.get("chunk_text", ""))[:300],
                 "evidence_origin": "model_quote" if quoted else "chunk_prefix",
                 "support": 1, "source": f"agentic:{payload.get('template', '')}",
                 "prompt_template": {k: payload.get(k) for k in ("template_id", "template_version", "template_sha256")},
                 # The rel-evidence source: the model said the relation was there, so the
-                # per-source floor that judges it is `model_proposal`. The
-                # carried 1.0 is the vocabulary filter's constant, not a
-                # measured probability — an artifact that wants this family
-                # gated says so in that cell.
-                "evidence_source": SOURCE_MODEL_PROPOSAL,
+                # per-source floor that judges it is `agentic_proposal`. The model
+                # gave no confidence, so the edge states none; having passed the
+                # vocabulary filter it stands on any floor.
+                "evidence_source": SOURCE_AGENTIC_PROPOSAL,
                 "bound_on": [],
                 **_consensus_record(rel),
             }

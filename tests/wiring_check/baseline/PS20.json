@@ -45,7 +45,7 @@
    "object": "Dirve Platform",
    "confidence": 0.8824,
    "sources": [
-    "anchor",
+    "construction",
     "model_proposal"
    ],
    "support": 1,
@@ -57,7 +57,7 @@
    "object": "Tessaly Platform",
    "confidence": 0.8879,
    "sources": [
-    "anchor",
+    "construction",
     "model_proposal"
    ],
    "support": 1,

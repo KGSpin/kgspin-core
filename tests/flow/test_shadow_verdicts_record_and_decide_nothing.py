@@ -360,7 +360,7 @@ def test_a_contrast_is_read_only_in_a_flow_that_parses(stage):
     (0.0, 1.0, {}, 0.0, False),                                  # 0 with nothing against it is only a 0
 ])
 def test_worth_is_never_below_zero_and_says_what_cut_it(confidence, weight, terms, value, cut):
-    assert SV.worth(confidence, weight, terms) == (value, cut)
+    assert RP.worth(confidence, weight, terms) == (value, cut)
 
 
 TWO_CLAUSES = "Orvik Corporation grew; the group acquired Harvell Corporation."
@@ -481,7 +481,8 @@ def test_the_clause_licence_reaches_every_formation_but_the_anchors(stage):
 
 
 def test_another_formation_than_the_headline_would_admit_the_edge(stage):
-    art = artifact(confidence_floor={"anchor": 0.7, "model_proposal": 0.5, "cue_claim": 0.3})
+    art = artifact(confidence_floor={"anchor": 0.7, "model_proposal": 0.5, "cue_claim": 0.3, "construction": 0.7,
+                                     "agentic_proposal": 0.5})
     st = stage("Orvik Corporation acquired Harvell Corporation.", art)
     pair = ("Orvik Corporation", "Harvell Corporation")
     anchor = st.formed(*pair, word="acquired", producer=RP.PRODUCER_ANCHOR, confidence=0.6)
@@ -499,9 +500,9 @@ def test_another_formation_than_the_headline_would_admit_the_edge(stage):
 
 @pytest.mark.parametrize("producer, source", [
     ("anchor", "anchor"), ("bind", "anchor"), ("embedded_master", "anchor"), ("cue_claim", "cue_claim"),
-    ("model_proposal", "model_proposal")])
+    ("model_proposal", "model_proposal"), ("construction", "construction"), ("agentic_proposal", "agentic_proposal")])
 def test_a_formation_meets_the_floor_of_its_own_evidence_source(stage, producer, source):
-    floors = {"anchor": 0.7, "cue_claim": 0.3, "model_proposal": 0.5}
+    floors = {"anchor": 0.7, "cue_claim": 0.3, "model_proposal": 0.5, "construction": 0.6, "agentic_proposal": 0.4}
     pair = ("Orvik Corporation", "Harvell Corporation")
     st = stage("Orvik Corporation acquired Harvell Corporation.", artifact(confidence_floor=floors))
     (w,) = st.judge(st.edge(*pair, st.formed(*pair, producer=producer, confidence=0.1), source=source,
@@ -514,14 +515,14 @@ def test_a_formation_meets_the_floor_of_its_own_evidence_source(stage, producer,
 
 @pytest.mark.parametrize("producer, own, declared, weighed", [
     ("anchor", 0.7, True, 0.7), ("anchor", 0.7, False, 1.0), ("anchor", None, True, 1.0),
-    ("model_proposal", 0.7, False, 0.7), ("model_proposal", None, True, 0.6)])
+    ("model_proposal", 0.7, False, 0.7), ("model_proposal", None, True, 1.0)])
 def test_what_a_formation_is_weighed_at_on_a_summed_floor(producer, own, declared, weighed):
     assert SV._carried({"confidence": 0.6}, {"producer": producer, "confidence": own}, ({}, 0.4, declared)) == weighed
     assert SV._carried({"confidence": 0.6}, {"producer": producer, "confidence": own}, None) == (own or 0.6)
 
 
 def test_a_failed_licence_takes_a_producers_whole_weight_and_a_contrast_its_mass(stage):
-    weights = {k: {"value": 0.5} for k in ("anchor", "model_proposal", "cue_claim", "bind", "embedded_master")}
+    weights = {k: {"value": 0.5} for k in RP.PRODUCERS}
     art = artifact(evidence_weights=weights, confidence_floor={"mass": 0.4})
     art["relationships"]["acquired"]["formation"]["acquirer_clause_licence"] = True
     st = stage("Castrel Corporation, rather than Orvik Corporation, acquired Darvale Corporation; Harvell Corporation "
@@ -541,23 +542,25 @@ def test_a_failed_licence_takes_a_producers_whole_weight_and_a_contrast_its_mass
 
 
 @pytest.mark.parametrize("summed", [True, False])
-def test_a_strength_nobody_declared_is_weighed_as_today(stage, summed):
+def test_a_confidence_nobody_stated_is_weighed_as_admission_weighs_it(stage, summed):
     fields = dict(evidence_weights={"anchor": {"value": 0.5}, "model_proposal": {"value": 0.5}, "cue_claim":
-                                    {"value": 1.0}, "bind": {"value": 1.0}, "embedded_master": {"value": 1.0}},
+                                    {"value": 1.0}, "bind": {"value": 1.0}, "embedded_master": {"value": 1.0},
+                                    "construction": {"value": 0.5}, "agentic_proposal": {"value": 0.5}},
                   confidence_floor={"mass": 0.4}) if summed else {}
     st = stage("Orvik Corporation acquired Harvell Corporation.", artifact(**fields))
     pair = ("Orvik Corporation", "Harvell Corporation")
     anchor = {**st.formed(*pair, word="acquired", producer=RP.PRODUCER_ANCHOR), "confidence": None}
     model = {**st.formed(*pair), "confidence": None}
     (w,) = st.judge(st.edge(*pair, anchor, model, confidence=0.6))["shadow_worth"]
-    # a full strength on a summed floor, else the edge's own number; a probability is never put at full strength
-    assert [f["confidence"] for f in w["formations"]] == ([1.0, 0.6] if summed else [0.6, 0.6])
+    # at full strength on a summed floor, else at the edge's own number
+    assert [f["confidence"] for f in w["formations"]] == ([1.0, 1.0] if summed else [0.6, 0.6])
 
 
 def test_a_summed_floor_takes_each_producers_strongest_worth(stage):
     art = artifact(evidence_weights={"anchor": {"value": 1.0}, "model_proposal": {"value": 0.5},
                                      "cue_claim": {"value": 1.0}, "bind": {"value": 1.0}, "embedded_master":
-                                     {"value": 1.0}}, confidence_floor={"mass": 0.45})
+                                     {"value": 1.0}, "construction": {"value": 1.0}, "agentic_proposal":
+                                     {"value": 0.5}}, confidence_floor={"mass": 0.45})
     st = stage(TWO_CLAUSES, art)
     pair = ("Orvik Corporation", "Harvell Corporation")
     model = [st.formed(*pair, confidence=c) for c in (0.8, 0.9)]

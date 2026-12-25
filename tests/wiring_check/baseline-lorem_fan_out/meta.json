@@ -5,25 +5,29 @@
   "version": "0.3.3"
  },
  "blueprint": {
-  "commit": "62747000b6e9d59164af61ef86747ead349943b9"
+  "commit": "88bf6bd74c426a4a0549d4d53a9536eb86e99b24"
  },
- "bundle_sha256": "abf409bd71adf7b34ab8cbad7a0534d4fc0ce800922f8a34730a08915b09e0a7",
+ "bundle_sha256": "56f0425d12d96f0977b0a5fea587c23ebdf45c9c334ab64e727d7f39931d7887",
  "flow": "lorem_fan_out",
  "inputs": {
-  "bundle/lorem.compiled.json": "abf409bd71adf7b34ab8cbad7a0534d4fc0ce800922f8a34730a08915b09e0a7",
-  "bundle/variants/acquired-enumeration.yaml": "209e06516d2b3d0151aaa7834ce2d43f4ff94eadc57d0059507a700472088afb",
+  "bundle/lorem.compiled.json": "56f0425d12d96f0977b0a5fea587c23ebdf45c9c334ab64e727d7f39931d7887",
+  "bundle/variants/acquired-enumeration.yaml": "c396b6852f34d225e234aab742bf5313339abc1a3add653962404b340b89f381",
   "bundle/variants/competitors-co-members.yaml": "960340a4a4d502284d49f6a2aaad670ad37e624bf194b0f4f54b43076767563d",
   "bundle/variants/competitors-pairs.yaml": "111f897fdb8f12d0769c11f5095a20421c3a51b551232197fc46afe5d8552ac3",
   "bundle/variants/compound-offers.yaml": "d010b460654be76e18ba096708a86df4ea00df63e3ccb288252bf9070e38788f",
-  "bundle/variants/contradictor-floors.yaml": "d52fa676acd20310f1b0ba51ecbcc93f20543b87a77f8b8b866ae652070fef99",
-  "bundle/variants/contradictor-mass.yaml": "ff3b3454c11cb6bfbad5629a7da804f2c30957f87c8e8f51c3995ddae4bb4826",
-  "bundle/variants/contradictor-model-floor.yaml": "34d42285f9b634f5c55963dbe2fb53b6fce999fa8ec2e3e2fe4669871234c448",
+  "bundle/variants/contradictor-floors.yaml": "78d76168d543e54d8da13ed1a73784c4f53be7d3763225b74e3d3319dab5430f",
+  "bundle/variants/contradictor-mass.yaml": "d6aed220b378f4a913f0bfd08e96012a5d2af67334a01718907e9bf2e9cd468a",
+  "bundle/variants/contradictor-model-floor.yaml": "6709f0e17bfe2f2bef2402d60e45997ef33cac48e7c241ae8895329cd8b3f32c",
   "bundle/variants/leader-title-cue.yaml": "bf93f3195da0df4cda73373ad7ab3a3a4658963bb251ededf1046837a471aafb",
+  "bundle/variants/licence-across-clauses.yaml": "628a327b2b1868ee4cbc2f3cab6313694d8feba16db2cee16f7528ead792ab4f",
+  "bundle/variants/licence-and-ends-a-clause.yaml": "c5a076a8689dd9c47008a2effcf3db08f00f2dfd2fcb5586c8d2a0ecdcd6a06b",
+  "bundle/variants/licence-clause-words.yaml": "18fc1dd23bee94c29b0070092655f13d33bc2a67da15a3a93dc5e6fca7524db4",
+  "bundle/variants/licence-without-a-cue.yaml": "a8b7a95625979cbc6256826331d7230634b8634b8e885800a650ddd2846785cb",
   "bundle/variants/mentions-record.yaml": "3a2ce224787df7b5b419d1efc25da86db828be6c45c7df594bf94aa140d314ca",
   "bundle/variants/officer-table-rows.yaml": "021cd6ca0ecdfd12851bdc12271c01e2ab89c7f0cf213c711c0725782bbb3c79",
   "bundle/variants/possessive-none.yaml": "9d869861fca6d43ab368e4681c0c08de4815338e53a792c9b092ac695f3989a6",
   "bundle/variants/possessive-object.yaml": "f308803c5e9a86b1e7d26d18333c6f1dc2b8e4fa99b9cf96f7a8cec8c3b05b55",
-  "bundle/variants/subsidiary-anchor-floor.yaml": "e7d472c65db557c1355b6fe13d2612a91fd477c528f204ca812b75ad2ab1cc1d",
+  "bundle/variants/subsidiary-anchor-floor.yaml": "0c9ed82b463a0927aa3ea80b52f350f61b84a30b08d86dad271a4bd0175e571e",
   "flow/lorem_deep.FLOW.yaml": "bb32ee3b7f629a66ec4af3c759c7dbba07adc518c20d360420fd0e46ce6d7769",
   "flow/variants/lorem_fan_out.FLOW.yaml": "aa0cc51d9c21e4e1201c034d112291c080f3b67d03bafb300014524fe1095e07",
   "genre/lorem.GENRE.yaml": "4a365ff1414f0b54053831ec75e944f9b3985490a013b6fa7d01150b41d6a6c1",
@@ -32,5 +36,5 @@
  "confidence_dp": 4,
  "ordinary_lexicon": "wordnet-3.0@sha256:640db279c949a88f61f851dd54ebbb22d003f8b90b85267042ef85a3781d3a52+morphy-detach.json@sha256:23609b82da340729d00fa8cc5fae58ef1852f23518e165c3e6918b76b21c0ca1",
  "relationship_fields_data": "relationship-fields-en-0.2.0@sha256:f105c481e4501353c5ec0429fd4b686a8ce8e7af3f91452ebb61b08a1b015ac9",
- "passages": 263
+ "passages": 267
 }

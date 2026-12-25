@@ -83,7 +83,7 @@ from kgspin_core.capabilities.evidence_families import (
 #: edge to be judged by a floor nobody meant, and the receipt
 #: (docs/contracts/core-evidence-families.json) would not know.
 from kgspin_core.capabilities.relationship_sources import (
-    SOURCE_ANCHOR, SOURCE_CUE_CLAIM, SOURCE_MODEL_PROPOSAL, source_of,
+    KIND_OF_SOURCE, SOURCE_ANCHOR, SOURCE_CONSTRUCTION, SOURCE_CUE_CLAIM, SOURCE_MODEL_PROPOSAL, kind_of, source_of,
 )
 from kgspin_core.capabilities.vocabularies import (
     ANCHOR_BIND_PARSED_KINDS as _ANCHOR_BIND_PARSED_KINDS,
@@ -10256,8 +10256,7 @@ def _relation_model_propose(state: FlowState, step: CompiledStep, ctx: RunContex
                     existing["support"] = int(existing.get("support", 1)) + 1
                     _RP.corroborate(existing, _RP.PRODUCER_MODEL_PROPOSAL, score,   # c20: the producer that met this edge
                                     *((_far[0], _far[1]) if _far else (0, None)))
-                    existing["confidence"] = max(float(existing.get("confidence", 0.0)),
-                                                 score)
+                    _RP.carry_stronger(existing, score)
                     existing.setdefault("corroborated_by", []).append(source)
                     corroborated += 1
                     _mark(state, step, "rel_endpoint_binding", "no_op",
@@ -18682,7 +18681,7 @@ def _anchor_strength_read(bundle: Any, predicate: str, source: str) -> Tuple[Any
     declared ``signal_strength`` (the scanner copies it onto the hit, the binder
     onto the edge), so the anchor floor judges that value and the output edge
     carries it. ``(None, None)`` for any other source."""
-    if source != SOURCE_ANCHOR:
+    if KIND_OF_SOURCE.get(source, source) != SOURCE_ANCHOR:
         return (None, None)
     rel = bundle.relationships.get(predicate)
     if rel is None:
@@ -19560,7 +19559,7 @@ def _clause_licence_gate(state: FlowState, step: CompiledStep, ctx: RunContext,
     for rel in rels:
         pred = str(rel.get("predicate") or "")
         found = (read(rel, _edge_sentences(layout.get("sentences") or (), rel))
-                 if source_of(rel) == SOURCE_MODEL_PROPOSAL else None)
+                 if kind_of(rel) == SOURCE_MODEL_PROPOSAL else None)
         if found is None:
             kept.append(rel)
             continue
@@ -19733,7 +19732,7 @@ def _written_nominal_direction_gate(state: FlowState, step: CompiledStep, ctx: R
     kept: List[Dict[str, Any]] = []
     for rel in rels:
         pred = str(rel.get("predicate") or "")
-        if not pred or source_of(rel) != SOURCE_MODEL_PROPOSAL \
+        if not pred or kind_of(rel) != SOURCE_MODEL_PROPOSAL \
                 or _rel_seats(bundle, pred).get("direction") == "undirected":
             kept.append(rel)
             continue
@@ -19841,11 +19840,7 @@ def _write_undirected_once(state: FlowState, step: CompiledStep, ctx: RunContext
             kept = by_key[key]
             kept["support"] = int(kept.get("support", 1)) + int(rel.get("support", 1))
             _RP.merge(kept, rel)   # c20: both directions' producers on the one edge
-            try:
-                kept["confidence"] = max(float(kept.get("confidence", 0.0) or 0.0),
-                                         float(rel.get("confidence", 0.0) or 0.0))
-            except (TypeError, ValueError):
-                pass
+            _RP.carry_stronger(kept, rel.get("confidence"))
             if rel.get("source") and rel.get("source") != kept.get("source") \
                     and rel.get("source") not in (kept.get("corroborated_by") or ()):
                 kept["corroborated_by"] = list(kept.get("corroborated_by") or ()) + [
@@ -21408,11 +21403,11 @@ def _seat_officer_table_rows(state: FlowState, step: CompiledStep, bundle: Any,
                 continue
             rel = {
                 "subject": triple[0], "predicate": predicate,
-                "object": triple[2], "confidence": 0.0,
+                "object": triple[2],
+                # the row states no confidence: a summed floor weighs it at 1.0, a floor per source at 0
+                "confidence": None, _RP.BASIS_KEY: _FM.UNDECLARED,
                 "evidence": evidence, "support": 1, "source": "trigger",
                 "evidence_source": SOURCE_ANCHOR,
-                # c36 (1): the row carries no declared strength; the collapse reads it as 1.0
-                _RP.UNDECLARED_KEY: True,
                 _FM.FORMATIONS_KEY: [_formed],
                 "bound_on": [
                     _seat_trace(subject, canonical, "subject",
@@ -21983,7 +21978,7 @@ def _anchor_takes_over(state: FlowState, step: CompiledStep, held: MutableMappin
     The proposal is marked superseded (``admit`` drops it) and the caller forms
     the anchor's own edge. Returns True when it did so. A held edge from any
     other source keeps the merge-as-support rule."""
-    if source_of(held) != SOURCE_MODEL_PROPOSAL or held.get("superseded_by"):
+    if kind_of(held) != SOURCE_MODEL_PROPOSAL or held.get("superseded_by"):
         return False
     held["superseded_by"] = SOURCE_ANCHOR
     _mark(state, step, "rel_endpoint_binding", "applied",
@@ -22089,7 +22084,7 @@ def _emit_bound_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
         subject=subject_span or _span_near(_hit_sent, subject, _anchor_at[0]),
         object=(_row_at + int(bound.span[0]), _row_at + int(bound.span[1])))
     _held = by_triple.get(triple)
-    if _held is not None and _held.get("evidence_source") != SOURCE_ANCHOR:
+    if _held is not None and kind_of(_held) != SOURCE_ANCHOR:
         # An anchor-bound assertion on a pair ANOTHER producer already proposed
         # forms its OWN anchor-sourced edge, judged on the anchor floor. Merged
         # as support it inherited the first producer's `evidence_source` — the
@@ -23864,8 +23859,8 @@ def _seat_possessive_claims(state: FlowState, step: CompiledStep, bundle: Any, *
         made += _emit_seat_pairs(
             state, step, predicate=predicate, sent=sent, pairs=_pairs, record=_rec, site="possessive",
             canonical=canonical, seats=_rel_seats(bundle, predicate), by_triple=by_triple, rels=rels,
-            module=module, formation=POSSESSIVE_FIXED_POINT_FORMATION, evidence_source=SOURCE_ANCHOR,
-            producer=_RP.PRODUCER_ANCHOR, read=_construction_read(sent, rec, pseat),
+            module=module, formation=POSSESSIVE_FIXED_POINT_FORMATION, evidence_source=SOURCE_CONSTRUCTION,
+            producer=_RP.PRODUCER_CONSTRUCTION, read=_construction_read(sent, rec, pseat),
             extra={"fixed_point": {"basis": BASIS_POSSESSIVE, "construction": rec.get("construction"),
                                    "possessor_seat": pseat,
                                    "possessor_span": list(rec.get("possessor_span") or ()),
@@ -23908,14 +23903,14 @@ def _seat_possessive_directly(state: FlowState, step: CompiledStep, bundle: Any,
     if subject_id == object_id:
         return 0
     triple = (subject_id, predicate, object_id)
-    _formed = _formation(state, sent, producer=_RP.PRODUCER_ANCHOR, **_construction_read(sent, rec, pseat),
+    _formed = _formation(state, sent, producer=_RP.PRODUCER_CONSTRUCTION, **_construction_read(sent, rec, pseat),
                          **_declared_strength(bundle, predicate))
     if triple in by_triple and not _anchor_takes_over(
             state, step, by_triple[triple], predicate=predicate, triple=triple,
             sentence_index=idx, module=module):
         existing = by_triple[triple]
         existing["support"] = int(existing.get("support", 1)) + 1
-        _RP.corroborate(existing, _RP.PRODUCER_ANCHOR,
+        _RP.corroborate(existing, _RP.PRODUCER_CONSTRUCTION,
                         bundle.relationships[predicate].anchor_scan.get("signal_strength"))
         _FM.add(existing, _formed)
         _mark(state, step, POSSESSIVE_FIXED_POINT_MECHANISM, "no_op",
@@ -23935,7 +23930,7 @@ def _seat_possessive_directly(state: FlowState, step: CompiledStep, bundle: Any,
         "evidence": _evidence_prefix(text, "_seat_possessive_claims"), "support": 1,
         "source": module,
         "formation": POSSESSIVE_FIXED_POINT_FORMATION,
-        "evidence_source": SOURCE_ANCHOR,
+        "evidence_source": SOURCE_CONSTRUCTION,
         "fixed_point": {"basis": BASIS_POSSESSIVE,
                         "construction": rec.get("construction"),
                         "possessor_seat": pseat,
@@ -24051,7 +24046,7 @@ def _form_compound_edges(state: FlowState, step: CompiledStep, bundle: Any, *,
             sent = _sentence_at(a)
             triple = (subject_id, predicate, object_id)
             _lead_at = (a, a + len(str(occ["lead"])))
-            _formed = _formation(state, sent, producer=_RP.PRODUCER_ANCHOR, element=_FM.COMPOUND,
+            _formed = _formation(state, sent, producer=_RP.PRODUCER_CONSTRUCTION, element=_FM.COMPOUND,
                                  reason=COMPOUND_FORMATION, spans=(_lead_at,), tokens=(occ["lead"],),
                                  **_declared_strength(bundle, predicate), support=(a, b), subject=_lead_at,
                                  object=(a, b))
@@ -24060,7 +24055,7 @@ def _form_compound_edges(state: FlowState, step: CompiledStep, bundle: Any, *,
                     sentence_index=int((sent or {}).get("index", -1)), module=module):
                 existing = by_triple[triple]
                 existing["support"] = int(existing.get("support", 1)) + 1
-                _RP.corroborate(existing, _RP.PRODUCER_ANCHOR, bundle.relationships[predicate].anchor_scan.get("signal_strength"))   # c20: the producer that met this edge
+                _RP.corroborate(existing, _RP.PRODUCER_CONSTRUCTION, bundle.relationships[predicate].anchor_scan.get("signal_strength"))   # the producer that met this edge
                 _FM.add(existing, _formed)
                 _mark(state, step, COMPOUND_FORMATION, "no_op",
                       f"{predicate!r} {subject_id!r} -> {object_id!r} is already on the "
@@ -24076,7 +24071,7 @@ def _form_compound_edges(state: FlowState, step: CompiledStep, bundle: Any, *,
                 "confidence": float(spec.get("signal_strength", 0.0) or 0.0),
                 "evidence": _evidence_prefix(text, "_form_compound_edges"), "support": 1,
                 "source": module, "formation": COMPOUND_FORMATION,
-                "evidence_source": SOURCE_ANCHOR,
+                "evidence_source": SOURCE_CONSTRUCTION,
                 "compound": {"lead": occ["lead"], "span": [a, b],
                              "surface_policy": obj.attributes.get("surface_policy")},
                 "bound_on": [
@@ -24356,7 +24351,7 @@ def _model_proposal_seat_gate(state: FlowState, step: CompiledStep, bundle: Any,
     judged = refused = siblings = 0
     other_judged = other_refused = 0
     for rel in rels:
-        model = source_of(rel) == SOURCE_MODEL_PROPOSAL
+        model = kind_of(rel) == SOURCE_MODEL_PROPOSAL
         if model != (scope == "model"):
             kept.append(rel)
             continue
@@ -26661,12 +26656,12 @@ def _emit_seat_pairs(state: FlowState, step: CompiledStep, *, predicate: str, se
                 existing["self_reference_mention"] = dict(_sref)
             existing["support"] = int(existing.get("support", 1)) + 1
             _RP.corroborate(existing, producer, pr.confidence, *((_far[0], _far[1]) if _far else (0, None)))
-            if (existing.get("seat_pair") is not None and _RP.initial_producer(existing) == producer
+            if (existing.get("seat_pair") is not None and _RP.same_kind(_RP.initial_producer(existing), producer)
                     and float(pr.confidence) > float(existing.get("confidence") or 0.0)):
                 # the same producer met its own pair again: one producer, one vote, its STRONGEST — the carried
                 # confidence (what the per-source floor reads) moves with the producer record, never stays at the
                 # first, weaker hit (c13 trace: an unwritten-subject hit formed the edge at 0.0)
-                existing["confidence"] = pr.confidence
+                _RP.carry_stronger(existing, pr.confidence)
                 existing["seat_pair"] = {"site": site, "subject_mass": pr.record["subject_mass"],
                                          "object_mass": pr.record["object_mass"]}
                 if _far and existing.get(_RP.SENTENCES_APART_KEY):
@@ -26922,16 +26917,22 @@ def _contradiction(bundle: Any, rel: Mapping[str, Any]) -> Optional[Tuple[str, f
     return None if tok is None else (tok, float(spec.weights["contradictor"]), tokens)
 
 
-def _judged_confidence(bundle: Any, rel: Mapping[str, Any], value: float) -> float:
-    """The confidence the floor will judge ``rel`` at: ``value`` less the weighted contradictor and the weighted
-    sentence distance, the reductions admission applies (``_contradicted_confidence``, ``_distanced_confidence``).
+def _judged_confidence(bundle: Any, rel: Mapping[str, Any]) -> Tuple[Optional[float], bool]:
+    """``(value, spent)``: the confidence a floor per source judges ``rel`` at, less the weighted contradictor and the
+    weighted sentence distance, the reductions admission applies (``_contradicted_confidence``,
+    ``_distanced_confidence``), never below 0. ``spent``: a reduction took it to 0, and it clears no floor, a floor of 0
+    included. A value that is 0 with no reduction is compared as it is. ``(None, False)`` where the edge carries none.
     Reads only: it records nothing and leaves the edge as it is."""
+    value = _RP.on_a_source_floor(rel)
+    if value is None:
+        return None, False
     found = _contradiction(bundle, rel)
-    if found is not None:
-        value = round(value - found[1], 6)
     d = int(rel.get(_RP.SENTENCES_APART_KEY) or 0)
     w = _distance_weight(bundle, str(rel.get("predicate") or "")) if d > 0 else None
-    return value if w is None else round(value - w * d, 6)
+    against = [by for by in (found[1] if found is not None else 0.0, w * d if w is not None else 0.0) if by]
+    for by in against:
+        value = _RP.lowered(value, by)
+    return value, value <= 0 and any(by > 0 for by in against)
 
 
 def _contradicted_confidence(state: FlowState, step: CompiledStep, bundle: Any, rel: Dict[str, Any],
@@ -26945,7 +26946,7 @@ def _contradicted_confidence(state: FlowState, step: CompiledStep, bundle: Any, 
     if found is None:
         return value
     tok, w, tokens = found
-    lowered = round(value - w, 6)
+    lowered = _RP.lowered(value, w)
     _mark(state, step, "seat_choice", "applied",
           f"{predicate!r} {rel.get('subject')!r} -> {rel.get('object')!r}: the declared contradictor {tok!r} stands in "
           f"its evidence; confidence {value} lowered by the `contradictor` weight {w} to {lowered}",
@@ -26955,8 +26956,9 @@ def _contradicted_confidence(state: FlowState, step: CompiledStep, bundle: Any, 
                                                          "part": -w}]}]},
           reason_code="contradictor_applied",
           **_bundle_input(f"relationships.{predicate}.contradictors", list(tokens)))
-    # the edge carries the lowered confidence, not only the floor comparison
-    rel["confidence"] = lowered
+    # the edge carries the lowered confidence, not only the floor comparison; one that states none still states none
+    if not _RP.undeclared(rel):
+        rel["confidence"] = lowered
     return lowered
 
 
@@ -27176,7 +27178,7 @@ def _distanced_confidence(state: FlowState, step: CompiledStep, bundle: Any, rel
     w = _distance_weight(bundle, predicate)
     if w is None:
         return value
-    lowered = round(value - w * d, 6)
+    lowered = _RP.lowered(value, w * d)
     _mark_distance(state, step, rel, d, w, f"confidence {value} lowered by the `sentence_distance` weight {w} x {d} "
                                            f"to {lowered}", lowered)
     return lowered
@@ -30360,7 +30362,7 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
                 _FM.add(existing, _formed)
                 _RP.nearest(existing, _far[0] if _far else 0, _far[1] if _far else None)
                 existing["support"] += 1
-                existing["confidence"] = max(existing["confidence"], _conf)
+                _RP.carry_stronger(existing, _conf)
                 _mark(state, step, "rel_endpoint_binding", "no_op",
                       f"{hit.predicate!r} {subj_id!r} -> {obj_id!r} is already bound "
                       f"(assertion {existing['support']}) — deduped on the "
@@ -30788,7 +30790,7 @@ def _fold_moved_edges(state: FlowState, step: CompiledStep, rels: Sequence[Dict[
     held: Dict[Tuple[Any, Any, Any], Dict[str, Any]] = {}
     folded: set = set()
     # the model proposals first: an anchor's edge meets one, never the other way round
-    for rel in sorted(rels, key=lambda r: source_of(r) != SOURCE_MODEL_PROPOSAL):
+    for rel in sorted(rels, key=lambda r: kind_of(r) != SOURCE_MODEL_PROPOSAL):
         triple = (rel.get("subject"), rel.get("predicate"), rel.get("object"))
         if triple not in at or rel.get("superseded_by"):
             continue
@@ -30796,13 +30798,12 @@ def _fold_moved_edges(state: FlowState, step: CompiledStep, rels: Sequence[Dict[
         if have is None:
             held[triple] = rel
             continue
-        if source_of(have) == SOURCE_MODEL_PROPOSAL and source_of(rel) != SOURCE_MODEL_PROPOSAL:
+        if kind_of(have) == SOURCE_MODEL_PROPOSAL and kind_of(rel) != SOURCE_MODEL_PROPOSAL:
             have["superseded_by"], held[triple] = SOURCE_ANCHOR, rel
             continue
         _RP.merge(have, rel)
         have["support"] = int(have.get("support", 1)) + int(rel.get("support", 1))
-        have["confidence"] = max((c for c in (have.get("confidence"), rel.get("confidence")) if c is not None),
-                                 default=None)
+        _RP.carry_stronger(have, rel.get("confidence"))
         folded.add(id(rel))
         _mark(state, step, "provenance_dedupe", "applied",
               f"{triple[1]!r} {triple[0]!r} -> {triple[2]!r} from {source_of(rel)!r} names the edge from "
@@ -30919,8 +30920,8 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
 
     def _clears_own_floor(r: Mapping[str, Any]) -> bool:
         _cell = (_rel_floors.get(str(r.get("predicate") or "")) or {}).get(source_of(r))
-        return (_cell is None or r.get("confidence") is None
-                or _judged_confidence(_bundle(ctx), r, float(r["confidence"])) >= _cell)
+        _value, _spent = _judged_confidence(_bundle(ctx), r)
+        return _cell is None or _value is None or (_value >= _cell and not _spent)
 
     _on_wire = {_key(r) for r in rels if not r.get("superseded_by")}
     _held_pairs = {_key(r) for r in rels if not r.get("superseded_by") and _clears_own_floor(r)}
@@ -30948,8 +30949,7 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
                 _RP.merge(_keep, r)
                 # the edge stays the anchor's and has cleared the anchor's own floor above, on its own confidence; it
                 # carries the stronger of the two, as one pair met by two producers does on discovery's trigger
-                _keep["confidence"] = max((c for c in (_keep.get("confidence"), r.get("confidence"))
-                                           if c is not None), default=None)
+                _RP.carry_stronger(_keep, r.get("confidence"))
         for r in _superseded:
             _mark(state, step, "provenance_dedupe", "applied",
                   f"{r.get('predicate')!r} {r.get('subject')!r} -> {r.get('object')!r} "
@@ -31300,22 +31300,20 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
             _seen[0] += 1
             _pair = _by_pair.setdefault((str(r["predicate"]), _source), [0, 0, _floor])
             _pair[0] += 1
-            _carried = r.get("confidence")
-            try:
-                _value = float(_carried)
-            except (TypeError, ValueError):
-                _value = None
+            _value = _RP.on_a_source_floor(r)
+            _spent = _judged_confidence(_bundle(ctx), r)[1]
             if _value is not None:
                 _value = _contradicted_confidence(state, step, _bundle(ctx), r, _value)
                 _value = _distanced_confidence(state, step, _bundle(ctx), r, _value)
-            if _value is not None and _value < _floor:
+            if _value is not None and (_value < _floor or _spent):
                 below_floor += 1
                 _seen[1] += 1
                 _pair[1] += 1
                 _refuse_edge(r, "rel_confidence_floor")
                 _mark(state, step, "rel_confidence_floor", "refused",
                       f"{r['predicate']!r} {r.get('subject')!r} -> "
-                      f"{r.get('object')!r} carries confidence {_value}, below "
+                      f"{r.get('object')!r} carries confidence {_value}, "
+                      f"{'which what speaks against it took to 0, against' if _spent else 'below'} "
                       f"the declared relationships.{r['predicate']}."
                       f"confidence_floor.{_source} of {_floor} — the edge is "
                       f"not emitted. source={_source} floor={_floor}. "
@@ -31336,8 +31334,9 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
                 if state.verbose:
                     state.attribute(
                         step, producer="admission", decision="refused",
-                        reason=f"carried confidence {_value} is below the "
-                               f"declared floor {_floor} for rel-evidence "
+                        reason=f"carried confidence {_value} "
+                               f"{'(what speaks against it took it to 0) does not clear' if _spent else 'is below'} "
+                               f"the declared floor {_floor} for rel-evidence "
                                f"source {_source!r}",
                         predicate=str(r.get("predicate") or ""),
                         subject={"seat": "subject", "object_id": r.get("subject")},
@@ -32051,14 +32050,19 @@ def admit(state: FlowState, step: CompiledStep, ctx: RunContext):
         state, step, ctx, entities=admitted, rels=admitted_rels)
     # === WHERE IN THE INPUT EACH QUOTE SITS ==========
     _stamp_evidence_offsets(state, step, entities=admitted, rels=admitted_rels)
+    # === THE HEADLINE OF AN EDGE JUDGED ON ITS SUMMED MASS =======================
+    # Chosen on what was admitted, so no judgment above reads it; carried below, once its spans are the document's
+    _heads = [_headline(_bundle(ctx), rel, _collapse) for rel in admitted_rels]
     # === RULE PROVENANCE + SPANS ON WHAT SHIPS ====
     _stamp_rule_provenance(state, step, _bundle(ctx), entities=admitted, rels=admitted_rels,
-                           services=ctx.services)
+                           services=ctx.services, headlines=_heads)
+    admitted_rels = _stamp_hierarchy_evidence(state, _bundle(ctx), admitted_rels)
     # === EACH FORMATION NAMES THE VOTES AND BIRTHS IT CAST (record only) =========
     _stamp_formation_votes(state, admitted_rels)
     # === WHAT SHIPS IS IN DOCUMENT OFFSETS ======================
     # LAST: every stamp above reads the layout spans it was written against.
     admitted_rels = _stamp_document_spans(state, entities=admitted, rels=admitted_rels)
+    admitted_rels = [_RP.with_headline(rel, at) for rel, at in zip(admitted_rels, _heads)]
     # === ONE IDENTITY KEY, ONE ENTITY, ONE TYPE VERDICT ==========================
     _record_identities(state, step, admitted)
     # === RELATIONSHIP FIELDS AND THE MENTIONS RECORD (experimental) ===============
@@ -32515,6 +32519,36 @@ def _stamp_evidence_offsets(state: FlowState, step: CompiledStep, *,
 LAYOUT_SPAN_KEY = "layout_span"
 
 
+def _headline(bundle: Any, rel: Mapping[str, Any], collapse: Mapping[str, Tuple[Dict[str, float], float, bool]]
+              ) -> Optional[int]:
+    """Which of its formations an admitted edge carries as its headline (:func:`~._rel_producers.headline`); None on a
+    floor per source, where the headline is the reading admission judged."""
+    predicate = str(rel.get("predicate") or "")
+    cfg = collapse.get(predicate)
+    return None if cfg is None else _RP.headline(rel, cfg[0], strength_declared=cfg[2],
+                                                 distance_weight=_distance_weight(bundle, predicate))
+
+
+def _stamp_hierarchy_evidence(state: FlowState, bundle: Any, rels: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """An edge of a relationship that declares a ``hierarchy`` names the kinds of evidence its parent rests on
+    (``hierarchy_evidence``, :func:`~._formations.hierarchy_evidence`), which master binding reads. An edge that rests
+    on neither kind carries no key. Runs before the spans are the document's: it reads the words they were read in."""
+    parents = {p: r.parent_seat for p, r in bundle.relationships.items() if r.parent_seat}
+    if not any(rel.get("predicate") in parents for rel in rels):
+        return list(rels)
+    text, self_re = _layout_text(state), _self_reference_regex(bundle)
+
+    def self_reference(span: Sequence[int]) -> bool:
+        word = text[int(span[0]):int(span[1])]
+        return bool(self_re is not None and _src_case.fullmatch(self_re, lower_in_place(word), word))
+    out = []
+    for rel in rels:
+        seat = parents.get(str(rel.get("predicate")))
+        kinds = _FM.hierarchy_evidence(rel.get(_FM.FORMATIONS_KEY) or (), seat, self_reference) if seat else []
+        out.append({**rel, _FM.HIERARCHY_EVIDENCE_KEY: kinds} if kinds else rel)
+    return out
+
+
 def _stamp_formation_votes(state: FlowState, rels: Sequence[MutableMapping[str, Any]]) -> None:
     """Every formation record on ``rels`` names the typing votes its reading cast and the endpoints it gave birth to
     (:func:`~kgspin_core.flow._formations.stamp_votes`)."""
@@ -32597,12 +32631,14 @@ def _declared_cue_surfaces(bundle: Any, predicate: str) -> List[Tuple[str, bool]
 def _stamp_rule_provenance(state: FlowState, step: CompiledStep, bundle: Any, *,
                            entities: List[TypedObject],
                            rels: List[Dict[str, Any]],
-                           services: Optional[Mapping[str, Any]] = None) -> None:
+                           services: Optional[Mapping[str, Any]] = None,
+                           headlines: Sequence[Optional[int]] = ()) -> None:
     """Every admitted edge and entity carries
     ``rule_provenance`` (its admitting event's seq / index / mechanism / step and
     the bundle field paths its events read), and every admitted edge carries
     ``source_span`` / ``subject_span`` / ``object_span`` / ``cue_span`` in input
-    offsets. See :mod:`kgspin_core.execution._rule_provenance`.
+    offsets. See :mod:`kgspin_core.execution._rule_provenance`. ``headlines``: which formation each edge carries as its
+    headline; the score is the headline's, the spans and the direction are the quote's.
 
     One ``edge_admission`` event per admitted edge is that edge's admitting
     event; an entity's is its own ``graduation_gate`` ``applied`` event. Edges are
@@ -32771,8 +32807,9 @@ def _stamp_rule_provenance(state: FlowState, step: CompiledStep, bundle: Any, *,
             rel, _rel_seats(bundle, triple[1]), SOURCE_MODEL_PROPOSAL)
         anchor_ev = ev if ev is not None else events[at]
         prov = RP.provenance_record(anchor_ev, at, reads, formed, _dir)
-        score, score_kind, declared = RP.edge_score(rel)
-        unmapped_scores += RP.edge_score_is_unmapped(rel)
+        _shipped = _RP.with_headline(rel, headlines[i] if headlines else None)
+        score, score_kind, declared = RP.edge_score(_shipped)
+        unmapped_scores += RP.edge_score_is_unmapped(_shipped)
         decision = RP.decision_record(prov, score=score, score_kind=score_kind,
                                       declared_weight=declared,
                                       verification_status=RP.edge_verification_status(rel))
@@ -32972,11 +33009,11 @@ def sieve_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
             predicate=predicate,
             subject_text=subject_text, object_text=object_text,
             subject_type=subject_type, object_type=object_type,
-            confidence=float(rel.get("confidence", 0.0) or 0.0),
+            confidence=_RP.on_a_source_floor(rel) or 0.0,
             sentence=sentence, sentence_index=sentence_index,
             announced_empty=announced,
             cues=(_licensing_cues(bundle, predicate)
-                  if rel.get("evidence_source") == SOURCE_ANCHOR else ()),
+                  if kind_of(rel) == SOURCE_ANCHOR else ()),
             seat_spans=_seat_spans,
             evidence_at=_rel_at(_ev[0]) if isinstance(_ev, (list, tuple)) and _ev else None,
             list_cue_at=_rel_at(rel.get(LIST_CUE_AT_KEY)),

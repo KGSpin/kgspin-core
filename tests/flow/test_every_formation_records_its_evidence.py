@@ -112,7 +112,8 @@ VOTE = {"predicate": "acquired", "seat": "subject", "sentence_index": 0}
 
 
 @pytest.mark.parametrize("producer, own", [
-    ("anchor", {"declared_anchor", "dependency", "possessive"}), ("bind", {"declared_anchor", "dependency"}),
+    ("anchor", {"declared_anchor", "dependency"}), ("bind", {"declared_anchor", "dependency"}),
+    ("construction", {"possessive"}), ("agentic_proposal", set()),
     ("cue_claim", {"cue_claim"}), ("model_proposal", {"model_proposal"}), ("embedded_master", set())])
 def test_a_reading_names_only_votes_cast_the_way_it_reads(producer, own):
     bases = ("declared_anchor", "dependency", "possessive", "cue_claim", "model_proposal", "another")
@@ -242,7 +243,7 @@ def test_a_possessive_names_its_clitic(name, weighted):
     art["ontology"]["effective_lists"]["COMMERCIAL_OFFERING"]["master_data"] = "master/probe@test"
     rel = edge(run(name, art, master=MASTER, text=OWNED), "pellwater corporation", "offers", "quill")
     rec = next(r for r in read(rel, OWNED) if r["formation_reason"]["element"] == FM.CLITIC)
-    one(rec, producer=RP.PRODUCER_ANCHOR, element=FM.CLITIC, reason="possessive_fixed_point", words=["'s"],
+    one(rec, producer=RP.PRODUCER_CONSTRUCTION, element=FM.CLITIC, reason="possessive_fixed_point", words=["'s"],
         ends=("Pellwater Corporation", "Quill"), support="Pellwater Corporation's Quill", sentence=1,
         basis=FM.MEASURED if weighted else FM.DECLARED_STRENGTH)
 
@@ -256,6 +257,7 @@ def test_a_possessive_alone_forms_an_edge_with_its_one_record(name):
     rel = edge(run(name, art, master=MASTER, text=OWNED), "pellwater corporation", "offers", "quill")
     (rec,) = read(rel, OWNED)
     assert rel["formation"] == rec["formation_reason"]["reason"] == "possessive_fixed_point"
+    assert rel["evidence_source"] == rec["producer"] == "construction"
 
 
 def test_a_reading_with_no_declared_strength_has_no_confidence():
@@ -274,10 +276,10 @@ def test_a_compound_and_the_name_that_modifies_the_other():
     state = run("f", seats._compounds("core"), master=seats.MAKER, text=COMPOUND)
     recs = {r["formation_reason"]["element"]: r for r in read(edge(state, "larkspan", "offers", "opal engine"),
                                                               COMPOUND)}
-    one(recs[FM.COMPOUND], producer=RP.PRODUCER_ANCHOR, element=FM.COMPOUND, reason="compound_formation",
+    one(recs[FM.COMPOUND], producer=RP.PRODUCER_CONSTRUCTION, element=FM.COMPOUND, reason="compound_formation",
         words=["Larkspan"], ends=("Larkspan", "Larkspan Opal Engine"), support="Larkspan Opal Engine", sentence=2,
         basis=FM.DECLARED_STRENGTH, confidence=0.3)
-    one(recs[FM.ATTRIBUTIVE], producer=RP.PRODUCER_ANCHOR, element=FM.ATTRIBUTIVE, reason="possessive_fixed_point",
+    one(recs[FM.ATTRIBUTIVE], producer=RP.PRODUCER_CONSTRUCTION, element=FM.ATTRIBUTIVE, reason="possessive_fixed_point",
         words=["Larkspan"], ends=("Larkspan", "Opal Engine"), support="Larkspan Opal Engine", sentence=2,
         basis=FM.MEASURED)
 
@@ -563,7 +565,7 @@ def test_an_asserted_relationship_quotes_its_support_and_has_no_confidence(tmp_p
         [agentic.FULLER, agentic.TARGET], agentic.FULLER, agentic.WE_SENTENCE))
     (rel,) = state.get("admitted_relationship")
     (rec,) = read(rel, agentic.FULLER_TEXT)
-    one(rec, producer=RP.PRODUCER_MODEL_PROPOSAL, element=FM.NO_ELEMENT, reason="agentic_assertion", words=None,
+    one(rec, producer=RP.PRODUCER_AGENTIC_PROPOSAL, element=FM.NO_ELEMENT, reason="agentic_assertion", words=None,
         ends=(None, agentic.TARGET), support=agentic.WE_SENTENCE, sentence=1, basis=FM.UNDECLARED)
 
 

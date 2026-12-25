@@ -234,6 +234,21 @@ moved, on either flow. Both passages name `readings`, so putting `top_k: 50` bac
 check. On `lorem_fan_out` SC01 records a miss: the piece "Corvexa" is admitted beside "Corvexa® Desk Lamp". LD01
 records a few of its filler places as entities there, which its ideal graph does not grade.
 
+Baselines re-recorded for the two producers' own names and the strongest reading in front (blueprint schema 6.3.52),
+and recorded with the licensing-setting passages (LW01-LW04). No edge and no entity appears or disappears on either flow
+and no score changes on the older passages (1089/1236 and 1024/1236). What moves, 15 edges on `lorem_deep` and 12 on
+`lorem_fan_out`:
+
+- `sources` names `construction` where it named `anchor`, on an edge a possessive or a compound formed: EV01, EV02 (two
+  edges), EV71, GS0189, PS01, PS04, PS16, PS17 and PS20 (two edges) on both flows, TM03 on `lorem_deep` and PS02 on
+  `lorem_fan_out`.
+- The confidence of EV30, EV31 and EV32's edge on `lorem_deep` (0.9954 to 0.6292, 0.9954 to 0.6294, 0.9858 to 0.6289):
+  the relationship is judged on a summed floor there, and the edge carries the confidence of its strongest reading, the
+  trigger word's (weight 1.0), not the model's (weight 0.6), which came first.
+
+LW01-LW04 each change one setting of the licensing window, which judges edges on `lorem_deep`; there each meets its
+ideal graph. On `lorem_fan_out` LW03 and LW04 record misses: the flow does not read the window for them.
+
 ## Binder baselines
 
 The binder program (`python -m kgspin_core.master_binding`) has its own recorded outputs under

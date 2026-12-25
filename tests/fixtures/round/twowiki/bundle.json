@@ -1,9 +1,9 @@
 {
   "artifact": "compiled_domain_bundle",
   "artifact_format": 4,
-  "bundle_schema_version": "6.3.48",
+  "bundle_schema_version": "6.3.52",
   "identity": {
-    "bundle_schema_version": "6.3.48",
+    "bundle_schema_version": "6.3.52",
     "name": "twowiki",
     "domain": "twowiki",
     "domain_version": "6.3.48",
@@ -1634,6 +1634,10 @@
       "extraction_hints": {},
       "anchors": [],
       "negation": [],
+      "timeline": {
+        "family": "location",
+        "marks": "state"
+      },
       "confidence_floor": {
         "mass": 0.3
       },
@@ -1657,6 +1661,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -1722,6 +1734,14 @@
         "embedded_master": {
           "value": 1.0,
           "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
+          "lineage": "bootstrap"
         }
       },
       "anchors__origins": [],
@@ -1786,6 +1806,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -1855,6 +1883,14 @@
         "embedded_master": {
           "value": 1.0,
           "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
+          "lineage": "bootstrap"
         }
       },
       "anchors__origins": [],
@@ -1918,6 +1954,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -1983,6 +2027,14 @@
         "embedded_master": {
           "value": 1.0,
           "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
+          "lineage": "bootstrap"
         }
       },
       "anchors__origins": [],
@@ -2023,6 +2075,10 @@
       "extraction_hints": {},
       "anchors": [],
       "negation": [],
+      "timeline": {
+        "family": "detention",
+        "marks": "state"
+      },
       "confidence_floor": {
         "mass": 0.3
       },
@@ -2046,6 +2102,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -2111,6 +2175,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -2180,6 +2252,14 @@
         "embedded_master": {
           "value": 1.0,
           "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
+          "lineage": "bootstrap"
         }
       },
       "anchors__origins": [],
@@ -2243,6 +2323,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -2308,6 +2396,14 @@
         "embedded_master": {
           "value": 1.0,
           "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
+          "lineage": "bootstrap"
         }
       },
       "anchors__origins": [],
@@ -2372,6 +2468,14 @@
         "embedded_master": {
           "value": 1.0,
           "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
+          "lineage": "bootstrap"
         }
       },
       "anchors__origins": [],
@@ -2412,6 +2516,10 @@
       "extraction_hints": {},
       "anchors": [],
       "negation": [],
+      "timeline": {
+        "family": "employment",
+        "marks": "state"
+      },
       "confidence_floor": {
         "mass": 0.3
       },
@@ -2435,6 +2543,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -2499,6 +2615,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -2567,6 +2691,14 @@
         "embedded_master": {
           "value": 1.0,
           "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
+          "lineage": "bootstrap"
         }
       },
       "anchors__origins": [],
@@ -2619,6 +2751,10 @@
       "extraction_hints": {},
       "anchors": [],
       "negation": [],
+      "timeline": {
+        "family": "manufacture",
+        "marks": "state"
+      },
       "confidence_floor": {
         "mass": 0.3
       },
@@ -2642,6 +2778,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -2683,6 +2827,10 @@
       "extraction_hints": {},
       "anchors": [],
       "negation": [],
+      "timeline": {
+        "family": "membership",
+        "marks": "state"
+      },
       "confidence_floor": {
         "mass": 0.3
       },
@@ -2706,6 +2854,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -2772,6 +2928,14 @@
         "embedded_master": {
           "value": 1.0,
           "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
+          "lineage": "bootstrap"
         }
       },
       "anchors__origins": [],
@@ -2816,6 +2980,10 @@
       "extraction_hints": {},
       "anchors": [],
       "negation": [],
+      "timeline": {
+        "family": "presenting",
+        "marks": "state"
+      },
       "confidence_floor": {
         "mass": 0.3
       },
@@ -2839,6 +3007,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -2904,6 +3080,14 @@
         "embedded_master": {
           "value": 1.0,
           "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
+          "lineage": "bootstrap"
         }
       },
       "anchors__origins": [],
@@ -2967,6 +3151,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -3033,6 +3225,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -3106,6 +3306,14 @@
         "embedded_master": {
           "value": 1.0,
           "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
+          "lineage": "bootstrap"
         }
       },
       "anchors__origins": [],
@@ -3146,6 +3354,10 @@
       "extraction_hints": {},
       "anchors": [],
       "negation": [],
+      "timeline": {
+        "family": "marriage",
+        "marks": "state"
+      },
       "confidence_floor": {
         "mass": 0.2
       },
@@ -3169,6 +3381,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -3234,6 +3454,14 @@
         "embedded_master": {
           "value": 1.0,
           "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
+          "lineage": "bootstrap"
         }
       },
       "anchors__origins": [],
@@ -3297,6 +3525,14 @@
         },
         "embedded_master": {
           "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "construction": {
+          "value": 1.0,
+          "lineage": "bootstrap"
+        },
+        "agentic_proposal": {
+          "value": 0.6,
           "lineage": "bootstrap"
         }
       },
@@ -4040,8 +4276,17 @@
       }
     ]
   },
+  "experimental_fields": [
+    "relationships.based_in.timeline",
+    "relationships.detained_in.timeline",
+    "relationships.employed_by.timeline",
+    "relationships.manufactured_by.timeline",
+    "relationships.member_of.timeline",
+    "relationships.presented_by.timeline",
+    "relationships.spouse_of.timeline"
+  ],
   "compile_provenance": {
-    "source_digest": "3327e667f9f32cd7",
+    "source_digest": "193d4b0fd73ff19a",
     "list_fields": {
       "files": {
         "linguistic/en-defaults@1.1.0": {
@@ -4050,7 +4295,7 @@
         },
         "linguistic/en@7.0.0": {
           "path": "linguistic/en@7.0.0.yaml",
-          "sha256": "4a3d8bce89e9235f744220095105310dceba3c597c1573de145b87b275430607"
+          "sha256": "f1e8fd94a1bf61ec040945b99e3fb87d2b22b5b62d6bb39c0679c7c872dbedde"
         },
         "linguistic/global@1.0.0": {
           "path": "linguistic/global@1.0.0.yaml",
@@ -88285,9 +88530,19 @@
     },
     "possessive_clitics": [
       "'s",
-      "\u2019s"
+      "\u2019s",
+      "\u2019S",
+      "'S"
     ],
     "possessive_clitics__origins": [
+      {
+        "source": "linguistic/en@7.0.0#possessive_clitics",
+        "removed_by_not": false
+      },
+      {
+        "source": "linguistic/en@7.0.0#possessive_clitics",
+        "removed_by_not": false
+      },
       {
         "source": "linguistic/en@7.0.0#possessive_clitics",
         "removed_by_not": false

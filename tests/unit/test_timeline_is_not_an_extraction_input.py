@@ -19,7 +19,7 @@ def _bundle(declared: bool) -> NativeBundle:
         if declared:
             data["relationships"][name]["timeline"] = dict(block)
         else:
-            assert "timeline" not in data["relationships"][name]
+            data["relationships"][name].pop("timeline", None)
     return NativeBundle(data)
 
 
