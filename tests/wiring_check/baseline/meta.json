@@ -5,12 +5,12 @@
   "version": "0.3.3"
  },
  "blueprint": {
-  "commit": "b20f502aba45f9e42a1659ec3d40e283e264191d"
+  "commit": "92aea0a4826c1affb9905155c2f12286aaa64197"
  },
- "bundle_sha256": "41982c0b9afe7a1929537567b8d264aa305b551f74d23388db3d98c988335cb5",
+ "bundle_sha256": "3d79defa574887198a163f56f8a2ce64229c20243166b75d4d55844f0bd1f9e0",
  "flow": "lorem_deep",
  "inputs": {
-  "bundle/lorem.compiled.json": "41982c0b9afe7a1929537567b8d264aa305b551f74d23388db3d98c988335cb5",
+  "bundle/lorem.compiled.json": "3d79defa574887198a163f56f8a2ce64229c20243166b75d4d55844f0bd1f9e0",
   "bundle/variants/acquired-enumeration.yaml": "c396b6852f34d225e234aab742bf5313339abc1a3add653962404b340b89f381",
   "bundle/variants/clause-licence-weight.yaml": "643c7b2c4ec9a7e88d2200f723ea4954a5201d8cccbb956b4b9d522533ecbe45",
   "bundle/variants/competitors-co-members.yaml": "960340a4a4d502284d49f6a2aaad670ad37e624bf194b0f4f54b43076767563d",
@@ -19,6 +19,7 @@
   "bundle/variants/contradictor-floors.yaml": "78d76168d543e54d8da13ed1a73784c4f53be7d3763225b74e3d3319dab5430f",
   "bundle/variants/contradictor-mass.yaml": "d6aed220b378f4a913f0bfd08e96012a5d2af67334a01718907e9bf2e9cd468a",
   "bundle/variants/contradictor-model-floor.yaml": "6709f0e17bfe2f2bef2402d60e45997ef33cac48e7c241ae8895329cd8b3f32c",
+  "bundle/variants/last-word-types.yaml": "59434d5f113ed449d1226c9681827c6dfc5ee49276457474cf1c35087f4d7721",
   "bundle/variants/leader-title-cue.yaml": "bf93f3195da0df4cda73373ad7ab3a3a4658963bb251ededf1046837a471aafb",
   "bundle/variants/licence-across-clauses.yaml": "628a327b2b1868ee4cbc2f3cab6313694d8feba16db2cee16f7528ead792ab4f",
   "bundle/variants/licence-and-ends-a-clause.yaml": "c5a076a8689dd9c47008a2effcf3db08f00f2dfd2fcb5586c8d2a0ecdcd6a06b",
@@ -42,5 +43,5 @@
  "confidence_dp": 4,
  "ordinary_lexicon": "wordnet-3.0@sha256:640db279c949a88f61f851dd54ebbb22d003f8b90b85267042ef85a3781d3a52+morphy-detach.json@sha256:23609b82da340729d00fa8cc5fae58ef1852f23518e165c3e6918b76b21c0ca1",
  "relationship_fields_data": "relationship-fields-en-0.2.0@sha256:f105c481e4501353c5ec0429fd4b686a8ce8e7af3f91452ebb61b08a1b015ac9",
- "passages": 335
+ "passages": 341
 }

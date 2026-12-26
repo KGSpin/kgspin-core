@@ -303,6 +303,11 @@ fan-out edge. The twenty new passages meet 81 of 97 expectations on
   (0.100 against 0.3) on `lorem_fan_out` and is not proposed on `lorem_deep`.
 - OF15 and OF20 (`lorem_deep`): the product is not typed. On `lorem_fan_out` both meet their ideal graph.
 
+Baselines recorded with the passages on a name's last word (NW01-NW06), on both flows, for the stoplist's
+`match: last_word`. They meet 24 of 28 expectations on each flow, and no baseline of another passage moves. The misses: NW06
+is the known cost, a product whose name ends in a listed word; NW01 on `lorem_deep` (the product beside the badge is not
+typed) and NW05 on `lorem_fan_out` (one of two purchases does not form) are the same without the entry.
+
 ## Binder baselines
 
 The binder program (`python -m kgspin_core.master_binding`) has its own recorded outputs under

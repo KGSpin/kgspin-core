@@ -1,0 +1,35 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Corvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Tarvane Badges",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    53,
+    67
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Corvane Corporation",
+   "predicate": "acquired",
+   "object": "Tarvane Badges",
+   "confidence": 0.3,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1
+  }
+ ]
+}

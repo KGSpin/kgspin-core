@@ -245,10 +245,11 @@ def observe_type(
     # and the bundle service is never asked for (an algebra-only flow carries none; `spine_bindings._bundle`
     # would refuse it)
     from kgspin_core.flow.spine_bindings import BUNDLE as _SB_BUNDLE
-    from kgspin_core.flow.spine_bindings import _cast_label_votes
+    from kgspin_core.flow.spine_bindings import _cast_label_votes, _refuse_types_by_last_word
     _label_bundle = ctx.services.get(_SB_BUNDLE)
     if _label_bundle is not None:
         _cast_label_votes(state, step, _label_bundle, list(_objects(state)))
+        _refuse_types_by_last_word(state, step, _label_bundle, _objects(state))
     verdicts = []
     for obj in _objects(state):
         if _oracle_held(obj):

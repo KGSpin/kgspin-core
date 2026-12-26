@@ -209,10 +209,11 @@ class MarkerArray:
     :meth:`append` and :meth:`retract`, and retraction preserves the marker.
     """
 
-    __slots__ = ("_markers",)
+    __slots__ = ("_markers", "_refused")
 
     def __init__(self, markers: Iterable[EvidenceMarker] = ()) -> None:
         self._markers: List[EvidenceMarker] = []
+        self._refused: Dict[str, str] = {}
         for marker in markers:
             self.append(marker)
 
@@ -253,14 +254,28 @@ class MarkerArray:
         """
         out = MarkerArray()
         out._markers = [m for m in self._markers if keep(m)]
+        out._refused = dict(self._refused)
         return out
 
+    def refuse(self, type_name: str, reason: str) -> bool:
+        """The object cannot be ``type_name``: no marker for that type is live, whether it is here already or appended
+        later. The markers stay in the array. True the first time a type is refused."""
+        if type_name in self._refused:
+            return False
+        self._refused[type_name] = reason
+        return True
+
+    @property
+    def refused(self) -> Dict[str, str]:
+        """The refused types, each with what refused it."""
+        return dict(self._refused)
+
     def live(self, claim_class: Optional[str] = None) -> Tuple[EvidenceMarker, ...]:
-        """Markers that are not retracted, optionally filtered by claim class."""
+        """Markers that are not retracted and whose type is not refused, optionally filtered by claim class."""
         return tuple(
             m
             for m in self._markers
-            if not m.retracted
+            if not m.retracted and m.type_name not in self._refused
             and (claim_class is None or m.claim_class == claim_class)
         )
 

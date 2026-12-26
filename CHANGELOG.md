@@ -4,6 +4,13 @@
 
 ### Added
 
+- **A type's stoplist can refuse a name by its last word.** An entry with `match: last_word` (bundle schema 6.3.54)
+  refuses its type to a name that ends in one of its words, whatever voted for it: with `badge` on a product type,
+  "Class D Badge" is no product. A name that holds the word elsewhere ("Badge Ledger Pro") is not touched, and the refused
+  name may still take another type. A brand mark or full stop after the word is no word. The declared main entity and a
+  self-reference are not judged. Refused at load on any other list, `ontology.suppress` included, and beside
+  `case: positional`. The run's ledger says so (`suppression`, `stoplist_last_word`). A bundle that has no such entry
+  extracts as before.
 - **The extractor writes its extract document.** With `--extract-document` every run, on any flow, also writes
   `<name>-extract.json` beside its output and ledger: the graph with its text, evidence and decisions as
   kgspin-interface's `ExtractDocument`. Until now only a Python caller could make one. A run that is refused or degraded

@@ -215,13 +215,6 @@
    "class": "no_passage",
    "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
   },
-  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/stoplist": {
-   "class": "exercised_not_asserted",
-   "reason": "L31a ('Lorem Committee'), E1616 and E1622 ('the Company') hold COMPANY stoplist words, but no ideal fact states that those surfaces are not entities. The tag on GN2085 grades nothing: its text holds none of the words.",
-   "overrides": [
-    "GN2085"
-   ]
-  },
   "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/structured_fields": {
    "class": "not_a_lever",
    "basis": "no_extraction_read",
@@ -236,9 +229,15 @@
   },
   "ontology/<SPACY_TYPE>/stoplist": {
    "class": "no_passage",
-   "reason": "No passage: no passage text holds an ORG-tier stoplist word (Act, Statute, Regulation, Directive, Ordinance). The tag on GN2040 grades nothing.",
+   "reason": "No passage: no passage text holds an ORG-tier stoplist word (Act, Statute, Regulation, Directive, Ordinance). The tag on GN2040 grades nothing, and NW01 to NW06 hold an entry of the type's own list.",
    "overrides": [
-    "GN2040"
+    "GN2040",
+    "NW01",
+    "NW02",
+    "NW03",
+    "NW04",
+    "NW05",
+    "NW06"
    ]
   },
   "protagonist/declaration_type": {

@@ -1053,7 +1053,9 @@ _TABLE: Tuple[Capability, ...] = (
          # the calibrator this step drives multiplied into mass.
          "evidence_weight_applied",
          # dropped-label vote (per pair): the label votes reach every candidate the collapse reads
-         "label_vote",),
+         "label_vote",
+         # a type's `match: last_word` stoplist entries, for candidates born since the anchors were read
+         "suppression",),
         summary="Collapse marker arrays into a type verdict under an inline policy.",
         consumes=(
             Port(

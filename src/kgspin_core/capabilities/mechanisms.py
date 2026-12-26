@@ -216,7 +216,8 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "compared on the normalized surface with the pack's "
            "`definite_determiners` stripped; a `compositional` entry "
            "matches WHOLE TOKENS only and is outvotable evidence, reason_code "
-           "`stoplist_suppression_evidence`. "
+           "`stoplist_suppression_evidence`; a `last_word` entry that ends the name refuses it that ONE type, "
+           "reason_code `stoplist_last_word`. "
            "Per-type events carry bundle_key `ontology.<S>.<T>.stoplist`. An entry declaring "
            "`case: positional` + `zero_determiner: true` reads the pack's determiners of both classes, so this "
            "mechanism declares `indefinite_determiners` (the definite class is declared by its own readers).",

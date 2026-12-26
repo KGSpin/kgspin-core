@@ -5368,7 +5368,9 @@ def _birth_declared_at_birth(state: FlowState, step: CompiledStep, bundle: Any,
 def evidence_anchors(state: FlowState, step: CompiledStep, ctx: RunContext):
     """Anchor assertions, suppressions and type negation over every candidate on the wire (:func:`_anchor_evidence`).
     Relationship negation binds at hit birth, in `scan_relationship_signals`."""
-    return _anchor_evidence(state, step, ctx)
+    out = _anchor_evidence(state, step, ctx)
+    _refuse_types_by_last_word(state, step, _bundle(ctx), state.get("entity_candidate"))
+    return out
 
 
 def _relationship_negation_cues(bundle: Any) -> Dict[str, Any]:
@@ -6119,6 +6121,8 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
                 tokens = eff.get("tokens")
                 tokens = [tokens] if isinstance(tokens, str) else list(tokens or ())
                 match = eff.get("match")
+                if match == "last_word":        # `_refuse_types_by_last_word`
+                    continue
                 for token in tokens:
                     if not isinstance(token, str):
                         continue
@@ -14597,6 +14601,7 @@ def _at_birth_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
           born=len(born), at_birth=True, **({"appositive_captures": app} if app else {}),
           **({"positional_not_capitalised": pos_skipped} if pos_skipped else {}))
     anc, counts = _anchor_evidence(state, step, ctx, objects=born)
+    _refuse_types_by_last_word(state, step, _bundle(ctx), born)
     out.extend(anc)
     _mark(state, step, "anchor_assert", "applied" if counts["asserted"] else "no_op",
           f"at birth: {counts['asserted']} anchor assert(s), {counts['suppressed']} veto(es), {counts['resolved']} "
@@ -26094,6 +26099,36 @@ def _skip_lead_words(text: str, lead: int, end: int, words: frozenset) -> int:
     return at
 
 
+def _refuse_types_by_last_word(state: FlowState, step: CompiledStep, bundle: Any, objects: Iterable[TypedObject]) -> None:
+    """A type's ``match: last_word`` stoplist entry: a candidate whose name ends in the entry's word cannot take THAT
+    type (`MarkerArray.refuse`: no vote for it counts, from any source). Another type may still hold it. Run where the
+    stoplists are read and again before the types are settled, for the candidates born between the two."""
+    from kgspin_core.execution.anchor_match import ends_with
+    entries = []
+    for type_name, spec in _type_vocabulary(bundle).items():
+        for entry in ((spec or {}).get("stoplist") or ()) if isinstance(spec, dict) else ():
+            eff = _effective("stoplist", entry)
+            if eff.get("match") == "last_word":
+                tokens = eff.get("tokens")
+                entries.append((type_name, [tokens] if isinstance(tokens, str) else list(tokens or ()),
+                                eff.get("case") == "sensitive"))
+    for obj in objects if entries else ():
+        if obj.attributes.get(RESOLVES_TO) or obj.attributes.get("is_protagonist"):
+            continue        # a self-reference is no name, and the main entity is given, not judged
+        surface = str(obj.attributes.get("surface") or "")
+        for type_name, tokens, as_written in entries:
+            token = next((t for t in tokens if ends_with(surface, t, keep_case=as_written)), None)
+            if token is None or not obj.markers.refuse(type_name, token):
+                continue
+            _mark(state, step, "suppression", "vetoed",
+                  f"{surface!r} ends in {token!r}, a last_word entry of {type_name}'s stoplist: it cannot be "
+                  f"{type_name}, and no vote for that type counts. Another type may hold it",
+                  object_id=obj.object_id, type_name=type_name, token=token, match="last_word",
+                  reason_code="stoplist_last_word",
+                  **_bundle_input(f"{_type_key(bundle, type_name)}.stoplist",
+                                  token, **_reads(_parent_tier_read(bundle, type_name, "stoplist", token))))
+
+
 def _suppress_hit(surface: str, token: str, match: Any, case: Any) -> bool:
     """Does a type-less ``ontology.suppress`` entry meet ``surface``? ``match: whole_surface`` compares the whole
     surface, any other match is a substring test (today's reading). ``case: sensitive`` compares as written; any
@@ -26131,6 +26166,8 @@ def _born_member_suppressions(bundle: Any, surface: str) -> List[Dict[str, Any]]
     for type_name, spec in _type_vocabulary(bundle).items():
         for entry in ((spec or {}).get("stoplist") or ()) if isinstance(spec, dict) else ():
             eff = _effective("stoplist", entry)
+            if eff.get("match") == "last_word":        # `_refuse_types_by_last_word`
+                continue
             toks = eff.get("tokens")
             for token in ([toks] if isinstance(toks, str) else list(toks or ())):
                 if not isinstance(token, str):

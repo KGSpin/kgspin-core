@@ -1,0 +1,56 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Corvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Harvell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    29,
+    48
+   ]
+  },
+  {
+   "name": "Tarvane Badges",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    53,
+    67
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Corvane Corporation",
+   "predicate": "acquired",
+   "object": "Harvell Corporation",
+   "confidence": 0.9976,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Corvane Corporation",
+   "predicate": "acquired",
+   "object": "Tarvane Badges",
+   "confidence": 0.6139,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1,
+   "formation": "seat_pair"
+  }
+ ]
+}

@@ -1,9 +1,9 @@
 {
   "artifact": "compiled_domain_bundle",
   "artifact_format": 4,
-  "bundle_schema_version": "6.3.53",
+  "bundle_schema_version": "6.3.54",
   "identity": {
-    "bundle_schema_version": "6.3.53",
+    "bundle_schema_version": "6.3.54",
     "name": "twowiki",
     "domain": "twowiki",
     "domain_version": "6.3.48",
@@ -4286,7 +4286,7 @@
     "relationships.spouse_of.timeline"
   ],
   "compile_provenance": {
-    "source_digest": "c038136a6273bc09",
+    "source_digest": "37d105c9f953b416",
     "list_fields": {
       "files": {
         "linguistic/en-defaults@1.1.0": {

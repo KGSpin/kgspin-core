@@ -990,3 +990,13 @@ def match_adjacent_row(text: str, surface: str, token: str, *,
         reason=(f"{token!r} stands in no biography table row containing a cell "
                 f"that IS {surface!r}"),
     )
+
+
+def ends_with(surface: str, entry: str, *, keep_case: bool = False) -> bool:
+    """Is ``entry`` the last whole word, or words, of ``surface``? A brand mark or punctuation after it is no word."""
+    end = len(surface)
+    while end and not surface[end - 1].isalnum():
+        end -= 1
+    words = tokenise(surface[:end], keep_case=keep_case)
+    last = tokenise(entry, keep_case=keep_case)
+    return bool(last) and words[-len(last):] == last

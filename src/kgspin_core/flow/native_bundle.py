@@ -2762,6 +2762,9 @@ class NativeBundle:
         for where, kind, entries in rows:
             for i, entry in enumerate(entries):
                 try:
+                    if where == "ontology.suppress" and isinstance(entry, Mapping) and entry.get("match") == "last_word":
+                        raise AnchorEntryError("match: last_word says a name is not of ONE type; it is legal only on a "
+                                               "type's stoplist, and this list has no type")
                     # `source` is provenance; `bind` and `assert` have their own readers
                     validate_entry(kind, {k: v for k, v in entry.items() if k not in ("source", "bind", "assert")}
                                    if isinstance(entry, Mapping) else entry)

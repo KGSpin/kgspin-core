@@ -92,6 +92,10 @@ REFERENTS: Tuple[str, ...] = ("protagonist",)
 MATCH_MODES: Mapping[str, str] = {
     "word_boundary": "Match on token boundaries.",
     "whole_surface": "Match the candidate's whole surface.",
+    "last_word": (
+        "Match the last word (or words) of the candidate's name, the word that says what kind of thing it names.  "
+        "A type's stoplist only: the name cannot take THAT type and may take another."
+    ),
     "compositional": (
         "Match as a component of a larger surface -- DEMOTES the veto to "
         "outvotable evidence rather than killing the candidate."
@@ -138,7 +142,7 @@ class UseSpec:
 
 
 _ANCHOR_MATCH = ("word_boundary", "exact", "compositional")
-_SUPPRESS_MATCH = ("whole_surface", "compositional", "exact")
+_SUPPRESS_MATCH = ("whole_surface", "last_word", "compositional", "exact")
 _ALL_CASE = tuple(CASE_MODES)
 
 USES: Mapping[str, UseSpec] = {
@@ -184,7 +188,7 @@ USES: Mapping[str, UseSpec] = {
         # The ratified set declares self_reference/match's DEFAULT (whole_surface,
         # F7) but never enumerates the arm's legal set, so the union is admitted
         # here rather than a partition being invented.  Divergence ledger D-5.
-        values={"referent": REFERENTS, "match": tuple(MATCH_MODES), "case": _ALL_CASE},
+        values={"referent": REFERENTS, "match": tuple(m for m in MATCH_MODES if m != "last_word"), "case": _ALL_CASE},
     ),
     "negate": UseSpec(
         use="negate",
@@ -375,6 +379,12 @@ def validate_entry(sugar_field: str, entry: Any) -> Dict[str, Any]:
             f"{sugar_field}: zero_determiner: true refines case: positional (a capitalised mid-sentence "
             f"occurrence escapes only with no determiner before it); under case: "
             f"{effective.get('case')!r} it would read nothing."
+        )
+
+    if effective.get("match") == "last_word" and effective.get("case") == "positional":
+        raise AnchorEntryError(
+            f"{sugar_field}: match: last_word reads the word inside a name, where capitals say nothing of its use; "
+            f"case: positional has no meaning there (use insensitive or sensitive)."
         )
 
     if effective.get("birth") and effective.get("position") not in ("leading", "trailing"):

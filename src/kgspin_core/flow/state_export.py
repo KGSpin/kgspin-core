@@ -352,7 +352,7 @@ class _Encoder:
             if oid is not None:
                 return {"$obj": oid}
         if isinstance(v, MarkerArray):
-            return {"$markers": [self.enc(m) for m in v.all()]}
+            return {"$markers": [self.enc(m) for m in v.all()], **({"refused": v.refused} if v.refused else {})}
         shared = self.counts.get(id(v), 0) > 1
         if shared:
             if id(v) in self.ids:
@@ -433,6 +433,8 @@ class _Decoder:
         if "$markers" in e:
             arr = MarkerArray()
             arr._markers = [self.dec(m) for m in e["$markers"]]  # ids kept as exported
+            for type_name, reason in (e.get("refused") or {}).items():
+                arr.refuse(type_name, reason)
             return arr
         if "$tuple" in e:
             return tuple(self.dec(x) for x in e["$tuple"])
