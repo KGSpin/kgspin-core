@@ -4,6 +4,17 @@
 
 ### Added
 
+- **The extractor writes its extract document.** With `--extract-document` every run, on any flow, also writes
+  `<name>-extract.json` beside its output and ledger: the graph with its text, evidence and decisions as
+  kgspin-interface's `ExtractDocument`. Until now only a Python caller could make one. A run that is refused or degraded
+  writes none, and an earlier run's file of that name is removed. The document has no chunk map: `extract_document`'s
+  `max_chars` is optional, and without it the reader cuts the text by its own rule.
+- **Each document has its own date and genre.** `--document-date` and the new `--document-genre` can be set per document in
+  a `--docs` list, and the output records them as given under `document`. A date that names a day or an instant is
+  also each fact's `document_time` in the extract document. What the caller does not say is absent, never guessed.
+- **The output says when a run was and what it took**: `started_at` and `finished_at` (UTC), `cpu_s`, and `elapsed_s` now to
+  the millisecond. It also names the bundle file by its hash (`bundle_sha256`), and a run whose detectors degraded says so
+  (`run_degraded`), as a refused one does.
 - **Every relationship says what each of its readings rests on.** An edge in the output carries `formations`: one record
   per reading that formed it or met it again, in the order they came. A record names its `producer`; its
   `formation_reason`, the kind of thing in the text that linked the endpoints (`element`: a trigger word, a possessive
@@ -38,6 +49,8 @@
 
 ### Changed
 
+- **A document date that cannot be compared is refused** before any model loads. It is `YYYY`, `YYYY-MM`, `YYYY-MM-DD`, or a
+  date and time with its time zone. Until now any text was taken, and a tense could be read against it.
 - **A contrast phrase denies the words it introduces, and nothing else.** The phrases are the relationship's
   `precision.licensing_cue.inversion_cues` ("rather than", "instead of", "without"); the words one introduces are read
   from the sentence's parse. A reading whose parts (its two names and its relationship word) stand on both sides of them

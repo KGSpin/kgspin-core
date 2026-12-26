@@ -27,7 +27,8 @@ rules it implements:
   without fields adds nothing, so a bundle that declares none writes exactly what it wrote before. The document's
   date, when the caller knows it, is each fact's ``document_time``.
 
-The chunk map is :func:`~kgspin_core.execution.store_chunk_map.store_chunk_map` of the same text.
+The chunk map is :func:`~kgspin_core.execution.store_chunk_map.store_chunk_map` of the same text, when the caller names
+a window; without one there is none, and the reader cuts the text by its own rule.
 """
 
 from __future__ import annotations
@@ -40,7 +41,7 @@ from kgspin_interface.graph_store import (Entity, EvidenceProvenance, FactAssert
 from kgspin_interface.hashing import sha256_hex
 from kgspin_interface.ingest import (INGEST_CONTRACT_VERSION, BindingRecord, DecisionRecord,
                                      ExtractDocument)
-from kgspin_interface.provenance import ProvenanceTriple
+from kgspin_interface.provenance import PROVENANCE_DIST_PREFIX, ProvenanceTriple
 from kgspin_interface.relationship_fields import (RelationshipFieldEntry, assertion_fields_container,
                                                   build_fact_rollup)
 from kgspin_interface.source_links import LinkDecision
@@ -50,7 +51,7 @@ from kgspin_core.execution.store_chunk_map import store_chunk_map
 from kgspin_core.surface import dispatch
 from kgspin_core.surface.folds import FoldSet
 
-__all__ = ["entity_identity", "extract_document", "fact_id"]
+__all__ = ["entity_identity", "extract_document", "fact_id", "run_triple"]
 
 _REASONS = frozenset(("located", "quote_not_found", "surface_missing", "position_out_of_bounds",
                       "no_evidence_returned", "ambiguous", "digest_mismatch"))
@@ -64,6 +65,18 @@ def entity_identity(top_type: str, fold: str, key: str) -> str:
 def fact_id(subject_id: str, predicate: str, object_id: str) -> str:
     """The relationship id: the fact, hashed from its two identities and its predicate."""
     return sha256_hex([subject_id, predicate, object_id])
+
+
+def run_triple(header: Mapping[str, Any]) -> ProvenanceTriple:
+    """What made the extract, from the run's own ledger header. The engine is its commit; an installed release its
+    version; a tree that has neither the digest of its source."""
+    engine = str(header["engine_sha"])
+    if engine == "unknown":
+        engine = f"source:{header['source_digest']}"
+    elif engine.startswith("kgspin-core=="):
+        engine = PROVENANCE_DIST_PREFIX + engine.removeprefix("kgspin-core==")
+    return ProvenanceTriple(code_sha=engine, bundle_version=header["bundle_digest"],
+                            pipeline_version=header["flow_id"])
 
 
 def _identity_fold(flow: Any) -> str:
@@ -204,7 +217,7 @@ def _fields_of(row: Mapping[str, Any]) -> Dict[str, Any]:
 
 
 def extract_document(state: Any, *, doc_id: str, text: str, triple: Optional[ProvenanceTriple],
-                     flow: Any, bundle: Any, max_chars: int,
+                     flow: Any, bundle: Any, max_chars: Optional[int] = None,
                      bindings: Optional[Mapping[str, BindingRecord]] = None,
                      master_version: Optional[str] = None,
                      document_time: Optional[str] = None) -> ExtractDocument:
@@ -212,7 +225,7 @@ def extract_document(state: Any, *, doc_id: str, text: str, triple: Optional[Pro
 
     ``state`` is the run's ``FlowState``; ``text`` the prepared input text the run read (every span
     indexes it); ``flow`` the compiled flow and ``bundle`` the bundle the run used (they decide the
-    identity rule); ``max_chars`` the store chunker's window. ``bindings`` are master-binding records
+    identity rule); ``max_chars`` the store chunker's window (``None`` = no chunk map). ``bindings`` are master-binding records
     keyed by this writer's entity id, passed through. A relationship endpoint that names no admitted
     entity raises: the contract cannot hold such an edge, and dropping it would not be "as extracted".
 
@@ -271,7 +284,7 @@ def extract_document(state: Any, *, doc_id: str, text: str, triple: Optional[Pro
 
     return ExtractDocument(
         schema_version=INGEST_CONTRACT_VERSION, doc_id=doc_id, provenance_triple=triple,
-        text=text, chunk_map=_chunk_map(text, bundle, max_chars),
+        text=text, chunk_map=None if max_chars is None else _chunk_map(text, bundle, max_chars),
         entities=_entities(objects, keys), relationships=tuple(relationships),
         decisions=decisions, bindings=dict(bindings or {}),
         **({"master_version": master_version} if master_version else {}))

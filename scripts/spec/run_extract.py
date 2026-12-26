@@ -38,7 +38,8 @@ bundle for you is how a sweep banks a cell against an artifact nobody named.
 from __future__ import annotations
 
 import argparse
-import os, gzip, json, sys, time
+import hashlib, os, gzip, json, re, sys, time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
@@ -62,6 +63,7 @@ from kgspin_core.replay.relation_memo import (RELATION_MODEL_MEMO,  # noqa: E402
 from kgspin_core.replay.entity_memo import (ENTITY_MODEL_MEMO,  # noqa: E402
                                             EntityModelMemo)
 from kgspin_core.capabilities.feature_knobs import feature_states  # noqa: E402
+from kgspin_core.execution.extract_document import extract_document, run_triple  # noqa: E402
 from kgspin_core.flow.bindings import ALGEBRA_BINDINGS           # noqa: E402
 from kgspin_core.flow.compiler import compile_flow_file          # noqa: E402
 from kgspin_core.flow.executor import Executor                   # noqa: E402
@@ -614,22 +616,19 @@ def _relationship_fields_service(args, bundle) -> tuple:
     from kgspin_core.relationship_fields import FieldsData, FieldsDataRefused, declared_fields
     from kgspin_core.relationship_fields.data import SERVICE_KEY
     declared = declared_fields(bundle)
-    services = {}
-    if args.document_date:
-        services["document_time"] = args.document_date
     if not declared:
         if args.relationship_fields_data is not None:
             print("[run] relationship_fields_data: given, not read (the artifact declares no relationship field)")
-        return services, None
+        return {}, None
     if args.relationship_fields_data is None:
-        return services, ("REFUSED: relationship_fields_data_unavailable: the artifact declares relationship fields "
-                          f"({sorted(declared)}) and no --relationship-fields-data was given")
+        return {}, ("REFUSED: relationship_fields_data_unavailable: the artifact declares relationship fields "
+                    f"({sorted(declared)}) and no --relationship-fields-data was given")
     try:
         data = FieldsData.load(args.relationship_fields_data)
     except FieldsDataRefused as exc:
-        return services, f"REFUSED: relationship_fields_data_refused: {exc}"
+        return {}, f"REFUSED: relationship_fields_data_refused: {exc}"
     print(f"[run] relationship_fields_data: {data.pin()} ({args.relationship_fields_data})")
-    return {**services, SERVICE_KEY: data}, None
+    return {SERVICE_KEY: data}, None
 
 
 def main(argv):
@@ -694,10 +693,18 @@ def main(argv):
                          "sha256-verified). Required when a predicate of the artifact declares relationship fields; "
                          "ignored otherwise")
     ap.add_argument("--document-date", default=None,
-                    help="EXPERIMENTAL: the document's own date (ISO 8601). A tense read only from a date needs it; "
-                         "without it no such tense is written. Read by the field readers only: this program "
-                         "writes no store document (a caller of execution.extract_document passes its own "
-                         "document_time)")
+                    help="EXPERIMENTAL: the document's own publication date: YYYY, YYYY-MM, YYYY-MM-DD, or a date and "
+                         "time with its time zone. A tense read only from a date needs it; without it no such "
+                         "tense is written. Recorded in the output (document.published) and, when it names a day "
+                         "or an instant, on every fact of the extract document (document_time). Absent = unknown, "
+                         "and nothing is written")
+    ap.add_argument("--document-genre", default=None, metavar="WORD",
+                    help="what sort of writing the document is, in the caller's own word (filing, news). Recorded in "
+                         "the output (document.genre); no step reads it. --genre is another thing: the layout file")
+    ap.add_argument("--extract-document", action="store_true",
+                    help="also write <name>-extract.json: the run's graph with its text, evidence and decisions as "
+                         "the ExtractDocument of kgspin-interface, for any program that takes extracts in. A run "
+                         "that is refused or degraded writes none")
     ap.add_argument("--out", type=Path, default=None,
                     help="output folder (default: ./kgspin-out; <data root>/kgspin-core/<namespace>/outputs when "
                          "a data root is set)")
@@ -777,8 +784,26 @@ def main(argv):
 #: flow, genre, master data, services and models are loaded once for every document). An entry key is the flag
 #: name with underscores; a key not listed here REFUSES the run before any model loads.
 DOCS_KEYS = ("doc", "path", "out", "tag", "main_entity", "main_entity_alias", "main_entity_identity",
-                  "no_protagonist", "normalizer_record", "max_chars")
+                  "no_protagonist", "normalizer_record", "max_chars", "document_date", "document_genre")
 _DOCS_PATHS = ("path", "out", "normalizer_record")
+
+
+_DOCUMENT_DATE = re.compile(r"\d{4}(-\d{2}(-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?)?)?")
+
+
+def _document_date_refusal(d: Any) -> Optional[str]:
+    """Why this document's ``document_date`` is not a date the readers can compare, or None."""
+    value = d.document_date
+    if value is None:
+        return None
+    try:
+        if not _DOCUMENT_DATE.fullmatch(value):
+            raise ValueError(value)
+        datetime.fromisoformat(value + "0001-01-01"[len(value):])
+    except (TypeError, ValueError):
+        return (f"REFUSING TO START: document date {value!r} of {d.doc or d.scenario_dir} is not YYYY, YYYY-MM, "
+                "YYYY-MM-DD, or a date and time with its time zone")
+    return None
 
 
 class DocsRefused(ValueError):
@@ -926,6 +951,10 @@ def _setup(args, docs: List[Any]):
     """Everything a run loads once, before its first document: a refusal returns its exit status (int); otherwise
     the context ``_run_doc`` reads, with ``jobs`` = ``(doc args, normalizer record, doc id, text, main entity)``.
     ``docs`` is ``[args]`` for a one-document or --scenario-dir run, one namespace per entry for --docs."""
+    for d in docs:
+        if refusal := _document_date_refusal(d):
+            print(refusal, file=sys.stderr)
+            return 2
     run_services, replay_backend = {}, None
     if args.run_services is not None:
         run_services = json.loads(args.run_services.read_text(encoding="utf-8"))
@@ -1240,7 +1269,8 @@ def _load_run_context(args, run_services: Dict[str, Any], replay_backend: Any):
         print(f"[preflight] FAIL {exc}", file=sys.stderr)
         return 2
 
-    return {"bundle": bundle, "weights": weights, "type_paths": type_paths, "ontology": ontology,
+    return {"bundle": bundle, "bundle_sha256": hashlib.sha256(args.native.read_bytes()).hexdigest(),
+            "weights": weights, "type_paths": type_paths, "ontology": ontology,
             "pipeline": pipeline, "flow_path": _cand, "flow": flow, "genre": genre,
             "master_data": master_data, "md_header": md_header, "master_version": master_version,
             "master_stoplist": master_stoplist, "master_services": master_services,
@@ -1287,7 +1317,7 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
     except NormalizerRecordRefused as exc:
         print(_normalizer_refused_line(exc), file=sys.stderr)
         return {"rc": 2, "degraded": False, "registrant_absent": None}
-    started = time.time()
+    started_at, started, cpu = datetime.now(timezone.utc), time.perf_counter(), time.process_time()
     # STATE EXPORT:
     # OFF unless KGSPIN_STATE_EXPORT is set; off, no checkpoint is passed and
     # the run is the run it was before the hook existed.
@@ -1358,6 +1388,7 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
                 **master_services,
                 # only when the artifact declares the tail penalty
                 **lexicon_services,
+                **({"document_time": args.document_date} if args.document_date else {}),
                 # T5: absent unless the runner passes them
                 **run_services,
                 **({"llm_backend": replay_backend} if replay_backend is not None else {}),
@@ -1382,10 +1413,12 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
         # exit code is the signal one that only reads rc gets.
         _report_run_raised(doc_id, exc, _stem_out)
         return {"rc": RUN_RAISED_RC, "degraded": False, "registrant_absent": None}
-    elapsed = time.time() - started
+    elapsed, cpu = time.perf_counter() - started, time.process_time() - cpu
 
     _data_root.make_dir(args.out)
     stem = f"{doc_id if args.scenario_dir else doc_id.lower()}{args.tag}"
+    # the files of one name are of one run: an earlier run's extract document does not stay beside this run's files
+    (args.out / f"{stem}-extract.json").unlink(missing_ok=True)
     ledger = state.signal_ledger()
     # JSONL, not one JSON blob. A 20k-event ledger from a full 10-K exceeded an
     # 8MB cap and was truncated MID-STRING, producing a file that parsed as
@@ -1477,7 +1510,7 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
     # handshake computed separately could agree with nothing.
     print(f"[handshake] {handshake_line(header)}")
     strong_core = strong_core_metrics(state, main_entity)
-    import hashlib
+    source = {k: v for k, v in (("published", args.document_date), ("genre", args.document_genre)) if v}
     from kgspin_core.tools import gliner_tool as _gt
     backends = {
         "requested": os.environ.get(_gt.BACKEND_ENV) or "torch-cpu",
@@ -1496,11 +1529,16 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
         "strong_core": strong_core,
         "doc": doc_id, "bundle": f"native-{bundle.identity.bundle_schema_version or 'v6.3'}",
         "bundle_path": str(args.native),
+        # the hash of the bundle FILE; the ledger's bundle_digest is of the bundle without the compiler's notes
+        "bundle_sha256": ctx["bundle_sha256"],
         "flow": args.flow, "flow_path": str(_cand),
         "flow_sha256": hashlib.sha256(_cand.read_bytes()).hexdigest()[:16],
         "normalizer": normalizer,
         "main_entity": main_entity, "chars": len(text),
-        "elapsed_s": round(elapsed, 1),
+        # what the caller says of the document, as given; what was not given is not here
+        **({"document": source} if source else {}),
+        "started_at": started_at.isoformat(), "finished_at": (started_at + timedelta(seconds=elapsed)).isoformat(),
+        "elapsed_s": round(elapsed, 3), "cpu_s": round(cpu, 3),
         "candidates": len(state.objects),
         "admitted_entities": [
             {"surface": o.attributes["surface"], "span": o.attributes.get("span"),
@@ -1546,6 +1584,16 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
             text, main_entity, args.main_entity_alias,
             self_reference=bundle.protagonist.self_reference or ())
         registrant_absent = f"{doc_id}:{output['run_refused']['reason_code']}"
+    # a run whose detectors degraded is a FAILED run, not a zero
+    # measurement. Said in its output and per document here, and the process fails at the end, so a
+    # sweep cannot bank an empty cell that a model outage produced.
+    # keyed on the FAMILY STATE the engine
+    # emits (`family_state: DEGRADED`, one summary per family), never on the
+    # removed `degraded` input the per-chunk refusal did not carry.
+    from kgspin_core.execution._family_liveness import degraded_events
+    degraded = [e["reason"] for e in degraded_events(ledger["mechanism_events"])]
+    if degraded:
+        output["run_degraded"] = degraded
     (args.out / f"{stem}-output.json").write_text(json.dumps(output, indent=1, allow_nan=False))
     # EXPERIMENTAL: the mentions record, its own file (never part of the graph), only when the bundle switches it on
     if getattr(state, "mentions_record", None) is not None:
@@ -1563,20 +1611,22 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
               f"{_a['dropped']} dropped against a cap of {_a['cap']} record(s) / "
               f"{_a['byte_budget']} bytes"
               + (f"; TRUNCATED BY {_a['truncated_by']}" if _a["truncated_by"] else ""))
-    # a run whose detectors degraded is a FAILED run, not a zero
-    # measurement. Say so per document and fail the process at the end, so a
-    # sweep cannot bank an empty cell that a model outage produced.
-    # keyed on the FAMILY STATE the engine
-    # emits (`family_state: DEGRADED`, one summary per family), never on the
-    # removed `degraded` input the per-chunk refusal did not carry.
-    from kgspin_core.execution._family_liveness import degraded_events
-    degraded = degraded_events(ledger["mechanism_events"])
-    if degraded:
-        degraded = True
-        for e in degraded:
-            print(f"[DEGRADED] {doc_id}: {e['reason']}", file=sys.stderr)
+    for reason in degraded:
+        print(f"[DEGRADED] {doc_id}: {reason}", file=sys.stderr)
+    if args.extract_document and not degraded and not registrant_absent:
+        path = args.out / f"{stem}-extract.json"
+        try:
+            path.write_text(extract_document(
+                state, doc_id=doc_id, text=text, triple=run_triple(header), flow=flow, bundle=bundle,
+                master_version=master_version,
+                # a year or a month names no day, and none is made up
+                document_time=args.document_date if len(args.document_date or "") >= 10 else None,
+            ).model_dump_json(indent=1), encoding="utf-8")
+        except Exception as exc:
+            _report_run_raised(doc_id, exc, path)
+            return {"rc": RUN_RAISED_RC, "degraded": False, "registrant_absent": None}
 
-    return {"rc": 0, "degraded": degraded, "registrant_absent": registrant_absent}
+    return {"rc": 0, "degraded": bool(degraded), "registrant_absent": registrant_absent}
 
 
 if __name__ == "__main__":

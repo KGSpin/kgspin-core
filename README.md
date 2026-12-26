@@ -156,7 +156,11 @@ passage: 580 chars, 14.6s, 16 candidates, 2 admitted, 2 rels, 289 events -> ./kg
 The first run downloads the entity model and the relation model (see "Models" below). The output files are named
 after the input file (`--doc LABEL` names them otherwise).
 
-The run writes `<name>-output.json` (the graph) and `<name>-ledger.jsonl` (every decision) to `--out`. A document
+The run writes `<name>-output.json` (the graph) and `<name>-ledger.jsonl` (every decision) to `--out`. With
+`--extract-document` it also writes `<name>-extract.json`: the graph with its text, evidence and decisions as
+kgspin-interface's `ExtractDocument`, the shape a store or any other program takes in. `--document-date` and
+`--document-genre` say when the document was published and what sort of writing it is, in your words; what you do not say
+is left out. For many documents, each with its own, use `--docs LIST.json`. A document
 with a subject of its own (a filing's registrant, say) is run with `--main-entity "<name>"` instead of
 `--no-protagonist`; a run with neither is refused. For a folder of `.txt` files use `--scenario-dir DIR`. `--help` lists
 every flag. `--out` defaults to `./kgspin-out` (or, when you set a data folder, to

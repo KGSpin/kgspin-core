@@ -30,8 +30,8 @@ calendar error). No value is ever invented: a field the sentence does not state 
 In the extractor's output each edge carries its entries under `fields`. In the store document
 (`execution.extract_document`) they become the assertion's `typed_metadata` (the interface's fields container), and
 the fact's `typed_metadata` is the interface's roll-up of its assertions (`build_fact_rollup`): each distinct value
-once, with the assertions that state it. `extract_document(..., document_time=...)` writes the document's date on
-every fact's provenance.
+once, with the assertions that state it. The extractor writes that document with `--extract-document`; the date given
+as `--document-date` is each fact's `document_time` when it names a day or an instant.
 
 ## The stating sentence
 
