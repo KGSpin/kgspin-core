@@ -5,7 +5,7 @@
   "version": "0.3.3"
  },
  "blueprint": {
-  "commit": "bddd4e4147b8b00f645f48212019e4162506ec2b"
+  "commit": "b20f502aba45f9e42a1659ec3d40e283e264191d"
  },
  "bundle_sha256": "41982c0b9afe7a1929537567b8d264aa305b551f74d23388db3d98c988335cb5",
  "flow": "lorem_fan_out",
@@ -26,6 +26,8 @@
   "bundle/variants/licence-weight.yaml": "cba386a940ebce79ed12f7c641b1182fca00f92f0847816bfca9f4b8a2c3ffcb",
   "bundle/variants/licence-without-a-cue.yaml": "a8b7a95625979cbc6256826331d7230634b8634b8e885800a650ddd2846785cb",
   "bundle/variants/mentions-record.yaml": "3a2ce224787df7b5b419d1efc25da86db828be6c45c7df594bf94aa140d314ca",
+  "bundle/variants/offers-contradictors.yaml": "f787458265081aa89d5abdf332be539f663404fc199c6b65d11ed135c5e2d542",
+  "bundle/variants/offers-seat-choice.yaml": "ac0accdd750dc817bc5a24fd9cb991cf520afb0da63dcdd995637ec7982a4840",
   "bundle/variants/officer-table-rows.yaml": "021cd6ca0ecdfd12851bdc12271c01e2ab89c7f0cf213c711c0725782bbb3c79",
   "bundle/variants/parent-anchor.yaml": "6dfd0354adf57bffc531e4bcd9afb67a6c9844e7a4b48e85beda09da48699507",
   "bundle/variants/possessive-none.yaml": "9d869861fca6d43ab368e4681c0c08de4815338e53a792c9b092ac695f3989a6",
@@ -40,5 +42,5 @@
  "confidence_dp": 4,
  "ordinary_lexicon": "wordnet-3.0@sha256:640db279c949a88f61f851dd54ebbb22d003f8b90b85267042ef85a3781d3a52+morphy-detach.json@sha256:23609b82da340729d00fa8cc5fae58ef1852f23518e165c3e6918b76b21c0ca1",
  "relationship_fields_data": "relationship-fields-en-0.2.0@sha256:f105c481e4501353c5ec0429fd4b686a8ce8e7af3f91452ebb61b08a1b015ac9",
- "passages": 315
+ "passages": 335
 }

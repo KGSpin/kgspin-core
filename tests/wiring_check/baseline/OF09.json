@@ -1,0 +1,54 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Deposits",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    22,
+    30
+   ]
+  },
+  {
+   "name": "Harvell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    47,
+    66
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    68,
+    86
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Harvell Corporation",
+   "predicate": "offers",
+   "object": "Deposits",
+   "confidence": 0.6044,
+   "sources": [
+    "cue_claim",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "are",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

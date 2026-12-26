@@ -220,7 +220,8 @@ def find_left_constructions(text: str,
     predicate's possessed-seat types. The same two constructions, read backwards and with the same shape rules:
     exactly one space before the opener; before it either a possessive clitic closing a name-shaped span ("X's Y")
     or a name-shaped span ending right there ("X Y"). An opener inside a LONGER candidate that starts before it
-    opens nothing (the detectors read the adjacency as one name). No word list, no type name, no predicate name."""
+    opens nothing (the detectors read the adjacency as one name), nor does an opener whose first word is not name-shaped
+    (the test the look from the possessor side makes of the same span). No word list, no type name, no predicate name."""
     runs = proper_noun_runs(text)
     out: List[Construction] = []
     seen: set = set()
@@ -228,6 +229,11 @@ def find_left_constructions(text: str,
         if a < 2 or b <= a or b > len(text):
             continue
         if text[a - 1:a] != " " or text[a - 2:a - 1].isspace():
+            continue
+        # the possessed side's shape test, as in :func:`_possessed_at`: a common noun a detector typed ("X's revenue")
+        # is a phrase, not a member
+        head = text[a:b].split()
+        if not head or not is_proper_noun_shaped(head[0]):
             continue
         if any(s < a and e >= b for s, e in occupied if (s, e) != (a, b)):
             continue

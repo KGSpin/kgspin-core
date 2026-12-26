@@ -1,0 +1,64 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Harvell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    79,
+    98
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    35,
+    53
+   ]
+  },
+  {
+   "name": "Vessal Kit",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    114,
+    124
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Harvell Corporation",
+   "predicate": "competes_with",
+   "object": "Pellam Corporation",
+   "confidence": 0.7811,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Harvell Corporation",
+   "predicate": "offers",
+   "object": "Vessal Kit",
+   "confidence": 0.783,
+   "sources": [
+    "cue_claim",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

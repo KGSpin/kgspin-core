@@ -1,0 +1,54 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Marrow Engine",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    64,
+    77
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    35,
+    53
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Pellam Corporation",
+   "predicate": "offers",
+   "object": "Marrow Engine",
+   "confidence": 0.8256,
+   "sources": [
+    "cue_claim",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "sells",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

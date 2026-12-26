@@ -26756,16 +26756,6 @@ def _seat_decl(bundle: Any, predicate: str) -> Dict[str, Any]:
             "undirected": seats.get("direction") == "undirected"}
 
 
-def _contradictor_in(text: str, tokens: Sequence[str]) -> Optional[str]:
-    """The first declared contradictor token standing word-bounded in ``text`` (case-insensitive), or None."""
-    low = text.lower()
-    for tok in tokens:
-        t = tok.lower().strip()
-        if t and re.search(r"(?<!\w)" + re.escape(t) + r"(?!\w)", low):
-            return tok
-    return None
-
-
 def _sentence_window_of(bundle: Any, predicate: str) -> Mapping[str, int]:
     """The predicate's declared sentence window per producer (``seat_choice.sentence_window``, merged, with the key
     each width came from; ``{}`` where none is declared). Read apart from the seat-choice block, so a width edit
@@ -30272,8 +30262,51 @@ def bind_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
            "the flow declares no fan-out policy on this step, so no cap acted "
            "and this run is byte-identical to one before the caps existed"),
           declared=_declared)
-    return _emit(relationship_candidate=state.put("relationship_candidate", rels),
-                 evidence_markers=markers)
+    state.put("relationship_candidate", rels)
+    _drop_generic_endpoints(state, step, _bundle(ctx), canonical)
+    _on_wire = {id(r) for r in state.get("relationship_candidate")}
+    return _emit(relationship_candidate=[r for r in rels if id(r) in _on_wire], evidence_markers=markers)
+
+
+def _drop_generic_endpoints(state: FlowState, step: CompiledStep, bundle: Any,
+                            canonical: Mapping[str, TypedObject]) -> None:
+    """The generic-endpoint sieve (``precision.generic_endpoint_sieve``) on every edge on the wire that no anchor formed.
+
+    The binder judges an anchor's edge as it binds it, with all the edge levers. An edge from the relation model, a cue
+    claim or a construction reaches ``admit`` without that, so a word the domain lists as generic was refused as an
+    endpoint on the discovery flows (``sieve_relationships``) and admitted here. The sieve reads the endpoints' words
+    and types and nothing of the sentence, so it judges every producer's edge alike. The citation shape is not
+    asked here."""
+    from kgspin_core.execution._precision_levers import _sieve_admit, _sieve_policy, generic_endpoint_sieve_enabled
+    by_id = {o.object_id: o for o in state.get("entity_candidate")}
+
+    def _end(object_id: Any) -> Tuple[str, Optional[str]]:
+        obj = canonical.get(str(object_id or "")) or by_id.get(str(object_id or ""))
+        if obj is None:
+            return "", None
+        return (str(obj.attributes.get("surface", "")),
+                obj.verdict.type_name if obj.verdict and obj.verdict.typed else None)
+
+    kept: List[Dict[str, Any]] = []
+    for rel in state.get("relationship_candidate"):
+        predicate = str(rel.get("predicate") or "") or None
+        if source_of(rel) == SOURCE_ANCHOR or not generic_endpoint_sieve_enabled(bundle, predicate):
+            kept.append(rel)
+            continue
+        (subject, subject_type), (obj, object_type) = _end(rel.get("subject")), _end(rel.get("object"))
+        verdict = _sieve_admit(subject_text=subject, object_text=obj, subject_type=subject_type,
+                               object_type=object_type, confidence=_RP.on_a_source_floor(rel) or 0.0,
+                               policy=_sieve_policy(bundle, predicate))
+        if verdict.admitted:
+            kept.append(rel)
+            continue
+        _mark(state, step, "precision_lever", "refused",
+              f"{predicate!r} {subject!r} -> {obj!r}, formed by {source_of(rel)!r}, is removed by the {verdict.reason} "
+              f"lever, which the domain arms on this predicate",
+              predicate=predicate, reason_code=verdict.reason,
+              **_bundle_input(_refusal_bundle_key(predicate, verdict.reason), list(verdict.matched_tokens) or None))
+    if len(kept) != len(state.get("relationship_candidate")):
+        state.replace("relationship_candidate", kept)
 
 
 from kgspin_core.flow import _formations as _FM  # noqa: E402
@@ -32495,7 +32528,7 @@ def sieve_relationships(state: FlowState, step: CompiledStep, ctx: RunContext):
     the edge already exists, so the only honest expression of the same verdict
     is to take it OFF the wire before ``admit`` reads it. ``put`` appends, which
     is right for a producer and would leave every refused candidate in place, so
-    this is the one step that calls :meth:`FlowState.replace`. The emission it
+    this step calls :meth:`FlowState.replace`. The emission it
     declares is the SURVIVING set, and the run trace's ``emitted`` count is
     therefore what went on to ``admit``.
 

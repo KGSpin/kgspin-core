@@ -49,6 +49,24 @@
 
 ### Changed
 
+- **A contradictor lowers the readings it speaks of, and no other.** A word in `relationships.<REL>.contradictors`
+  lowered every reading of its sentence, so a true edge beside a false one was lost with it. It now counts against a
+  reading where the parse puts it among the words that join the reading's names, or hangs it on one of them. It does not
+  count where it describes a name ("Pellam Corporation, a neighbour, sells the Marrow Engine"), where the reading stands
+  inside what it is said of ("reports noise by our products, including the Quellor Suite" speaks against the
+  claimant's edge and not against ours), or in a statement joined on by "and". A reading that names several words of its
+  own needs one of them clear. The rule is the same for every relationship. In a flow that does not parse, and where a
+  sentence holds fewer than two of the reading's parts, a contradictor in the sentence counts as before.
+- **On the fan-out flows the generic-word sieve judges every edge.** A word in
+  `precision.generic_endpoint_sieve.generic_noun_lexicon` was refused as an endpoint on the discovery flows and could be
+  admitted on the fan-out ones, where only the edges an anchor forms were judged: an edge from the relation model, a cue
+  or a possessive skipped the sieve. `bind_relationships` now removes such an edge, with the same reason code. The
+  citation-shape sieve still judges only the anchor's edges there.
+- **The possessive's look from the possessed side asks for a name.** The look from the possessor's side has always
+  refused a possessed word that is not written as a name; the look from the other side did not, so "X's revenue" could
+  give X `offers` revenue where "Revenue" was a candidate elsewhere in the document. Both looks now make the same test of
+  the possessed span's first word. A product written in lower case after its maker's possessive ("X's zumetrol") is not
+  read by either look.
 - **A document date that cannot be compared is refused** before any model loads. It is `YYYY`, `YYYY-MM`, `YYYY-MM-DD`, or a
   date and time with its time zone. Until now any text was taken, and a tense could be read against it.
 - **A contrast phrase denies the words it introduces, and nothing else.** The phrases are the relationship's

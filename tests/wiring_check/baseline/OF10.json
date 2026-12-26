@@ -1,0 +1,65 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Harvell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    45,
+    63
+   ]
+  },
+  {
+   "name": "Velmar Pistol",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    30,
+    43
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Harvell Corporation",
+   "predicate": "offers",
+   "object": "Velmar Pistol",
+   "confidence": 0.7049,
+   "sources": [
+    "cue_claim",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "sells",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Pellam Corporation",
+   "predicate": "offers",
+   "object": "Velmar Pistol",
+   "confidence": 0.6738,
+   "sources": [
+    "construction",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

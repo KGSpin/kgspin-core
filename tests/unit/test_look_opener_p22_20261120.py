@@ -12,6 +12,8 @@ import ast
 import inspect
 from types import SimpleNamespace as N
 
+import pytest
+
 from kgspin_core.algebra.markers import Derivation, EvidenceMarker, MarkerArray
 from kgspin_core.algebra.objects import TypedObject
 from kgspin_core.execution import _possessive_fixed_point as PFP
@@ -93,6 +95,16 @@ def test_left_look_opens_nothing_on_a_common_word_a_wide_gap_or_inside_a_longer_
                                    [_span(t3, "Vellacor Sprindle"), _span(t3, "Sprindle")]) == []
     t4 = "We tested Vellacor, Sprindle today."                 # punctuation, not a space
     assert find_left_constructions(t4, [_span(t4, "Sprindle")], [_span(t4, "Vellacor"), _span(t4, "Sprindle")]) == []
+
+
+@pytest.mark.parametrize("possessed, found", [("sprindles", 0), ("spare Sprindles", 0), ("Sprindles", 1),
+                                              ("Sprindle parts", 1), ("iSprindle", 1)])
+@pytest.mark.parametrize("joint", ["'s ", " "])
+def test_both_looks_ask_the_same_name_shape_of_the_possessed_word(possessed, found, joint):
+    text = f"We tested Vellacor{joint}{possessed} in the lab."
+    own, named = _span(text, "Vellacor"), _span(text, possessed)
+    assert len(find_constructions(text, [own], [own, named])) == found
+    assert len(find_left_constructions(text, [named], [own, named])) == found
 
 
 # -- domain-agnostic: the opener code names no type, relationship or domain -------------------------------------------

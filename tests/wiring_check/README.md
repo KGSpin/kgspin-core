@@ -286,6 +286,23 @@ subject). CT07 and CT08 keep a false purchase stated wholly inside a contrast; C
 refuse, `lorem_deep` would lose the true `Larkspan Corporation -is_subsidiary_of-> Orvik Corporation` and `lorem_fan_out`
 would keep it on the trigger word's reading alone (0.2293 for 0.9903).
 
+Baselines recorded with the passages on who offers what (OF01-OF21, there is no OF05), on both flows, for a contradictor
+that lowers only the readings it joins or describes, a possessive before a common noun, and the generic-word sieve on every
+fan-out edge. The twenty new passages meet 81 of 97 expectations on
+`lorem_deep` and 92 of 97 on `lorem_fan_out`; no baseline of another passage moves.
+`field-coverage-known-gaps.json` loses the generic-word sieve's two fields, which now have passages. The misses:
+
+- OF01, OF02, OF03 and OF07 (`lorem_deep`): a written "we" or "our" is a subject candidate there only where the sentence
+  names no other company, so the company beside it takes the main entity's product. OF07 misses the product on
+  `lorem_fan_out` too.
+- OF08: "a company" is read as the main entity, by the self-reference word on `lorem_deep` and by the relation model on
+  `lorem_fan_out`.
+- OF09: the true edge of its first sentence does not form, with or without this change. The false edge from "Pellam
+  Corporation's deposits", which the engine before it gave on `lorem_deep` (0.333), is gone.
+- OF14: the contradictor no longer lowers the main entity's own product, which misses the cue's floor by itself
+  (0.100 against 0.3) on `lorem_fan_out` and is not proposed on `lorem_deep`.
+- OF15 and OF20 (`lorem_deep`): the product is not typed. On `lorem_fan_out` both meet their ideal graph.
+
 ## Binder baselines
 
 The binder program (`python -m kgspin_core.master_binding`) has its own recorded outputs under

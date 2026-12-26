@@ -19,7 +19,8 @@ The others count at a weight the bundle declares:
   formed (a model's, an LLM's, a possessive, two types in one sentence) has no licence to lose.
 * ``clause_licence``: the clause the reading stands in gives the relationship another subject, or its object to another
   statement. Read of every reading but the anchor's own, which seated its subject by that rule.
-* ``contradictor``: a declared contradictor stands in one of the sentences of its support.
+* ``contradictor``: a declared contradictor stands among the words that join the reading's names, or hangs on one of
+  them (:mod:`._contradictors`). Where no parse can say so, one anywhere in the sentences of its support counts.
 * ``sentence_distance``: how many sentences its support crosses.
 
 The two licences take the reading to 0 where the bundle declares no weight for them. A list member stands where its
@@ -32,6 +33,7 @@ from __future__ import annotations
 
 from typing import Any, Collection, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
+from kgspin_core.flow import _contradictors as _CD
 from kgspin_core.flow import _contrast as _CT
 from kgspin_core.flow import _formations as _FM
 from kgspin_core.flow import _rel_producers as _RP
@@ -145,7 +147,7 @@ class Judge:
 
     def __init__(self, state: Any, bundle: Any, predicates: Collection[str], parses: bool = False) -> None:
         sb = _sb()
-        self._sb, self.at, self.bundle = sb, Text(state, bundle), bundle
+        self._sb, self.at, self.bundle, self._parses = sb, Text(state, bundle), bundle, parses
         self.floors, self.summed = sb._rel_confidence_floors(bundle), sb._rel_collapse_table(bundle)
         #: ``parses``: the flow parses its sentences, so a contrast in one can be read.
         self.contrasts = _CT.Contrasts(self.at, parses)
@@ -183,13 +185,31 @@ class Judge:
                 if marked is not None:
                     out[CLAUSE_LICENCE] = 1, marked
         if declared[CONTRADICTOR]:
-            token = self._sb._contradictor_in(
-                text, self._sb._seat_decl(self.bundle, predicate).get("contradictors") or ())
+            token = self._contradicted(reading, text, self._sb._seat_decl(self.bundle, predicate).get("contradictors") or ())
             if token is not None:
                 out[CONTRADICTOR] = 1, token
         if declared[_RP.DISTANCE_SIGNAL] and apart:
             out[_RP.DISTANCE_SIGNAL] = apart, apart
         return out
+
+    def _contradicted(self, reading: Optional[Mapping[str, Any]], text: str, tokens: Sequence[str]) -> Optional[str]:
+        """The declared contradictor that counts against the reading in one of its sentences, or None. ``text`` is
+        asked as it stands where the reading names no sentence."""
+        sentences = self.at.sentences_of(reading) if reading is not None else []
+        for sentence in sentences:
+            here, s0 = str(sentence.get("text") or ""), int(sentence["start"])
+
+            def local(spans: Any) -> List[Span]:
+                return [(int(s[0]) - s0, int(s[1]) - s0) for s in spans if s and 0 <= int(s[0]) - s0 < len(here)]
+            if _CD.written(here, tokens):                                      # no contradictor, no parse
+                found = _CD.against(self._sb._seat_parse(here) if self._parses else None, here, tokens,
+                                    local(reading["endpoint_spans"].values()),
+                                    local((reading["element"] or {}).get("spans") or ()))
+                if found is not None:
+                    return found.token
+        if sentences:
+            return None
+        return next((c.token for c in _CD.written(text, tokens)), None)
 
     def judge(self, rel: Mapping[str, Any]) -> List[Judged]:
         """Every reading of ``rel``, in the order of its records."""

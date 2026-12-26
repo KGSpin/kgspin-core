@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Harvell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "iQuell",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    22,
+    28
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Harvell Corporation",
+   "predicate": "offers",
+   "object": "iQuell",
+   "confidence": 0.5096,
+   "sources": [
+    "construction",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

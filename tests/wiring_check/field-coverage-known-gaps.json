@@ -403,14 +403,6 @@
    "class": "no_passage",
    "reason": "No passage: no passage text has a citation shape ('et al.')."
   },
-  "relationships/<REL_NAME>/precision/generic_endpoint_sieve/enabled": {
-   "class": "no_passage",
-   "reason": "No passage: no passage has an endpoint that is one of the generic nouns."
-  },
-  "relationships/<REL_NAME>/precision/generic_endpoint_sieve/generic_noun_lexicon": {
-   "class": "no_passage",
-   "reason": "No passage: no passage has an endpoint that is one of the generic nouns."
-  },
   "relationships/<REL_NAME>/precision/licensing_cue/cue_window_tokens": {
    "class": "no_passage",
    "reason": "No passage: the window is read only where no parse reads the sentence, and every flow of the bed parses."
