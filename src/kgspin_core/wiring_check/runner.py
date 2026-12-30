@@ -85,11 +85,12 @@ def lexicon_identity(root: Optional[Path]) -> Optional[str]:
 
 
 def _batches(passages: Sequence[Passage]) -> Dict[tuple, List[Passage]]:
-    """Passages by (main entity, bundle variant, document date, flow variant, genre): one extractor run per batch."""
+    """Passages by (main entity, bundle variant, document date, flow variant, genre, the main entity's aliases): one
+    extractor run per batch."""
     out: Dict[tuple, List[Passage]] = {}
     for p in passages:
         out.setdefault((p.main_entity or "", p.bundle_variant or "", p.document_date or "", p.flow_variant or "",
-                        p.genre or ""), []).append(p)
+                        p.genre or "", *p.main_entity_aliases), []).append(p)
     return out
 
 
@@ -128,7 +129,8 @@ def _extract(bed: LoremBed, core_root: Path, passages: Sequence[Passage], work: 
                **(extra_env or {}))
     variants = {v: variant_bundle(bed, v, work, python=python)
                 for v in sorted({p.bundle_variant for p in passages if p.bundle_variant}) if not bundle}
-    for i, ((main_entity, variant, document_date, flow_variant, genre), group) in enumerate(sorted(_batches(passages).items())):
+    for i, ((main_entity, variant, document_date, flow_variant, genre, *aliases), group) in enumerate(
+            sorted(_batches(passages).items())):
         batch, out = work / f"batch-{i}" / "in", work / f"batch-{i}" / "out"
         batch.mkdir(parents=True, exist_ok=True)
         out.mkdir(parents=True, exist_ok=True)
@@ -140,6 +142,8 @@ def _extract(bed: LoremBed, core_root: Path, passages: Sequence[Passage], work: 
                 "--flow", flow_name_of(flow_path), "--flow-dir", str(flow_path.parent), "--genre", str(bed.genre_file(genre)),
                 "--master-data", str(bed.master_data), "--out", str(out)]
         argv += ["--main-entity", main_entity] if main_entity else ["--no-protagonist"]
+        for alias in aliases:
+            argv += ["--main-entity-alias", alias]
         if ordinary_lexicon:
             argv += ["--ordinary-lexicon", str(ordinary_lexicon)]
         if relationship_fields_data:

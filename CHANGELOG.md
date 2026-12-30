@@ -548,6 +548,13 @@
 
 ### Fixed
 
+- **The declared main entity is found behind a title.** Where a type keeps titles in its names (`surface_policy: whole`),
+  the text's "Dr. Halvor Quenby" was not matched with the declared "Halvor Quenby": a declared alias ("Quenby") took the
+  seat on a bare word that was often refused, and with no alias the run was refused although the text writes the name. The main name now also
+  matches a candidate that is that name behind a declared honorific or office title, and a candidate that is the main
+  name outranks one that is only an alias, on every flow. An alias is still compared with the name as written only. The
+  `protagonist_resolution` event has the new match basis `untitled`.
+- The wiring check hands a passage's `main_entity_aliases` to the extractor.
 - **A person beside a title keeps its relationships on a flow with no name detector.** "Chairman <Name>'s <Company>": a
   name beside a title that the name detector (GLiNER) did not name is taken for a piece of the title
   (`structural_token_title_fragment`) and its edges are refused. The rule now runs only where the flow runs that

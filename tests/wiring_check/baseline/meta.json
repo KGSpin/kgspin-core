@@ -5,7 +5,7 @@
   "version": "0.3.3"
  },
  "blueprint": {
-  "commit": "63635f8572a80ba6095dff68b1304807a6ca6c08"
+  "commit": "09e7cddd0b7685c96cb1473efebd2cc1a805afc5"
  },
  "bundle_sha256": "c31503cfaa87d3902f5308224a866603182195bdc6defe8d79929f56e4495a8d",
  "flow": "lorem_deep",
@@ -117,6 +117,7 @@
   "bundle/variants/suppress-suite-as-written.yaml": "a8681a664ac2b124b40daf24185f55bbbced039afa02aae7907b6954f7b3e648",
   "bundle/variants/suppress-suite.yaml": "81d41edf00514042424f238d8a482170cf607fca6cb6719c7a333cc85783d707",
   "bundle/variants/titles-kept-for-leaders.yaml": "28c2bcdd84f6283ec93cc0135ecaa5b86e29c770e50ea0fceb692348796ba8ae",
+  "bundle/variants/titles-kept-main-entity.yaml": "9e165541fb69d58a4e2d953700b1501e17abf9bb148a861df17f1decbab56c32",
   "bundle/variants/titles-kept.yaml": "8ec84a562ad53567e23be119d0160f178a86023f3982afaf0defcbce63bc91d8",
   "bundle/variants/titles-none.yaml": "2f4ee406ad378b46ab81c52d985ec3428bb3b02152c3efe89aee0569a2d8e6a1",
   "bundle/variants/unwritten-main-entity.yaml": "f281f022df371b2ca12345f5fd3cceca2b12b6dda01d5e5b63fcbdfc1fb9e745",
@@ -137,5 +138,5 @@
  "confidence_dp": 4,
  "ordinary_lexicon": "wordnet-3.0@sha256:640db279c949a88f61f851dd54ebbb22d003f8b90b85267042ef85a3781d3a52+morphy-detach.json@sha256:23609b82da340729d00fa8cc5fae58ef1852f23518e165c3e6918b76b21c0ca1",
  "relationship_fields_data": "relationship-fields-en-0.2.0@sha256:c0a3673b194556e126be278041006220d0e3b9abc28784bbd4ee82ce0dfced51",
- "passages": 593
+ "passages": 598
 }

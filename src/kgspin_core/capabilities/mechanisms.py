@@ -470,7 +470,7 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "HOW THE RUN'S DECLARED PROTAGONIST WAS "
            "RESOLVED, once per run at the resolving step (`evidence_anchors`, "
            "`resolve_self_reference`). `reason_code` is `matched_candidate` (a "
-           "candidate matched `main_entity` or an alias; the match basis and "
+           "candidate matched `main_entity`, also behind a declared title, or else an alias; the match basis and "
            "whether it was anchored are recorded), `placeholder_created` (no "
            "candidate is the protagonist, so a placeholder carrying the declared "
            "name was created and self-references resolve onto it) or "

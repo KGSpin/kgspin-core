@@ -14,14 +14,16 @@ a miss, lost every filer edge: a filing run with the placeholder name
 "Registrant" admitted 0 entities and 0 relationships where the as-filed legal
 name admits 18 and 17 (the sprint's AC1 filing).
 
-RESOLUTION ORDER (:func:`match`), over the declared names (``main_entity``
-then each alias):
+RESOLUTION ORDER (:func:`match`). A candidate that is the MAIN name
+(``main_entity``) outranks one that is only an alias; within each:
 
 1. an ANCHORED candidate — one whose surface carries declared decoration (a
    ``surface: strip`` token, e.g. a legal suffix) — matching a name exactly,
    then by its stripped form;
 2. an unanchored candidate matching a name EXACTLY (the name as given);
-3. otherwise no candidate: the caller first looks for the declared names
+3. for the main name only, a candidate that is the name WITH A DECLARED TITLE in
+   front of it ("Dr. <Given> <Surname>" where a type keeps titles in its names);
+4. otherwise no candidate: the caller first looks for the declared names
    WRITTEN IN THE TEXT (:func:`find_in_text`, below) and, where one is,
    births a candidate on those spans and matches again; only when the text
    does not write a declared name does it create a placeholder
@@ -186,16 +188,26 @@ class Match:
     surface: str
     #: the declared name it matched (``main_entity`` or an alias)
     name: str
-    #: ``exact`` (normalized surface) or ``stripped`` (declared decoration removed)
+    #: ``exact`` (normalized surface), ``stripped`` (declared decoration removed) or ``untitled`` (the title in
+    #: front of the name removed)
     basis: str
     anchored: bool
     #: how many candidates matched at all — >1 is an order-dependence
     competitors: int
 
 
+#: :attr:`Match.basis` of a candidate that is the main name with a declared title in front of it.
+UNTITLED = "untitled"
+_BASIS_RANK = {"exact": 0, "stripped": 1, UNTITLED: 2}
+
+
 def match(surfaces: Sequence[str], decl: Declaration, lead: frozenset, trail: frozenset,
-          is_self_reference: Optional[Callable[[str], bool]] = None) -> Optional[Match]:
+          is_self_reference: Optional[Callable[[str], bool]] = None, *,
+          without_title: Callable[[str], Optional[str]]) -> Optional[Match]:
     """The candidate surface that IS the protagonist, or None (see the module doc).
+
+    ``without_title`` gives the name in a surface that opens on a declared title, else None
+    (``spine_bindings._title_remover``); it is compared with the main name only, never with an alias.
 
     ``is_self_reference`` names the surfaces that are MENTIONS of the protagonist
     (never matched); absent, no surface is one.
@@ -207,7 +219,8 @@ def match(surfaces: Sequence[str], decl: Declaration, lead: frozenset, trail: fr
     stripped = {sb._stripped_form(n, lead, trail): n for n in reversed(decl.names)}
     exact.pop("", None)
     stripped.pop("", None)
-    ranked: List[Tuple[Tuple[int, int, int], Match]] = []
+    main, main_stripped = sb._normalize(decl.name), sb._stripped_form(decl.name, lead, trail)
+    ranked: List[Tuple[Tuple[int, int, int, int], Match]] = []
     for i, surface in enumerate(surfaces):
         if not surface:
             continue
@@ -219,17 +232,20 @@ def match(surfaces: Sequence[str], decl: Declaration, lead: frozenset, trail: fr
             continue
         key = sb._stripped_form(surface, lead, trail)
         anchored = key != norm
+        untitled = bool(main) and norm != main and sb._normalize(without_title(surface) or "") == main
+        is_main = bool(main) and (norm == main or untitled or (anchored and key == main_stripped))
         if norm in exact:
             name, basis = exact[norm], "exact"
         elif key in stripped:
             name, basis = stripped[key], "stripped"
+        elif untitled:
+            name, basis = decl.name, UNTITLED
         else:
             continue
         if not anchored and basis == "stripped":
             # a bare short form of a declared full name: never over a placeholder
             continue
-        tier = 0 if anchored else 1
-        ranked.append(((tier, 0 if basis == "exact" else 1, i),
+        ranked.append(((0 if is_main else 1, 0 if anchored else 1, _BASIS_RANK[basis], i),
                        Match(i, surface, name, basis, anchored, 0)))
     if not ranked:
         return None

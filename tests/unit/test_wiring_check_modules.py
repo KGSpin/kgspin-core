@@ -489,6 +489,34 @@ def test_the_bed_reads_unversioned_file_names_and_names_the_flow(tmp_path):
     assert (bed.flow.name, bed.genre.name, bed.flow_name) == ("lorem_deep.FLOW.yaml", "lorem.GENRE.yaml", "lorem_deep")
 
 
+def test_a_passages_other_names_of_its_main_entity_reach_the_extractor(tmp_path):
+    from kgspin_core.wiring_check.bed import BedError, load_bed, load_passage
+    from kgspin_core.wiring_check.runner import _batches, _extract
+    _bed(tmp_path, {"P1": ("Vennick left.", "Orla Vennick"), "P2": ("Vennick left.", "Orla Vennick")})
+    folder = tmp_path / "bp/references/beds/lorem/passages/P1"
+    meta = json.loads((folder / "passage.json").read_text())
+    (folder / "passage.json").write_text(json.dumps({**meta, "main_entity_aliases": ["Vennick"]}))
+    bed = load_bed(tmp_path / "bp")
+    assert list(_batches(bed.passages)) == [("Orla Vennick", "", "", "", "", "Vennick"), ("Orla Vennick", "", "", "", "")]
+    script = tmp_path / "core/scripts/spec/run_extract.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("import json, pathlib, sys\na = sys.argv\nout = pathlib.Path(a[a.index('--out') + 1])\n"
+                      "for f in pathlib.Path(a[a.index('--scenario-dir') + 1]).glob('*.txt'):\n"
+                      "    (out / f'{f.stem}-output.json').write_text(json.dumps({'argv': a}))\n")
+    got = _extract(bed, tmp_path / "core", bed.passages, tmp_path / "work", python=sys.executable, allow_download=False,
+                   timeout_s=60)
+    argv = got["P1"]["argv"]
+    assert argv[argv.index("--main-entity-alias") + 1] == "Vennick" and "--main-entity-alias" not in got["P2"]["argv"]
+    for bad in ("Vennick", [""], [1]):
+        (folder / "passage.json").write_text(json.dumps({**meta, "main_entity_aliases": bad}))
+        with pytest.raises(BedError, match="main_entity_aliases"):
+            load_passage(folder)
+    del meta["main_entity"]
+    (folder / "passage.json").write_text(json.dumps({**meta, "main_entity_aliases": ["Vennick"]}))
+    with pytest.raises(BedError, match="beside a `main_entity`"):
+        load_passage(folder)
+
+
 @pytest.mark.parametrize("sub, new, old", [
     ("bundle", "lorem.yaml", "lorem.v1.yaml"),
     ("bundle", "lorem.compiled.json", "lorem.v1.compiled.json"),

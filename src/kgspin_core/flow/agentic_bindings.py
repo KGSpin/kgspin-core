@@ -1894,9 +1894,11 @@ def _subject_surface_test(services: Mapping[str, Any], bundle: Any) -> Optional[
         return None
     sb = _sb()
     lead, trail = sb._strip_sets(bundle)
+    without_title = sb._title_remover(bundle)
 
     def test(surface: str) -> bool:
-        return bool(surface) and (_protagonist.match([surface], decl, lead, trail) is not None
+        return bool(surface) and (_protagonist.match([surface], decl, lead, trail,
+                                                     without_title=without_title) is not None
                                   or _fuller_form_extra(surface, decl.name, lead, trail) is not None)
     return test
 
@@ -2036,9 +2038,11 @@ def resolve_self_reference(state: FlowState, step: CompiledStep, ctx: RunContext
     # THE shared resolution (`flow/protagonist.py`), the same one the
     # deterministic spine runs in evidence_anchors. A declared protagonist no
     # candidate is becomes a PLACEHOLDER, and "the Company" resolves onto it.
-    chosen = P.match([o.attributes.get("surface", "") for o in candidates], decl, lead, trail, is_self_reference)
-    # did the MODEL write a declared name as a candidate of its own?
-    model_named_it = chosen is not None
+    without_title = sb._title_remover(bundle)
+    chosen = P.match([o.attributes.get("surface", "") for o in candidates], decl, lead, trail, is_self_reference,
+                     without_title=without_title)
+    # did the MODEL write a declared name as a candidate of its own? (the name behind a title is a fuller form of it)
+    model_named_it = chosen is not None and chosen.basis != P.UNTITLED
     born: Optional[TypedObject] = None
     if chosen is None and decl.declared:
         # ...unless the text WRITES a declared name: the shared search, before any placeholder
@@ -2047,7 +2051,7 @@ def resolve_self_reference(state: FlowState, step: CompiledStep, ctx: RunContext
         if born is not None:
             candidates.append(born)
             chosen = P.match([o.attributes.get("surface", "") for o in candidates], decl, lead, trail,
-                             is_self_reference)
+                             is_self_reference, without_title=without_title)
     # when the model never wrote the declared name as a candidate of its own, its FULLER
     # FORMS of it ("LucasArts Entertainment Company, LLC", "Dr. Sextus Barbour") are its names for the subject. The
     # fewest-words one IS the subject when nothing else is (the birth search refuses an occurrence inside a

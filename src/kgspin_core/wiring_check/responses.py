@@ -211,6 +211,7 @@ class Bench:
                 str(flow.parent), "--genre", str(self.bed.genre_file(p.genre)), "--master-data",
                 str(self.bed.master_data), "--out", str(out), *self._more,
                 *(["--main-entity", p.main_entity] if p.main_entity else ["--no-protagonist"]),
+                *(x for alias in p.main_entity_aliases for x in ("--main-entity-alias", alias)),
                 *(["--document-date", p.document_date] if p.document_date else [])]
         with open(self.work / "run.log", "w", encoding="utf-8") as log, redirect_stdout(log), redirect_stderr(log):
             try:

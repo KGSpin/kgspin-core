@@ -359,3 +359,9 @@ All 22 meet their ideal graphs on `lorem_deep`; on `lorem_fan_out` all but NP08,
 "Orchard" as a company strongly enough for the record's vote to carry it over the type's floor. `field-coverage-known-gaps.json` loses
 the null prior's `arm` and `weight`, which now have a passage that moves, for every document and for a genre.
 `weight_source` stays: a weight may stand only beside `declared`, so it never changes alone. No other baseline moves.
+
+Baselines recorded on both flows with the passages on a main entity written behind a title (MT01-MT05), for the main name
+matched without its title and before an alias. The person types keep titles in their names there. MT01, MT02 and MT04 fail
+on the engine before: the alias took the seat (MT01, MT04), or the run was refused (MT02). MT03 and MT05 are controls
+and read the same on both. All five meet their ideal graphs but MT05 on `lorem_deep`, which does not form the purchase its second sentence
+states, with or without this change. No other baseline moves.

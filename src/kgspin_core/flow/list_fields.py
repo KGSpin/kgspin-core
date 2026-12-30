@@ -168,6 +168,9 @@ _ANCHOR_EVIDENCE = ("claim_spans", "discover_relationship_candidates", "evidence
 _BIRTH_GATE = ("detect_entities", "discover_relationship_candidates", "evidence_model_ner")
 _DECORATIONS = ("coalesce_slugs", "detect_entities", "evidence_model_ner", "observe_type")
 _LIST_UNITS = ("discover_relationship_candidates", "extract_relationships_trigger")
+#: the steps that find the declared main entity among the candidates (``protagonist.match``)
+_MAIN_ENTITY = ("detect_entities", "discover_relationship_candidates", "enforce_schema", "evidence_anchors",
+                "extract_relationships_trigger", "resolve_self_reference")
 _PERSON_SEAT = ("admit", "claim_spans", "discover_relationship_candidates", "evidence_anchors")
 _PROMPT = ("agentic_consensus", "agentic_correct", "agentic_extract")
 _EVIDENCE_VALIDATION = ("agentic_correct", "enforce_schema")
@@ -250,7 +253,7 @@ LIST_FIELDS: Mapping[str, ListField] = {f.field: f for f in (
            _r("segment_sentences", _SEGMENTATION, "G32", inferred=True),
            _SURFACE),
     _field("honorifics", WORDS, *_MASK_READERS,
-           _r("get_bundle_honorifics", _G3_STEPS, "G3"),
+           _r("get_bundle_honorifics", tuple(sorted({*_G3_STEPS, *_MAIN_ENTITY})), "G3"),
            _r("birth_slugs", ("birth_slugs",), "", inferred=True),
            _SURFACE),
     # the titles a type's document_name_matching sets aside; read only where a record lists `strip_titles`
@@ -277,7 +280,8 @@ LIST_FIELDS: Mapping[str, ListField] = {f.field: f for f in (
            _r("birth_slugs", ("birth_slugs",), "Q5", inferred=True),
            _r("name_case", ("preprocess_layout",), "", optional=True)),
     _field("office_titles", WORDS,
-           _r("_declared_role_titles", ("preprocess_layout",) + _DECORATIONS, "G14 G15", optional=True),
+           _r("_declared_role_titles", tuple(sorted({"preprocess_layout", *_DECORATIONS, *_MAIN_ENTITY})), "G14 G15",
+              optional=True),
            # the adjacency requirement tells an anchor entry's list by its value (compile.anchor_lists)
            _r("_adjacency_requirements", _ANCHOR_EVIDENCE, "T1", optional=True),
            # EXPERIMENTAL: the `title` field's reader, only when a predicate declares `title` (schema 6.3.49)

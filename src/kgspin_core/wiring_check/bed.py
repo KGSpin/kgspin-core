@@ -60,6 +60,8 @@ class Passage:
     fields: Tuple[str, ...]
     ideal: Dict[str, Any]
     main_entity: Optional[str] = None
+    #: the main entity's other names, handed to the extractor as ``--main-entity-alias``
+    main_entity_aliases: Tuple[str, ...] = ()
     #: EXPERIMENTAL: a lorem bundle variant this passage runs on (the overlay ``bundle/variants/<name>.yaml``), for a
     #: setting the shared bundle leaves off; ``None``: the lorem bundle
     bundle_variant: Optional[str] = None
@@ -215,6 +217,17 @@ def check_readings(pid: str, readings: Any) -> Tuple[Dict[str, str], ...]:
     return tuple(rows)
 
 
+def check_aliases(pid: str, meta: Dict[str, Any]) -> Tuple[str, ...]:
+    """A passage's ``main_entity_aliases`` as given; refused (:class:`BedError`) unless a list of names beside a
+    ``main_entity``."""
+    names = meta.get("main_entity_aliases", [])
+    if not isinstance(names, list) or not all(isinstance(n, str) and n.strip() for n in names) \
+            or (names and not meta.get("main_entity")):
+        raise BedError(f"passage {pid}: passage.json `main_entity_aliases` is not a list of names beside a "
+                       "`main_entity`")
+    return tuple(names)
+
+
 def load_passage(pdir: Path) -> Passage:
     pid = pdir.name
     text_path, meta_path, ideal_path = pdir / "passage.txt", pdir / "passage.json", pdir / "ideal.json"
@@ -230,6 +243,7 @@ def load_passage(pdir: Path) -> Passage:
         raise BedError(f"passage {pid}: passage.json `fields` is not a list of field ids")
     return Passage(id=pid, dir=pdir, text=text_path.read_text(encoding="utf-8"), fields=tuple(fields),
                    ideal=ideal, main_entity=meta.get("main_entity") or None,
+                   main_entity_aliases=check_aliases(pid, meta),
                    bundle_variant=meta.get("bundle_variant") or None,
                    document_date=meta.get("document_date") or None,
                    flow_variant=meta.get("flow_variant") or None, genre=meta.get("genre") or None, readings=check_readings(pid, meta.get("readings")))

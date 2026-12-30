@@ -4873,6 +4873,20 @@ def _protagonist_stoplist_veto(bundle: Any) -> Callable[[str], Optional[str]]:
     return lambda surface: forms.get(_stoplist_form(str(surface or ""), dets, as_written))
 
 
+def _title_remover(bundle: Any) -> Callable[[str], Optional[str]]:
+    """``remover(surface)``: the name in a surface that OPENS on a declared honorific or office title, as the name core
+    cuts it, else None. What `protagonist.match` compares with the declared main name."""
+    from kgspin_core.execution._honorific_coalescence import get_bundle_honorifics
+    from kgspin_core.execution._name_core import decompose
+    decl = _declared_decorations(bundle, get_bundle_honorifics(bundle))
+
+    def remover(surface: str) -> Optional[str]:
+        nc = decompose(surface, decl)
+        titled = (nc.honorific or nc.role) and not nc.generic and nc.start and nc.end == len(surface)
+        return nc.text if titled else None
+    return remover
+
+
 def _protagonist_pool(surfaces: Sequence[str], veto: Callable[[str], Optional[str]]
                       ) -> Tuple[List[str], List[Tuple[int, str, str]]]:
     """The surfaces `protagonist.match` reads, with every hard-vetoed one blanked (``match`` skips an empty
@@ -5585,11 +5599,13 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
     else:
         # A candidate the protagonist's own type's whole-surface stoplist hard-vetoes is never the protagonist
         _p_veto = _protagonist_stoplist_veto(bundle)
+        _untitle = _title_remover(bundle)
 
         def _p_match(cands: Sequence[TypedObject]) -> Any:
             pool, skipped = _protagonist_pool([o.attributes["surface"] for o in cands], _p_veto)
             for i, surface, token in skipped:
-                if _protagonist.match([surface], _decl, _lead, _trail, _is_self_ref_surface) is None:
+                if _protagonist.match([surface], _decl, _lead, _trail, _is_self_ref_surface,
+                                      without_title=_untitle) is None:
                     continue          # it would not have matched: nothing was skipped
                 _once(state, f"protagonist_stoplisted:{cands[i].object_id}", lambda c=cands[i], s=surface, t=token: _mark(
                     state, step, _protagonist.PROTAGONIST_DECLARATION, "refused",
@@ -5600,7 +5616,7 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
                     object_id=c.object_id, main_entity=_decl.name, token=t,
                     reason_code=PROTAGONIST_CANDIDATE_STOPLISTED,
                     **_bundle_input(f"{_type_key(bundle, bundle.protagonist.declaration_type)}.stoplist", t)))
-            return _protagonist.match(pool, _decl, _lead, _trail, _is_self_ref_surface)
+            return _protagonist.match(pool, _decl, _lead, _trail, _is_self_ref_surface, without_title=_untitle)
 
         _chosen = _p_match(_cands)
         # A DECLARED PROTAGONIST PRESENT VERBATIM IN THE TEXT IS A CANDIDATE
@@ -13013,7 +13029,7 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
         _chosen = _protagonist.match(_protagonist_pool([found[k]["surface"] for k in _found_keys],
                                                        _protagonist_stoplist_veto(bundle))[0],
                                      _protagonist.declaration(ctx.services), _lead, _trail,
-                                     _is_token)
+                                     _is_token, without_title=_title_remover(bundle))
         prot_rec_key = _found_keys[_chosen.index] if _chosen is not None else None
         self_ref_keys = {(_normalize(t), sec) for t in tokens for sec in {k[1] for k in found}}
         self_ref_resolved = {k for k in found if k in self_ref_keys and k != prot_rec_key
@@ -14061,7 +14077,8 @@ def discover_relationship_candidates(state: FlowState, step: CompiledStep, ctx: 
         _pool = list(canonical.values())
         _chosen = _protagonist.match(_protagonist_pool([o.attributes.get("surface", "") for o in _pool],
                                                        _protagonist_stoplist_veto(bundle))[0],
-                                     _protagonist.declaration(ctx.services), _lead, _trail)
+                                     _protagonist.declaration(ctx.services), _lead, _trail,
+                                     without_title=_title_remover(bundle))
         protagonist = _pool[_chosen.index] if _chosen is not None else None
     in_sentence: Dict[int, List[Tuple[int, TypedObject]]] = {}
     for obj in candidates:
@@ -14552,7 +14569,8 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
         _pool = list(canonical.values())
         _chosen = _protagonist.match(_protagonist_pool([o.attributes.get("surface", "") for o in _pool],
                                                        _protagonist_stoplist_veto(bundle))[0],
-                                     _protagonist.declaration(ctx.services), _lead, _trail)
+                                     _protagonist.declaration(ctx.services), _lead, _trail,
+                                     without_title=_title_remover(bundle))
         protagonist = _pool[_chosen.index] if _chosen is not None else None
         protagonist_id = protagonist.object_id if protagonist is not None else None
     self_re = _self_reference_regex(bundle)
