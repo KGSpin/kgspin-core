@@ -264,9 +264,22 @@ jobs:
   # tests/wiring_check/blueprint.pin names, the baselines from tests/wiring_check/baseline/. It fails by itself only on
   # a crash, a missing test or a field with no passage, read site or path; a baseline difference or a lower ideal-graph
   # score is printed for the reviewer, who decides.
-  wiring-check:
+  # The bed runs whole on each of two flows, one job per flow, side by side. One flow over the bed's 593 passages takes
+  # an estimated 60 to 85 minutes on this runner; the limit leaves room for a slow runner and for more passages.
+  wiring-check-flow:
+    name: wiring-check (${{ matrix.flow }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false                    # a failure on one flow does not hide the other flow's report
+      matrix:
+        include:
+          - flow: lorem_deep              # the flow the command runs when it is given no --flow
+            lorem_args: --coverage
+            report: lorem-report
+          - flow: lorem_fan_out
+            lorem_args: --flow lorem_fan_out
+            report: lorem-fan-out-report
     steps:
       - name: Check out kgspin-core
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -338,29 +351,36 @@ jobs:
       - name: Lorem passages against the baselines
         working-directory: kgspin-core
         run: >-
-          .venv/bin/python -m kgspin_core.wiring_check --blueprint ../kgspin-blueprint lorem --coverage
-          --allow-model-download --json lorem-report.json --markdown lorem-report.md
-
-      - name: Lorem passages against the baselines, on the fan-out flow
-        working-directory: kgspin-core
-        run: >-
-          .venv/bin/python -m kgspin_core.wiring_check --blueprint ../kgspin-blueprint lorem --flow lorem_fan_out
-          --allow-model-download --json lorem-fan-out-report.json --markdown lorem-fan-out-report.md
+          .venv/bin/python -m kgspin_core.wiring_check --blueprint ../kgspin-blueprint lorem ${{ matrix.lorem_args }}
+          --allow-model-download --json ${{ matrix.report }}.json --markdown ${{ matrix.report }}.md
 
       - name: Lorem report
         if: always()
         working-directory: kgspin-core
-        run: cat lorem-report.md lorem-fan-out-report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+        run: cat ${{ matrix.report }}.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: wiring-check-reports
+          name: wiring-check-reports-${{ matrix.flow }}
           path: |
             kgspin-core/coverage.json
-            kgspin-core/lorem-report.json
-            kgspin-core/lorem-report.md
-            kgspin-core/lorem-fan-out-report.json
-            kgspin-core/lorem-fan-out-report.md
+            kgspin-core/${{ matrix.report }}.json
+            kgspin-core/${{ matrix.report }}.md
           if-no-files-found: ignore
+
+  # One result for both flows, under the name the check had when one job ran them. It passes only when both flow jobs
+  # passed; a failed, cancelled, timed-out or skipped flow job fails it.
+  wiring-check:
+    needs: wiring-check-flow
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Both flows passed
+        env:
+          RESULT: ${{ needs.wiring-check-flow.result }}
+        run: |
+          echo "wiring-check on both flows: $RESULT"
+          test "$RESULT" = success
