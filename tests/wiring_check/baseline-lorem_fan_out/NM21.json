@@ -1,0 +1,83 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brask Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    111,
+    128
+   ]
+  },
+  {
+   "name": "Orvane",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    95,
+    101
+   ]
+  },
+  {
+   "name": "Orvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    18
+   ]
+  },
+  {
+   "name": "Orvane Limited",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    50,
+    64
+   ]
+  },
+  {
+   "name": "Quillon Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    74,
+    93
+   ]
+  },
+  {
+   "name": "Tellmark Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    28,
+    48
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvane Corporation",
+   "predicate": "acquired",
+   "object": "Tellmark Corporation",
+   "confidence": 0.987,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Orvane Limited",
+   "predicate": "acquired",
+   "object": "Quillon Corporation",
+   "confidence": 0.983,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

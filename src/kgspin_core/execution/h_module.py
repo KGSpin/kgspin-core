@@ -351,7 +351,7 @@ class DocumentContext:
     domain: Optional[str] = None  # e.g., "financial", "legal"
     h_module_version: str = H_MODULE_VERSION
     extraction_timestamp: datetime = field(default_factory=_utc_now)
-    model_used: str = "claude-code"
+    model_used: Optional[str] = None  # None: not stated
 
     def __post_init__(self):
         """Build lookup caches."""
@@ -582,7 +582,7 @@ class DocumentContext:
             domain=data.get("domain"),
             h_module_version=data.get("h_module_version", "v1.0.0"),
             extraction_timestamp=timestamp,
-            model_used=data.get("model_used", "claude-code"),
+            model_used=data.get("model_used"),
         )
 
 

@@ -1,15 +1,13 @@
 """The occurrence classifier behind `case: positional`.
 
 Capitalisation counts only MID-SENTENCE: a sentence's first word, a line's first word (a heading, a table cell, a
-list row) and a Title-Case line are UNINFORMATIVE. `zero_determiner` refines it: a capitalised occurrence right
-after a declared determiner does not count.
+list row) and a Title-Case line are UNINFORMATIVE.
 """
 
 from __future__ import annotations
 
 import pytest
 
-from kgspin_core.capabilities.adornments import AnchorEntryError, validate_entry
 from kgspin_core.execution._positional_case import (CAPITALISED, LOWERCASE, UNINFORMATIVE, SentenceIndex,
                                                     any_capitalised, classify)
 
@@ -45,15 +43,11 @@ def test_bug371_the_occurrence_classes(text, word, want):
     assert _cls(text, word) == want
 
 
-def test_bug371_any_capitalised_with_and_without_zero_determiner():
-    t, idx = _doc("Customers use the Orbit daily. Others prefer Orbit at night.")
-    first = t.find("Orbit")
-    second = t.find("Orbit", first + 1)
-    dets = frozenset({"the", "a", "an"})
-    assert any_capitalised(t, idx, [(first, first + 5)], function_words=FW)
-    assert not any_capitalised(t, idx, [(first, first + 5)], function_words=FW, determiners=dets)
-    assert any_capitalised(t, idx, [(first, first + 5), (second, second + 5)], function_words=FW,
-                           determiners=dets)
+def test_bug371_one_capitalised_occurrence_is_enough():
+    t, idx = _doc("Customers use the Orbit daily. Others prefer orbit at night.")
+    first, second = t.find("Orbit"), t.find("orbit")
+    assert any_capitalised(t, idx, [(first, first + 5), (second, second + 5)], function_words=FW)
+    assert not any_capitalised(t, idx, [(second, second + 5)], function_words=FW)
 
 
 def test_bug371_a_positional_token_must_itself_be_written_capitalised():
@@ -61,9 +55,3 @@ def test_bug371_a_positional_token_must_itself_be_written_capitalised():
     a = t.find("Vantor labs")
     assert not any_capitalised(t, idx, [(a, a + 11)], function_words=FW, token="labs")
     assert any_capitalised(t, idx, [(a, a + 11)], function_words=FW, token="vantor")
-
-
-def test_bug371_zero_determiner_is_refused_without_case_positional():
-    assert validate_entry("stoplist", {"tokens": ["orbit"], "case": "positional", "zero_determiner": True})
-    with pytest.raises(AnchorEntryError, match="refines case: positional"):
-        validate_entry("stoplist", {"tokens": ["orbit"], "zero_determiner": True})

@@ -20,7 +20,7 @@ from kgspin_core.capabilities.relationship_sources import (
     SOURCE_ANCHOR, SOURCE_MODEL_PROPOSAL,
 )
 from kgspin_core.flow import spine_bindings
-from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from kgspin_core.flow.spine_bindings import _emit_bound_edge
 from kgspin_core.flow.state import FlowState
 
@@ -44,7 +44,7 @@ def _emit(monkeypatch, held):
     by_triple = {triple: held} if held is not None else {}
     rels = []
     made, _ = _emit_bound_edge(
-        st, CompiledStep(0, CAPABILITIES["extract_relationships_trigger"], (), {}), None,
+        st, compiled_step(0, CAPABILITIES["extract_relationships_trigger"], (), {}), None,
         hit=SimpleNamespace(predicate=_PRED, confidence=0.9, declared_token="principal bank subsidiary is",
                             anchor_span="", matched_surface=""),
         seats={"subject_types": ["COMPANY"], "object_types": ["COMPANY"]},

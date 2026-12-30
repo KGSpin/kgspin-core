@@ -32,16 +32,6 @@
  "relationships": [
   {
    "subject": "Brassvane Corporation",
-   "predicate": "acquired",
-   "object": "Pellam Corporation",
-   "confidence": 0.9315,
-   "sources": [
-    "model_proposal"
-   ],
-   "support": 1
-  },
-  {
-   "subject": "Brassvane Corporation",
    "predicate": "divested",
    "object": "Orvik Corporation",
    "confidence": 0.9925,

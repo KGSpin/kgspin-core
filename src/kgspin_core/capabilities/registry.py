@@ -38,7 +38,7 @@ from kgspin_core.capabilities._types import (
     Port,
     as_mapping,
 )
-from kgspin_core.capabilities.evidence_families import DETECTOR_FAMILIES
+from kgspin_core.capabilities.evidence_families import DETECTOR_FAMILIES, ONE_MODEL_DETECTORS
 from kgspin_core.capabilities.sieves import SIEVE_NAMES
 from kgspin_core.capabilities.span_completion_fns import (
     DEFAULT_SPAN_COMPLETION_FN, SPAN_COMPLETION_FN_NAMES)
@@ -97,13 +97,13 @@ def _knob(
 
 
 #: THE PER-FEATURE ABLATION KNOBS
-#: (the feature-wireup contract §2). Default = ON = today's main; the
+#: (the feature-wireup contract §2). Every flow writes each one on its host steps; the
 #: declared OFF reproduces the behaviour before the feature landed. One factory
 #: per knob because a feature that acts at several steps is declared on each of
 #: them under the SAME name (the contract's namespace names the feature, not a
 #: capability: see ``capabilities/feature_knobs.py`` for the mapping).
 _FEATURE_PROVENANCE = ("Feature-wireup contract §2: 'every merged feature has a declared ON/OFF "
-                       "knob, default ON, and a declared OFF that reproduces the behaviour before it landed'.")
+                       "knob and a declared OFF that reproduces the behaviour before it landed'.")
 
 
 def _span_attributed_votes_knob() -> KnobSpec:
@@ -112,17 +112,38 @@ def _span_attributed_votes_knob() -> KnobSpec:
         "Span-attributed votes (contract `typing.span_attributed_votes`). "
         "true: a detector vote placed on a candidate's mention COUNTS only when "
         "cast on that candidate's own name-core span (else excluded "
-        "span_mismatch / compound_to_lead). false: every vote placed on the "
+        "span_mismatch). false: every vote placed on the "
         "mention counts there, as before span attribution.",
         provenance=_FEATURE_PROVENANCE + " Feature: span-attributed votes (vote attribution and "
-        "state export).", default=True, has_default=True)
+        "state export).", required=True, bootstrap=True)
 
 
-#: PIPELINE concerns of the declared NER
-#: models are flow-stage knobs, never bundle fields. A flow cannot NAME a model —
-#: only shape how the artifact's declared ones run. Defaults reproduce today.
-_NER_MODELS_PROVENANCE = ("READING: a pipeline concern of the declared NER models is a flow-stage "
-                          "knob, never a bundle field.")
+#: The flow names the models a step runs and shapes how they run; the bundle says what their labels mean for its own
+#: types.
+_NER_MODELS_PROVENANCE = "How a step's own models run is the flow's to say, never the bundle's."
+
+
+def _models_knob(description: str, families: Tuple[str, ...] = DETECTOR_FAMILIES, **kw) -> KnobSpec:
+    return _knob(
+        "models", KnobType.MODELS_BY_FAMILY,
+        description + " A map from detector to a list of models, each written name@revision. A detector that is left "
+        "out does not run; one that is written and names no model is refused.",
+        provenance="The flow names every local model on the step that uses it.", members=families, required=True, **kw)
+
+
+def _seat_check_models_knob() -> KnobSpec:
+    return _models_knob("The name detector this step asks about the names that stand in a relationship's seats. An "
+                        "empty map asks none: the seats rest on the evidence the names already have, and the run needs no "
+                        "detector for this step.", SEAT_CHECK_FAMILIES, may_be_empty=True)
+
+
+def _model_knob(name: str, description: str, **kw) -> KnobSpec:
+    return _knob(name, KnobType.MODEL, description + " Written name@revision.",
+                 provenance="The flow names every local model on the step that uses it.", **kw)
+
+
+#: The detector a relationship step may ask about the names in its seats.
+SEAT_CHECK_FAMILIES: Tuple[str, ...] = ONE_MODEL_DETECTORS
 
 
 def _ner_model_knobs() -> List[KnobSpec]:
@@ -138,17 +159,17 @@ def _ner_model_knobs() -> List[KnobSpec]:
               "its own span, so span attribution excludes a sub-span vote as for one "
               "model. Inert with one `ner` model.",
               provenance=_NER_MODELS_PROVENANCE, members=NER_SPAN_MERGE_RULES,
-              default="exact_or_containment_longest", has_default=True),
+              required=True, bootstrap="exact_or_containment_longest"),
         _knob("batch_sentences", KnobType.INTEGER,
               "Sentences fed to each declared model per `nlp.pipe` batch. Throughput "
               "only: output-invariant (asserted). 1 = one call per sentence, as before.",
-              provenance=_NER_MODELS_PROVENANCE, minimum=1, default=1, has_default=True),
+              provenance=_NER_MODELS_PROVENANCE, minimum=1, required=True, bootstrap=1),
         _knob("max_resident_models", KnobType.INTEGER,
               "Memory budget per worker: the most distinct declared models (syntax + "
               "ner) this step may hold loaded. An effective set above it is REFUSED "
               "(model_detection refused, reason max_resident_models), never trimmed. "
-              "Default sized from the T5 RSS measurement (dev-report D5).",
-              provenance=_NER_MODELS_PROVENANCE, minimum=1, default=2, has_default=True),
+              "The starting value is sized from a memory measurement.",
+              provenance=_NER_MODELS_PROVENANCE, minimum=1, required=True, bootstrap=2),
     ]
 
 
@@ -157,12 +178,12 @@ def _mention_index_knob() -> KnobSpec:
         "mention_index", KnobType.BOOLEAN,
         "Positional mention index (contract `identity_snap.mention_index`). "
         "true: identity by OVERLAP — overlapping detections are one object (name "
-        "core, maker split) and votes / model hits / claimed runs attach by "
+        "core) and votes / model hits / claimed runs attach by "
         "position. false: string identity (normalized surface and section), as "
         "before the mention index; span-attributed votes then have no positional placement "
         "to attribute and are inert.",
         provenance=_FEATURE_PROVENANCE + " Feature: the positional mention "
-        "index.", default=True, has_default=True)
+        "index.", required=True, bootstrap=True)
 
 
 _TABLE: Tuple[Capability, ...] = (
@@ -185,8 +206,8 @@ _TABLE: Tuple[Capability, ...] = (
                     "execution/signature_blocks.normalize_signature_blocks."
                 ),
                 members=("off", "sentences"),
-                default="off",
-                has_default=True,
+                required=True,
+                bootstrap="off",
             ),
             _knob(
                 "file_types",
@@ -227,6 +248,7 @@ _TABLE: Tuple[Capability, ...] = (
                 KnobType.INTEGER,
                 "Maximum characters per chunk.",
                 provenance="Declared by all five chunking flows (4000 / 12000).",
+                required=True, bootstrap=4000,
                 minimum=1,
             ),
             _knob(
@@ -234,13 +256,13 @@ _TABLE: Tuple[Capability, ...] = (
                 KnobType.INTEGER,
                 "Characters of overlap between adjacent chunks.",
                 provenance="Declared by all five chunking flows (200 / 400).",
+                required=True, bootstrap=0,
                 minimum=0,
             ),
             _knob(
                 "boundary_rule",
                 KnobType.ENUM,
-                "How chunk boundaries are chosen. content_defined ("
-                "the default): "
+                "How chunk boundaries are chosen. content_defined: "
                 "candidate cuts are block ends (paragraph, list block, table "
                 "run, layout region), and a candidate is a cut where a hash of "
                 "the last bytes of the block it closes says so, so every "
@@ -252,12 +274,12 @@ _TABLE: Tuple[Capability, ...] = (
                 "before content-defined chunking when selected — the same chunks and the same "
                 "ledger rows; the declared rollback.",
                 provenance=("Content-defined chunking, accepted conditionally: content_defined stays "
-                            "default unless "
+                            "the starting value unless "
                             "the re-tune's round-0 holdout recall falls below "
                             "greedy's by more than noise."),
                 members=("content_defined", "greedy"),
-                default="content_defined",
-                has_default=True,
+                required=True,
+                bootstrap="content_defined",
             ),
             _knob(
                 "min_chars",
@@ -265,14 +287,12 @@ _TABLE: Tuple[Capability, ...] = (
                 "content_defined only: a chunk under min_chars merges with the "
                 "next chunk of its layout region when the two fit in "
                 "max_chars; the hash cut targets (min_chars + max_chars) / 2 "
-                "characters per chunk. Must be below max_chars; a flow that "
-                "writes a max_chars at or under this default and no min_chars "
-                "runs at half its max_chars, ledgered.",
+                "characters per chunk. Must be below max_chars.",
                 provenance=("Chunking plan: ~2,000 / ~4,000, "
                             "schema-declared, not registry-hidden."),
                 minimum=1,
-                default=2000,
-                has_default=True,
+                required=True,
+                bootstrap=2000,
             ),
         ]),
         engine_constants=as_mapping([
@@ -307,6 +327,7 @@ _TABLE: Tuple[Capability, ...] = (
     # -- rel-first opening --------------------------------------------------
     Capability(
         name="scan_relationship_signals",
+        reads_syntax=True,
         mechanisms=(
             "keyword_capture", "window_scoping",
             "section_scoping",
@@ -314,8 +335,6 @@ _TABLE: Tuple[Capability, ...] = (
             # constant on the step) and F8 (window_tokens, the legacy token
             # budget, declared by the flow instead of held in the engine).
             "confidence_floor_gate", "policy_cap",
-            # relationship negation binds at hit birth, here
-            "negation_bind",
          "declared_input",),
         summary="Locate relationship signals in text before any entity exists.",
         consumes=(Port("layout_document", _ONE),),
@@ -347,14 +366,16 @@ _TABLE: Tuple[Capability, ...] = (
                 "window: filter = only candidates whose SETTLED verdict is one "
                 "of the expected types may seat (legacy); mass = the expected "
                 "types are read against the endpoint-universe MASS (v6.3 "
-                "Option-B, the current binder). ABSENT = filter when "
-                "fan_window is set, mass otherwise (schema). Travels on the "
+                "Option-B, the current binder). Written wherever fan_window "
+                "is. Travels on the "
                 "anchor_window records; bind_relationships applies it.",
                 provenance=(
                     "pipeline schema relationship_signal_step.endpoint_types_as "
                     "and RETEST-DESIGN N1 (Option B as a lever)."
                 ),
                 members=("filter", "mass"),
+                required_with="fan_window",
+                bootstrap="mass",
             ),
         ]),
         # NO POLICY TABLE. `window_tokens` and `sentence_size_estimate` were
@@ -490,14 +511,13 @@ _TABLE: Tuple[Capability, ...] = (
         name="coalesce_slugs",
         mechanisms=(
             "identity_coalescence",
-            # The maker split on the fan-out family's candidates (flow-family
-            # parity).
+            # The readings of a compound name, raised beside it
             "mention_cluster",
          "declared_input",
             # The embedded-master claim, before
-            # the maker split; it reads the layout text and casts the host's vote
+            # the readings are raised; it reads the layout text and casts the host's vote
             "embedded_master",
-            # The stoplist at the head + maker-split reads
+            # The stoplist at the head reads
             "master_stoplist",),
         summary="Coalesce slug candidates into entity candidates under one identity rule.",
         consumes=(Port("slug_candidate", _MANY), Port("layout_document", _ONE),
@@ -535,7 +555,7 @@ _TABLE: Tuple[Capability, ...] = (
             "mention_index", "mention_cluster",
             # The embedded-master claim
             "embedded_master",
-            # The stoplist at the head + decoration reads
+            # The stoplist at the head reads
             "master_stoplist",
             # The shared declared-name search at
             # birth-time resolution, on a flow that runs no evidence_anchors
@@ -551,17 +571,7 @@ _TABLE: Tuple[Capability, ...] = (
         emits=(Port("entity_candidate", _OPT_MANY), Port("entity_window", _OPT_MANY)),
         mutates=("evidence_markers",),
         knobs=as_mapping([
-            _knob(
-                "components",
-                KnobType.LIST_OF_ENUM,
-                "Evidence families that detect here; each is its own family.",
-                provenance=(
-                    "discovery_* flows ([spacy] / [spacy, gliner]).  Members are "
-                    "the R4 detector families."
-                ),
-                members=DETECTOR_FAMILIES,
-                required=True,
-            ),
+            _models_knob("The detectors that run here and the models each one runs; each is its own evidence family."),
             _knob(
                 "entity_window",
                 KnobType.INTEGER,
@@ -590,12 +600,12 @@ _TABLE: Tuple[Capability, ...] = (
                     "coref map keyed on protagonist.self_reference; the v6.3 fan-out "
                     "birth_slugs self-reference sweep (2026-08-31)."
                 ),
-                default=False, has_default=True,
+                required=True, bootstrap=False,
             ),
             _knob(
                 "birth_components",
                 KnobType.LIST_OF_ENUM,
-                "Which of the declared components BIRTH candidates; the others "
+                "Which of the step's detectors BIRTH candidates; the others "
                 "contribute evidence markers to candidates already born (a "
                 "typer). ABSENT = every declared component births (current). "
                 "Legacy: discovery_deep = GLiNER birth per chunk; rapid/"
@@ -627,8 +637,8 @@ _TABLE: Tuple[Capability, ...] = (
                     "measured behaviour until a flow file says otherwise."
                 ),
                 members=("first_per_chunk", "all"),
-                default="first_per_chunk",
-                has_default=True,
+                required=True,
+                bootstrap="first_per_chunk",
             ),
             _mention_index_knob(),
             _span_attributed_votes_knob(),
@@ -690,7 +700,9 @@ _TABLE: Tuple[Capability, ...] = (
             # Model hits attach to the candidate mention they overlap
             "mention_index",
             # ... and count only when cast on its name-core span
-            "vote_attribution",),
+            "vote_attribution",
+            # A name cut from a run loses its title, and has its own readings raised
+            "mention_cluster",),
         summary="Emit model-NER evidence over the candidates.",
         consumes=(Port("entity_candidate", _MANY), Port("layout_document", _ONE),
                   Port("anchor_window", _OPT_MANY)),
@@ -698,27 +710,18 @@ _TABLE: Tuple[Capability, ...] = (
         emits=(Port("entity_candidate", _OPT_MANY),),
         mutates=("evidence_markers",),
         knobs=as_mapping([
-            _knob(
-                "components",
-                KnobType.LIST_OF_ENUM,
-                "Evidence families contributing here; each is its own family.",
-                provenance=(
-                    "fan_out_balanced: 'components: [spacy, gliner]  # each its "
-                    "own family; evidence semantics only'."
-                ),
-                members=DETECTOR_FAMILIES,
-                required=True,
-            ),
+            _models_knob("The detectors that contribute evidence here and the models each one runs; each is its own "
+                         "evidence family."),
             _knob(
                 "birth_components",
                 KnobType.LIST_OF_ENUM,
-                "Which of the declared components may BIRTH a candidate from a "
+                "Which of the step's detectors may BIRTH a candidate from a "
                 "hit whose surface no slug candidate carries, inside the anchor "
                 "windows only. ABSENT = none: evidence only, byte-identical "
                 "(the fan-out contract since 2026-08-28). A born hit passes the "
                 "detector instance-shape gate discovery's births pass (a "
                 "number, a function word or a bare common noun births "
-                "nothing). Must be a subset of components; declared without "
+                "nothing). Must be a subset of `models`; declared without "
                 "anchor windows on the wire (no fan_window) it fails the run. "
                 "With fan_window declared, a document with zero anchors births "
                 "nothing and says so (window_scoping no_op, fan_window_empty; "
@@ -744,7 +747,6 @@ _TABLE: Tuple[Capability, ...] = (
     Capability(
         name="evidence_anchors",
         mechanisms=(
-            # `negation_bind` moved to scan_relationship_signals (relationship negation binds at hit birth)
             "anchor_assert", "suppression", "capitalization",
             # On a flow with no detect_entities (fan-out) the anchor producer's proposals are
             # placed here by position; on every flow the one-vote-per-entry rule drops a duplicate here
@@ -783,12 +785,7 @@ _TABLE: Tuple[Capability, ...] = (
             "protagonist_declaration",
         ),
         summary="Emit anchor assertions and vetoes, including negation-cue binding.",
-        # ``rel_signal`` was undeclared
-        # and is read. The flow comment says so in as many words -- "includes
-        # negation-cue binding" -- and negation binds a cue to a REL ANCHOR
-        # HIT, so the input is the capability's contract, not an internal.
-        # OPTIONAL: a flow with no rel scan still runs this step, and the
-        # handler emits ``negation_bind no_op``.
+        # ``rel_signal`` is OPTIONAL: a flow with no rel scan still runs this step.
         consumes=(Port("entity_candidate", _MANY), Port("layout_document", _ONE),
                   Port("rel_signal", _OPT_MANY)),
         # The protagonist PLACEHOLDER, when no candidate is the
@@ -805,6 +802,7 @@ _TABLE: Tuple[Capability, ...] = (
     ),
     Capability(
         name="enrich_relation_model",
+        reads_syntax=True,
         # ``endpoint_type_binding`` was EMITTED and not
         # declared, and R10 turns that into a ContractBreach that killed
         # fan_out_deep on 10 of 14 pinned filings after 137-479 s of GLiREL.
@@ -862,6 +860,18 @@ _TABLE: Tuple[Capability, ...] = (
                   Port("entity_window", _OPT_MANY), Port("rel_signal", _OPT_MANY),
                   Port("relationship_candidate", _OPT_MANY)),
         emits=(Port("relationship_candidate", _OPT_MANY),),
+        knobs=as_mapping([
+            _model_knob("model", "The relation model that proposes the relationships.", required=True),
+            _knob(
+                "pair_threshold",
+                KnobType.FLOAT,
+                "The lowest relation-model score the step keeps, where the bundle leaves it to the step: its "
+                "`relation_model.relation_threshold` is null, and a relationship has no "
+                "`confidence_floor.model_proposal` to take the lowest of.",
+                provenance="The counterpart of extract_relationships_hmodule.pair_threshold.",
+                required=True, bootstrap=0.3, minimum=0.0, maximum=1.0,
+            ),
+        ]),
         provenance=(
             "fan_out_deep ('full model evidence plus GLiREL enrichment'); named "
             "by R1 among the additions."
@@ -869,22 +879,23 @@ _TABLE: Tuple[Capability, ...] = (
     ),
     Capability(
         name="register_doc_aliases",
+        reads_syntax=True,
         mechanisms=(
             "doc_alias_registration", "doc_alias_resolution",
             "self_reference_registration", "use_precedence",
             "provenance_dedupe",
         ),
-        summary="Register document-scoped short forms of established entities.",
-        # Same finding as evidence_keywords, same disposition. Doc aliases are established
-        # by one candidate SURFACE heading or suffix-stripping to another; the
-        # registry is built from this document's candidates and discarded with
+        summary="Join the spellings of one name inside the document, by the record each entity type declares.",
+        # Same finding as evidence_keywords, same disposition. Names are joined by the
+        # key steps of their type's `document_name_matching`; a type with no record joins
+        # none. The keys are built from this document's candidates and discarded with
         # the run. There is no layout question in that, and the depth-8 walk
         # agrees: ``entity_candidate`` only.
         consumes=(Port("entity_candidate", _MANY),
                   # C7: a
                   # DEFINED TERM — `<name> ("<short>")` — is read off the
                   # layout text beside a recorded span. Optional: a flow with
-                  # no layout registers the surface arms exactly as before.
+                  # no layout runs the other key steps.
                   Port("layout_document", Cardinality.ZERO_OR_ONE),),
         emits=(Port("doc_alias", _OPT_MANY),),
         mutates=("evidence_markers",),
@@ -894,7 +905,8 @@ _TABLE: Tuple[Capability, ...] = (
                 KnobType.BOOLEAN,
                 "Run the self-reference check by normalised key after every "
                 "alias arm: a candidate whose whole key is a key of the "
-                "registrant's declared names, their legal-form-stripped forms, "
+                "registrant's declared names, their legal-form-stripped forms "
+                "(where its type's record lists `strip_legal_suffix`), "
                 "the bundle's self-reference tokens or the registrant's "
                 "captured aliases resolves onto the registrant. The flow arms "
                 "the mechanism; the bundle's declarations feed it. Default "
@@ -907,12 +919,11 @@ _TABLE: Tuple[Capability, ...] = (
                     "'pipeline chooses the mechanism, "
                     "bundle arms it')."
                 ),
-                default=False, has_default=True,
+                required=True, bootstrap=False,
             ),
         ]),
         provenance=(
-            "All six deterministic flows: 'register_doc_aliases  # "
-            "established-entity short forms (R4)'.  The dynamic half of "
+            "All six deterministic flows.  The dynamic half of "
             "anchor-object SPEC s4: '(the \"X\") both asserts corporate-body on "
             "the preceding name and registers X as a self-ref for THAT document "
             "only.'"
@@ -1054,7 +1065,7 @@ _TABLE: Tuple[Capability, ...] = (
          "evidence_weight_applied",
          # dropped-label vote (per pair): the label votes reach every candidate the collapse reads
          "label_vote",
-         # a type's `match: last_word` stoplist entries, for candidates born since the anchors were read
+         # a type's `last_word` stoplist entries, for candidates born since the anchors were read
          "suppression",),
         summary="Collapse marker arrays into a type verdict under an inline policy.",
         consumes=(
@@ -1092,17 +1103,6 @@ _TABLE: Tuple[Capability, ...] = (
                     "capabilities.contracts.validate_observation_policy."
                 ),
                 required=True,
-            ),
-            _knob(
-                "components",
-                KnobType.LIST_OF_ENUM,
-                "External evidence contributors at this step (registry ids).",
-                provenance=(
-                    "pipeline schema, observation_step components: 'EVIDENCE "
-                    "SEMANTICS ONLY -- no override mode exists.'  None of the "
-                    "eight ratified flows declares it on observe_type."
-                ),
-                members=DETECTOR_FAMILIES,
             ),
         ]),
         contracts=frozenset({ContractKind.OBSERVATION}),
@@ -1157,8 +1157,8 @@ _TABLE: Tuple[Capability, ...] = (
                     "appears; plan: "
                     "'Default ON behind a declared flow knob'."
                 ),
-                default=True,
-                has_default=True,
+                required=True,
+                bootstrap=True,
             ),
         ]),
         provenance=(
@@ -1262,6 +1262,7 @@ _TABLE: Tuple[Capability, ...] = (
     ),
     Capability(
         name="admit",
+        reads_syntax=True,
         mechanisms=(
             "graduation_gate", "entityhood_veto",
             "endpoint_bound_on_mass", "provenance_dedupe",
@@ -1276,8 +1277,8 @@ _TABLE: Tuple[Capability, ...] = (
             "endpoint_untyped", "provenance_invariant",
             # A declared contradictor lowers a relationship's confidence at admission
             "seat_choice",
-            # A negated relationship anchor (bound at hit birth) refuses every producer's edge on the pair it governs
-            "negation_bind",
+            # A reading its sentence denies, or only supposes, loses the declared weight
+            "assertion",
             # One record per admitted entity: its identity key, its mentions and the sources of its counted votes;
             # two admitted entities on one identity key are refused as an engine defect
             "identity_record",
@@ -1362,8 +1363,8 @@ _TABLE: Tuple[Capability, ...] = (
             # `state.has("layout_document")`. ZERO_OR_ONE, as on
             # `clean_candidates` / `register_doc_aliases`.
             Port("layout_document", Cardinality.ZERO_OR_ONE),
-            # The relationship anchor hits, read for the negation the scan bound on them (`_negated_edges`).
-            # OPTIONAL: a flow with no relationship scan has none, and the rule then reads nothing.
+            # The relationship anchor hits, read for the declared words of a sentence that its assertion and its
+            # contrasts are judged by. OPTIONAL: a flow with no relationship scan has none.
             Port("rel_signal", _OPT_MANY),
         ),
         emits=(
@@ -1397,8 +1398,8 @@ _TABLE: Tuple[Capability, ...] = (
                     "LEGACY-DOSSIER s1 step 12."
                 ),
                 members=("all_typed", "rel_participants"),
-                default="all_typed",
-                has_default=True,
+                required=True,
+                bootstrap="all_typed",
             ),
             # `zero_support_admission` and `zero_support_mention_floor` are RETIRED
             # with the zero-support arm.
@@ -1419,8 +1420,8 @@ _TABLE: Tuple[Capability, ...] = (
                     "COMPANY over a product name the model never emitted."
                 ),
                 members=SPAN_COMPLETION_FN_NAMES,
-                default=DEFAULT_SPAN_COMPLETION_FN,
-                has_default=True,
+                required=True,
+                bootstrap=DEFAULT_SPAN_COMPLETION_FN,
             ),
         ]),
         contracts=frozenset({ContractKind.ADMISSION}),
@@ -1449,6 +1450,7 @@ _TABLE: Tuple[Capability, ...] = (
     # -- rel binding --------------------------------------------------------
     Capability(
         name="claim_spans",
+        reads_syntax=True,
         # `endpoint_type_binding` because this step draws its candidate scope
         # through `_seat_universe`, which announces every hard-vetoed candidate
         # it excludes. That exclusion is a GATE and R10 binds it to whichever
@@ -1485,7 +1487,7 @@ _TABLE: Tuple[Capability, ...] = (
         emits=(Port("span_claim", _OPT_MANY),
                Port("entity_candidate", _OPT_MANY),),
         mutates=("evidence_markers",),
-        knobs=as_mapping([_mention_index_knob()]),
+        knobs=as_mapping([_mention_index_knob(), _seat_check_models_knob()]),
         provenance=(
             "AMENDMENT-7, on the measured composition defect: "
             "the claim and the birth shipped inside `bind_relationships`, "
@@ -1498,6 +1500,7 @@ _TABLE: Tuple[Capability, ...] = (
     ),
     Capability(
         name="bind_relationships",
+        reads_syntax=True,
         parses=True,
         mechanisms=(
             # Under the collapse order this step only SEATS; what it no longer makes is ledgered
@@ -1509,7 +1512,7 @@ _TABLE: Tuple[Capability, ...] = (
             "rel_endpoint_binding",
             # Census #75 via the fan-out bind arm's coordinated members
             "coordinated_subject_type",
-            "negation_bind", "anchor_participant_exclusion",
+            "anchor_participant_exclusion",
             "endpoint_type_binding", "endpoint_direction", "window_scoping",
             "seat_prior",
             # Seats the possessive fixed point's claims on fan-out.
@@ -1624,7 +1627,7 @@ _TABLE: Tuple[Capability, ...] = (
                 "before dependency-first seating on this family).",
                 provenance=_FEATURE_PROVENANCE + " Feature: dependency-first seating ("
                 "fan-out follows discovery).",
-                default=True, has_default=True),
+                required=True, bootstrap=True),
             _knob(
                 "policy",
                 KnobType.BLOCK,
@@ -1656,15 +1659,13 @@ _TABLE: Tuple[Capability, ...] = (
                 "The DOMAIN-varying floor is the per-type "
                 "`ontology.<T>.confidence_floor` at `admit`. Two different "
                 "values, one home each (SPEC §D judgement 1).\n\n"
-                "WHAT THE QUANTITY ACTUALLY IS ON THIS ENGINE, AND WHY 0.50 "
-                "IS NOT ITS SCALE (F3-FLOOR-QUANTITY, "
-                "2026-09-07). `rel[\"confidence\"]` here is the ANCHOR's "
+                "WHAT THE QUANTITY ACTUALLY IS ON THIS ENGINE, AND WHY LEGACY'S "
+                "0.50 IS NOT ITS SCALE. `rel[\"confidence\"]` here is the ANCHOR's "
                 "`signal_strength`, carried onto the triple unchanged — the "
                 "v6.3 spine computes no combinatorial triple score, because the "
-                "CSP binder replaced the legacy triple scorer. On the shipped "
-                "artifact every anchor scores 0.3, so a floor of 0.50 refuses "
-                "EVERY edge of EVERY predicate, which is how `holds_position_at` "
-                "was found unreachable end to end. Legacy's 0.50 was calibrated "
+                "CSP binder replaced the legacy triple scorer. A floor above "
+                "a predicate's declared `signal_strength` refuses every anchor "
+                "edge of that predicate. Legacy's 0.50 was calibrated "
                 "against a scorer that is not on this engine.\n\n"
                 "So: the floor is kept as an OPTIONAL policy with NO registry "
                 "default (absent = no gate = byte-identical), the flows of "
@@ -1804,6 +1805,7 @@ _TABLE: Tuple[Capability, ...] = (
     ),
     Capability(
         name="extract_relationships_hmodule",
+        reads_syntax=True,
         parses=True,
         mechanisms=(
             "relation_model_enrichment", "rel_endpoint_binding",
@@ -1812,7 +1814,6 @@ _TABLE: Tuple[Capability, ...] = (
             # Census #73, GLiREL's internal threshold / top_k
             "glirel_score_threshold",
             # `excludes_tie_break` removed
-            "negation_bind",
          "window_scoping",
          # List co-members (`co_member_provisional`): the
          # co-member edge goes on the wire tagged undecided.
@@ -1850,47 +1851,36 @@ _TABLE: Tuple[Capability, ...] = (
                     "(fan_out_unified DEEP_GLIREL_ANCHOR_AWARE, thr 0.5, top_k 3)."
                 ),
                 members=("per_typed_pair", "per_anchor_predicate"),
-                default="per_typed_pair",
-                has_default=True,
+                required=True,
+                bootstrap="per_typed_pair",
             ),
             _knob(
                 "pair_threshold",
                 KnobType.FLOAT,
                 "GLiREL score floor under mode=per_typed_pair (tuning-round-1 "
-                "T3 lever: the competes_with spray). Default = the tool default "
-                "this mode always ran at.",
+                "T3 lever: the competes_with spray).",
                 provenance=(
                     "Exported for blueprint's threshold-sweep "
                     "cells; schema hmodule_step.pair_threshold."
                 ),
-                default=0.3, has_default=True, minimum=0.0, maximum=1.0,
+                required=True, bootstrap=0.3, minimum=0.0, maximum=1.0,
             ),
             _knob(
                 "anchor_threshold",
                 KnobType.FLOAT,
                 "GLiREL score floor under mode=per_anchor_predicate.",
                 provenance="Legacy fan_out_deep verifier threshold 0.5.",
-                default=0.5, has_default=True, minimum=0.0, maximum=1.0,
+                required=True, bootstrap=0.5, minimum=0.0, maximum=1.0,
             ),
-            _knob(
-                "nli_verify",
-                KnobType.BOOLEAN,
-                "Verify each heavy proposal through a cross-encoder entailment "
-                "check before it reaches the wire.",
-                provenance=(
-                    "Legacy discovery head NLI verification (discovery_nli_"
-                    "enabled), bound as a declared knob on the Phase B "
-                    "order 2026-09-01. Default OFF, as legacy production had it."
-                ),
-                default=False,
-                has_default=True,
-            ),
+            _model_knob("model", "The relation model that proposes the relationships.", required=True),
+            _model_knob("nli_model", "The entailment model that verifies each proposal before it reaches the wire. "
+                        "Named, it runs; left out, no proposal is verified."),
             _knob(
                 "nli_entailment_min",
                 KnobType.FLOAT,
                 "Minimum entailment probability for a verified proposal.",
                 provenance="Legacy bundle default nli_entailment_min = 0.50.",
-                default=0.5, has_default=True, minimum=0.0, maximum=1.0,
+                required=True, bootstrap=0.5, minimum=0.0, maximum=1.0,
             ),
         ]),
         provenance=(
@@ -1907,6 +1897,7 @@ _TABLE: Tuple[Capability, ...] = (
     ),
     Capability(
         name="extract_relationships_trigger",
+        reads_syntax=True,
         parses=True,
         mechanisms=(
             # Under the collapse order this step only SEATS; what it no longer makes is ledgered
@@ -1916,7 +1907,6 @@ _TABLE: Tuple[Capability, ...] = (
             "keyword_capture", "rel_endpoint_binding", "endpoint_type_binding",
             # Census #75, a coordinated subject member outside subject_types
             "coordinated_subject_type",
-            # `negation_bind` removed: a negated anchor's edge is refused at admission, not here
             "seat_prior",
          "window_scoping",
             # The ported syntactic constraint and what it enables.
@@ -1964,7 +1954,7 @@ _TABLE: Tuple[Capability, ...] = (
             # (dependency_first / seat_prior_on_bound_anchor) says so, once
             "declared_input",
             # schema 6.3.24:
-            # the declared predicate formed lead -> remainder from a maker split
+            # the declared predicate formed lead -> remainder from a split compound name
             "compound_formation",),
         summary="Discovery trigger rule: trigger keyword in a sentence; the dependency parse seats the subject and object, typed subject before / typed object after it where the parse is silent.",
         consumes=(
@@ -1985,6 +1975,7 @@ _TABLE: Tuple[Capability, ...] = (
                Port("entity_candidate", _OPT_MANY),),
         mutates=("evidence_markers",),
         knobs=as_mapping([
+            _seat_check_models_knob(),
             _knob(
                 "dependency_first", KnobType.BOOLEAN,
                 "Dependency-first seating (contract "
@@ -1995,7 +1986,7 @@ _TABLE: Tuple[Capability, ...] = (
                 "before the trigger, first typed object after it (every seat "
                 "basis `position:*`, fallback_reason `dependency_first_off`).",
                 provenance=_FEATURE_PROVENANCE + " Feature: dependency-"
-                "first seating.", default=True, has_default=True),
+                "first seating.", required=True, bootstrap=True),
             _knob(
                 "seat_prior_on_bound_anchor", KnobType.BOOLEAN,
                 "Seat prior on a bound anchor (contract `seating.seat_prior_on_bound_anchor`). true: a "
@@ -2003,7 +1994,7 @@ _TABLE: Tuple[Capability, ...] = (
                 "other fixed point does. false: no seat prior on a bound anchor "
                 "(the behaviour before this knob).",
                 provenance=_FEATURE_PROVENANCE + " Feature: the seat prior on a "
-                "bound anchor.", default=True, has_default=True),
+                "bound anchor.", required=True, bootstrap=True),
             _knob(
                 "colon_list_continuation",
                 KnobType.BOOLEAN,
@@ -2014,56 +2005,8 @@ _TABLE: Tuple[Capability, ...] = (
                     "LEGACY-DOSSIER s2a (4): colon-list continuation, "
                     "_COLON_LIST_MAX_ROWS 32. Default OFF."
                 ),
-                default=False,
-                has_default=True,
-            ),
-            _knob(
-                "subject_synthesis_from_self_reference",
-                KnobType.BOOLEAN,
-                "When no typed subject precedes the trigger but a declared "
-                "self-reference token does ('We offer', 'the Company sells'), "
-                "the PROTAGONIST takes the subject seat (its settled type must "
-                "fit the seat). Default false = current.",
-                provenance=(
-                    "E3b (in scope): legacy Lever 2 "
-                    "(relationship_rule._selfref_before_trigger + _synth_entity)."
-                ),
-                default=False, has_default=True,
-            ),
-            _knob(
-                "subject_specificity_gate",
-                KnobType.BOOLEAN,
-                "Legacy subject gate A/B/C in v6.3 terms: (A) a subject "
-                "candidate carrying suppression markers is not admissible "
-                "(descriptor / conceptual-noun guard); (B) a picked subject "
-                "whose surface is a SEGMENT of the protagonist's name yields "
-                "the seat to the protagonist; (C) a gate-rejected pick before "
-                "the trigger with no admissible subject left seats the "
-                "protagonist. Default false = current.",
-                provenance=(
-                    "E3b: legacy _subject_pool_guarded "
-                    "+ specificity_rank main-entity preference + "
-                    "_gate_rejected_before. PEAR: legacy ranked with the "
-                    "TypeRegistry; v6.3 reads its own suppression markers and "
-                    "the name-segment relation."
-                ),
-                default=False, has_default=True,
-            ),
-            _knob(
-                "object_typing_by_role",
-                KnobType.BOOLEAN,
-                "When no candidate of the object type follows the trigger, the "
-                "nearest candidate after it that is unsettled or carries any "
-                "mass for the object type takes the object seat and receives "
-                "an evidence marker for that type (typing by structural role). "
-                "Default false = current.",
-                provenance=(
-                    "E3b: legacy T2 "
-                    "_object_by_structural_role. PEAR: legacy synthesised the "
-                    "NP from a dependency parse; v6.3 seats an existing "
-                    "candidate and lets the observation settle the marker."
-                ),
-                default=False, has_default=True,
+                required=True,
+                bootstrap=False,
             ),
         ]),
         engine_constants=as_mapping([
@@ -2197,7 +2140,7 @@ _TABLE: Tuple[Capability, ...] = (
                   provenance="READING: the correction pass's shared template.", required=True),
             _knob("task", KnobType.ENUM, "The template task: correct.",
                   provenance="READING: the correction pass's one task.",
-                  members=("correct",), default="correct", has_default=True),
+                  members=("correct",), required=True, bootstrap="correct"),
             _knob("toggles", KnobType.MAP,
                   "Overrides of the template's toggle defaults; prior_extraction must be true "
                   "(experiment flows only).",
@@ -2248,8 +2191,8 @@ _TABLE: Tuple[Capability, ...] = (
                 "same sections and differ only in toggle defaults.",
                 provenance="READING: the shared prompt template's tasks.",
                 members=("extract", "propose"),
-                default="extract",
-                has_default=True,
+                required=True,
+                bootstrap="extract",
             ),
             _knob(
                 "toggles",
@@ -2310,16 +2253,17 @@ _TABLE: Tuple[Capability, ...] = (
                 "The shots' extraction task.",
                 provenance="READING: the shared prompt template's tasks.",
                 members=("extract", "propose"),
-                default="extract",
-                has_default=True,
+                required=True,
+                bootstrap="extract",
             ),
             _knob(
                 "consensus",
                 KnobType.MAP,
                 "shot_groups: [{n, model_slot, profile?, toggles?}] (one or more); "
                 "keep_if_agreement_at_least: k (1 <= k <= total shots); judge: "
-                "{enabled, task: grade, model_slot, applies_to: disputed}; "
-                "max_parallel.  A model_slot is a NAME bound at run time, never a "
+                "{enabled, and where true task: grade, model_slot, applies_to: disputed, "
+                "keep_verdicts, evidence_max_sentences, evidence_sentence_max_chars, "
+                "evidence_max_chars}; max_parallel.  A model_slot is a NAME bound at run time, never a "
                 "model id.  Validated by kgspin_core.flow.consensus.parse_consensus.",
                 provenance=("'Have the N in the pipeline yaml for this new "
                             "pipeline be configurable in yaml so we can always add deeper one "
@@ -2399,8 +2343,11 @@ def _collapse_order_capabilities(table: Tuple[Capability, ...]) -> Tuple[Capabil
     kw, anc = by["evidence_keywords"], by["evidence_anchors"]
     discover = Capability(
         name="discover_relationship_candidates",
+        reads_syntax=True,
         parses=True,
-        mechanisms=tuple(sorted(set(trig.mechanisms) | set(bind.mechanisms) | {"collapse_order"}
+        mechanisms=tuple(sorted(set(trig.mechanisms) | set(bind.mechanisms)
+                                | {"collapse_order", "mention_cluster",
+                                   "doc_alias_registration", "doc_alias_resolution"}
                                 | set(kw.mechanisms) | set(anc.mechanisms)
                                 | (set(snap.mechanisms) - {"mention_projection"}))),
         summary=("Before the collapse: around each relationship anchor, the relationship's rules find the "
@@ -2413,7 +2360,7 @@ def _collapse_order_capabilities(table: Tuple[Capability, ...]) -> Tuple[Capabil
                   Port("children_by_parent", _OPT_MANY)),
         emits=(Port("entity_candidate", _OPT_MANY),),
         mutates=("evidence_markers",),
-        knobs=as_mapping([bind.knobs["dependency_first"]]),
+        knobs=as_mapping([bind.knobs["dependency_first"], _seat_check_models_knob()]),
         engine_constants=as_mapping([trig.engine_constants["colon_list_max_rows"]]),
         provenance=("The collapse order: 'relationship anchors scanned first; around each anchor the "
                     "relationship's rules find the candidate entities and cast the relationship's own type vote "

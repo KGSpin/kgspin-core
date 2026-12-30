@@ -10,6 +10,7 @@ spaCy projection row, never a GLiNER label).
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -18,7 +19,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from _native_bundle_double import native_bundle  # noqa: E402
-from _ner_models_double import block  # noqa: E402
+from _ner_models_double import model_set  # noqa: E402
 from kgspin_core.execution import ner_models as NM  # noqa: E402
 from kgspin_core.execution.ner.spacy import (  # noqa: E402
     SPAN_MERGE_RULES, _merge_model_hits, _spacy_extract_batch, _spacy_extract_entities,
@@ -29,13 +30,9 @@ TEXT = "Acme Bio tests Zentrol for gout."
 
 
 def _entry(name, labels, roles=("ner",), label_map=None):
-    return {"name": name, "version": "1.0.0", "artifact_sha256": "f" * 64,
-            "artifact_url": f"https://example.invalid/{name}.whl", "language": "en",
-            "roles": list(roles), "load_overrides": {},
-            "overrides_sha256": NM.canonical_overrides_sha256({}),
-            "license": "MIT", "attribution_notice": "test double",
-            "labels": sorted(labels),
-            "label_map": label_map if label_map is not None else {lab: lab for lab in labels}}
+    return NM.NerModelEntry(
+        name=name, version="1.0.0", artifact_sha256="f" * 64, artifact_url=f"https://example.invalid/{name}.whl",
+        roles=tuple(roles), label_map=label_map if label_map is not None else {lab: lab for lab in labels})
 
 
 class _FakeNlp:
@@ -69,7 +66,7 @@ def two_models():
     NM.reset_for_tests()
 
     def bind(merge, table_a=TABLE_A, table_b=TABLE_B):
-        s = NM.NerModelSet.from_mapping(block(A, B, merge=merge))
+        s = model_set(A, B, merge=merge)
         fa, fb = _FakeNlp(table_a), _FakeNlp(table_b)
         NM._REGISTRY._loaded[s.models[0].key] = fa
         NM._REGISTRY._loaded[s.models[1].key] = fb
@@ -142,7 +139,7 @@ def test_batch_sentences_does_not_change_output(two_models):
 def test_one_model_hits_carry_no_new_keys():
     """Byte-identity by construction: one `ner` model, no merge, no model keys."""
     NM.reset_for_tests()
-    s = NM.NerModelSet.from_mapping(block(A))
+    s = model_set(A)
     NM._REGISTRY._loaded[s.models[0].key] = _FakeNlp(TABLE_A)
     with NM.bind_model_set(s):
         hits = _spacy_extract_entities(TEXT, PROJECTION)
@@ -152,9 +149,9 @@ def test_one_model_hits_carry_no_new_keys():
 
 
 def test_drop_in_the_label_map_drops_the_label(two_models):
-    b_drop = dict(B, label_map={"ORGX": "drop", "CHEMICAL": "CHEMICAL", "DISEASE": "drop"})
+    b_drop = replace(B, label_map={"ORGX": "drop", "CHEMICAL": "CHEMICAL", "DISEASE": "drop"})
     NM.reset_for_tests()
-    s = NM.NerModelSet.from_mapping(block(A, b_drop, merge="vote"))
+    s = model_set(A, b_drop, merge="vote")
     NM._REGISTRY._loaded[s.models[0].key] = _FakeNlp(TABLE_A)
     NM._REGISTRY._loaded[s.models[1].key] = _FakeNlp(TABLE_B)
     with NM.bind_model_set(s):
@@ -172,10 +169,12 @@ def test_merge_rejects_an_unknown_rule():
 # --------------------------------------------------------------- OTHER (§3)
 
 def _other_bundle():
+    prior = {"evidence_weights": {"spacy": {"subtype_prior": {"value": 1.0, "lineage": "bootstrap"}}}}
     return native_bundle(
-        ontology={"COMPANY": {}, "SPONSOR_CODE": {"anchors": []}, "CONDITION": {}},
+        ontology={"COMPANY": {**prior, "model_label": "company"}, "SPONSOR_CODE": {"anchors": []},
+                  "CONDITION": {**prior, "model_label": "condition"}},
         tiers={"ORG": ["COMPANY"], "OTHER": ["SPONSOR_CODE"], "DISEASE": ["CONDITION"]},
-        ner_models=block(A, B))                      # a parent beyond spaCy's own is legal where a model derives it
+        ner_models={"label_map": {"DISEASE": "DISEASE"}})   # a parent beyond spaCy's own is legal where the map derives it
 
 
 def test_other_has_no_projection_row():
@@ -187,9 +186,9 @@ def test_other_has_no_projection_row():
 def test_other_subtypes_are_never_gliner_labels():
     from kgspin_core.execution._gliner_labels import label_plan
     plan = label_plan(_other_bundle())
-    assert "SPONSOR_CODE" not in plan.labels and "COMPANY" in plan.labels
+    assert set(plan.type_of.values()) == {"COMPANY", "CONDITION"}
     seat = label_plan(_other_bundle(), types=["SPONSOR_CODE", "COMPANY"])
-    assert list(seat.labels) == ["COMPANY"]
+    assert list(seat.labels) == ["company"]
 
 
 def test_other_subtypes_receive_zero_ner_votes(two_models):
@@ -203,18 +202,25 @@ def test_other_subtypes_receive_zero_ner_votes(two_models):
     assert {h["spacy_type"] for h in hits} == {"COMPANY", "CONDITION"}
 
 
-def test_plain_set_exempts_other_subtypes_and_refuses_a_label_on_one():
-    """gliner_label_mode plain_set: every type declares a model_label — except an OTHER
-    sub-type, which is never a GLiNER label and may not declare one."""
+def test_an_other_subtype_may_not_declare_a_label():
+    """An OTHER sub-type is never asked for, so a label on one is refused; a type with no label is not asked about."""
+    from kgspin_core.execution._gliner_labels import label_plan
     from kgspin_core.flow.native_bundle import MalformedArtifact
 
     def make(sponsor_label=None):
         return native_bundle(
-            ontology={"COMPANY": {"model_label": "company"},
+            ontology={"COMPANY": {"model_label": "company"}, "PERSON": {},
                       "SPONSOR_CODE": ({"model_label": sponsor_label} if sponsor_label else {})},
-            tiers={"ORG": ["COMPANY"], "OTHER": ["SPONSOR_CODE"]},
-            gliner_label_mode="plain_set")
+            tiers={"ORG": ["COMPANY"], "PERSON": ["PERSON"], "OTHER": ["SPONSOR_CODE"]})
 
     assert make().gliner_model_labels == {"COMPANY": "company"}
+    assert list(label_plan(make()).labels) == ["company"]
     with pytest.raises(MalformedArtifact, match="OTHER sub-type"):
         make("sponsor code")
+
+
+@pytest.mark.parametrize("key, value", [("gliner_label_mode", "plain_set"), ("gliner_label_aliases", {"COMPANY": ["firm"]})])
+def test_a_bundle_that_still_writes_the_old_label_settings_is_refused(key, value):
+    from kgspin_core.flow.native_bundle import MalformedArtifact
+    with pytest.raises(MalformedArtifact, match=key):
+        native_bundle(ontology={"COMPANY": {"model_label": "company"}}, tiers={"ORG": ["COMPANY"]}, **{key: value})

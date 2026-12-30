@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Trisken Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    14,
+    33
+   ]
+  },
+  {
+   "name": "Trisken Corporation Kestrine Console™",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    14,
+    51
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Trisken Corporation",
+   "predicate": "offers",
+   "object": "Trisken Corporation Kestrine Console™",
+   "confidence": 0.3,
+   "sources": [
+    "construction"
+   ],
+   "support": 1,
+   "formation": "compound_formation"
+  }
+ ]
+}

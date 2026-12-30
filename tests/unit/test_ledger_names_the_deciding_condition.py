@@ -21,7 +21,7 @@ from kgspin_core.algebra.observation import observe
 from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.capabilities.contracts import ObservationPolicy
 from kgspin_core.flow import spine_bindings as sb
-from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from kgspin_core.flow.spine_bindings import _by_role_unprimed_text, _no_typing_vote_text
 from kgspin_core.flow.state import FlowState
 from tests._native_bundle_double import formation, native_bundle
@@ -45,18 +45,18 @@ def test_no_candidate_reads_as_before():
 
 def test_a_declared_weight_is_not_reported_as_undeclared():
     text = _by_role_unprimed_text("CORPORATE_LEADER", 0, weight_declared=True)
-    assert "no prior weight declared" not in text
-    assert "a prior weight is declared, but no seat prior was cast on this candidate" in text
+    assert "the type has no prior weight" not in text
+    assert "the type has a prior weight, but no seat prior was cast on this candidate" in text
 
 
 def test_an_undeclared_weight_still_says_so():
-    assert "no prior weight declared" in _by_role_unprimed_text("CORPORATE_LEADER", 0, weight_declared=False)
+    assert "the type has no prior weight" in _by_role_unprimed_text("CORPORATE_LEADER", 0, weight_declared=False)
 
 
 # -- the call sites ---------------------------------------------------------------------------------------------------
 
 TEXT = "Lorem Corporation acquired the ipsum."
-POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 
 
 def _candidate(surface, type_name=None):
@@ -89,7 +89,7 @@ def _run(monkeypatch, capability, *, role_status, product_weights):
     state.put("layout_document", [{"text": TEXT, "sentences": [{"index": 0, "start": 0, "end": len(TEXT),
                                                                 "text": TEXT}]}])
     state.put("entity_candidate", [_candidate("Lorem Corporation", "COMPANY"), _candidate("ipsum")])
-    steps = tuple(CompiledStep(i, CAPABILITIES[n], (), {}) for i, n in enumerate([capability, "admit"]))
+    steps = tuple(compiled_step(i, CAPABILITIES[n], (), {}) for i, n in enumerate([capability, "admit"]))
     getattr(sb, capability)(state, steps[0], SimpleNamespace(services={"bundle": bundle},
                                                              flow=SimpleNamespace(steps=steps)))
     return state.signal_ledger()["mechanism_events"]
@@ -108,14 +108,14 @@ def test_the_discovery_step_blames_the_parse_only_where_it_ran_on_candidates(mon
     assert "no candidate on the object side carries independent evidence" in texts["object"]
 
 
-@pytest.mark.parametrize("weights, declared", [({"seat_prior": 0.5}, True), ({}, False)])
-def test_the_trigger_names_a_declared_prior_weight(monkeypatch, weights, declared):
+@pytest.mark.parametrize("weights", [{"seat_prior": 0.5}, {}], ids=["declared", "the schema's"])
+def test_the_trigger_names_a_prior_weight(monkeypatch, weights):
     """'ipsum' takes the object seat by its role with no seat prior on it (the trigger casts none under the
-    collapse order); the message says a weight is declared exactly when one is."""
+    collapse order); the message says the type has a weight, declared or the schema's default."""
     events = _run(monkeypatch, "extract_relationships_trigger", role_status="no_role", product_weights=weights)
     [event] = [e for e in events if e["inputs"].get("reason_code") == "object_typing_by_role"]
     # messages only: the event's structured reason code is the site's own, unchanged
     assert event.get("reason_code") == "object_typing_by_role"
     text = event["reason"]
-    assert ("a prior weight is declared, but no seat prior was cast on this candidate" in text) is declared
-    assert ("no prior weight declared" in text) is not declared
+    assert "the type has a prior weight, but no seat prior was cast on this candidate" in text
+    assert "no prior weight" not in text

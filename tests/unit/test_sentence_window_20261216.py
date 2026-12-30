@@ -2,7 +2,7 @@
 price, the clause judgement over a covered stretch, and the relation model's stretch-relative spans.
 
 ``relationship_defaults.seat_choice.sentence_window`` (per producer: ``anchor``, ``cue_claim``, ``model_proposal``)
-is merged key by key with ``relationships.<REL>.seat_choice.sentence_window``; absent = 0 = today's code path. A width
+is merged key by key with ``relationships.<REL>.seat_choice.sentence_window``; 0 = its own sentence only. A width
 above 0 needs a declared ``weights.sentence_distance`` (0 allowed); ``model_proposal`` is read from the defaults only.
 The stretch never crosses a paragraph or section break. Pure functions and the vendored public 2Wiki bundle only.
 """
@@ -16,6 +16,7 @@ import pytest
 from kgspin_core.execution import _seat_choice as SC
 from kgspin_core.flow import _rel_producers as RP
 from kgspin_core.flow import spine_bindings as SB
+from tests._starting_values import complete_bundle
 
 PRICED = {"weights": {"role": {"value": 1.0}, "sentence_distance": {"value": 0.3}}}
 
@@ -39,11 +40,12 @@ def test_absent_block_is_todays_spec_and_width_zero():
         assert SC.width_of(spec.sentence_window, producer) == (0, None)
 
 
-def test_absent_keys_are_zero_and_each_width_names_its_key():
-    w = SC.sentence_window(_raw({"sentence_window": {"anchor": 1}, **PRICED}), "employed_by")
+def test_each_width_names_its_key():
+    w = SC.sentence_window(_raw({"sentence_window": {"anchor": 1, "cue_claim": 0, "model_proposal": 0}, **PRICED}),
+                           "employed_by")
     assert w == {"anchor": 1, "cue_claim": 0, "model_proposal": 0}
     assert SC.width_of(w, "anchor") == (1, "relationship_defaults.seat_choice.sentence_window.anchor")
-    assert SC.width_of(w, "cue_claim") == (0, None)
+    assert SC.width_of(w, "cue_claim") == (0, "relationship_defaults.seat_choice.sentence_window.cue_claim")
 
 
 def test_a_predicate_override_merges_key_by_key():
@@ -57,7 +59,7 @@ def test_a_predicate_override_merges_key_by_key():
 
 
 def test_a_declared_zero_needs_no_price_and_a_zero_weight_prices_a_window():
-    assert SC.sentence_window(_raw({"sentence_window": {"anchor": 0}}), "employed_by") == {
+    assert SC.sentence_window(_raw({"sentence_window": {"anchor": 0, "cue_claim": 0}}), "employed_by") == {
         "anchor": 0, "cue_claim": 0, "model_proposal": 0}
     raw = _raw({"sentence_window": {"anchor": 2}, "weights": {"role": {"value": 1.0},
                                                               "sentence_distance": {"value": 0}}})
@@ -106,26 +108,25 @@ def _with(data, defaults=None, predicate=None, override=None):
 
 
 def test_bundle_view_and_load_refusals():
-    from kgspin_core.flow.native_bundle import MalformedArtifact, NativeBundle
+    from kgspin_core.flow.native_bundle import MalformedArtifact
     from tests._round import round_bundle
     base = round_bundle("twowiki")
-    b = NativeBundle(copy.deepcopy(base))
-    assert all(b.relationships[p].sentence_window == {} for p in b.relationships)
-    ok = NativeBundle(_with(base, {"sentence_window": {"anchor": 1, "model_proposal": 1},
+    b = complete_bundle(copy.deepcopy(base))
+    assert not any(w for p in b.relationships for w in b.relationships[p].sentence_window.values())
+    ok = complete_bundle(_with(base, {"sentence_window": {"anchor": 1, "model_proposal": 1},
                                    "weights": {"sentence_distance": {"value": 0.2}}},
                             "employed_by", {"sentence_window": {"anchor": 2}}))
     assert ok.relationships["employed_by"].sentence_window == {"anchor": 2, "cue_claim": 0, "model_proposal": 1}
     assert ok.relationships["member_of"].sentence_window == {"anchor": 1, "cue_claim": 0, "model_proposal": 1}
     for bad, msg in (
-            (_with(base, {"sentence_window": {"anchor": 1}}), "sentence_distance"),
             (_with(base, {"sentence_window": {"anchor": -1}, "weights": {"sentence_distance": {"value": 0.1}}}),
              "integer >= 0"),
             (_with(base, {"sentence_window": {"nope": 1}, "weights": {"sentence_distance": {"value": 0.1}}}),
-             "not a windowed producer"),
+             "sentence_window.nope"),
             (_with(base, {"weights": {"sentence_distance": {"value": 0.1}}}, "employed_by",
-                   {"sentence_window": {"model_proposal": 1}}), "relationship_defaults only")):
+                   {"sentence_window": {"model_proposal": 1}}), "sentence_window.model_proposal")):
         with pytest.raises(MalformedArtifact, match=msg):
-            NativeBundle(bad)
+            complete_bundle(bad)
 
 
 # -- the stretch: up to W sentences on each side, never across a paragraph or section break -------------------------

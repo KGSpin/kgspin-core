@@ -11,14 +11,35 @@
    ]
   },
   {
-   "name": "President Vera Lisk",
+   "name": "Vera Lisk",
    "type": "CORPORATE_LEADER",
    "confidence": null,
    "span": [
-    22,
+    32,
     41
    ]
   }
  ],
- "relationships": []
+ "relationships": [
+  {
+   "subject": "Vera Lisk",
+   "predicate": "holds_position_at",
+   "object": "Halvern Corporation",
+   "confidence": 0.9868,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "title",
+     "value": "President",
+     "raw": "President",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
 }

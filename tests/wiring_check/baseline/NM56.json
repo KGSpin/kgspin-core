@@ -1,0 +1,79 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brask Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    111,
+    128
+   ]
+  },
+  {
+   "name": "Orla van Marrow",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    15
+   ],
+   "aliases": [
+    "van Marrow"
+   ]
+  },
+  {
+   "name": "Quorral Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    44,
+    63
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Brask Corporation",
+   "predicate": "bound_leader",
+   "object": "Orla van Marrow",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Orla van Marrow",
+   "predicate": "holds_position_at",
+   "object": "Brask Corporation",
+   "confidence": 0.9523,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 3
+  },
+  {
+   "subject": "Orla van Marrow",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.9626,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 4,
+   "fields": [
+    {
+     "field": "title",
+     "value": "chief executive officer",
+     "raw": "chief executive officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

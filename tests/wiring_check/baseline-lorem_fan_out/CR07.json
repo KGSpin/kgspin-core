@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Trisken Corporation Kestrine Console",
+   "type": "ALPHA",
+   "confidence": null,
+   "span": [
+    14,
+    50
+   ]
+  }
+ ],
+ "relationships": []
+}

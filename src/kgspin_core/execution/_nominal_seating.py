@@ -63,7 +63,6 @@ NOMINAL_AGENT_EMPTY = "nominal_agent_empty"
 #: Reason code: the artifact's pack carries no `agent_markers` block (the marker arm is inert).
 NOMINAL_AGENT_MARKERS_ABSENT = "agent_markers_absent"
 
-_NOUN = frozenset({"NOUN", "PROPN"})
 #: The possessive clitic, ASCII or typographic, closing a word — inflection, not vocabulary
 #: (the same class as ``execution._cue_claim._POSSESSIVE``).
 # The possessive clitic is the pack's `possessive_clitics` (``_clitic_end()`` / ``_clitic_gap()``)
@@ -113,7 +112,7 @@ def is_nominal_trigger(doc: Optional[Sequence[Any]], start: int, end: int) -> bo
         return False
     for tok in doc:
         if start <= tok.idx < end and str(tok.text).strip():
-            return str(getattr(tok, "pos_", "")) in _NOUN
+            return str(getattr(tok, "pos_", "")) in _clitics().dep["noun_tags"]
     return False
 
 
@@ -253,7 +252,9 @@ def nominal_seats(
         for n_mod, at in enumerate(_modifier_stops(text, ts, POSSESSOR_MODIFIER_TOKENS)):
             found = possessor_before(at) if n_mod else None
             if found is None and resolve is not None:
-                m = re.search(r"([^\s,;:()]+(?:\s+[^\s,;:()]+){0,3})[\u2019']s?\s*$", text[:at])
+                word = f"[^\\s{re.escape(_clitics().clause_ends)}]+"
+                clitic = _clitic_end().search(text[:at].rstrip())
+                m = clitic and re.search(rf"({word}(?:\s+{word}){{0,3}})$", text[:clitic.start()])
                 if m:
                     words = m.group(1).split()
                     for n in range(len(words), 0, -1):
@@ -273,14 +274,14 @@ def nominal_seats(
         # predicate reads its agent in the SUBJECT seat) the agent seat is EMPTY —
         # the registrant may fill it (protagonist_role) and nothing else may: the
         # nearest company before the noun is not its agent. When a seat-typed name
-        # stands earlier in the SAME CLAUSE (no , ; : ( ) between it and the noun)
+        # stands earlier in the SAME CLAUSE (none of the pack's clause ends between it and the noun)
         # the agent is unclear — written somewhere the nominal does not say — and
         # the seat is refused rather than guessed.
         if not (empty_agent_on_of_patient and of_patient is not None
                 and patient_fits(of_patient[2])):
             return None
         earlier = [t for t in typed_occ if t[1] <= ts and agent_fits(t[2])
-                   and not re.search(r"[,;:()]", text[t[1]:ts])]
+                   and not any(ch in text[t[1]:ts] for ch in _clitics().clause_ends)]
         return NominalSeats(shape="agent_unclear" if earlier else "of_patient_only",
                             agent=None, patient=of_patient, of_patient=of_patient,
                             agent_written=bool(earlier))

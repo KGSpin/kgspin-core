@@ -2,7 +2,7 @@
 
 Covers:
 - DefaultBackendFactory.get() — all five precedence branches (alias,
-  provider+model, provider only, both-ambiguous, neither-no-null).
+  provider+model, provider only refused, both-ambiguous, neither-no-null).
 - LLMAliasResolver — admin reachable (mock HTTP), admin unreachable,
   not-found, cache behavior, refresh.
 - Vendor backends — per-call ``model`` override wins over ctor default
@@ -68,26 +68,21 @@ class TestDefaultBackendFactoryPrecedence:
         derivation — pass labels as a forwarded kwarg.
         """
         be = DefaultBackendFactory.get(
-            provider="gliner", model="ignored", labels=["PERSON"],
+            provider="gliner", model="acme/detector@r1", labels=["PERSON"],
         )
         assert be.__class__.__name__ == "GLiNERBackend"
 
-    def test_provider_only_emits_deprecation_and_builds(self):
-        """Legacy provider-only path uses config default + DeprecationWarning."""
-        with pytest.warns(DeprecationWarning, match="legacy per-vendor default"):
-            be = DefaultBackendFactory.get(
-                provider="gliner",
-                default_model_for_provider={"gliner": "urchade/gliner_small-v2.1"},
-                labels=["PERSON"],
-            )
-        assert be.__class__.__name__ == "GLiNERBackend"
+    def test_provider_only_is_refused(self):
+        """No model is supplied for a provider named alone."""
+        with pytest.raises(BackendFactoryError, match="model"):
+            DefaultBackendFactory.get(provider="gliner", labels=["PERSON"])
 
     def test_alias_record_short_circuits_resolver(self):
         """When caller pre-resolves, no resolver required."""
         record = LLMAliasRecord(
             id="gliner_x",
             provider="gliner",
-            model="urchade/gliner_small-v2.1",
+            model="acme/detector@r1",
         )
         be = DefaultBackendFactory.get(
             alias="gliner_x", alias_record=record, labels=["PERSON"],
@@ -99,7 +94,7 @@ class TestDefaultBackendFactoryPrecedence:
         record = LLMAliasRecord(
             id="ollama_x",
             provider="gliner",  # avoid triggering an HTTP probe
-            model="urchade/gliner_small-v2.1",
+            model="acme/detector@r1",
             provider_options={"threshold": 0.4},
         )
         # Just verifies construction doesn't raise on extra kwargs flowing
@@ -208,7 +203,7 @@ class TestFactoryWithResolver:
                 {
                     "id": "gliner_x",
                     "provider": "gliner",
-                    "model": "urchade/gliner_small-v2.1",
+                    "model": "acme/detector@r1",
                     "max_tokens": None,
                     "temperature_default": None,
                     "base_url": None,

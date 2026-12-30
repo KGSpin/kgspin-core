@@ -291,7 +291,7 @@ def _anchor_scan(bundle: Any) -> Dict[str, Dict[str, Any]]:
     return {name: rel.anchor_scan for name, rel in bundle.relationships.items()}
 
 def _cue_fold(bundle: Any) -> Dict[str, Any]:
-    """``{predicate: bundle.relationships[predicate].cue_fold}`` — each predicate's anchor fold under surface v2."""
+    """``{predicate: bundle.relationships[predicate].cue_fold}`` — each predicate's anchor fold."""
     return {name: rel.cue_fold for name, rel in bundle.relationships.items()}
 
 def get_anchor_phrase_table(bundle: Any) -> PhraseTable:
@@ -399,18 +399,17 @@ def _scan_for_anchors(
         stopwords=_stopwords,
     )
 
-    # Under ``surface: v2`` the same declared keywords are also matched by the compiled
-    # Matcher on SurfaceIndex token folds — a match the v1 lower-cased token compare missed (a lemma or norm
-    # variant) adds a hit. Under v1 nothing below runs.
-    _v2 = _surface.active()
-    _v2_compiled = None
-    if _v2 is not None:
-        _v2_compiled = _surface.compile_anchor_keywords(_v2, [
+    # The same declared keywords are also matched by the compiled Matcher on SurfaceIndex token folds: a match the
+    # lower-cased token compare missed (a lemma or norm variant) adds a hit.
+    _surface_run = _surface.active()
+    _folded = None
+    if _surface_run is not None:
+        _folded = _surface.compile_anchor_keywords(_surface_run, [
             *((kw, rel, cfg) for kw, pairs in keyword_map.items() for rel, cfg in pairs),
             *((ptext, rel, cfg) for cands in phrase_table.values() for _pt, ptext, rel, cfg in cands),
         ], cue_folds=_cue_fold(bundle))
 
-    _cut = _clause_cut_chars() if (phrase_table or _v2_compiled is not None) else ""
+    _cut = _clause_cut_chars() if (phrase_table or _folded is not None) else ""
     for sent in sentences:
         text = sent["text"]
         sent_idx = sent["index"]
@@ -606,8 +605,8 @@ def _scan_for_anchors(
                         matched_surface=text[anchor_start:anchor_end],
                     ))
 
-        if _v2_compiled is not None:
-            for a0, a1, kw, rel_type, rel_config, _fold in _surface.anchor_matches_v2(_v2, text, *_v2_compiled):
+        if _folded is not None:
+            for a0, a1, kw, rel_type, rel_config, _fold in _surface.anchor_matches(_surface_run, text, *_folded):
                 # a repeat of the same keyword counts as a duplicate only inside one clause
                 if any(h.sentence_index == sent_idx and h.predicate == rel_type
                        and (h.anchor_start < a1 and a0 < h.anchor_end

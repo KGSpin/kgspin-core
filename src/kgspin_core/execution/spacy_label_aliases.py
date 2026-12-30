@@ -2,13 +2,13 @@
 
 The SSOT rule: *the NER label→type
 mapping is bundle-declared.* GLiNER already complied
-(:mod:`gliner_label_aliases`); spaCy did not — it carried TWO hardcoded,
+(:mod:`_gliner_labels`); spaCy did not — it carried TWO hardcoded,
 mutually-divergent maps in code:
 
   * ``ner/spacy.py::_SPACY_FANOUT_TYPE_MAP`` — the fan-out discovery map,
     which mapped ``WORK_OF_ART → PRODUCT`` (the document-FP bug: a 10-K's
     "Consolidated Financial Statements" is tagged ``WORK_OF_ART`` by
-    ``en_core_web_sm`` and was routed straight into the PRODUCT taxonomy,
+    the parser model and was routed straight into the PRODUCT taxonomy,
     re-surfacing as a COMMERCIAL_OFFERING).
   * the legacy spaCy aligner's ``SPACY_TYPE_MAP`` — the alignment map, which
     instead mapped ``GPE → LOCATION`` and omitted ``WORK_OF_ART``.
@@ -16,7 +16,7 @@ mutually-divergent maps in code:
 Two maps, two different verdicts for the same spaCy label, neither
 declared by the bundle. This module deletes both and replaces them with a
 single bundle-declared map, exactly mirroring how
-:func:`gliner_label_aliases.build_gliner_label_plan` works.
+:func:`_gliner_labels.label_plan` works.
 
 THE SSOT. ``bundle.ontology.label_projection`` is a ``{spaCy raw label →
 ((TYPE_ID, prior), …)}`` distribution, derived from the artifact's own two

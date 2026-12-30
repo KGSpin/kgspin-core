@@ -1,0 +1,101 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brask Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    133,
+    150
+   ]
+  },
+  {
+   "name": "Orla Vennick",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    12
+   ]
+  },
+  {
+   "name": "Quorral Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    41,
+    60
+   ]
+  },
+  {
+   "name": "Vennick",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    97,
+    104
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orla Vennick",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.9852,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "title",
+     "value": "chief executive officer",
+     "raw": "chief executive officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Vennick",
+   "predicate": "holds_position_at",
+   "object": "Brask Corporation",
+   "confidence": 0.9873,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 4,
+   "fields": [
+    {
+     "field": "title",
+     "value": "chief executive officer",
+     "raw": "chief executive officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Vennick",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor"
+   ],
+   "support": 3,
+   "fields": [
+    {
+     "field": "title",
+     "value": "chief executive officer",
+     "raw": "chief executive officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brask Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    34,
+    51
+   ]
+  },
+  {
+   "name": "Orla Vennick",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    85,
+    97
+   ],
+   "aliases": [
+    "O. Vennick"
+   ]
+  },
+  {
+   "name": "Quorral Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    120,
+    139
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orla Vennick",
+   "predicate": "holds_position_at",
+   "object": "Brask Corporation",
+   "confidence": 0.9895,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Orla Vennick",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.9908,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 3,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "director",
+     "raw": "director",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

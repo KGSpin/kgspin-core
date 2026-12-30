@@ -48,11 +48,11 @@ def test_a_name_written_in_lower_case_only_in_addresses_is_not_a_heading_word():
     text = ("Northwind sells analytics. Contact ir@northwind.com, www.northwind.com, "
             "blogs.northwind.com or www.investor.northwind.com.")
     spans = [(m.start(), m.end()) for m in re.finditer("Northwind", text)]
-    assert _structural_shape("Northwind", spans, text, _lower_token_counts(text), frozenset(), False) is None
+    assert _structural_shape("Northwind", spans, text, _lower_token_counts(text), frozenset(), False, 3) is None
     # three real lower-case uses still make it a heading word, as before
     text2 = text + " The northwind blew; a northwind came; northwind season."
     assert _structural_shape("Northwind", spans, text2, _lower_token_counts(text2), frozenset(),
-                             False) == "lower_single"
+                             False, 3) == "lower_single"
 
 
 # --------------------------------------------------------------------------- the filer's defined term
@@ -99,7 +99,8 @@ class _Backend:
 
 def _bundle():
     return native_bundle(
-        ontology={"COMPANY": {"definition": "A named business entity.", "confidence_floor": 0.5}},
+        ontology={"COMPANY": {"definition": "A named business entity.", "confidence_floor": 0.5,
+                              "document_name_matching": {"key_steps": ["defined_term"], "naming": "longest_form"}}},
         tiers={"ORG": ["COMPANY"]},
         relationships={"acquired": {"subject_types": ["COMPANY"], "object_types": ["COMPANY"],
                                     "direction": "directed",
@@ -125,7 +126,7 @@ def _flow(tmp_path):
 
 def _run(tmp_path, text, backend):
     bundle = _bundle()
-    weights = {"COMPANY": {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor", "master_data")}}
+    weights = {"COMPANY": {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor", "master_data", "agentic")}}
     return Executor(ALGEBRA_BINDINGS.extend(SPINE_BINDINGS)).run(
         _flow(tmp_path), text, ontology=bundle.ontology.eligibility,
         services={"bundle": bundle, "calibrator": Calibrator(weights), "main_entity": DECLARED,

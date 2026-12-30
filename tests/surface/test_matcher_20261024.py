@@ -47,10 +47,10 @@ def _layout(text):
 
 BUNDLE = {
     "relationships": {
-        "competes_with": {"anchors": [{"tokens": ["competes with"], "source": "literal"}], "negation": []},
+        "competes_with": {"anchors": [{"tokens": ["competes with"], "source": "literal"}]},
         "acquired": {"anchors": [{"tokens": ["acquired", "agreed to acquire"]}]},
     },
-    "ontology": {"effective_lists": {"COMPANY": {"keywords": [{"tokens": ["corporation"]}], "stoplist": []}}},
+    "ontology": {"effective_lists": {"COMPANY": {"keywords": [{"tokens": ["corporation"]}], "stoplist": {}}}},
     "protagonist": {"self_reference": [{"tokens": ["we", "the company"]}]},
 }
 

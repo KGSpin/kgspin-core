@@ -39,16 +39,6 @@
     "anchor"
    ],
    "support": 1
-  },
-  {
-   "subject": "After Brassvane Corporation",
-   "predicate": "divested",
-   "object": "Pellam Corporation",
-   "confidence": 0.1977,
-   "sources": [
-    "anchor"
-   ],
-   "support": 1
   }
  ]
 }

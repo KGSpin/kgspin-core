@@ -62,22 +62,26 @@ class RelationModelMemo:
     def from_json(cls, data: Optional[Mapping[str, Any]]) -> "RelationModelMemo":
         return cls((data or {}).get("entries") or {})
 
-    def wrap(self, factory: Callable[[], Any], model: Optional[str] = None) -> "_MemoTool":
-        return _MemoTool(self, factory, model)
+    def wrap(self, factory: Callable[[], Any], model: Optional[str] = None,
+             served: Optional[Callable[[], None]] = None) -> "_MemoTool":
+        """``served`` is called when a recorded window is served."""
+        return _MemoTool(self, factory, model, served)
 
 
 class _MemoTool:
     """The relation tool's batch call, through the memo. The real tool is built by
     ``factory`` on the first window not in the memo."""
 
-    def __init__(self, memo: RelationModelMemo, factory: Callable[[], Any], model: Optional[str] = None) -> None:
+    def __init__(self, memo: RelationModelMemo, factory: Callable[[], Any], model: Optional[str] = None,
+                 served: Optional[Callable[[], None]] = None) -> None:
         self._memo = memo
         self._factory = factory
         self._model = model
+        self._served = served
         self._tool: Any = None
 
     def predict_relations_batch(self, windows: List[Dict[str, Any]], relation_labels: List[str],
-                                threshold: float = 0.3, top_k: int = 1) -> List[List[Dict[str, Any]]]:
+                                threshold: float, top_k: int) -> List[List[Dict[str, Any]]]:
         if not windows or not relation_labels:
             return []
         keys = [window_key(w, relation_labels, threshold, top_k, self._model) for w in windows]
@@ -91,4 +95,6 @@ class _MemoTool:
                 self._memo.entries[keys[i]] = [dict(h) for h in (res or ())]
         self._memo.misses += len(missing)
         self._memo.hits += len(keys) - len(missing)
+        if self._served is not None and len(missing) < len(keys):
+            self._served()
         return [[dict(h) for h in self._memo.entries[k]] for k in keys]

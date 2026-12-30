@@ -3,6 +3,8 @@
 An ideal graph states facts, and the score is how many of them the graph satisfies:
 
 * each ``entities`` row: an admitted entity with that name and that type;
+* an ``entities`` row's ``aliases``: each is one fact, the entity carries that other spelling; and one more fact, it
+  carries no other (``aliases: []`` says it has one spelling). A row without ``aliases`` grades none;
 * each ``relationships`` row: an admitted relationship with that subject, predicate and object;
 * each ``absent_entities`` row: no admitted entity with that ``name``;
 * each ``absent_relationships`` row: no such relationship;
@@ -16,6 +18,10 @@ An ideal graph states facts, and the score is how many of them the graph satisfi
 
 Every item names the passages it is read from (``passages``); :func:`score_graph` refuses an ideal whose items do
 not (:func:`~.bed.check_ideal`, the loader's own check), and the graph scored is the graph of those passages.
+
+An entity whose name the engine put together from several spellings (its row carries ``written_surface``: naming rule
+``fullest_tokens``) is written nowhere by that name, so an ideal row that names it by any of its aliases finds it, and a
+relationship row does too. An entity whose name is a written one is found by that name alone.
 
 Names match after :func:`norm_name` (case, spacing, a leading "the", and the ™ ® © ℠ marks are ignored); an ideal
 row may list other accepted spellings under ``also``. The score never fails a run by itself; it is reported
@@ -42,6 +48,11 @@ def norm_name(name: str) -> str:
     return s[4:] if s.startswith("the ") else s
 
 
+def norm_alias(name: str) -> str:
+    """An alias as it is written, spacing and case aside: "the X" and "X" are two spellings."""
+    return " ".join(str(name or "").split()).casefold()
+
+
 def _names(row: Dict[str, Any], key: str = "name") -> Set[str]:
     return {norm_name(row[key]), *(norm_name(a) for a in row.get("also") or ())}
 
@@ -60,6 +71,16 @@ class Score:
         return {"satisfied": self.satisfied, "total": self.total, "misses": list(self.misses)}
 
 
+def _found_by(e: Dict[str, Any]) -> Set[str]:
+    """The names a graph's entity is found by: its own, and its aliases too where its own is written nowhere."""
+    return {norm_name(e.get("name")), *(norm_name(a) for a in (e.get("aliases") or ()) if e.get("written_surface"))}
+
+
+def _by_alias(graph: Dict[str, Any], names: Set[str]) -> Set[str]:
+    """``names``, and the name of every entity one of them finds by an alias."""
+    return names | {norm_name(e.get("name")) for e in graph.get("entities") or () if _found_by(e) & names}
+
+
 def _ent_index(graph: Dict[str, Any]) -> Dict[str, Set[str]]:
     out: Dict[str, Set[str]] = {}
     for e in graph.get("entities") or ():
@@ -72,13 +93,17 @@ def _rel_set(graph: Dict[str, Any]) -> Set[Tuple[str, str, str]]:
             for r in graph.get("relationships") or ()}
 
 
-def _alias_of(ideal: Dict[str, Any]) -> Dict[str, Set[str]]:
-    """Every accepted spelling of an ideal entity -> all its spellings, so a relationship row may name any."""
+def _alias_of(ideal: Dict[str, Any], graph: Dict[str, Any]) -> Dict[str, Set[str]]:
+    """Every accepted spelling of an ideal entity -> all its spellings, so a relationship row may name any; and every
+    alias of an entity whose name is written nowhere -> that name."""
     out: Dict[str, Set[str]] = {}
+    for e in graph.get("entities") or ():
+        for n in _found_by(e) - {norm_name(e.get("name"))}:
+            out.setdefault(n, {n}).add(norm_name(e.get("name")))
     for e in ideal.get("entities") or ():
         names = _names(e)
         for n in names:
-            out[n] = names
+            out[n] = _by_alias(graph, names)
     return out
 
 
@@ -110,7 +135,7 @@ def score_graph(graph: Dict[str, Any], ideal: Dict[str, Any]) -> Score:
     that is not format ``kgspin-lorem-ideal/2`` with every item naming its passages is refused
     (:class:`~.bed.BedError`), never half-scored."""
     check_ideal(ideal)
-    ents, rels, alias = _ent_index(graph), _rel_set(graph), _alias_of(ideal)
+    ents, rels, alias = _ent_index(graph), _rel_set(graph), _alias_of(ideal, graph)
     ok, total, misses = 0, 0, []
 
     def tally(hit: bool, what: str) -> None:
@@ -122,8 +147,19 @@ def score_graph(graph: Dict[str, Any], ideal: Dict[str, Any]) -> Score:
             misses.append(what)
 
     for e in ideal.get("entities") or ():
-        types: Set[str] = set().union(*(ents.get(n, set()) for n in _names(e)))
+        named = _by_alias(graph, _names(e))
+        types: Set[str] = set().union(*(ents.get(n, set()) for n in named))
         tally(e["type"] in types, f"entity {e['name']} ({e['type']})" + (f": found as {sorted(types)}" if types else ": not found"))
+        if "aliases" in e:
+            rows = [g for g in graph.get("entities") or () if norm_name(g.get("name")) in named]
+            got = {norm_alias(a) for g in rows for a in g.get("aliases") or ()}
+            # found by an alias: that alias is the row's name, not another spelling of it
+            got -= {norm_alias(e["name"])} if all(norm_name(g.get("name")) not in _names(e) for g in rows) else set()
+            for a in e["aliases"]:
+                tally(norm_alias(a) in got, f"alias {a!r} of {e['name']}: not carried")
+            extra = sorted(got - {norm_alias(a) for a in e["aliases"]})
+            # an entity that is not there carries no wrong alias, and does not earn the fact either
+            tally(bool(rows) and not extra, f"no other alias of {e['name']}: " + ("; ".join(extra) if rows else "no entity"))
     for r in ideal.get("relationships") or ():
         present = _rel_hit(r, rels, alias)
         tally(present, f"relationship {r['subject']} -{r['predicate']}-> {r['object']}: not found")

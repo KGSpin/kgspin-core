@@ -109,13 +109,13 @@ class WiringReport:
             by = c.get("accepted_by_class") or {}
             out += ["**Field coverage** (containers and fields outside the engine are in no count):", "",
                     f"- behavioural fields: {c.get('behavioural_fields')}",
-                    f"- tagged by a passage and read on the flow: {c.get('tagged_and_read_on_flow')}",
-                    f"- tagged by a passage, read site known only at block level: "
-                    f"{c.get('read_site_block_level_only')}",
+                    f"- move a passage's graph when changed: {c.get('moves_a_graph')} "
+                    f"({c.get('moves_only_a_number')} only a confidence)",
+                    f"- known debt, tagged and read with no graph known to move: {c.get('known_debt')}",
                     f"- accepted, by class: {c.get('accepted')} (" + ", ".join(f"{k} {n}" for k, n in by.items())
                     + ")",
                     f"- failing: {c.get('failing')}",
-                    f"- read sites on the flow reached by a field tagged by a passage and read there: "
+                    f"- read sites on the flow reached by a field that moves a graph: "
                     f"{c.get('mechanisms_covered')}/{c.get('mechanisms')}", ""]
         out += ["| passage | status | baseline diff | score before | score now |", "|---|---|---:|---:|---:|"]
         for r in self.rows:

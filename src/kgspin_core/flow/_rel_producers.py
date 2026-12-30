@@ -21,10 +21,11 @@ EXACT ARITHMETIC (c36 (2)). Every lorem anchor sits exactly on the 0.3 floor, so
 taken in the fixed order of :data:`PRODUCERS`, with no epsilon. The comparison is :func:`admitted`, strictly greater
 (evidence units: one sign at every floor); before, c36 (2) admitted at the floor (``>=``).
 
-AN UNDECLARED STRENGTH. An anchor-type producer (anchor, bind, construction, embedded_master) on a predicate that
-declares no ``signal_strength`` counts confidence 1.0; so does any reading that states no confidence at all (the row
-of an officer table, an LLM's assertion). The edge says so (``confidence`` null, ``confidence_basis: undeclared``) and
-never carries the 1.0 as if someone had measured it.
+ONE CONFIDENCE ON EITHER FLOOR. A reading is judged at the confidence it states, whichever floor its relationship
+declares. A reading of a declared word or of a construction states the relationship's ``signal_strength``, the row of an
+officer table included; a bundle whose relationship can form one and declares no strength is refused at load. An LLM's
+assertion states none: it passed the vocabulary filter and is judged in full (:data:`UNSTATED`). Its edge says so
+(``confidence`` null, ``confidence_basis: undeclared``) and never carries the 1.0 as if someone had measured it.
 
 NEVER BELOW 0. What speaks against a reading lowers its worth to 0 at most, and a reading something took to 0 adds
 nothing, whatever the floor (:func:`worth`; the terms are :mod:`._reading_worth`'s). Each producer adds its best reading.
@@ -54,8 +55,6 @@ PRODUCER_EMBEDDED_MASTER = "embedded_master"
 PRODUCER_MODEL_PROPOSAL = "model_proposal"
 PRODUCERS: Tuple[str, ...] = (PRODUCER_AGENTIC_PROPOSAL, PRODUCER_ANCHOR, PRODUCER_BIND, PRODUCER_CONSTRUCTION,
                               PRODUCER_CUE_CLAIM, PRODUCER_EMBEDDED_MASTER, PRODUCER_MODEL_PROPOSAL)
-#: Producers whose confidence is a declared ``signal_strength`` (c36 (1): 1.0 when none is declared).
-STRENGTH_PRODUCERS = frozenset({PRODUCER_ANCHOR, PRODUCER_BIND, PRODUCER_CONSTRUCTION, PRODUCER_EMBEDDED_MASTER})
 
 #: The edge key the record rides on, written to the output with the admitted edge.
 PRODUCERS_KEY = "producers"
@@ -64,10 +63,8 @@ PRODUCER_KEY = "producer"
 #: What an edge's ``confidence`` is (:data:`~kgspin_core.flow._formations.BASES`): written by a producer that has no
 #: confidence to state (``undeclared``, beside ``confidence: None``) and by the headline.
 BASIS_KEY = "confidence_basis"
-#: What a floor per source compares for an edge that states no confidence, by its source: an officer-table row stands on
-#: a floor of 0 only, as does a pattern whose relationship declares no strength; an LLM's assertion passed the vocabulary
-#: filter and stands on any.
-UNDECLARED_ON_A_SOURCE_FLOOR = {PRODUCER_ANCHOR: 0.0, PRODUCER_CONSTRUCTION: 0.0, PRODUCER_AGENTIC_PROPOSAL: 1.0}
+#: What an LLM's assertion, the one reading that states no confidence, is judged at on either floor.
+UNSTATED = 1.0
 
 #: The collapse's verdict on one edge: ``{mass, floor, admitted, contributors: [{producer, confidence, weight,
 #: mass, confidence_basis}]}``, in :data:`PRODUCERS` order.
@@ -105,10 +102,12 @@ def worth(confidence: float, weight: float, terms: Mapping[str, float]) -> Tuple
     return value, value <= 0
 
 
-def weighed_as(producer: str, confidence: Optional[float], strength_declared: bool) -> Tuple[float, str]:
-    """``(the confidence a producer's reading is weighed at on a summed floor, its basis)``."""
-    if confidence is None or (producer in STRENGTH_PRODUCERS and not strength_declared):
-        return 1.0, "no_signal_strength_declared"
+def judged_at(producer: Optional[str], confidence: Optional[float]) -> Tuple[Optional[float], str]:
+    """``(the confidence a producer's reading is judged at, its basis)``, on either floor."""
+    if confidence is None and producer == PRODUCER_AGENTIC_PROPOSAL:
+        return UNSTATED, _FM.UNDECLARED
+    if confidence is None and producer is not None:
+        raise ValueError(f"a reading of producer {producer!r} states no confidence; only an LLM's assertion may")
     return confidence, "carried"
 
 
@@ -120,7 +119,7 @@ def undeclared(rel: Mapping[str, Any]) -> bool:
 def on_a_source_floor(rel: Mapping[str, Any]) -> Optional[float]:
     """The confidence a floor per source compares ``rel`` at; None where the edge carries none at all."""
     if undeclared(rel):
-        return UNDECLARED_ON_A_SOURCE_FLOOR[str(rel["evidence_source"])]
+        return judged_at(initial_producer(rel), None)[0]
     return _float(rel.get("confidence"))
 
 
@@ -197,7 +196,7 @@ def corroborate(existing: MutableMapping[str, Any], producer: Optional[str], con
     if producer not in rec:
         rec[producer] = value
     elif have is None or value is None:
-        rec[producer] = None          # an undeclared confidence reads 1.0, the strongest there is
+        rec[producer] = None          # an assertion that states none is judged in full, the strongest there is
     elif value > have:
         rec[producer] = value
 

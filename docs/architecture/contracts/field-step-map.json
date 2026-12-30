@@ -136,7 +136,7 @@
         "extract_relationships_hmodule",
         "extract_relationships_trigger"
       ],
-      "why": "The executor resolves the artifact's ner_models block (the document's genre override, else the domain set) once per run and binds it; every step that runs a declared model \u2014 model NER, and every syntax consumer (tokenizer, parser, dep-walks) \u2014 reaches it through active_model_set. A model change is an extraction change: no replay."
+      "why": "The executor joins the models the flow names with the artifact's ner_models block (what their labels mean, how two models' hits merge) once per run and binds the result; every step that runs a packaged model \u2014 model NER, and every syntax consumer (tokenizer, parser, dep-walks) \u2014 reaches it through active_model_set. A change to it is an extraction change: no replay."
     },
     {
       "service": "surface_run",
@@ -171,14 +171,6 @@
     },
     {
       "key_path": "relationships",
-      "seam": "kgspin_core.flow.spine_bindings:_relationship_negation_cues",
-      "cells": [
-        "<REL_NAME>.negation"
-      ],
-      "why": "`for name, rel in bundle.relationships.items()` reading `rel.negation_entries`, the derived view of relationships.<REL>.negation (each predicate's entries whole)"
-    },
-    {
-      "key_path": "relationships",
       "seam": "kgspin_core.flow.spine_bindings:_passive_seat",
       "cells": [
         "<REL_NAME>.direction",
@@ -197,12 +189,6 @@
       "seam": "kgspin_core.flow.spine_bindings:_relation_model_propose",
       "cells": [],
       "why": "`labels = sorted(bundle.relationships)` \u2014 the predicate names only"
-    },
-    {
-      "key_path": "relationships",
-      "seam": "kgspin_core.execution._native_formation:artifact_declares",
-      "cells": [],
-      "why": "`for predicate in bundle.relationships` \u2014 the names; each predicate's formation block is read through formation_block (its own read site)"
     }
   ],
   "source_narrowings": [
@@ -258,12 +244,12 @@
     ]
   ],
   "stats": {
-    "keys": 77,
-    "on_flow_sites": 273,
+    "keys": 74,
+    "on_flow_sites": 278,
     "sites_by_mode": {
-      "value": 196,
-      "iteration": 70,
-      "cells": 4,
+      "value": 203,
+      "iteration": 69,
+      "cells": 3,
       "keys": 3
     },
     "untagged_on_flow_sites": 0
@@ -354,57 +340,65 @@
         }
       ]
     },
-    "gliner_label_aliases": {
+    "entry_matching": {
       "schema_paths": [
-        "gliner_label_aliases"
+        "entry_matching"
       ],
       "placement_sources": [],
       "steps": [
+        "admit",
+        "bind_relationships",
         "claim_spans",
+        "clean_candidates",
+        "coalesce_slugs",
         "detect_entities",
         "discover_relationship_candidates",
-        "enrich_relation_model",
+        "evidence_anchors",
+        "evidence_keywords",
         "evidence_model_ner",
-        "extract_relationships_hmodule",
-        "extract_relationships_trigger"
+        "extract_relationships_trigger",
+        "observe_type",
+        "preprocess_layout",
+        "register_doc_aliases"
       ],
       "sites": [
         {
-          "seam": "kgspin_core.execution._gliner_labels:label_plan",
+          "seam": "kgspin_core.flow.spine_bindings:_keyword_markers",
           "steps": [
+            "admit",
+            "bind_relationships",
             "claim_spans",
+            "clean_candidates",
+            "coalesce_slugs",
             "detect_entities",
             "discover_relationship_candidates",
-            "enrich_relation_model",
+            "evidence_anchors",
+            "evidence_keywords",
             "evidence_model_ner",
-            "extract_relationships_hmodule",
-            "extract_relationships_trigger"
+            "extract_relationships_trigger",
+            "observe_type",
+            "preprocess_layout",
+            "register_doc_aliases"
           ],
           "mode": "value"
         },
         {
-          "seam": "kgspin_core.execution.gliner_label_aliases:build_alias_label_map",
+          "seam": "kgspin_core.flow.spine_bindings:_stoplist_case_sensitive",
           "steps": [
+            "admit",
+            "bind_relationships",
             "claim_spans",
+            "clean_candidates",
+            "coalesce_slugs",
             "detect_entities",
             "discover_relationship_candidates",
-            "enrich_relation_model",
+            "evidence_anchors",
+            "evidence_keywords",
             "evidence_model_ner",
-            "extract_relationships_hmodule",
-            "extract_relationships_trigger"
-          ],
-          "mode": "value"
-        },
-        {
-          "seam": "kgspin_core.execution.gliner_label_aliases:build_gliner_label_plan",
-          "steps": [
-            "claim_spans",
-            "detect_entities",
-            "discover_relationship_candidates",
-            "enrich_relation_model",
-            "evidence_model_ner",
-            "extract_relationships_hmodule",
-            "extract_relationships_trigger"
+            "extract_relationships_trigger",
+            "observe_type",
+            "preprocess_layout",
+            "register_doc_aliases"
           ],
           "mode": "value"
         }
@@ -412,9 +406,7 @@
     },
     "gliner_model_labels": {
       "schema_paths": [
-        "gliner_label_mode",
-        "ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.model_label",
-        "gliner_label_aliases"
+        "ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.model_label"
       ],
       "placement_sources": [],
       "steps": [
@@ -692,6 +684,27 @@
           "mode": "value"
         },
         {
+          "seam": "kgspin_core.flow.document_names:Matcher._apart",
+          "steps": [
+            "register_doc_aliases"
+          ],
+          "mode": "value"
+        },
+        {
+          "seam": "kgspin_core.flow.document_names:Matcher._initial",
+          "steps": [
+            "register_doc_aliases"
+          ],
+          "mode": "value"
+        },
+        {
+          "seam": "kgspin_core.flow.document_names:Matcher._words",
+          "steps": [
+            "register_doc_aliases"
+          ],
+          "mode": "value"
+        },
+        {
           "seam": "kgspin_core.flow.spine_bindings:_abbreviation_words",
           "steps": [
             "detect_entities"
@@ -764,7 +777,9 @@
           "seam": "kgspin_core.flow.spine_bindings:_decoration_context",
           "steps": [
             "coalesce_slugs",
-            "detect_entities"
+            "detect_entities",
+            "discover_relationship_candidates",
+            "evidence_model_ner"
           ],
           "mode": "value"
         },
@@ -788,6 +803,15 @@
           "seam": "kgspin_core.flow.spine_bindings:_enforce_provenance_invariants",
           "steps": [
             "admit"
+          ],
+          "mode": "value"
+        },
+        {
+          "seam": "kgspin_core.flow.spine_bindings:_family_name_at",
+          "steps": [
+            "claim_spans",
+            "discover_relationship_candidates",
+            "evidence_anchors"
           ],
           "mode": "value"
         },
@@ -828,6 +852,13 @@
         },
         {
           "seam": "kgspin_core.flow.spine_bindings:_list_maker_gate",
+          "steps": [
+            "admit"
+          ],
+          "mode": "value"
+        },
+        {
+          "seam": "kgspin_core.flow.spine_bindings:_person_seat_shape_gate",
           "steps": [
             "admit"
           ],
@@ -1083,15 +1114,6 @@
           "mode": "iteration"
         },
         {
-          "seam": "kgspin_core.execution._native_precision:span_completion_block",
-          "steps": [
-            "admit",
-            "bind_relationships",
-            "sieve_relationships"
-          ],
-          "mode": "iteration"
-        },
-        {
           "seam": "kgspin_core.execution._native_precision:span_completion_for_type",
           "steps": [
             "admit",
@@ -1207,7 +1229,9 @@
           "seam": "kgspin_core.flow.spine_bindings:_surface_policies",
           "steps": [
             "coalesce_slugs",
-            "detect_entities"
+            "detect_entities",
+            "discover_relationship_candidates",
+            "evidence_model_ner"
           ],
           "mode": "iteration"
         },
@@ -1452,6 +1476,42 @@
         }
       ]
     },
+    "ontology.<TYPE>.document_name_matching": {
+      "schema_paths": [
+        "ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.document_name_matching",
+        "ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.document_name_matching_by_genre"
+      ],
+      "placement_sources": [],
+      "steps": [
+        "admit",
+        "register_doc_aliases",
+        "resolve_self_reference"
+      ],
+      "sites": [
+        {
+          "seam": "kgspin_core.flow.document_names:Matcher.__init__",
+          "steps": [
+            "register_doc_aliases"
+          ],
+          "mode": "value"
+        },
+        {
+          "seam": "kgspin_core.flow.document_names:steps_of",
+          "steps": [
+            "register_doc_aliases",
+            "resolve_self_reference"
+          ],
+          "mode": "value"
+        },
+        {
+          "seam": "kgspin_core.flow.spine_bindings:_person_seat_shape_gate",
+          "steps": [
+            "admit"
+          ],
+          "mode": "value"
+        }
+      ]
+    },
     "ontology.<TYPE>.evidence_weights": {
       "schema_paths": [
         "ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.evidence_weights"
@@ -1687,138 +1747,6 @@
         }
       ]
     },
-    "ontology.<TYPE>.keywords_match": {
-      "schema_paths": [
-        "ontology.<TYPE>.keywords"
-      ],
-      "placement_sources": [],
-      "steps": [
-        "admit",
-        "bind_relationships",
-        "claim_spans",
-        "clean_candidates",
-        "coalesce_slugs",
-        "detect_entities",
-        "discover_relationship_candidates",
-        "evidence_anchors",
-        "evidence_keywords",
-        "evidence_model_ner",
-        "extract_relationships_trigger",
-        "observe_type",
-        "preprocess_layout",
-        "register_doc_aliases"
-      ],
-      "sites": [
-        {
-          "seam": "kgspin_core.flow.spine_bindings:_type_vocabulary",
-          "steps": [
-            "admit",
-            "bind_relationships",
-            "claim_spans",
-            "clean_candidates",
-            "coalesce_slugs",
-            "detect_entities",
-            "discover_relationship_candidates",
-            "evidence_anchors",
-            "evidence_keywords",
-            "evidence_model_ner",
-            "extract_relationships_trigger",
-            "observe_type",
-            "preprocess_layout",
-            "register_doc_aliases"
-          ],
-          "mode": "value"
-        }
-      ]
-    },
-    "ontology.<TYPE>.keywords_positional": {
-      "schema_paths": [
-        "ontology.<TYPE>.keywords"
-      ],
-      "placement_sources": [],
-      "steps": [
-        "admit",
-        "bind_relationships",
-        "claim_spans",
-        "clean_candidates",
-        "coalesce_slugs",
-        "detect_entities",
-        "discover_relationship_candidates",
-        "evidence_anchors",
-        "evidence_keywords",
-        "evidence_model_ner",
-        "extract_relationships_trigger",
-        "observe_type",
-        "preprocess_layout",
-        "register_doc_aliases"
-      ],
-      "sites": [
-        {
-          "seam": "kgspin_core.flow.spine_bindings:_type_vocabulary",
-          "steps": [
-            "admit",
-            "bind_relationships",
-            "claim_spans",
-            "clean_candidates",
-            "coalesce_slugs",
-            "detect_entities",
-            "discover_relationship_candidates",
-            "evidence_anchors",
-            "evidence_keywords",
-            "evidence_model_ner",
-            "extract_relationships_trigger",
-            "observe_type",
-            "preprocess_layout",
-            "register_doc_aliases"
-          ],
-          "mode": "value"
-        }
-      ]
-    },
-    "ontology.<TYPE>.keywords_sensitive": {
-      "schema_paths": [
-        "ontology.<TYPE>.keywords"
-      ],
-      "placement_sources": [],
-      "steps": [
-        "admit",
-        "bind_relationships",
-        "claim_spans",
-        "clean_candidates",
-        "coalesce_slugs",
-        "detect_entities",
-        "discover_relationship_candidates",
-        "evidence_anchors",
-        "evidence_keywords",
-        "evidence_model_ner",
-        "extract_relationships_trigger",
-        "observe_type",
-        "preprocess_layout",
-        "register_doc_aliases"
-      ],
-      "sites": [
-        {
-          "seam": "kgspin_core.flow.spine_bindings:_type_vocabulary",
-          "steps": [
-            "admit",
-            "bind_relationships",
-            "claim_spans",
-            "clean_candidates",
-            "coalesce_slugs",
-            "detect_entities",
-            "discover_relationship_candidates",
-            "evidence_anchors",
-            "evidence_keywords",
-            "evidence_model_ner",
-            "extract_relationships_trigger",
-            "observe_type",
-            "preprocess_layout",
-            "register_doc_aliases"
-          ],
-          "mode": "value"
-        }
-      ]
-    },
     "ontology.<TYPE>.negation": {
       "schema_paths": [
         "ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.negation"
@@ -1947,14 +1875,27 @@
       ],
       "sites": [
         {
-          "seam": "kgspin_core.execution._native_precision:span_completion_block",
+          "seam": "kgspin_core.execution._native_precision:span_completion_for_type",
           "steps": [
             "admit",
             "bind_relationships",
             "sieve_relationships"
           ],
           "mode": "value"
-        },
+        }
+      ]
+    },
+    "ontology.<TYPE>.span_completion_max_extension_tokens": {
+      "schema_paths": [
+        "ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.span_completion_max_extension_tokens"
+      ],
+      "placement_sources": [],
+      "steps": [
+        "admit",
+        "bind_relationships",
+        "sieve_relationships"
+      ],
+      "sites": [
         {
           "seam": "kgspin_core.execution._native_precision:span_completion_for_type",
           "steps": [
@@ -2024,14 +1965,18 @@
       "placement_sources": [],
       "steps": [
         "coalesce_slugs",
-        "detect_entities"
+        "detect_entities",
+        "discover_relationship_candidates",
+        "evidence_model_ner"
       ],
       "sites": [
         {
           "seam": "kgspin_core.flow.spine_bindings:_surface_policies",
           "steps": [
             "coalesce_slugs",
-            "detect_entities"
+            "detect_entities",
+            "discover_relationship_candidates",
+            "evidence_model_ner"
           ],
           "mode": "value"
         }
@@ -2324,6 +2269,7 @@
         "enforce_schema",
         "evidence_anchors",
         "extract_relationships_trigger",
+        "register_doc_aliases",
         "resolve_self_reference"
       ],
       "sites": [
@@ -2356,6 +2302,13 @@
           "mode": "value"
         },
         {
+          "seam": "kgspin_core.flow.document_names:Matcher.types_of",
+          "steps": [
+            "register_doc_aliases"
+          ],
+          "mode": "value"
+        },
+        {
           "seam": "kgspin_core.flow.spine_bindings:_anchor_evidence._p_match",
           "steps": [
             "claim_spans",
@@ -2372,6 +2325,13 @@
             "discover_relationship_candidates",
             "evidence_anchors",
             "extract_relationships_trigger"
+          ],
+          "mode": "value"
+        },
+        {
+          "seam": "kgspin_core.flow.spine_bindings:_resolve_by_self_reference_key",
+          "steps": [
+            "register_doc_aliases"
           ],
           "mode": "value"
         }
@@ -2658,6 +2618,7 @@
         "enforce_schema",
         "enrich_relation_model",
         "evidence_anchors",
+        "evidence_model_ner",
         "extract_relationships_hmodule",
         "extract_relationships_trigger",
         "promote_types_from_relationships",
@@ -2666,14 +2627,6 @@
         "sieve_relationships"
       ],
       "sites": [
-        {
-          "seam": "kgspin_core.execution._native_formation:artifact_declares",
-          "steps": [
-            "admit",
-            "extract_relationships_trigger"
-          ],
-          "mode": "keys"
-        },
         {
           "seam": "kgspin_core.execution._native_formation:formation_block",
           "steps": [
@@ -2789,7 +2742,9 @@
           "seam": "kgspin_core.flow.spine_bindings:_decoration_context",
           "steps": [
             "coalesce_slugs",
-            "detect_entities"
+            "detect_entities",
+            "discover_relationship_candidates",
+            "evidence_model_ner"
           ],
           "mode": "iteration"
         },
@@ -2798,13 +2753,6 @@
           "steps": [
             "coalesce_slugs",
             "detect_entities"
-          ],
-          "mode": "iteration"
-        },
-        {
-          "seam": "kgspin_core.flow.spine_bindings:_fan_out_maker_split",
-          "steps": [
-            "coalesce_slugs"
           ],
           "mode": "iteration"
         },
@@ -2828,6 +2776,13 @@
           "steps": [
             "enrich_relation_model",
             "extract_relationships_hmodule"
+          ],
+          "mode": "iteration"
+        },
+        {
+          "seam": "kgspin_core.flow.spine_bindings:_joined_types",
+          "steps": [
+            "discover_relationship_candidates"
           ],
           "mode": "iteration"
         },
@@ -2933,16 +2888,6 @@
             "extract_relationships_hmodule"
           ],
           "mode": "keys"
-        },
-        {
-          "seam": "kgspin_core.flow.spine_bindings:_relationship_negation_cues",
-          "steps": [
-            "scan_relationship_signals"
-          ],
-          "mode": "cells",
-          "cells": [
-            "<REL_NAME>.negation"
-          ]
         },
         {
           "seam": "kgspin_core.flow.spine_bindings:_score_and_birth",
@@ -3611,46 +3556,6 @@
         }
       ]
     },
-    "relationships.<REL>.negation": {
-      "schema_paths": [
-        "relationships.<REL_NAME>.negation"
-      ],
-      "placement_sources": [],
-      "steps": [
-        "claim_spans",
-        "discover_relationship_candidates",
-        "evidence_anchors"
-      ],
-      "sites": [
-        {
-          "seam": "kgspin_core.flow.spine_bindings:_negation_blockers",
-          "steps": [
-            "claim_spans",
-            "discover_relationship_candidates",
-            "evidence_anchors"
-          ],
-          "mode": "value"
-        }
-      ]
-    },
-    "relationships.<REL>.negation_entries": {
-      "schema_paths": [
-        "relationships.<REL>.negation"
-      ],
-      "placement_sources": [],
-      "steps": [
-        "scan_relationship_signals"
-      ],
-      "sites": [
-        {
-          "seam": "kgspin_core.flow.spine_bindings:_relationship_negation_cues",
-          "steps": [
-            "scan_relationship_signals"
-          ],
-          "mode": "value"
-        }
-      ]
-    },
     "relationships.<REL>.negative_examples": {
       "schema_paths": [
         "relationships.<REL_NAME>.negative_examples"
@@ -3688,7 +3593,9 @@
         "agentic_extract",
         "coalesce_slugs",
         "detect_entities",
+        "discover_relationship_candidates",
         "enforce_schema",
+        "evidence_model_ner",
         "resolve_self_reference"
       ],
       "sites": [
@@ -3696,7 +3603,9 @@
           "seam": "kgspin_core.flow.spine_bindings:_decoration_context",
           "steps": [
             "coalesce_slugs",
-            "detect_entities"
+            "detect_entities",
+            "discover_relationship_candidates",
+            "evidence_model_ner"
           ],
           "mode": "value"
         },
@@ -3709,9 +3618,9 @@
           "mode": "value"
         },
         {
-          "seam": "kgspin_core.flow.spine_bindings:_fan_out_maker_split",
+          "seam": "kgspin_core.flow.spine_bindings:_joined_types",
           "steps": [
-            "coalesce_slugs"
+            "discover_relationship_candidates"
           ],
           "mode": "value"
         },
@@ -3756,10 +3665,12 @@
     },
     "relationships.<REL>.precision": {
       "schema_paths": [
+        "relationship_defaults.precision",
         "relationships.<REL_NAME>.precision"
       ],
       "placement_sources": [],
       "steps": [
+        "admit",
         "bind_relationships",
         "sieve_relationships"
       ],
@@ -3777,6 +3688,13 @@
           "steps": [
             "bind_relationships",
             "sieve_relationships"
+          ],
+          "mode": "value"
+        },
+        {
+          "seam": "kgspin_core.flow._assertion:policy_from_bundle",
+          "steps": [
+            "admit"
           ],
           "mode": "value"
         }
@@ -4001,7 +3919,9 @@
         "agentic_extract",
         "coalesce_slugs",
         "detect_entities",
+        "discover_relationship_candidates",
         "enforce_schema",
+        "evidence_model_ner",
         "resolve_self_reference"
       ],
       "sites": [
@@ -4009,7 +3929,9 @@
           "seam": "kgspin_core.flow.spine_bindings:_decoration_context",
           "steps": [
             "coalesce_slugs",
-            "detect_entities"
+            "detect_entities",
+            "discover_relationship_candidates",
+            "evidence_model_ner"
           ],
           "mode": "value"
         },
@@ -4022,9 +3944,9 @@
           "mode": "value"
         },
         {
-          "seam": "kgspin_core.flow.spine_bindings:_fan_out_maker_split",
+          "seam": "kgspin_core.flow.spine_bindings:_joined_types",
           "steps": [
-            "coalesce_slugs"
+            "discover_relationship_candidates"
           ],
           "mode": "value"
         },
@@ -4135,9 +4057,9 @@
           "earliest_reading_step": null,
           "class": "rerun:agentic_extract"
         },
-        "gliner_label_aliases": {
-          "earliest_reading_step": null,
-          "class": "not_read"
+        "entry_matching": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
         },
         "gliner_model_labels": {
           "earliest_reading_step": null,
@@ -4191,6 +4113,10 @@
           "earliest_reading_step": "agentic_extract",
           "class": "rerun:agentic_extract"
         },
+        "ontology.<TYPE>.document_name_matching": {
+          "earliest_reading_step": "admit",
+          "class": "rerun:admit"
+        },
         "ontology.<TYPE>.evidence_weights": {
           "earliest_reading_step": "admit",
           "class": "rerun:admit",
@@ -4206,18 +4132,6 @@
           "class": "structural_only"
         },
         "ontology.<TYPE>.keywords": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_match": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_positional": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_sensitive": {
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
@@ -4238,6 +4152,10 @@
           "class": "rerun:agentic_extract"
         },
         "ontology.<TYPE>.span_completion": {
+          "earliest_reading_step": "admit",
+          "class": "rerun:admit"
+        },
+        "ontology.<TYPE>.span_completion_max_extension_tokens": {
           "earliest_reading_step": "admit",
           "class": "rerun:admit"
         },
@@ -4306,7 +4224,6 @@
           "class": "rerun:agentic_extract",
           "by_cell": {
             "<REL_NAME>.direction": "rerun:agentic_extract",
-            "<REL_NAME>.negation": "not_read",
             "<REL_NAME>.symmetric": "rerun:agentic_extract",
             "<other>": "not_read"
           }
@@ -4366,14 +4283,6 @@
         "relationships.<REL>.formation": {
           "earliest_reading_step": "admit",
           "class": "rerun:admit"
-        },
-        "relationships.<REL>.negation": {
-          "earliest_reading_step": null,
-          "class": "not_read"
-        },
-        "relationships.<REL>.negation_entries": {
-          "earliest_reading_step": null,
-          "class": "not_read"
         },
         "relationships.<REL>.negative_examples": {
           "earliest_reading_step": "agentic_extract",
@@ -4473,9 +4382,9 @@
           "earliest_reading_step": null,
           "class": "rerun:agentic_extract"
         },
-        "gliner_label_aliases": {
-          "earliest_reading_step": null,
-          "class": "not_read"
+        "entry_matching": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
         },
         "gliner_model_labels": {
           "earliest_reading_step": null,
@@ -4529,6 +4438,10 @@
           "earliest_reading_step": "agentic_extract",
           "class": "rerun:agentic_extract"
         },
+        "ontology.<TYPE>.document_name_matching": {
+          "earliest_reading_step": "admit",
+          "class": "rerun:admit"
+        },
         "ontology.<TYPE>.evidence_weights": {
           "earliest_reading_step": "admit",
           "class": "rerun:admit",
@@ -4544,18 +4457,6 @@
           "class": "structural_only"
         },
         "ontology.<TYPE>.keywords": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_match": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_positional": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_sensitive": {
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
@@ -4576,6 +4477,10 @@
           "class": "rerun:agentic_extract"
         },
         "ontology.<TYPE>.span_completion": {
+          "earliest_reading_step": "admit",
+          "class": "rerun:admit"
+        },
+        "ontology.<TYPE>.span_completion_max_extension_tokens": {
           "earliest_reading_step": "admit",
           "class": "rerun:admit"
         },
@@ -4644,7 +4549,6 @@
           "class": "rerun:agentic_extract",
           "by_cell": {
             "<REL_NAME>.direction": "rerun:agentic_extract",
-            "<REL_NAME>.negation": "not_read",
             "<REL_NAME>.symmetric": "rerun:agentic_extract",
             "<other>": "not_read"
           }
@@ -4704,14 +4608,6 @@
         "relationships.<REL>.formation": {
           "earliest_reading_step": "admit",
           "class": "rerun:admit"
-        },
-        "relationships.<REL>.negation": {
-          "earliest_reading_step": null,
-          "class": "not_read"
-        },
-        "relationships.<REL>.negation_entries": {
-          "earliest_reading_step": null,
-          "class": "not_read"
         },
         "relationships.<REL>.negative_examples": {
           "earliest_reading_step": "agentic_extract",
@@ -4821,9 +4717,9 @@
           "earliest_reading_step": "detect_entities",
           "class": "rerun:detect_entities"
         },
-        "gliner_label_aliases": {
-          "earliest_reading_step": "detect_entities",
-          "class": "rerun:detect_entities"
+        "entry_matching": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
         },
         "gliner_model_labels": {
           "earliest_reading_step": "detect_entities",
@@ -4877,6 +4773,10 @@
           "earliest_reading_step": "detect_entities",
           "class": "rerun:detect_entities"
         },
+        "ontology.<TYPE>.document_name_matching": {
+          "earliest_reading_step": "register_doc_aliases",
+          "class": "replay@post_entity_model"
+        },
         "ontology.<TYPE>.evidence_weights": {
           "earliest_reading_step": "detect_entities",
           "class": "rerun:detect_entities",
@@ -4892,18 +4792,6 @@
           "class": "structural_only"
         },
         "ontology.<TYPE>.keywords": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_match": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_positional": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_sensitive": {
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
@@ -4924,6 +4812,10 @@
           "class": "not_read"
         },
         "ontology.<TYPE>.span_completion": {
+          "earliest_reading_step": "sieve_relationships",
+          "class": "replay@pretyping"
+        },
+        "ontology.<TYPE>.span_completion_max_extension_tokens": {
           "earliest_reading_step": "sieve_relationships",
           "class": "replay@pretyping"
         },
@@ -4992,7 +4884,6 @@
           "class": "rerun:detect_entities",
           "by_cell": {
             "<REL_NAME>.direction": "replay@post_entity_model",
-            "<REL_NAME>.negation": "replay@post_entity_model",
             "<REL_NAME>.symmetric": "replay@post_entity_model",
             "<other>": "not_read"
           }
@@ -5052,14 +4943,6 @@
         "relationships.<REL>.formation": {
           "earliest_reading_step": "discover_relationship_candidates",
           "class": "replay@pretyping"
-        },
-        "relationships.<REL>.negation": {
-          "earliest_reading_step": "evidence_anchors",
-          "class": "replay@post_entity_model"
-        },
-        "relationships.<REL>.negation_entries": {
-          "earliest_reading_step": "scan_relationship_signals",
-          "class": "replay@post_entity_model"
         },
         "relationships.<REL>.negative_examples": {
           "earliest_reading_step": null,
@@ -5170,9 +5053,9 @@
           "earliest_reading_step": "detect_entities",
           "class": "rerun:detect_entities"
         },
-        "gliner_label_aliases": {
-          "earliest_reading_step": "detect_entities",
-          "class": "rerun:detect_entities"
+        "entry_matching": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
         },
         "gliner_model_labels": {
           "earliest_reading_step": "detect_entities",
@@ -5226,6 +5109,10 @@
           "earliest_reading_step": "detect_entities",
           "class": "rerun:detect_entities"
         },
+        "ontology.<TYPE>.document_name_matching": {
+          "earliest_reading_step": "register_doc_aliases",
+          "class": "replay@post_entity_model"
+        },
         "ontology.<TYPE>.evidence_weights": {
           "earliest_reading_step": "detect_entities",
           "class": "rerun:detect_entities",
@@ -5241,18 +5128,6 @@
           "class": "structural_only"
         },
         "ontology.<TYPE>.keywords": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_match": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_positional": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_sensitive": {
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
@@ -5273,6 +5148,10 @@
           "class": "not_read"
         },
         "ontology.<TYPE>.span_completion": {
+          "earliest_reading_step": "sieve_relationships",
+          "class": "replay@post_relation_model"
+        },
+        "ontology.<TYPE>.span_completion_max_extension_tokens": {
           "earliest_reading_step": "sieve_relationships",
           "class": "replay@post_relation_model"
         },
@@ -5341,7 +5220,6 @@
           "class": "rerun:detect_entities",
           "by_cell": {
             "<REL_NAME>.direction": "replay@post_entity_model",
-            "<REL_NAME>.negation": "replay@post_entity_model",
             "<REL_NAME>.symmetric": "replay@post_entity_model",
             "<other>": "not_read"
           }
@@ -5401,14 +5279,6 @@
         "relationships.<REL>.formation": {
           "earliest_reading_step": "discover_relationship_candidates",
           "class": "replay@pretyping"
-        },
-        "relationships.<REL>.negation": {
-          "earliest_reading_step": "evidence_anchors",
-          "class": "replay@post_entity_model"
-        },
-        "relationships.<REL>.negation_entries": {
-          "earliest_reading_step": "scan_relationship_signals",
-          "class": "replay@post_entity_model"
         },
         "relationships.<REL>.negative_examples": {
           "earliest_reading_step": null,
@@ -5518,9 +5388,9 @@
           "earliest_reading_step": "detect_entities",
           "class": "rerun:detect_entities"
         },
-        "gliner_label_aliases": {
-          "earliest_reading_step": "detect_entities",
-          "class": "rerun:detect_entities"
+        "entry_matching": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
         },
         "gliner_model_labels": {
           "earliest_reading_step": "detect_entities",
@@ -5574,6 +5444,10 @@
           "earliest_reading_step": "detect_entities",
           "class": "rerun:detect_entities"
         },
+        "ontology.<TYPE>.document_name_matching": {
+          "earliest_reading_step": "register_doc_aliases",
+          "class": "replay@post_entity_model"
+        },
         "ontology.<TYPE>.evidence_weights": {
           "earliest_reading_step": "detect_entities",
           "class": "rerun:detect_entities",
@@ -5589,18 +5463,6 @@
           "class": "structural_only"
         },
         "ontology.<TYPE>.keywords": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_match": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_positional": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_sensitive": {
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
@@ -5621,6 +5483,10 @@
           "class": "not_read"
         },
         "ontology.<TYPE>.span_completion": {
+          "earliest_reading_step": "sieve_relationships",
+          "class": "replay@pretyping"
+        },
+        "ontology.<TYPE>.span_completion_max_extension_tokens": {
           "earliest_reading_step": "sieve_relationships",
           "class": "replay@pretyping"
         },
@@ -5689,7 +5555,6 @@
           "class": "rerun:detect_entities",
           "by_cell": {
             "<REL_NAME>.direction": "replay@post_entity_model",
-            "<REL_NAME>.negation": "replay@post_entity_model",
             "<REL_NAME>.symmetric": "replay@post_entity_model",
             "<other>": "not_read"
           }
@@ -5749,14 +5614,6 @@
         "relationships.<REL>.formation": {
           "earliest_reading_step": "discover_relationship_candidates",
           "class": "replay@pretyping"
-        },
-        "relationships.<REL>.negation": {
-          "earliest_reading_step": "evidence_anchors",
-          "class": "replay@post_entity_model"
-        },
-        "relationships.<REL>.negation_entries": {
-          "earliest_reading_step": "scan_relationship_signals",
-          "class": "replay@post_entity_model"
         },
         "relationships.<REL>.negative_examples": {
           "earliest_reading_step": null,
@@ -5867,9 +5724,9 @@
           "earliest_reading_step": "coalesce_slugs",
           "class": "rerun:scan_relationship_signals"
         },
-        "gliner_label_aliases": {
-          "earliest_reading_step": "evidence_model_ner",
-          "class": "rerun:evidence_model_ner"
+        "entry_matching": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
         },
         "gliner_model_labels": {
           "earliest_reading_step": "evidence_model_ner",
@@ -5923,6 +5780,10 @@
           "earliest_reading_step": "evidence_model_ner",
           "class": "rerun:evidence_model_ner"
         },
+        "ontology.<TYPE>.document_name_matching": {
+          "earliest_reading_step": "register_doc_aliases",
+          "class": "replay@post_entity_model"
+        },
         "ontology.<TYPE>.evidence_weights": {
           "earliest_reading_step": "evidence_model_ner",
           "class": "rerun:evidence_model_ner",
@@ -5938,18 +5799,6 @@
           "class": "structural_only"
         },
         "ontology.<TYPE>.keywords": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_match": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_positional": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_sensitive": {
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
@@ -5970,6 +5819,10 @@
           "class": "not_read"
         },
         "ontology.<TYPE>.span_completion": {
+          "earliest_reading_step": "bind_relationships",
+          "class": "replay@pretyping"
+        },
+        "ontology.<TYPE>.span_completion_max_extension_tokens": {
           "earliest_reading_step": "bind_relationships",
           "class": "replay@pretyping"
         },
@@ -6038,7 +5891,6 @@
           "class": "rerun:scan_relationship_signals",
           "by_cell": {
             "<REL_NAME>.direction": "rerun:scan_relationship_signals",
-            "<REL_NAME>.negation": "rerun:scan_relationship_signals",
             "<REL_NAME>.symmetric": "rerun:scan_relationship_signals",
             "<other>": "not_read"
           }
@@ -6098,14 +5950,6 @@
         "relationships.<REL>.formation": {
           "earliest_reading_step": "claim_spans",
           "class": "replay@post_entity_model"
-        },
-        "relationships.<REL>.negation": {
-          "earliest_reading_step": "evidence_anchors",
-          "class": "rerun:scan_relationship_signals"
-        },
-        "relationships.<REL>.negation_entries": {
-          "earliest_reading_step": "scan_relationship_signals",
-          "class": "rerun:scan_relationship_signals"
         },
         "relationships.<REL>.negative_examples": {
           "earliest_reading_step": null,
@@ -6217,9 +6061,9 @@
           "earliest_reading_step": "coalesce_slugs",
           "class": "rerun:scan_relationship_signals"
         },
-        "gliner_label_aliases": {
-          "earliest_reading_step": "evidence_model_ner",
-          "class": "rerun:evidence_model_ner"
+        "entry_matching": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
         },
         "gliner_model_labels": {
           "earliest_reading_step": "evidence_model_ner",
@@ -6273,6 +6117,10 @@
           "earliest_reading_step": "evidence_model_ner",
           "class": "rerun:evidence_model_ner"
         },
+        "ontology.<TYPE>.document_name_matching": {
+          "earliest_reading_step": "register_doc_aliases",
+          "class": "replay@post_relation_model"
+        },
         "ontology.<TYPE>.evidence_weights": {
           "earliest_reading_step": "evidence_model_ner",
           "class": "rerun:evidence_model_ner",
@@ -6288,18 +6136,6 @@
           "class": "structural_only"
         },
         "ontology.<TYPE>.keywords": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_match": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_positional": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_sensitive": {
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
@@ -6320,6 +6156,10 @@
           "class": "not_read"
         },
         "ontology.<TYPE>.span_completion": {
+          "earliest_reading_step": "bind_relationships",
+          "class": "replay@pretyping"
+        },
+        "ontology.<TYPE>.span_completion_max_extension_tokens": {
           "earliest_reading_step": "bind_relationships",
           "class": "replay@pretyping"
         },
@@ -6388,7 +6228,6 @@
           "class": "rerun:scan_relationship_signals",
           "by_cell": {
             "<REL_NAME>.direction": "rerun:scan_relationship_signals",
-            "<REL_NAME>.negation": "rerun:scan_relationship_signals",
             "<REL_NAME>.symmetric": "rerun:scan_relationship_signals",
             "<other>": "not_read"
           }
@@ -6448,14 +6287,6 @@
         "relationships.<REL>.formation": {
           "earliest_reading_step": "enrich_relation_model",
           "class": "replay@post_entity_model"
-        },
-        "relationships.<REL>.negation": {
-          "earliest_reading_step": "evidence_anchors",
-          "class": "rerun:scan_relationship_signals"
-        },
-        "relationships.<REL>.negation_entries": {
-          "earliest_reading_step": "scan_relationship_signals",
-          "class": "rerun:scan_relationship_signals"
         },
         "relationships.<REL>.negative_examples": {
           "earliest_reading_step": null,
@@ -6566,9 +6397,9 @@
           "earliest_reading_step": "coalesce_slugs",
           "class": "rerun:scan_relationship_signals"
         },
-        "gliner_label_aliases": {
-          "earliest_reading_step": "evidence_model_ner",
-          "class": "rerun:evidence_model_ner"
+        "entry_matching": {
+          "earliest_reading_step": "preprocess_layout",
+          "class": "rerun:preprocess_layout"
         },
         "gliner_model_labels": {
           "earliest_reading_step": "evidence_model_ner",
@@ -6622,6 +6453,10 @@
           "earliest_reading_step": "evidence_model_ner",
           "class": "rerun:evidence_model_ner"
         },
+        "ontology.<TYPE>.document_name_matching": {
+          "earliest_reading_step": "register_doc_aliases",
+          "class": "replay@post_entity_model"
+        },
         "ontology.<TYPE>.evidence_weights": {
           "earliest_reading_step": "evidence_model_ner",
           "class": "rerun:evidence_model_ner",
@@ -6637,18 +6472,6 @@
           "class": "structural_only"
         },
         "ontology.<TYPE>.keywords": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_match": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_positional": {
-          "earliest_reading_step": "preprocess_layout",
-          "class": "rerun:preprocess_layout"
-        },
-        "ontology.<TYPE>.keywords_sensitive": {
           "earliest_reading_step": "preprocess_layout",
           "class": "rerun:preprocess_layout"
         },
@@ -6669,6 +6492,10 @@
           "class": "not_read"
         },
         "ontology.<TYPE>.span_completion": {
+          "earliest_reading_step": "bind_relationships",
+          "class": "replay@pretyping"
+        },
+        "ontology.<TYPE>.span_completion_max_extension_tokens": {
           "earliest_reading_step": "bind_relationships",
           "class": "replay@pretyping"
         },
@@ -6737,7 +6564,6 @@
           "class": "rerun:scan_relationship_signals",
           "by_cell": {
             "<REL_NAME>.direction": "rerun:scan_relationship_signals",
-            "<REL_NAME>.negation": "rerun:scan_relationship_signals",
             "<REL_NAME>.symmetric": "rerun:scan_relationship_signals",
             "<other>": "not_read"
           }
@@ -6797,14 +6623,6 @@
         "relationships.<REL>.formation": {
           "earliest_reading_step": "claim_spans",
           "class": "replay@post_entity_model"
-        },
-        "relationships.<REL>.negation": {
-          "earliest_reading_step": "evidence_anchors",
-          "class": "rerun:scan_relationship_signals"
-        },
-        "relationships.<REL>.negation_entries": {
-          "earliest_reading_step": "scan_relationship_signals",
-          "class": "rerun:scan_relationship_signals"
         },
         "relationships.<REL>.negative_examples": {
           "earliest_reading_step": null,

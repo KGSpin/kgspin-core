@@ -56,12 +56,15 @@ def test_bug871_only_a_capitalised_guard_births():
 
 
 def test_bug871_the_key_refusals():
-    assert validate_entry("anchors", {"tokens": ["Inc"], "position": "trailing", "birth": True})
-    assert validate_entry("anchors", {"tokens": ["Inc"], "position": "trailing", "birth": True,
-                                      "birth_max_tokens": 6})
+    with pytest.raises(AnchorEntryError, match="no birth_max_tokens"):
+        validate_entry("type_anchors", {"tokens": ["Inc"], "position": "trailing", "birth": True})
+    assert validate_entry("type_anchors", {"tokens": ["Inc"], "position": "trailing", "birth": True,
+                                           "birth_max_tokens": 6})
     with pytest.raises(AnchorEntryError, match="names no side"):
-        validate_entry("anchors", {"tokens": ["CEO"], "position": "adjacent", "birth": True})
-    with pytest.raises(AnchorEntryError, match="without birth: true"):
-        validate_entry("anchors", {"tokens": ["Inc"], "position": "trailing", "birth_max_tokens": 3})
+        validate_entry("type_anchors", {"tokens": ["CEO"], "position": "adjacent", "birth": True, "birth_max_tokens": 4})
+    assert validate_entry("type_anchors", {"tokens": ["Inc"], "position": "trailing", "birth": False,
+                                           "birth_max_tokens": 3}), "a switch that is off keeps its number"
+    with pytest.raises(AnchorEntryError, match="`birth` is not written"):
+        validate_entry("type_anchors", {"tokens": ["Inc"], "position": "trailing", "birth_max_tokens": 3})
     with pytest.raises(AnchorEntryError, match="1..6"):
-        validate_entry("anchors", {"tokens": ["Inc"], "position": "trailing", "birth": True, "birth_max_tokens": 7})
+        validate_entry("type_anchors", {"tokens": ["Inc"], "position": "trailing", "birth": True, "birth_max_tokens": 7})

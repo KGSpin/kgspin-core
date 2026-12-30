@@ -56,7 +56,8 @@ class _Result:
 
 def _bundle():
     return native_bundle(
-        ontology={"COMPANY": {"definition": "A named business entity.", "confidence_floor": 0.5}},
+        ontology={"COMPANY": {"definition": "A named business entity.", "confidence_floor": 0.5,
+                              "document_name_matching": {"key_steps": ["cut_form"], "naming": "longest_form"}}},
         tiers={"ORG": ["COMPANY"]},
         relationships={"acquired": {"subject_types": ["COMPANY"], "object_types": ["COMPANY"],
                                     "direction": "directed",
@@ -111,7 +112,7 @@ def _flow(tmp_path, seat=True):
 
 def _run(tmp_path, text, backend, main_entity=DECLARED, seat=True):
     bundle = _bundle()
-    weights = {"COMPANY": {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor", "master_data")}}
+    weights = {"COMPANY": {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor", "master_data", "agentic")}}
     return Executor(ALGEBRA_BINDINGS.extend(SPINE_BINDINGS)).run(
         _flow(tmp_path, seat), text, ontology=bundle.ontology.eligibility,
         services={"bundle": bundle, "calibrator": Calibrator(weights), "main_entity": main_entity,
@@ -204,7 +205,7 @@ def test_a_subject_typed_by_the_declaration_clears_the_per_type_floor(tmp_path):
         e["reason"] for e in _events(state, "confidence_floor_gate", "refused")]
     v = seated[0].verdict
     assert v.reason == "protagonist_declaration" and len(v.counted) == 1
-    assert type_evidence(v.counted, "COMPANY") == 1.0
+    assert type_evidence(v.counted, "COMPANY") == 0.8          # the type's master_data weight
     bound = [e for e in _events(state, "self_reference_registration", "resolved")
              if e["inputs"].get("reason_code") == ab.FULLER_FORM]
     assert len(bound) == 1

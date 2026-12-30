@@ -1,8 +1,7 @@
-"""A keyword entry's declared ``case`` reaches the keyword walk.
+"""``entry_matching.keywords.case`` reaches the keyword walk.
 
-``keywords.case`` takes the anchors' values: ``insensitive`` (the default) folds case on both sides, ``sensitive``
-compares the token as written, ``positional`` counts only where the token is written capitalised mid-sentence. The
-walk passes the entry's case to the same matcher the anchors use, in the candidate's surface and in its appositive.
+It takes the anchors' values: ``insensitive`` folds case on both sides, ``sensitive`` compares the token as written,
+``positional`` counts only where the token is written capitalised mid-sentence. The walk passes the case to the same matcher the anchors use, in the candidate's surface and in its appositive.
 Model-free; fictional names.
 """
 from __future__ import annotations
@@ -19,8 +18,8 @@ from tests._native_bundle_double import native_bundle
 
 
 def _bundle(case):
-    entry = {"tokens": ["Labs"]} if case is None else {"tokens": ["Labs"], "case": case}
-    return native_bundle(ontology={"COMPANY": {"keywords": [entry]}}, tiers={"ORG": ["COMPANY"]})
+    return native_bundle(ontology={"COMPANY": {"keywords": [{"tokens": ["Labs"]}]}}, tiers={"ORG": ["COMPANY"]},
+                         entry_matching={"keywords": {"case": case}})
 
 
 def _fired(case, surface, text=None):
@@ -35,18 +34,12 @@ def _fired(case, surface, text=None):
     return fired
 
 
-def test_the_bundle_serves_the_sensitive_tokens():
-    assert _bundle("sensitive").ontology["COMPANY"].keywords_sensitive == frozenset({"Labs"})
-    assert _bundle("insensitive").ontology["COMPANY"].keywords_sensitive == frozenset()
-    assert _bundle(None).ontology["COMPANY"].keywords_sensitive == frozenset()
-
-
 @pytest.mark.parametrize("case, surface, fires", [
     ("sensitive", "Quorvane Labs", True),           # written as declared
     ("sensitive", "Quorvane labs", False),          # another case: no capture
     ("sensitive", "QUORVANE LABS", False),
     ("insensitive", "Quorvane labs", True),         # folds on both sides
-    (None, "QUORVANE LABS", True),                  # the default is insensitive
+    ("insensitive", "QUORVANE LABS", True),
 ])
 def test_keyword_case_in_the_surface(case, surface, fires):
     assert bool(_fired(case, surface)) is fires

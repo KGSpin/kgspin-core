@@ -1,0 +1,35 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Castrel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    34,
+    53
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "acquired",
+   "object": "Castrel Corporation",
+   "confidence": 0.9548,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

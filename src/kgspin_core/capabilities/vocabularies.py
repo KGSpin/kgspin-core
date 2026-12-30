@@ -117,14 +117,13 @@ SCORING_SCOPES: Tuple[str, ...] = ("full_vocab", "birth_seeded")
 #: EXIST.  ``test_r6_spacy_vocabulary_is_a_vocabulary_not_a_map`` keeps it that
 #: way structurally.
 #:
-#: AMENDED for declared NER models. The STATIC
-#: parent tier is the en_core_web_sm labels plus the reserved ``OTHER`` and
-#: nothing else: core names no parent that belongs to one domain's model. A
-#: parent beyond these is DERIVED, never written here: it is a label a declared
-#: ``ner`` model REGISTERS (its ``labels``) and its bundle's ``label_map``
-#: targets (``execution.ner_models.declared_model_parents``). So a clinical model
-#: brings its own parents when a bundle declares it, and an engine with no such
-#: model admits none of them.
+#: AMENDED for named NER models. The STATIC
+#: parent tier is spaCy's general English label set plus the reserved ``OTHER``
+#: and nothing else: core names no parent that belongs to one domain's model. A
+#: parent beyond these is DERIVED, never written here: it is one the bundle's
+#: ``ner_models.label_map`` maps a label to
+#: (``execution.ner_models.declared_model_parents``). So a clinical bundle brings
+#: its own parents, and an engine run on another admits none of them.
 #: blueprint's registry (`references/ner_models.yaml::parent_vocabulary`, base
 #: plus reserved) must hold the identical static set.
 SPACY_PARENT_VOCABULARY: Tuple[str, ...] = (
@@ -142,7 +141,7 @@ SPACY_PARENT_VOCABULARY: Tuple[str, ...] = (
 OTHER_PARENT = "OTHER"
 
 #: `evidence_model_ner.span_merge`: the
-#: MECHANICAL rule GROUPING overlapping hits of DIFFERENT declared `ner` models —
+#: MECHANICAL rule GROUPING overlapping hits of DIFFERENT spaCy models of one step —
 #: which overlaps group (exact / containment / any overlap) and which member's span
 #: is the group's recorded representative (the longest, or the first-declared
 #: model's). GROUP ONLY: every member keeps its own span.

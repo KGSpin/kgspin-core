@@ -1,0 +1,53 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Castrel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    103,
+    122
+   ]
+  },
+  {
+   "name": "Harvell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    75,
+    94
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    33,
+    50
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    52,
+    70
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Castrel Corporation",
+   "predicate": "competes_with",
+   "object": "Harvell Corporation",
+   "confidence": 0.8478,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

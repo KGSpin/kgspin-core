@@ -1,0 +1,39 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Ombrel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    18
+   ],
+   "aliases": [
+    "Ombrel"
+   ]
+  },
+  {
+   "name": "Ombrel Murell Kit",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    43,
+    60
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Ombrel Corporation",
+   "predicate": "offers",
+   "object": "Ombrel Murell Kit",
+   "confidence": 0.3,
+   "sources": [
+    "construction"
+   ],
+   "support": 1,
+   "formation": "compound_formation"
+  }
+ ]
+}

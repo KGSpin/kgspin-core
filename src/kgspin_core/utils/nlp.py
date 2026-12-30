@@ -29,16 +29,15 @@ MAX_SAFE_NLP_CHARS = 50_000
 
 def get_nlp_full():
     """The full pipeline (tokenizer + tagger + parser + lemmatizer + NER) of the
-    run's declared ``syntax`` model.
+    run's syntax model.
 
     There is no model name here and no
-    default. The model is the one the artifact's ``ner_models`` declares in the
-    ``syntax`` role for this document's genre, loaded once, pinned and verified
-    by :mod:`kgspin_core.execution.ner_models`.
+    default. The model is the one the flow names (``dependencies.syntax_model``),
+    loaded once, pinned and verified by :mod:`kgspin_core.execution.ner_models`.
 
     Raises:
-        NerModelRefusal: no declared set is bound (``missing_block``), or the
-            declared model is not installed / does not match its pin. Not an
+        NerModelRefusal: no run is bound (``missing_block``), or the
+            named model is not installed / does not match its pin. Not an
             ``OSError``, so the parse guards do not absorb it.
     """
     from kgspin_core.execution.ner_models import VIEW_FULL, syntax_pipeline

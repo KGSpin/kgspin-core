@@ -1,0 +1,96 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brask Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    96,
+    113
+   ]
+  },
+  {
+   "name": "Quorral Corporation.",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    40,
+    59
+   ]
+  },
+  {
+   "name": "Tobin Rell Quarle",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ],
+   "aliases": [
+    "T.R. Quarle"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Brask Corporation",
+   "predicate": "bound_leader",
+   "object": "Tobin Rell Quarle",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Quorral Corporation.",
+   "predicate": "bound_leader",
+   "object": "Tobin Rell Quarle",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Tobin Rell Quarle",
+   "predicate": "holds_position_at",
+   "object": "Brask Corporation",
+   "confidence": 0.9954,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Tobin Rell Quarle",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation.",
+   "confidence": 0.9927,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 3,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "director",
+     "raw": "director",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

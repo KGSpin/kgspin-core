@@ -14,7 +14,9 @@ import yaml
 
 from kgspin_core.flow.compiler import FlowCompileError, compile_flow
 
-BASE = yaml.safe_load(
+from tests._step import with_starting_knobs
+
+BASE = with_starting_knobs(yaml.safe_load(
     """
 identity:
   name: probe
@@ -32,7 +34,7 @@ flow:
     max_chars: 4000
     overlap: 200
   - step: detect_entities
-    components: [spacy]
+    models: {spacy: [en_core_web_sm@3.8.0]}
   - step: evidence_keywords
   - step: observe_type
     tags: [typing]
@@ -42,6 +44,7 @@ flow:
       abstention: [UNKNOWN, AMBIGUOUS]
       protection: [identity_confirmed_entropy_lock]
       k_truncation: 5
+      cut_name_master_min_families: 1
   - step: re_observe
     passes: 1
     monotone: strictly_improving
@@ -55,7 +58,7 @@ decorators:
     decorates: pipeline
     disposition: wired
 """
-)
+))
 
 
 def flow(**mutations):
@@ -105,7 +108,7 @@ def test_a_rel_first_binder_cannot_appear_without_a_signal_scan():
     raw = flow()
     raw["flow"].insert(step_index(raw, "admit"), {"step": "bind_relationships"})
     with pytest.raises(FlowCompileError, match="consumes 'rel_signal'"):
-        compile_flow(raw)
+        compile_flow(with_starting_knobs(raw))
 
 
 def test_optional_inputs_do_not_constrain_order():
@@ -122,7 +125,7 @@ def test_optional_inputs_do_not_constrain_order():
     raw["prompts"] = {
         "full_shot": {"region": "extraction", "value": "Extract. {domain_schema}"}
     }
-    compile_flow(raw)
+    compile_flow(with_starting_knobs(raw))
 
 
 # --- R1: closed table -------------------------------------------------------
@@ -168,15 +171,15 @@ def test_a_knob_of_the_wrong_type_fails_compile():
 
 def test_a_component_outside_the_evidence_family_roster_fails_compile():
     raw = flow()
-    raw["flow"][step_index(raw, "detect_entities")]["components"] = ["spacy", "gazetteer"]
-    with pytest.raises(FlowCompileError, match="'gazetteer' is not in"):
+    raw["flow"][step_index(raw, "detect_entities")]["models"]["gazetteer"] = ["acme/names@1"]
+    with pytest.raises(FlowCompileError, match="gazetteer"):
         compile_flow(raw)
 
 
 def test_a_missing_required_knob_fails_compile():
     raw = flow()
-    del raw["flow"][step_index(raw, "detect_entities")]["components"]
-    with pytest.raises(FlowCompileError, match="required knob 'components'"):
+    del raw["flow"][step_index(raw, "detect_entities")]["models"]
+    with pytest.raises(FlowCompileError, match="required knob 'models'"):
         compile_flow(raw)
 
 
@@ -191,6 +194,7 @@ def test_policy_on_a_non_observation_step_is_a_compile_error():
         "abstention": ["UNKNOWN"],
         "protection": [],
         "k_truncation": 5,
+        "cut_name_master_min_families": 1,
     }
     with pytest.raises(FlowCompileError) as exc:
         compile_flow(raw)
@@ -304,7 +308,7 @@ def agentic(**prompt_overrides):
     template = {"region": "extraction", "value": "Extract. {domain_schema}"}
     template.update(prompt_overrides)
     raw["prompts"] = {"full_shot": template}
-    return raw
+    return with_starting_knobs(raw)
 
 
 def test_an_undeclared_placeholder_fails_compile():

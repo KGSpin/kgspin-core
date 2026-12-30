@@ -23,7 +23,6 @@ stays under 450 LOC and there are no cross-vendor imports.
 
 from __future__ import annotations
 
-import os
 from typing import List
 
 # --- Base layer (Protocol, registry, helpers) ---
@@ -47,7 +46,7 @@ from .openai import OpenAIBackend
 
 
 def create_backend(
-    backend_type: str = None,
+    backend_type: str,
     *,
     dotless_abbreviations: frozenset = frozenset(),
     dotted_abbreviations: frozenset = frozenset(),
@@ -56,10 +55,7 @@ def create_backend(
 ) -> ModelBackend:
     """Factory that dispatches to a registered backend by name.
 
-    Backend selection (in priority order):
-        1. Explicit ``backend_type`` argument.
-        2. ``KGEN_LLM_BACKEND`` environment variable.
-        3. Falls back to ``"gliner"`` (the local NER backend).
+    ``backend_type`` and the backend's ``model`` are the caller's; neither has a default.
 
     All other ``**kwargs`` are passed through to the backend's ``__init__``.
     Backends raise ``TypeError`` on unrecognized kwargs (Option α — pass-through),
@@ -79,7 +75,7 @@ def create_backend(
 
     Returns a ``ModelBackend`` instance ready to use.
     """
-    b_type = (backend_type or os.getenv("KGEN_LLM_BACKEND", "gliner")).lower()
+    b_type = backend_type.lower()
 
     if b_type not in _BACKEND_REGISTRY:
         raise ValueError(

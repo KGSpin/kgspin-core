@@ -1,0 +1,81 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Betty Vennick",
+   "type": "PERSON",
+   "confidence": null,
+   "span": [
+    56,
+    69
+   ]
+  },
+  {
+   "name": "Brask Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    116,
+    133
+   ]
+  },
+  {
+   "name": "Orla Vennick",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    12
+   ]
+  },
+  {
+   "name": "Quorral Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    35,
+    54
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orla Vennick",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.9908,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 3,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "director",
+     "raw": "director",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Quorral Corporation",
+   "predicate": "bound_leader",
+   "object": "Orla Vennick",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  }
+ ]
+}

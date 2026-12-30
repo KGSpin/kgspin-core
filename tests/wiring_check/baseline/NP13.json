@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Dana Quillon",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    14,
+    26
+   ]
+  },
+  {
+   "name": "Orchard",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    7
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orchard",
+   "predicate": "bound_leader",
+   "object": "Dana Quillon",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  }
+ ]
+}

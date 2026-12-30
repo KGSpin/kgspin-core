@@ -85,17 +85,18 @@ def lexicon_identity(root: Optional[Path]) -> Optional[str]:
 
 
 def _batches(passages: Sequence[Passage]) -> Dict[tuple, List[Passage]]:
-    """Passages by (main entity, bundle variant, document date, flow variant): one extractor run per batch."""
+    """Passages by (main entity, bundle variant, document date, flow variant, genre): one extractor run per batch."""
     out: Dict[tuple, List[Passage]] = {}
     for p in passages:
-        out.setdefault((p.main_entity or "", p.bundle_variant or "", p.document_date or "", p.flow_variant or ""),
-                       []).append(p)
+        out.setdefault((p.main_entity or "", p.bundle_variant or "", p.document_date or "", p.flow_variant or "",
+                        p.genre or ""), []).append(p)
     return out
 
 
 def variant_bundle(bed: LoremBed, name: str, work: Path, *, python: str) -> Path:
     """Compile a bed variant (EXPERIMENTAL) into ``work``: ``lorem.yaml`` with the variant's overlay merged on
-    (:func:`~.bed.merge_overlay`), compiled by the blueprint checkout's own compiler. Nothing is written to the bed."""
+    (:func:`~.bed.merge_overlay`), compiled by the blueprint checkout's own compiler against this engine (the compiler
+    reads the engine's table of required settings). Nothing is written to the bed."""
     import yaml
     source = merge_overlay(yaml.safe_load(bed.instance.read_text(encoding="utf-8")),
                            yaml.safe_load(bed.variant(name).read_text(encoding="utf-8")) or {})
@@ -104,7 +105,8 @@ def variant_bundle(bed: LoremBed, name: str, work: Path, *, python: str) -> Path
     instance, compiled = folder / f"{name}.yaml", folder / f"{name}.compiled.json"
     instance.write_text(yaml.safe_dump(source, sort_keys=False, allow_unicode=True), encoding="utf-8")
     root = bed.blueprint_root
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(root / "src"), str(root)]))
+    engine = Path(__file__).resolve().parents[2]
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(root / "src"), str(root), str(engine)]))
     proc = subprocess.run([python, "-m", "kgspin_blueprint", "compile", "--instance", str(instance), "--output",
                            str(compiled)], cwd=str(root), env=env, capture_output=True, text=True)
     if proc.returncode != 0 or not compiled.is_file():
@@ -117,7 +119,7 @@ def _extract(bed: LoremBed, core_root: Path, passages: Sequence[Passage], work: 
              bundle: Optional[Path] = None, flow: Optional[Path] = None,
              ordinary_lexicon: Optional[Path] = None,
              relationship_fields_data: Optional[Path] = None) -> Dict[str, Any]:
-    """Run the extractor over the passages, batched by main entity, bundle variant, document date and flow variant
+    """Run the extractor over the passages, batched by main entity, bundle variant, document date, flow variant and genre
     (a ``bundle`` given here replaces the bed's bundle and its variants alike, a ``flow`` the bed's flow and its
     variants). Returns {pid: output dict | error string}."""
     extractor = core_root / "scripts/spec/run_extract.py"
@@ -126,7 +128,7 @@ def _extract(bed: LoremBed, core_root: Path, passages: Sequence[Passage], work: 
                **(extra_env or {}))
     variants = {v: variant_bundle(bed, v, work, python=python)
                 for v in sorted({p.bundle_variant for p in passages if p.bundle_variant}) if not bundle}
-    for i, ((main_entity, variant, document_date, flow_variant), group) in enumerate(sorted(_batches(passages).items())):
+    for i, ((main_entity, variant, document_date, flow_variant, genre), group) in enumerate(sorted(_batches(passages).items())):
         batch, out = work / f"batch-{i}" / "in", work / f"batch-{i}" / "out"
         batch.mkdir(parents=True, exist_ok=True)
         out.mkdir(parents=True, exist_ok=True)
@@ -135,7 +137,7 @@ def _extract(bed: LoremBed, core_root: Path, passages: Sequence[Passage], work: 
         flow_path = Path(flow or (bed.flow_variant(flow_variant) if flow_variant else bed.flow))
         native = bundle or (variants[variant] if variant else bed.compiled)
         argv = [python, str(extractor), "--scenario-dir", str(batch), "--native", str(native),
-                "--flow", flow_name_of(flow_path), "--flow-dir", str(flow_path.parent), "--genre", str(bed.genre),
+                "--flow", flow_name_of(flow_path), "--flow-dir", str(flow_path.parent), "--genre", str(bed.genre_file(genre)),
                 "--master-data", str(bed.master_data), "--out", str(out)]
         argv += ["--main-entity", main_entity] if main_entity else ["--no-protagonist"]
         if ordinary_lexicon:

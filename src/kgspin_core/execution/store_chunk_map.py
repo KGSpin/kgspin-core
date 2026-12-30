@@ -45,7 +45,7 @@ def _declared(name: str):
     cap = registry.get(_CAPABILITY)
     if name in cap.engine_constants:
         return cap.engine_constants[name].value
-    return cap.knobs[name].default
+    return cap.knobs[name].bootstrap  # the store's own partition, not a flow setting: no flow is read here
 
 
 def chunker_fingerprint(*, max_chars: int, min_chars: Optional[int] = None) -> str:

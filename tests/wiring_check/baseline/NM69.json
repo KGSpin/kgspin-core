@@ -1,0 +1,72 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Anna Lorre",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    47,
+    57
+   ]
+  },
+  {
+   "name": "Osmund and Lisette",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    27,
+    45
+   ]
+  },
+  {
+   "name": "Quorral Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Anna Lorre",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.9918,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 3,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "director",
+     "raw": "director",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Quorral Corporation",
+   "predicate": "bound_offering",
+   "object": "Osmund and Lisette",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "bind"
+   ],
+   "support": 1
+  }
+ ]
+}

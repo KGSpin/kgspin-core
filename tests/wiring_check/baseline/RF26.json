@@ -23,6 +23,17 @@
  "relationships": [
   {
    "subject": "Corvane Corporation",
+   "predicate": "bound_offering",
+   "object": "Quellor Suite",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "bind"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Corvane Corporation",
    "predicate": "offers",
    "object": "Quellor Suite",
    "confidence": 0.882,

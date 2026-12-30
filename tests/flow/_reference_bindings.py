@@ -145,7 +145,7 @@ def detect_entities(state, step, ctx):
         obj = state.register(TypedObject(
             surface, MarkerArray(), attributes={"surface": surface, "span": span},
         ))
-        for family in step.knobs["components"]:
+        for family in step.detectors:
             markers.append(
                 obj.markers.append(
                     EvidenceMarker(family, family, _birth_family(surface), 0.70)
@@ -175,7 +175,7 @@ def evidence_keywords(state, step, ctx):
 def evidence_model_ner(state, step, ctx):
     markers = []
     for obj in _candidates(state):
-        for family in step.knobs["components"]:
+        for family in step.detectors:
             markers.append(obj.markers.append(
                 EvidenceMarker(family, family, _birth_family(obj.object_id), 0.75)))
     return _emit(evidence_markers=markers)

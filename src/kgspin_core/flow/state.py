@@ -20,6 +20,7 @@ from kgspin_core.algebra.attribution import AttributionRecord
 from kgspin_core.algebra.ledger import MechanismEvent, SignalLedger
 from kgspin_core.algebra.objects import TypedObject
 from kgspin_core.capabilities.data_kinds import DATA_KINDS
+from kgspin_core.provenance.models_ran import ModelsRan
 
 __all__ = ["FlowState", "UnknownKindError"]
 
@@ -56,9 +57,14 @@ class FlowState:
     #: Dropped-label vote: every DROPPED model label carried to the vote, as
     #: ``{model, label, target, span (document), text}``. Empty unless an artifact declares a `model_label_drop` row.
     model_label_spans: List[Dict[str, Any]] = field(default_factory=list)
+    #: The detector votes cast on a PART of a compound name, each with the name-core span it was cast on: no whole's
+    #: evidence, and the part's own when the readings are chosen (``spine_bindings._choose_readings``). Plain JSON.
+    part_votes: List[Dict[str, Any]] = field(default_factory=list)
     #: EXPERIMENTAL: the document's mentions record (interface ``kgspin.mentions.v0-experimental``, JSON form), set at
     #: ``admit`` only when the bundle switches it on. Its own record: never part of the graph or the extract.
     mentions_record: Optional[Dict[str, Any]] = None
+    #: The models that ran, each written at its first use.
+    models_ran: ModelsRan = field(default_factory=ModelsRan)
 
     def put(self, kind: str, items: Iterable[Any]) -> List[Any]:
         _check(kind)

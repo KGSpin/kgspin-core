@@ -1,10 +1,11 @@
 # Wiring check
 
-Two checks that a change did not break the engine, runnable by anyone on a clean clone (no LLM, no service):
+Checks that a change did not break the engine, runnable by anyone on a clean clone (no LLM, no service):
 
 | check | command | fails by itself on |
 |---|---|---|
-| field coverage (static, seconds) | `python -m kgspin_core.wiring_check coverage` | a behavioural schema field with no lorem passage tagged at it, no read site, or no call path from a lorem-flow step to that read site, unless `field-coverage-known-gaps.json` accepts it; an accepted entry the check can see is wrong; a field-step map that no longer matches the code; an empty list-reader table |
+| field coverage (static, seconds) | `python -m kgspin_core.wiring_check coverage` | a behavioural schema field with no lorem passage tagged at it, no read site, or no call path from a lorem-flow step to that read site, unless `field-coverage-known-gaps.json` accepts it; a tagged field whose change moves no passage's graph, unless `field-debt.json` names it; a debt list that grew; an engine read of a key the schema does not declare; an accepted entry the check can see is wrong; a field-step map that no longer matches the code; an empty list-reader table |
+| field responses (models, an hour) | `python -m kgspin_core.wiring_check responses` | an engine read of a key the schema does not declare. It writes `field-responses.json` |
 | lorem passages (models, minutes) | `python -m kgspin_core.wiring_check lorem --allow-model-download` | a crash, a passage with no baseline, a baseline with no passage; with `--record`, any passage that did not run (nothing is then written) |
 
 `--allow-model-download` lets the lorem check fetch the models the lorem flow needs that are not in the local cache;
@@ -36,6 +37,13 @@ ordinary-word lexicon) or is `unread`, it writes nothing and exits 1.
   bundle and flow recorded them.
 - `field-coverage-known-gaps.json`: the behavioural fields accepted without a passage, read site and path of their own,
   each with its class and reason (and, for `not_a_lever`, its basis). Shrink the real gaps.
+- `field-responses.json`: for each proven field, the passage whose graph moves, the flow, the setting, its value and the
+  other value, and what moved. Written by the `responses` command, never by hand.
+- `field-debt.json`: the fields a passage is tagged with and none is known to prove. `max` is how many there are. The
+  list may only shrink: a new field comes with a passage that moves.
+
+**When a code path is replaced, its settings are removed in the same change**: the schema rows, the values in the
+bundles, the readers, and the entries in these files.
 
 Baselines re-recorded with the sentence-window passages. The window passages (XS01-XS07, XD0-XD3, XC0-XC3, XDP)
 use three existing predicates of the lorem bundle, each given its own `seat_choice` block with a `sentence_window`:
@@ -101,7 +109,7 @@ fields on `holds_position_at`, `acquired`, `divested` and `offers` and leaves th
 the bed's variant `variants/mentions-record`, which switches it on. A variant is an overlay holding only the keys
 that differ; the runner merges it onto `lorem.yaml` (maps merge key by key; any other value, a list included,
 replaces), compiles the result with the blueprint checkout's own compiler into its work folder, and runs the passages
-that name it (`passage.json` `bundle_variant`) in their own batch. No compiled variant is committed. A passage may
+that name it (`passage.json` `bundle_variant`) in their own batch; so do passages that name a genre of record (`genre`). No compiled variant is committed. A passage may
 also give its document date (`passage.json` `document_date`), handed to the extractor, and is batched by it. A
 baseline graph now carries each edge's `fields` and the passage's `mentions` (both only when present), and an ideal
 may grade them. With the bundle stripped of every field,
@@ -184,15 +192,19 @@ read site in core (the field-step map, or core's list-reader table for a `vocabu
 core's call graph from a step of the lorem flow to that read site. It prints:
 
 - the behavioural fields;
-- **tagged by a passage and read on the flow**: all three hold, through a read site of the field itself (a
-  field-step-map key at the field or below it);
-- **tagged by a passage, read site known only at block level**: a passage is tagged, but the only read site on the
-  flow is a key that reads the whole block the field sits in (`ontology`, `relationships.<REL>.formation`,
-  `relationships.<REL>.seats`, `null_prior`). These are reported apart and are not counted as read on the flow;
+- **move a passage's graph when changed**: all three hold, and `field-responses.json` names a tagged passage whose graph
+  is another one when this field alone has another value. Where only a confidence moves, the field is counted apart as
+  well. A record stands while the bed writes the recorded value and the passage has the recorded text; otherwise the
+  check asks for a new measurement;
+- **known debt**: all three hold and no passage is known to move. That the block around a field is read is no proof;
 - the accepted fields, by class; and the failing fields.
 
-Neither count says that a fact of an ideal graph depends on the field: the check does not read the ideal graphs. A
-field whose tags grade nothing is accepted as `exercised_not_asserted`, naming the tags it overrides.
+The check also looks the other way. The lorem bundle is loaded and every view of it read, with each key the engine asks
+for noted; the `responses` command notes the same through whole runs. A key the schema does not declare fails the check.
+
+`responses` measures one field at a time: a truth value is turned over, a number, a word or a list is replaced, and the
+first tagged passage whose graph moves is the proof. `--fields TEXT` measures the fields whose path holds the text and
+keeps the other records.
 
 Limits of the coverage check. The split between `exercised_not_asserted` ("exercised but not asserted") and
 `no_passage` rests on the reasons written in `field-coverage-known-gaps.json`, not on anything the check measures:
@@ -208,11 +220,11 @@ cannot tell whether a fact depends on a field. An empty list-reader table fails 
 | `not_on_flow` | a real gap: core does not read it on the lorem flow (the entry names the step that does) |
 | `no_passage` | a real gap: the lorem bundle sets it and no passage tests it |
 
-At schema 6.3.48 on the lorem flow: 158 behavioural fields (of 261 slots: 68 outside the engine, 35 containers);
-17 tagged by a passage and read on the flow; 23 tagged by a passage with a read site known only at block level;
-118 accepted: 19 `not_a_lever`, 37 `exercised_not_asserted`, 40 `bundle_unset`, 2 `not_on_flow`, 20 `no_passage`.
+Of the 238 behavioural fields of schema 6.3.55, 103 move a passage's graph (2 of them only a confidence), 17 are on the
+debt list and 118 are accepted without a passage of their own.
 
-- The code is the library `kgspin_core.wiring_check` (bed, coverage, codegraph, graph, score, runner, report). Another
+- The code is the library `kgspin_core.wiring_check` (bed, coverage, reads, responses, codegraph, graph,
+  score, runner, report). Another
   tool may import it and add columns of its own to the same report instead of keeping its own runner.
 
 The lorem bundle declares `embedded_master_factors.tail_common_penalty`, so the lorem check needs an ordinary-word
@@ -341,3 +353,9 @@ PS49 ("Orvik Corporation is a wholly owned subsidiary.", with the other company 
 them: the main entity takes the parent's seat, which the text leaves empty, at the `filer_unwritten` weight its variant
 sets. It meets its ideal graph on `lorem_deep` (4/4) and misses the edge on `lorem_fan_out` (3/4), whose binder weighs the
 seats only where the anchor's sentence has two names. No other baseline moves with it.
+
+Baselines recorded on both flows with the passages on what says that a capitalised word is a name (NP02-NP18, CP01-CP05).
+All 22 meet their ideal graphs on `lorem_deep`; on `lorem_fan_out` all but NP08, where no detector reads the second
+"Orchard" as a company strongly enough for the record's vote to carry it over the type's floor. `field-coverage-known-gaps.json` loses
+the null prior's `arm` and `weight`, which now have a passage that moves, for every document and for a genre.
+`weight_source` stays: a weight may stand only beside `declared`, so it never changes alone. No other baseline moves.

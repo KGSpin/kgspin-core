@@ -387,8 +387,7 @@ def test_cross_list_n_on_compiled_fields_for_the_loader():
 @pytest.mark.parametrize("anchor, code", [
     ({"source": "pack/forms", "position": "leading"}, "anchor_position_j"),
     ({"source": "lib/one@1.0.0#cw", "surface": "strip"}, "anchor_surface_k"),
-    ({"source": "pack/cw", "surface": "replace"}, "anchor_surface_k"),
-], ids=["j-position", "k-strip-ref-source", "k-replace"])
+], ids=["j-position", "k-strip-ref-source"])
 def test_cross_list_anchor_refusals(root, anchor, code):
     types = {"TYPE_A": {"anchors": [anchor]}}
     with pytest.raises(IncludeRefused) as exc:

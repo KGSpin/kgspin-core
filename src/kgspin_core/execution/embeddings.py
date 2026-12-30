@@ -1,7 +1,5 @@
 """
-Quantized embedding engine for deterministic semantic similarity.
-
-Uses all-MiniLM-L6-v2 with int8 quantization for:
+Embedding engine for deterministic semantic similarity, over the sentence-transformers model its caller names:
 - Determinism: Same input always produces same vector
 - Speed: ~1ms per sentence
 - Memory efficiency: Quantized weights
@@ -19,6 +17,9 @@ from typing import List, Optional, Union
 
 import numpy as np
 
+from kgspin_core.capabilities.model_ref import ModelRef
+from kgspin_core.provenance import models_ran
+
 
 class EmbeddingEngine:
     """
@@ -30,22 +31,24 @@ class EmbeddingEngine:
     - Versioned for reproducibility
 
     Usage:
-        engine = EmbeddingEngine()
+        engine = EmbeddingEngine("acme/sentences", "0123abcd")
         embedding = engine.embed("Jane Doe is CEO of Company X")
         similarity = engine.cosine_similarity(embedding, other_embedding)
     """
 
-    MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-    EMBEDDING_DIM = 384
     VERSION = "v1.0.0"
 
     def __init__(
         self,
-        model_name: str = MODEL_NAME,
+        model_name: str,
+        revision: str,
         device: str = "cpu",  # Force CPU for determinism
         use_quantization: bool = True,
     ):
+        if not model_name or not revision:
+            raise ValueError(f"no embedding model: got name {model_name!r} and revision {revision!r}")
         self.model_name = model_name
+        self.revision = revision
         self.device = device
         self.use_quantization = use_quantization
         self._model = None
@@ -64,7 +67,7 @@ class EmbeddingEngine:
             from sentence_transformers import SentenceTransformer
             import torch
 
-            from kgspin_core.tools.model_loading import load_offline_first
+            from kgspin_core.tools.model_loading import load_offline_first, offline_now
 
             # Force deterministic behavior
             torch.manual_seed(42)
@@ -76,8 +79,9 @@ class EmbeddingEngine:
             # Offline-first, bounded retry, named failure
             self._model = load_offline_first(
                 self.model_name,
-                lambda: SentenceTransformer(self.model_name, device=self.device),
-                kind="embedding")
+                lambda: SentenceTransformer(self.model_name, revision=self.revision, device=self.device,
+                                            local_files_only=offline_now()),
+                kind="embedding", revision=self.revision)
 
             # Compute model hash for reproducibility tracking
             self._compute_model_hash()
@@ -114,7 +118,7 @@ class EmbeddingEngine:
             text: Single string or list of strings
 
         Returns:
-            numpy array of shape (384,) for single text or (n, 384) for list
+            numpy array of shape (d,) for single text or (n, d) for list
         """
         if isinstance(text, str):
             texts = [text]
@@ -130,6 +134,8 @@ class EmbeddingEngine:
             normalize_embeddings=True,  # L2 normalize for cosine similarity
             show_progress_bar=False,
         )
+        models_ran.note(models_ran.EMBEDDER, ModelRef(self.model_name, self.revision),
+                        library="sentence-transformers", device=self.device)
 
         if single:
             return embeddings[0]
@@ -144,14 +150,3 @@ class EmbeddingEngine:
         Since embeddings are L2-normalized, this is just the dot product.
         """
         return float(np.dot(embedding1, embedding2))
-
-# Singleton instance for reuse
-_default_engine: Optional[EmbeddingEngine] = None
-
-
-def get_embedding_engine() -> EmbeddingEngine:
-    """Get or create the default embedding engine."""
-    global _default_engine
-    if _default_engine is None:
-        _default_engine = EmbeddingEngine()
-    return _default_engine

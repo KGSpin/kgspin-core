@@ -12,7 +12,7 @@ import pytest
 
 from kgspin_core.flow.spine_bindings import (
     DEFINED_TERM_NESTED_NAMER, _collapse_nested_namers, _normalize,
-    _person_form_fits, _registrant_terms_quoted_before,
+    _registrant_terms_quoted_before,
 )
 from kgspin_core.flow.state import FlowState
 
@@ -95,21 +95,6 @@ def test_r2_never_sets_the_registrant_aside():
     assert reg.object_id in kept
 
 
-# ------------------------------------------------------------------ P person forms
-@pytest.mark.parametrize("short, full, fits", [
-    ("O. Venn", "Orla Venn", True),                       # initials
-    ("Tobin Quarle", "Tobin R. Quarle", True),            # dropped middle initial
-    ("T. R. Quarle", "Tobin R. Quarle", True),
-    ("J. Marrow Jr.", "R. J. Marrow Jr.", True),          # truncated span
-    ("Tom Roos", "Thomas Roos", False),                   # nickname: no vocabulary, no fit
-    ("A. Brennock", "Paul Brennock", False),              # a different person
-    ("Anna Brennock", "Paul Brennock", False),
-    ("Venn", "Orla Venn", True),                          # bare surname
-])
-def test_p_person_form_fit(short, full, fits):
-    assert _person_form_fits(_t(short), _t(full)) is fits
-
-
 # ------------------------------------------------------------------ S structural shapes
 from kgspin_core.flow.spine_bindings import _structural_shape  # noqa: E402
 
@@ -141,7 +126,7 @@ _DOC = ("Our management reviews it. Management meets. The management team and ma
     ("Pellwater", None),
 ])
 def test_s_structural_shape(surface, shape):
-    got = _structural_shape(surface, (), _DOC, _freq(_DOC), frozenset({"acquisition"}), False)
+    got = _structural_shape(surface, (), _DOC, _freq(_DOC), frozenset({"acquisition"}), False, 3)
     assert got == shape
 
 
@@ -149,15 +134,15 @@ def test_s_refusal_cases_mark_and_list_member():
     doc = _DOC
     at = doc.index("Solvane") + len("Solvane")
     # a brand-marked surface is a name even if the doc writes it lower case too
-    assert _structural_shape("Solvane", [(at - 7, at)], doc, {"solvane": 5}, frozenset(), False) is None
+    assert _structural_shape("Solvane", [(at - 7, at)], doc, {"solvane": 5}, frozenset(), False, 3) is None
     # a single token a claimed list seated is a member, not a heading word
-    assert _structural_shape("Management", (), doc, _freq(doc), frozenset(), True) is None
+    assert _structural_shape("Management", (), doc, _freq(doc), frozenset(), True, 3) is None
 
 
 def test_s_code_fragment():
     doc = "…bermekimab (Lorvex-77474462), an investigational drug"
     s = doc.index("Lorvex")
-    assert _structural_shape("Lorvex", [(s, s + 6)], doc, _freq(doc), frozenset(), False) == "code_fragment"
+    assert _structural_shape("Lorvex", [(s, s + 6)], doc, _freq(doc), frozenset(), False, 3) == "code_fragment"
 
 
 # ------------------------------------------------------------------ K nominal: empty / unclear agent
@@ -306,7 +291,7 @@ from kgspin_core.flow.spine_bindings import _in_clause  # noqa: E402
     (" practices in the region that later ", False),    # > 4 words
 ])
 def test_k2_in_clause(gap, ok):
-    assert _in_clause(gap) is ok
+    assert _in_clause(gap, 4) is ok
 
 
 # ------------------------------------------------------------------ L5 copula-opened list

@@ -47,11 +47,10 @@ def test_a_named_slot_with_an_unbuildable_provider_is_refused_too(monkeypatch):
 
 
 def test_a_chosen_provider_with_no_key_is_refused_too(monkeypatch):
-    # A chosen provider with no key refuses the run like one that cannot be built (it used to return an unbound
-    # step, and the run finished with an empty graph and exit 0). Only the deployment default with no key at all
-    # stays an unbound step in the engine; the runner refuses that case before it starts.
+    # A chosen provider with no key refuses the run like one that cannot be built: an unbound step would let the run
+    # finish with an empty graph and exit 0.
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-    with pytest.raises(ab.ProviderUnbuildable, match="provider=openrouter.*OPENROUTER_API_KEY is not set"):
+    with pytest.raises(ab.ProviderUnbuildable, match="provider openrouter: OPENROUTER_API_KEY is not set"):
         ab.resolve_backend(_ctx())
 
 

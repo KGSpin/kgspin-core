@@ -82,6 +82,7 @@ def main(argv) -> int:
     from kgspin_core.flow.compiler import compile_flow_file
     from kgspin_core.flow.native_bundle import load_native_bundle
     from kgspin_core.flow import state_export as SE
+    from kgspin_core.provenance.models_ran import difference_line, differences
 
     flow_path = next((d / f"{args.flow}.FLOW.yaml" for d in args.flow_dir
                       if (d / f"{args.flow}.FLOW.yaml").exists()), None)
@@ -107,6 +108,7 @@ def main(argv) -> int:
     ident = {"digest": bundle.compile_provenance.digest, "domain": bundle.identity.domain,
              "schema_version": bundle.identity.bundle_schema_version}
     t_load = time.perf_counter() - t0
+    from kgspin_core.flow.agentic_bindings import ProviderUnbuildable
     from kgspin_core.provenance.normalizer_record import NormalizerRecordRefused
     try:
         state = SE.resume_from_state(doc, bundle, flow, services=services, bundle_identity=ident,
@@ -119,6 +121,9 @@ def main(argv) -> int:
         print(f"REFUSED normalizer record: code={exc.code} field={exc.field}: {exc.detail}",
               file=sys.stderr)
         return 2
+    except ProviderUnbuildable as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
     t_resumed = time.perf_counter()
     graph = SE.graph_of(state)
     unit_header = getattr(state, "unit_context_header", None)
@@ -127,16 +132,19 @@ def main(argv) -> int:
     from kgspin_core.flow import oracle_typing as OT
     oracle_header = getattr(state, "oracle_typing_header", None)
     typing_source = (oracle_header or {}).get("typing_source", OT.DETERMINISTIC)
+    model_differences = differences(state.models_ran.records, bundle.compile_provenance.tuned_with, flow.name)
     header = {"_record": "header", "resumed_from": str(args.state), "boundary": doc["boundary"],
               "doc": doc["identity"].get("doc"), "resume_bundle": ident,
               "typing_source": typing_source,
               "oracle_typing": (oracle_header or {}).get("oracle_typing"),
               "normalizer": state.normalizer_stamp,
+              "models_ran": state.models_ran.records, "model_differences": model_differences,
               **({"unit_context": unit_header["unit_context"]} if unit_header else {})}
     out = {"resumed_from": str(args.state), "boundary": doc["boundary"],
            "export_identity": doc["identity"], "resume_bundle": ident,
            "typing_source": typing_source, "oracle_typing": oracle_header,
            "normalizer": state.normalizer_stamp,
+           "provenance": {"models_ran": state.models_ran.records, "model_differences": model_differences},
            # the relationship_candidate wire at the end of the run, by predicate (the
            # admitted ones are `relationships`), so a relation lever read under
            # oracle typing shows formation and admission apart
@@ -183,6 +191,7 @@ def main(argv) -> int:
     print(f"{stem}: resumed at step {doc['boundary']['step_index']} "
           f"({doc['boundary']['capability']}): {len(graph['admitted_entities'])} admitted, "
           f"{len(graph['relationships'])} rels, typing_source={typing_source} -> {args.out}")
+    print(f"{stem}: {difference_line(model_differences)}")
     return 0
 
 

@@ -29,7 +29,16 @@
    "sources": [
     "anchor"
    ],
-   "support": 1
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "competes",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
   }
  ]
 }

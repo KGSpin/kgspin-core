@@ -283,20 +283,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--relationship-fields-data", type=Path, required=True,
                     help="the relationship-field data directory (its agentic_prompt block is the request text)")
     ap.add_argument("--backend", default=None, help="a core model backend; omitted = a dry run (requests only)")
-    ap.add_argument("--model", default=None)
+    ap.add_argument("--model", default=None, help="the backend's model id; required with --backend")
     ap.add_argument("--backend-options", type=json.loads, default={},
                     help="a JSON object passed to the backend's constructor (e.g. base_url, api_key_env, "
                          "provider_routing)")
     ap.add_argument("--by", default=None, help="the producer name written on each entry (default backend/model)")
     ap.add_argument("--write", type=Path, default=None, help="write each document's entries as JSON here")
     a = ap.parse_args(argv)
+    if a.backend and not a.model:
+        ap.error("--backend needs --model: no backend has a model of its own")
     declared = declared_fields(load_native_bundle(a.bundle))
     data = FieldsData.load(a.relationship_fields_data)
-    producer = (backend_producer(a.backend, data.prompt, **a.backend_options,
-                                 **({"model": a.model} if a.model else {}))
+    producer = (backend_producer(a.backend, data.prompt, **{**a.backend_options, "model": a.model})
                 if a.backend else None)
     requests, written = run_outputs(a.outputs, declared=declared, data=data, producer=producer,
-                                    by=a.by or f"{a.backend}/{a.model or 'default'}")
+                                    by=a.by or f"{a.backend}/{a.model}")
     if producer is None:
         for request in requests:
             print(json.dumps(request, ensure_ascii=False))

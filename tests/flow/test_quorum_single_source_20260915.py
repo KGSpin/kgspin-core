@@ -47,5 +47,20 @@ def test_the_observation_contract_has_no_default_quorum():
         validate_observation_policy({"dominance": {"test": "ratio", "threshold": 1.25},
                                      "abstention": ["UNKNOWN", "AMBIGUOUS"],
                                      "protection": ["identity_confirmed_entropy_lock"],
-                                     "k_truncation": 5},
+                                     "k_truncation": 5, "cut_name_master_min_families": 1},
                                     where="observe_type")
+
+
+def test_a_flow_without_the_agreement_a_cut_name_s_master_vote_needs_is_refused_by_name():
+    from kgspin_core.capabilities.contracts import ContractViolation, validate_observation_policy
+
+    policy = {"quorum_min_families": 1, "dominance": {"test": "ratio", "threshold": 1.25},
+              "abstention": ["UNKNOWN", "AMBIGUOUS"], "protection": ["identity_confirmed_entropy_lock"],
+              "k_truncation": 5}
+    with pytest.raises(ContractViolation, match="cut_name_master_min_families"):
+        validate_observation_policy(policy, where="observe_type")
+    for families in (0, 1, 2):
+        read = validate_observation_policy({**policy, "cut_name_master_min_families": families}, where="observe_type")
+        assert read.cut_name_master_min_families == families
+    with pytest.raises(ContractViolation, match="cut_name_master_min_families"):
+        validate_observation_policy({**policy, "cut_name_master_min_families": -1}, where="observe_type")

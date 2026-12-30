@@ -23,6 +23,7 @@ from tests.flow import test_fan_out_reads_seats_as_discovery as seats
 from tests.flow import test_prd139_embedded_master_flow as embedded
 from tests.flow.test_prd139_embedded_master_flow import run
 from tests.flow.test_shadow_verdicts_record_and_decide_nothing import CUES, LEAD, Stage, artifact
+from tests._starting_values import complete_bundle
 
 PAIR = ("Orvik Corporation", "Harvell Corporation")
 FLOORS = {"anchor": 0.7, "cue_claim": 0.3, "model_proposal": 0.5, "construction": 0.6, "agentic_proposal": 0.4}
@@ -320,7 +321,7 @@ def enumerated() -> Dict[str, Any]:
     ("f", artifact, LEAD + "Orvik Corporation acquired Castrel Corporation.\n\n", {"anchor_binder"}, {}),
     ("d", records._members, MEMBERS, {"co_member_list"}, {}),
     ("f", records._bound, BOUND, {"anchor_bind"}, {}),
-    ("f", lambda: seats._compounds("core"), records.COMPOUND, {"compound_formation", "possessive_fixed_point"},
+    ("f", lambda: seats._compounds("core"), records.COMPOUND, {"compound_formation"},
      {"master": seats.MAKER}),
     ("f", lambda: embedded.artifact(cell=1.0), embedded.TEXT, {"embedded_master"}, {})])
 def test_a_reading_of_the_text_forms_its_own_edge_beside_a_proposal(monkeypatch, flow_name, art, text, reasons, kw):
@@ -344,12 +345,11 @@ def test_a_reading_of_the_text_forms_its_own_edge_beside_a_proposal(monkeypatch,
                                               (True, False), (float("nan"), False)])
 def test_a_clause_licence_weight_is_a_number_of_zero_or_more(weight, accepted):
     from kgspin_core.execution._native_formation import clause_licence_weight
-    from kgspin_core.flow.native_bundle import NativeBundle
     art = artifact()
     art["relationships"]["acquired"]["formation"]["clause_licence_weight"] = weight
 
     def read() -> Any:
-        return clause_licence_weight(NativeBundle(art), "acquired")
+        return clause_licence_weight(complete_bundle(art), "acquired")
     if accepted:
         assert read() == weight
     else:

@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Met Alloy Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    21
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    31,
+    49
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Met Alloy Corporation",
+   "predicate": "acquired",
+   "object": "Pellam Corporation",
+   "confidence": 0.9841,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

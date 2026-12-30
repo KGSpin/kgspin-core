@@ -36,10 +36,12 @@ from kgspin_core.surface.legal_forms import PackShapeRefusal
 __all__ = ["PATTERN_BLOCKS", "PatternBlock", "PatternBlockRefusal", "PatternEntry", "active_block", "binding", "bound",
            "matches"]
 
-#: The pattern blocks core reads (F5.1). A block named here is required of an artifact at the hop's schema.
+#: The pattern blocks core reads (F5.1). Which reader requires one is ``flow/list_fields.LIST_FIELDS``'s to say.
 PATTERN_BLOCKS = ("proper_noun_patterns", "all_capitals_patterns", "non_terminal_period_patterns",
                   # a token of a capitals name run (letters and ' - . &, no digits)
-                  "name_token_patterns")
+                  "name_token_patterns",
+                  # the shape of a person's written name, of an initial in one, and of several written as one word
+                  "person_name_patterns", "initial_patterns", "joined_initials_patterns")
 
 #: THE SCHEMA OF RECORD for the language-pack blocks core reads by name (the registry in code that
 #: validates pack blocks is the schema of record for them) - one line of meaning per block. The pattern blocks are
@@ -50,6 +52,12 @@ PACK_BLOCKS = {
                              "whether it is a name",
     "non_terminal_period_patterns": "a period right after a token that matches does not end a sentence",
     "name_token_patterns": "a token that matches can be a token of a name written in capitals",
+    "person_name_patterns": "a written name that matches has the shape of a person's name; without the block no name is "
+                            "refused for its shape",
+    "initial_patterns": "a word of a person's name that matches is an initial and stands for a given name",
+    "joined_initials_patterns": "a word of a person's name that matches is several initials written as one word",
+    "generation_suffixes": "a word that closes a name and says which generation of it is meant",
+    "family_name_position": "where a person's family name stands in the written name: last or first",
     "dependency_roles": "the parser's dependency labels and part-of-speech tags, grouped by the role core reads them "
                         "for, and the seat each role label speaks for",
     "clause_punctuation": "the characters that close a clause or break a run of names, each set named for its use",

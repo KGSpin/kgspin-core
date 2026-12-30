@@ -50,13 +50,12 @@ def test_bundled_data_equals_the_tagged_sources_when_the_siblings_are_checked_ou
     assert r.returncode == 0, r.stderr
 
 
-def test_the_spacy_pin_matches_the_bundle_declaration():
-    bundle = json.loads(qs.BUNDLE.read_text(encoding="utf-8"))
-    (decl,) = [m for m in bundle["ner_models"]["models"] if m["name"] == "en_core_web_sm"]
-    assert decl["version"] == qs.SPACY_MODEL_VERSION
-    assert decl["artifact_sha256"] == qs.SPACY_MODEL_SHA256
-    if "artifact_url" in decl:
-        assert decl["artifact_url"] == qs.SPACY_MODEL_URL
+def test_the_spacy_pin_matches_the_packaged_flow():
+    yaml = pytest.importorskip("yaml")
+    named = yaml.safe_load((qs.FLOW_DIR / f"{qs.FLOW}.FLOW.yaml").read_text(encoding="utf-8"))["dependencies"]
+    assert named["syntax_model"] == f"{qs.SPACY_MODEL.replace('-', '_')}@{qs.SPACY_MODEL_VERSION}"
+    archive = named["model_archives"][named["syntax_model"]]
+    assert (archive["url"], archive["sha256"]) == (qs.SPACY_MODEL_URL, qs.SPACY_MODEL_SHA256)
 
 
 def test_the_spacy_pin_matches_core_uv_lock_when_run_from_the_repository():

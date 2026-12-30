@@ -27,7 +27,7 @@ from kgspin_core.calibration_log import (
 from kgspin_core.capabilities.contracts import ObservationPolicy
 
 POLICY = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"),
-                           ("identity_confirmed_entropy_lock",), 5)
+                           ("identity_confirmed_entropy_lock",), 5, 1)
 WEIGHTS = {
     "COMPANY": {"spacy": 0.8, "keyword": 0.5, "anchor": 0.9},
     "PERSON": {"spacy": 0.8, "keyword": 0.5, "anchor": 0.9},
@@ -190,7 +190,8 @@ def test_c3_policy_inputs_carry_the_dominance_threshold(tmp_path):
     verdict = observe(markers(), POLICY, cal(), object_id="Acme")
     row = tap(tmp_path).record_observation(doc_id="d", verdict=verdict, policy=POLICY)[0]
     assert row.policy_inputs["dominance_threshold"] == 1.25
-    for key in ("quorum_min_families", "dominance_test", "protection_rules", "k_truncation"):
+    for key in ("quorum_min_families", "dominance_test", "protection_rules", "k_truncation",
+                "cut_name_master_min_families"):
         assert key in row.policy_inputs
 
 

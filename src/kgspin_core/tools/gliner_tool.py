@@ -67,15 +67,13 @@ def _checked_revision(revision: Optional[str]) -> Optional[str]:
     return revision
 
 
-def _resolved_revision(model_name: str, revision: Optional[str]) -> Optional[str]:
-    """The revision a tool for ``model_name`` loads: the pinned one for the default model when none is given (None
-    or ``""``), else the checked revision given (see :func:`_checked_revision`)."""
-    from kgspin_core.tools.model_loading import GLINER_DEFAULT_MODEL, GLINER_DEFAULT_REVISION
-
-    revision = _checked_revision(revision)
-    if revision is None and model_name == GLINER_DEFAULT_MODEL:
-        return GLINER_DEFAULT_REVISION
-    return revision
+def _required_revision(model_name: str, revision: Optional[str]) -> str:
+    """The checked revision (:func:`_checked_revision`), or ``ValueError`` where none is given: a model is always
+    loaded at the revision its caller names."""
+    checked = _checked_revision(revision)
+    if checked is None:
+        raise ValueError(f"GLiNER model {model_name!r}: no revision is named; a model is loaded at a named revision.")
+    return checked
 
 
 def onnx_export_dir(model_name: str, revision: Optional[str] = None) -> Path:
@@ -125,25 +123,23 @@ class GLiNERTool:
 
     def __init__(
         self,
-        model_name: str = "urchade/gliner_medium-v2.1",
+        model_name: str,
+        revision: str,
         device: Optional[str] = None,
-        revision: Optional[str] = None,
     ):
         """
         Initialize GLiNER tool.
 
         Args:
             model_name: HuggingFace model name for GLiNER
+            revision: Hub revision to load. One that is not given, or that
+                   holds "@" or a backslash, or is longer than 128
+                   characters, raises ``ValueError`` here, before any load.
             device: Device to run model on ("cpu", "cuda", etc.)
                    If None, automatically selects best available device.
-            revision: Hub revision to load. None or "" = the pinned revision
-                   for the default model (``GLINER_DEFAULT_REVISION``), the
-                   hub's latest for any other model. A revision holding "@"
-                   or a backslash, or longer than 128 characters, raises
-                   ``ValueError`` here, before any load.
         """
         self.model_name = model_name
-        self.revision = _resolved_revision(model_name, revision)
+        self.revision = _required_revision(model_name, revision)
         self.device = device
         self._model = None
         self._gliner_available = None
@@ -276,7 +272,7 @@ class GLiNERTool:
             - char_end: End character offset in input text
 
         Example:
-            >>> tool = GLiNERTool()
+            >>> tool = GLiNERTool("acme/names", "0123abcd")
             >>> entities = tool.detect_entities(
             ...     "Jane Doe is chief executive of Acme.",
             ...     labels=["PERSON", "ORGANIZATION"],
@@ -368,25 +364,18 @@ def _resolved_device(device: Optional[str]) -> Optional[str]:
 _GLINER_TOOLS: Dict[Tuple[str, Optional[str], Optional[str]], GLiNERTool] = {}
 #: Held while a tool is looked up or created, so two callers asking at once for one key get the same tool.
 _GLINER_TOOLS_LOCK = threading.Lock()
-#: The tool for the default model and device, the one extraction uses; the detector placement check reads it.
-_gliner_tool: Optional[GLiNERTool] = None
 
 
-def get_gliner_tool(
-    model_name: str = "urchade/gliner_medium-v2.1",
-    device: Optional[str] = None,
-    revision: Optional[str] = None,
-) -> GLiNERTool:
+def get_gliner_tool(model_name: str, revision: str, device: Optional[str] = None) -> GLiNERTool:
     """
     Get or create the process-wide GLiNER tool for one model.
 
     Args:
         model_name: Model to use
+        revision: Hub revision to load it at
         device: Device to use (None = chosen when the model loads; on the
                 ``torch-cpu`` backend that is the CPU, so None and "cpu" are
                 one tool there)
-        revision: Hub revision (None or "" = the pinned revision for the
-                 default model, the hub's latest for any other model)
 
     Returns:
         The GLiNERTool for this model name, revision and device. A request
@@ -396,48 +385,15 @@ def get_gliner_tool(
         process: tools are never evicted, so a process that asks for many
         models keeps each one it loaded in memory.
     """
-    from kgspin_core.tools.model_loading import GLINER_DEFAULT_MODEL, GLINER_DEFAULT_REVISION
-
-    global _gliner_tool
-    key = (model_name, _resolved_revision(model_name, revision), _resolved_device(device))
+    key = (model_name, _required_revision(model_name, revision), _resolved_device(device))
     with _GLINER_TOOLS_LOCK:
         tool = _GLINER_TOOLS.get(key)
         if tool is None:
-            tool = _GLINER_TOOLS[key] = GLiNERTool(model_name=model_name, device=key[2], revision=key[1])
-        if key == (GLINER_DEFAULT_MODEL, GLINER_DEFAULT_REVISION, _resolved_device(None)):
-            _gliner_tool = tool
+            tool = _GLINER_TOOLS[key] = GLiNERTool(model_name, key[1], device=key[2])
     return tool
 
 
-def detect_entities(
-    text: str,
-    labels: List[str],
-    threshold: float = 0.5,
-) -> List[Dict[str, Any]]:
-    """
-    Detect named entities in text using GLiNER.
-
-    This is the main tool function callable by agents.
-
-    Args:
-        text: Input text to analyze
-        labels: Entity types to detect — REQUIRED, non-empty. Derive
-               from the bundle's entity-type vocabulary at the call site.
-        threshold: Confidence threshold 0.0-1.0 (default: 0.5)
-
-    Returns:
-        List of entities with text, entity_type, confidence, and offsets
-
-    Example:
-        >>> from kgspin_core.tools import detect_entities
-        >>> entities = detect_entities(
-        ...     "Jane Doe is chief executive of Acme.",
-        ...     labels=["PERSON", "ORGANIZATION"],
-        ... )
-        >>> for e in entities:
-        ...     print(f"{e['text']} ({e['entity_type']}): {e['confidence']:.2f}")
-        Jane Doe (PERSON): 0.95
-        Acme (ORGANIZATION): 0.92
-    """
-    tool = get_gliner_tool()
-    return tool.detect_entities(text, labels, threshold)
+def resident_tool(model_name: str, revision: str, device: Optional[str] = None) -> Optional[GLiNERTool]:
+    """The tool :func:`get_gliner_tool` made for these three, or None: creates nothing."""
+    with _GLINER_TOOLS_LOCK:
+        return _GLINER_TOOLS.get((model_name, revision, _resolved_device(device)))

@@ -106,6 +106,10 @@ def _seat(case, names, passive_seat=None, anchor_seats=None, vote=True):
     return {c.key: c for c in cands}
 
 
+#: every signal written, the role the only one that weighs
+ROLE_ONLY = SC.SeatSpec(weights={**dict.fromkeys(SC.SIGNALS, 0.0), "role": 1.0})
+
+
 def _role(c):
     return c.raw[SC.SUBJECT].get("role"), c.raw[SC.OBJECT].get("role")
 
@@ -188,7 +192,7 @@ def test_a_title_object_that_is_no_candidate_moves_nothing():
 
 def test_the_vote_is_recorded_on_the_seat_choice_record():
     got = _seat(ACTIVE_CONJ, ["Orrery Grid", "Basalt Core", "Basalt Lite"])
-    spec = SC.SeatSpec(weights={"role": 1.0})
+    spec = ROLE_ONLY
     _pairs, rec = SC.all_pairs(list(got.values()), spec)
     by_key = {c["key"]: c for c in rec["candidates"]}
     assert by_key["Basalt Core"]["cue_preposition"]["seat"] == "object"
@@ -196,7 +200,7 @@ def test_the_vote_is_recorded_on_the_seat_choice_record():
 
 def test_no_vote_no_record_key():
     got = _seat(PARTICLE, ["Kelbridge Labs", "Orvane Systems"])
-    _pairs, rec = SC.all_pairs(list(got.values()), SC.SeatSpec(weights={"role": 1.0}))
+    _pairs, rec = SC.all_pairs(list(got.values()), ROLE_ONLY)
     assert all("cue_preposition" not in c for c in rec["candidates"])
 
 

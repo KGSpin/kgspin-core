@@ -77,7 +77,7 @@ def test_the_gliner_loader_refuses_before_gliner_builds_anything(cache, tmp_path
             built.append(name)
     monkeypatch.setitem(sys.modules, "gliner", types.SimpleNamespace(GLiNER=FakeGLiNER))
     from kgspin_core.tools.gliner_tool import GLiNERTool
-    tool = GLiNERTool(model_name="acme/g")
+    tool = GLiNERTool(model_name="acme/g", revision="r1")
     monkeypatch.setattr(tool, "_check_gliner_available", lambda: True)
     with pytest.raises(ml.ModelRemoteCodeRefused, match="acme/g"):
         tool._load_model()

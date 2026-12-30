@@ -37,9 +37,8 @@ THE ORDER IS LOAD-BEARING
    judging ``Memory`` (generic-lexicon bait) instead of the completed
    ``Memory Bandwidth Engine`` would have lever 2 kill what lever 1 just
    repaired.
-2. **T2 malformed refusal** — decidable on the completed surface alone.
-3. **T1 generic-endpoint sieve** (``_generic_endpoint_sieve``).
-4. **Lever 4 citation shape** (``_citation_shape_sieve``) — cheap, closed,
+2. **T1 generic-endpoint sieve** (``_generic_endpoint_sieve``).
+3. **Lever 4 citation shape** (``_citation_shape_sieve``) — cheap, closed,
    so a citation endpoint never has to be reasoned about linguistically.
 The licensing cue is not in this order: it refuses no pair. It is judged per reading at admission
 (``flow/_reading_worth``).
@@ -98,9 +97,7 @@ from ._predicate_exclusion import (
     triple_of,
 )
 from ._span_completion import (
-    MALFORMED_SURFACE_REASON,
     extend_surface,
-    is_malformed_surface,
     policy_from_bundle as _span_policy,
     span_completion_enabled,
 )
@@ -129,8 +126,7 @@ class LeverOutcome:
     #: refusal event, and the F1-CONTENT sprint's reason for existing: with the
     #: lists now DOMAIN vocabulary, "a lever refused" is not actionable and
     #: "the `generic_noun_lexicon` entry 'memory' matched" is. ``None`` on an
-    #: admitting outcome, and on a refusal whose lever matches no content
-    #: (the malformed-surface arm judges a shape, not a list).
+    #: admitting outcome, and on a refusal whose lever matches no content.
     matched: Optional[Any] = None
     @property
     def admitted(self) -> bool:
@@ -205,20 +201,13 @@ REFUSAL_LEAF_KEYS: dict = {
 }
 
 
-def refusal_bundle_key(predicate, refusal) -> str:
-    """The contract-1.3 ``bundle_key`` for one precision refusal.
+def refusal_bundle_key(bundle, predicate, refusal) -> str:
+    """The contract-1.3 ``bundle_key`` for one precision refusal: the leaf that decided it, at the level the bundle
+    writes it (``NativeBundle.precision_key``).
 
-    A reason code with no leaf falls back to the predicate's precision block —
-    ``malformed_surface`` is the case, and it is honest: that arm is armed off
-    ``ontology.<TYPE>.span_completion``, an ENTITY-side coordinate keyed by
-    type rather than by predicate, so naming a `precision` leaf for it would
-    point a reader at a field that did not decide anything.
+    A reason code with no leaf falls back to the predicate's precision block.
     """
-    leaf = REFUSAL_LEAF_KEYS.get(str(refusal or ""))
-    if not predicate:
-        return "relationships"      # no predicate: the section, never a template
-    base = f"relationships.{predicate}.precision"
-    return f"{base}.{leaf}" if leaf else base
+    return bundle.precision_key(predicate, REFUSAL_LEAF_KEYS.get(str(refusal or ""), ""))
 
 
 LEVER_CONTENT_KEYS: tuple = (
@@ -285,7 +274,7 @@ def apply_levers(
     subj_extended = False
     obj_extended = False
 
-    # --- T2: span completeness (rewrite) then the malformed refusal ---
+    # --- T2: span completeness (rewrite) ---
     #
     # F1 re-home: armed PER TYPE, so each endpoint asks about its OWN type.
     # An edge whose subject type arms completion and whose object type does not
@@ -311,20 +300,6 @@ def apply_levers(
             )
             obj_extended = extended != obj
             obj = extended
-        # THE MALFORMED ARM IS JUDGED PER ENDPOINT, under that endpoint's own
-        # policy. Judging both surfaces under whichever policy happened to be
-        # built last was possible when there was one bundle-wide policy and is
-        # not any more: an unarmed type's surface must not be condemned by an
-        # armed type's malformed rule.
-        for text, side_type in ((subj, subject_type), (obj, object_type)):
-            if not span_completion_enabled(bundle, side_type):
-                continue
-            side_policy = _span_policy(bundle, side_type)
-            if side_policy.malformed_arm_armed and is_malformed_surface(text, side_policy):
-                return LeverOutcome(
-                    subj, obj, subj_extended, obj_extended,
-                    MALFORMED_SURFACE_REASON,
-                )
 
     # --- T1: generic-endpoint admission sieve ---
     if generic_endpoint_sieve_enabled(bundle, predicate):

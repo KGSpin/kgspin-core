@@ -32,7 +32,7 @@ FLOW_DIR = DATA / "flows"
 FLOW = "discovery_deep"
 PASSAGES = DATA / "passages"
 
-#: the spaCy English pipeline the bundle declares (its ``ner_models`` block): name, version, the pinned archive URL
+#: the spaCy English pipeline the packaged flow names (its ``dependencies``): name, version, the pinned archive URL
 #: and that archive's sha256 (the same pin as kgspin-core's uv.lock). It is not on PyPI and PyPI refuses a URL
 #: dependency, so it is installed here, by pip, from the pinned URL with the hash checked.
 SPACY_MODEL = "en-core-web-sm"
@@ -154,7 +154,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                   + " ".join(spacy_install_command()), file=sys.stderr)
             return EXIT_SETUP
     elif installed != SPACY_MODEL_VERSION:
-        print(f"kgspin-quickstart: en_core_web_sm {installed} is installed; the bundle declares "
+        print(f"kgspin-quickstart: en_core_web_sm {installed} is installed; the flow names "
               f"{SPACY_MODEL_VERSION}. Install the pinned one:\n  " + " ".join(spacy_install_command()),
               file=sys.stderr)
         return EXIT_SETUP

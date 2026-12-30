@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brim Dorl Sax",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    14,
+    27
+   ]
+  }
+ ],
+ "relationships": []
+}

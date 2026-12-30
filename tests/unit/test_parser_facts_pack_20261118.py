@@ -125,16 +125,17 @@ def test_every_local_model_reads_one_form_and_returns_the_texts_own(monkeypatch)
     tools = [cls.__new__(cls) for cls in (GLiNERTool, NLITool, RelexTool)]
     for tool in tools:
         monkeypatch.setattr(type(tool), "_load_model", lambda self: model)
+    tools[1]._labels = ("contradiction", "entailment", "neutral")
     monkeypatch.setattr(gliner, "_get_gliner_tool", lambda: tools[0])
     vars(tools[2]).update(entity_labels=["X"], relation_threshold=None, labels_per_pair=None, entity_threshold=0.3,
-                          model_name="m", revision=None)
+                          model_name="m", revision="r1", effective_backend=None)
     with PF.bound(english_facts()):
         assert tools[0].detect_entities(text, labels=["X"])[0]["text"] == text[:13]
         assert [h["text"] for hits in gliner._gliner_extract_entities_batch([text], ["X"]) for h in hits] == [text[:13]]
         tools[1].check_entailment(text, text)
         tools[1].batch_check_entailment([(text, text)])
         tools[2].predict_relations_batch([{"text": text, "entities": [
-            {"text": text[:13], "spans": [(0, 13)]}, {"text": "Castrel", "spans": [(21, 28)]}]}], ["r"])
+            {"text": text[:13], "spans": [(0, 13)]}, {"text": "Castrel", "spans": [(21, 28)]}]}], ["r"], threshold=0.3, top_k=1)
         class Pipeline:
             pipe_names = ()
 

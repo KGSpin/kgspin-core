@@ -7,7 +7,7 @@ seat to PERSON.
 
 The screen names no type, role or honorific: the person types are the ones the
 pack's honorifics block asserts, the role vocabulary is the artifact's own anchors
-and stoplists on those types, and the rest is orthography.
+and stoplists on those types, and the written shape is the language's (`person_name_patterns`).
 
 MODEL-FREE: the gate is judged on recorded candidates; lorem names only.
 """
@@ -27,16 +27,16 @@ from kgspin_core.flow.spine_bindings import (
 
 _HONORIFICS = ["Mr.", "Ms.", "Dr."]
 _ONTOLOGY = {
-    "COMPANY": {"anchors": [{"tokens": ["Inc", "Corp"]}], "stoplist": []},
-    "PERSON": {"anchors": [{"tokens": list(_HONORIFICS)}], "stoplist": []},
+    "COMPANY": {"anchors": [{"tokens": ["Inc", "Corp"]}]},
+    "PERSON": {"anchors": [{"tokens": list(_HONORIFICS)}]},
     "CORPORATE_LEADER": {"anchors": [{"tokens": ["chief executive officer", "director",
                                                   "officer"]}],
-                         "stoplist": [{"tokens": ["board"]}]},
+                         "stoplist": {"whole_surface": [{"tokens": ["board"]}]}},
 }
 _FAMILIES = {"ORG": ["COMPANY"], "PERSON": ["CORPORATE_LEADER", "PERSON"]}
 
 
-def _bundle(ontology=None, families=_FAMILIES, honorifics=_HONORIFICS):
+def _bundle(ontology=None, families=_FAMILIES, honorifics=_HONORIFICS, **lists):
     """A real artifact: the types, the two relationships and the pack blocks the
     screen reads, in the YAML's own shape."""
     return native_bundle(
@@ -50,7 +50,7 @@ def _bundle(ontology=None, families=_FAMILIES, honorifics=_HONORIFICS):
             "supplies": {"subject_types": ["COMPANY"], "object_types": ["COMPANY"],
                          "anchors": []}},
         vocabulary={"honorifics": list(honorifics),
-                    "definite_determiners": ["the", "its"]})
+                    "definite_determiners": ["the", "its"], **lists})
 
 
 class _State:
@@ -86,8 +86,10 @@ def _gate(rels, *cands, bundle=None):
 
 
 def _shape(surface, bundle=None):
-    _by, h, r, d = _person_seat_vocabulary(bundle or _bundle())
-    return _person_name_shaped(surface, honorifics=h, roles=r, determiners=d)
+    bundle = bundle or _bundle()
+    _by, h, r, d = _person_seat_vocabulary(bundle)
+    return _person_name_shaped(surface, patterns=bundle.lists.require("person_name_patterns", reader="_person_seat_shape_gate"),
+                               honorifics=h, roles=r, determiners=d)
 
 
 # ==========================================================================
@@ -118,14 +120,14 @@ def test_control_an_artifact_whose_honorifics_assert_no_type_has_no_person_seat(
 # ==========================================================================
 
 @pytest.mark.parametrize("surface,why", [
-    ("CRO", "initialism"),
-    ("employees", "common_noun"),
+    ("CRO", "no_person_name_pattern"),
+    ("employees", "no_person_name_pattern"),
     ("the Operating Committee", "opens_on_determiner"),
     ("Director", "role_vocabulary"),
     ("Chief Executive Officer", "role_vocabulary"),
     ("Deputy Officer", "role_vocabulary_head"),
     ("Board", "role_vocabulary"),
-    ("Vorta & Holm Incentive Plan", "not_name_shaped"),
+    ("Vorta & Holm Incentive Plan", "no_person_name_pattern"),
 ])
 def test_role_tokens_and_common_nouns_are_not_person_shaped(surface, why):
     assert _shape(surface) == (False, why)
@@ -166,7 +168,7 @@ def test_a_doc_alias_mention_that_is_name_shaped_carries_the_identity():
     written as elsewhere in the document resolves onto it (C7)."""
     cands = (_cand("d:holm", "HOLM"),
              _cand("d:ms holm", "Ms. Holm", resolves_to="d:holm",
-                   resolved_by="doc_alias:surname"),
+                   resolved_by="doc_alias:lone_token"),
              _cand("d:vorta corp", "Vorta Corp"))
     _state, kept = _gate([_edge("d:holm", "d:vorta corp")], *cands)
     assert kept == {("d:holm", "d:vorta corp")}
@@ -190,11 +192,39 @@ def test_control_seats_outside_a_person_family_are_not_judged():
 
 def test_a_lone_capitals_surname_of_a_written_name_is_a_name():
     """Round-2 audit #12 (TRUE): a conformed signature's lone ``HOBSON`` beside the
-    full name. An initialism (``CRO``) has no such full name."""
+    full name. An initialism (``CRO``) has no such full name. The exception is the record's: a type whose
+    ``document_name_matching`` lists ``lone_token``."""
+    record = {"document_name_matching": {"key_steps": ["fold_case", "lone_token"], "naming": "longest_form"}}
+    named = _bundle(ontology={**_ONTOLOGY, "PERSON": {**_ONTOLOGY["PERSON"], **record}})
     cands = (_cand("d:holden", "HOLDEN"), _cand("d:mira holden", "Mira Holden"),
              _cand("d:cro", "CRO"), _cand("d:vorta corp", "Vorta Corp"))
     state, kept = _gate([_edge("d:holden", "d:vorta corp"), _edge("d:cro", "d:vorta corp")],
-                        *cands)
+                        *cands, bundle=named)
     assert kept == {("d:holden", "d:vorta corp")}
-    assert _shape("HOLDEN") == (False, "initialism"), "without the document's full name"
+    assert _shape("HOLDEN") == (False, "no_person_name_pattern"), "without the document's full name"
+    _state, kept = _gate([_edge("d:holden", "d:vorta corp")], *cands)
+    assert kept == set(), "no record lists lone_token"
+
+
+def test_no_declared_pattern_is_no_gate():
+    """An empty list and an absent field alike: no language states the shape, so no name is refused for it."""
+    cands = (_cand("d:cro", "CRO"), _cand("d:employees", "employees"), _cand("d:vorta corp", "Vorta Corp"))
+    rels = [_edge("d:cro", "d:vorta corp"), _edge("d:employees", "d:vorta corp")]
+    state, kept = _gate(rels, *cands, bundle=_bundle(person_name_patterns=[]))
+    assert len(kept) == 2 and [e.outcome for e in state.events] == ["no_op"]
+    _state, kept = _gate([dict(r) for r in rels], *cands)
+    assert kept == set()
+
+
+def test_a_bundle_states_the_shape_of_its_own_names():
+    """Names written small, for a made-up language: the pattern is the bundle's, not the engine's."""
+    small = [{"key": "small", "pattern": r"^\p{Ll}+ \p{Ll}+$", "meaning": "two small words", "enabled": True}]
+    cands = (_cand("d:orla vennick", "orla vennick"), _cand("d:wren oyelaran", "Wren Oyelaran"),
+             _cand("d:vorta corp", "Vorta Corp"))
+    bundle = _bundle(person_name_patterns=small)
+    ok, _why = _person_name_shaped("orla vennick", patterns=bundle.lists.require("person_name_patterns", reader="_person_seat_shape_gate"),
+                                   honorifics=frozenset(), roles=frozenset(), determiners=frozenset())
+    assert ok
+    _state, kept = _gate([_edge("d:wren oyelaran", "d:vorta corp")], *cands, bundle=bundle)
+    assert kept == set()
 

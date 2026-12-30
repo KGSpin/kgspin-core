@@ -35,7 +35,8 @@ def test_the_declaration_reaches_the_match(written, asserted):
     from tests.flow.test_fan_out_reads_seats_as_discovery import run
     art = build_artifact()
     art["ontology"]["effective_lists"]["COMPANY"]["anchors"] = [
-        {"tokens": ["WARDEN"], "match": "word_boundary", "position": "adjacent", "case": "sensitive"}]
+        {"tokens": ["WARDEN"], "position": "adjacent"}]
+    art["entry_matching"]["type_anchors"]["case"] = "sensitive"
     st = run("f", f"Pellwater Limited reported results.\n\nBanks use Orvik Corporation, {written} of it.\n\n",
              artifact=art)
     (obj,) = [o for o in st.get("entity_candidate") if o.attributes["surface"] == "Orvik Corporation"]

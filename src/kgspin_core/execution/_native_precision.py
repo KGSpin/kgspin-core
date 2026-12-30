@@ -24,7 +24,8 @@ made a measured, built, reviewed set of levers inert for a month.
 THE NEW HOME, AND WHY IT IS SHAPED THIS WAY
 ---------------------------------------------
 ``ontology.<T>.span_completion``      — per TYPE.      Entity side, at ``admit``.
-``relationships.<REL>.precision``     — per PREDICATE. Edge side, at ``bind_relationships``.
+``relationship_defaults.precision``   — every PREDICATE. Edge side, at ``bind_relationships``.
+``relationships.<REL>.precision``     — the keys in which one PREDICATE differs.
 
 Per type and per predicate, where the legacy home was per BUNDLE. That is the
 substantive gain and not a cosmetic one: completing ``Tensor`` to ``Tensor
@@ -36,9 +37,8 @@ them, which is a second reason nobody turned it on.
 **THE ORDER IS PRESERVED**, and it is load-bearing:
 
   1. span completion (a REWRITE — before anything judges the surface),
-  2. the malformed refusal (decidable on the completed surface alone),
-  3. the generic-endpoint sieve,
-  4. the citation-shape sieve (cheap and closed).
+  2. the generic-endpoint sieve,
+  3. the citation-shape sieve (cheap and closed).
 
 The licensing-cue clause window refuses no pair: it lowers what one reading is worth at admission.
 
@@ -60,24 +60,23 @@ __all__ = [
     "SIEVE_BLOCKS",
     "SPAN_COMPLETION_KEY",
     "bundle_key_for_span_completion",
-    "bundle_key_for_precision",
     "edge_precision_block",
     "span_completion_for_type",
-    "span_completion_block",
     "any_edge_lever_enabled",
 ]
 
-#: The three sub-blocks ``relationships.<REL>.precision`` may carry, in the
+#: The four sub-blocks ``relationships.<REL>.precision`` may carry, in the
 #: order the levers run. Declared as data so the ACTS probe and the
 #: declared-vs-wired contract can enumerate them without importing the levers.
 PRECISION_BLOCKS: tuple = (
     "generic_endpoint_sieve",
     "citation_shape_sieve",
     "licensing_cue",
+    "assertion",
 )
 
-#: The sub-blocks that refuse a pair at the edge sieves. ``licensing_cue`` is not one: it is judged per reading at
-#: admission (``flow/_reading_worth``).
+#: The sub-blocks that refuse a pair at the edge sieves. ``licensing_cue`` and ``assertion`` are none: they are
+#: judged per reading at admission (``flow/_reading_worth``).
 SIEVE_BLOCKS: tuple = ("generic_endpoint_sieve", "citation_shape_sieve")
 
 #: The per-type entity-side key, as the schema spells it.
@@ -96,12 +95,6 @@ def bundle_key_for_span_completion(type_name: Optional[str]) -> str:
     return f"ontology.{type_name or '<type>'}.{SPAN_COMPLETION_KEY}"
 
 
-def bundle_key_for_precision(predicate: Optional[str], block: str) -> str:
-    """The contract-1.3 ``bundle_key`` for an edge-side lever event."""
-    return (f"relationships.{predicate}.precision.{block}" if predicate
-            else "relationships")
-
-
 def _mapping(value: Any) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
 
@@ -115,25 +108,8 @@ def span_completion_for_type(bundle: Any, type_name: Optional[str]) -> bool:
     completed form into every downstream comparison — identity, dedupe,
     alias registration — on evidence that has not been adjudicated.
     """
-    if not type_name:
-        return False
-    spec = bundle.ontology.get(type_name)
-    block = spec.span_completion if spec is not None else None
-    return bool((block or {}).get("enabled", False))
-
-
-def span_completion_block(bundle: Any, type_name: Optional[str]) -> Mapping[str, Any]:
-    """The per-type span-completion block: arming AND the lever's parameters.
-
-    ``{}`` for a type that declares nothing, which is what an unarmed lever
-    reads — every gate is ``block.get("enabled", False)``, so an artifact with
-    no blocks, a type with none, and an explicitly disabled type all converge
-    on the same answer without a special case for any of them.
-    """
-    if not type_name:
-        return {}
-    spec = bundle.ontology.get(type_name)
-    return _mapping(spec.span_completion if spec is not None else None)
+    spec = bundle.ontology.get(type_name) if type_name else None
+    return bool(spec is not None and spec.span_completion)
 
 
 def edge_precision_block(bundle: Any, predicate: Optional[str],

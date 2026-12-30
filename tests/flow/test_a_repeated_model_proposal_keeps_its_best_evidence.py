@@ -4,60 +4,51 @@ from __future__ import annotations
 from types import SimpleNamespace as NS
 
 from kgspin_core.flow import spine_bindings as sb
-
-
-def _state(*signals):
-    return NS(has=lambda _k: bool(signals), get=lambda _k: list(signals))
+from tests._starting_values import complete_bundle
 
 
 def _hit(label, score):
     return {"label": label, "score": score, "head_text": "Orvane Corp", "tail_text": "Tellmark Inc"}
 
 
-def _signal(sentence, predicate, negated):
-    return NS(sentence_index=sentence, predicate=predicate, negated=negated)
-
-
 SENTENCES = [{"index": 0}, {"index": 1}, {"index": 2}]
 
 
-def _order(state, *found):
+def _order(*found, unstated=()):
     def claim(h):
         return frozenset((h["head_text"], h["tail_text"]))
-    return [(s["index"], h["score"]) for s, (h,) in sb._best_proposals_first(state, SENTENCES, found, claim)]
+    return [(s["index"], h["score"]) for s, (h,) in sb._best_proposals_first(
+        SENTENCES, found, claim, lambda s, h: (s["index"], h["label"]) in unstated)]
 
 
 def test_the_higher_score_comes_first():
-    assert _order(_state(), [_hit("acquired", 0.35)], [_hit("acquired", 0.9)], None) == [(1, 0.9), (0, 0.35)]
+    assert _order([_hit("acquired", 0.35)], [_hit("acquired", 0.9)], None) == [(1, 0.9), (0, 0.35)]
 
 
 def test_equal_scores_keep_the_order_written():
-    assert _order(_state(), [_hit("acquired", 0.5)], [], [_hit("acquired", 0.5)]) == [(0, 0.5), (2, 0.5)]
+    assert _order([_hit("acquired", 0.5)], [], [_hit("acquired", 0.5)]) == [(0, 0.5), (2, 0.5)]
 
 
 def test_one_sentence_speaks_with_its_first_proposal_of_a_claim():
     # a second, stronger proposal of the same claim in the same sentence neither leads it nor ranks the sentence
-    assert _order(_state(), [_hit("acquired", 0.48), _hit("acquired", 0.73)]) == [(0, 0.48), (0, 0.73)]
-    assert _order(_state(), [_hit("acquired", 0.48), _hit("acquired", 0.73)], [_hit("acquired", 0.6)]) == [
+    assert _order([_hit("acquired", 0.48), _hit("acquired", 0.73)]) == [(0, 0.48), (0, 0.73)]
+    assert _order([_hit("acquired", 0.48), _hit("acquired", 0.73)], [_hit("acquired", 0.6)]) == [
         (1, 0.6), (0, 0.48), (0, 0.73)]
 
 
-def test_a_sentence_that_only_denies_the_claim_comes_last():
-    state = _state(_signal(0, "acquired", True))
-    assert _order(state, [_hit("acquired", 0.9)], [_hit("acquired", 0.6)], []) == [(1, 0.6), (0, 0.9)]
-    # another predicate's negation, or a live anchor beside the negated one, denies nothing
-    for signals in ([_signal(0, "divested", True)], [_signal(0, "acquired", True), _signal(0, "acquired", False)]):
-        assert _order(_state(*signals), [_hit("acquired", 0.9)], [_hit("acquired", 0.6)], [])[0] == (0, 0.9)
+def test_a_sentence_that_does_not_state_the_claim_comes_last():
+    found = [_hit("acquired", 0.9)], [_hit("acquired", 0.6)], []
+    assert _order(*found, unstated={(0, "acquired")}) == [(1, 0.6), (0, 0.9)]
+    assert _order(*found, unstated={(0, "divested")})[0] == (0, 0.9)
 
 
 def _propose(monkeypatch, text, scores):
     """fan-out's relation-model step over ``text``; the model scores ``acquired`` by the word a sentence holds."""
     from kgspin_core.capabilities import CAPABILITIES
-    from kgspin_core.flow.compiler import CompiledStep
+    from tests._step import compiled_step
     import kgspin_core.tools.relation_model as rm
     from kgspin_core.algebra.markers import MarkerArray
     from kgspin_core.algebra.objects import TypedObject
-    from kgspin_core.flow.native_bundle import NativeBundle
     from kgspin_core.flow.state import FlowState
     from tests.fixtures.unread_levers.synthetic import build_artifact
 
@@ -77,9 +68,9 @@ def _propose(monkeypatch, text, scores):
         spans = [(i, i + len(name)) for i in range(len(whole)) if whole.startswith(name, i)]
         state.put("entity_candidate", [TypedObject(object_id=f"default:{name.lower()}", markers=MarkerArray(),
                                                    attributes={"surface": name, "span": spans[0], "all_spans": spans})])
-    step = CompiledStep(0, CAPABILITIES["enrich_relation_model"], (), {})
-    sb._relation_model_propose(state, step, NS(services={"bundle": NativeBundle(build_artifact())}, flow=None),
-                               source="relation_model", typed_only=False, seat_check=False)
+    step = compiled_step(0, CAPABILITIES["enrich_relation_model"], (), {})
+    sb._relation_model_propose(state, step, NS(services={"bundle": complete_bundle(build_artifact())}, flow=None),
+                               source="relation_model", typed_only=False, seat_check=False, pair_threshold=0.3)
     return [(r["subject"], r["object"], r["confidence"], r["evidence"]) for r in state.get("relationship_candidate")]
 
 

@@ -39,6 +39,7 @@ def test_create_backend_forwards_abbreviations_to_gliner(_stub_gliner_tool):
     receives the abbreviation sets — it must NOT run with empty sets."""
     be = create_backend(
         "gliner",
+        model="acme/detector@r1",
         dotless_abbreviations=_PROTECTED,
         dotted_abbreviations=_MULTI_DOT,
         labels=_TEST_LABELS,
@@ -56,7 +57,7 @@ def test_create_backend_gliner_default_is_empty(_stub_gliner_tool):
     call (not the production path) yields empty frozensets — the
     production path (cli/commands.py) always passes the
     bundle-sourced sets."""
-    be = create_backend("gliner", labels=_TEST_LABELS)
+    be = create_backend("gliner", model="acme/detector@r1", labels=_TEST_LABELS)
     assert be._dotless_abbreviations == frozenset()
     assert be._dotted_abbreviations == frozenset()
 

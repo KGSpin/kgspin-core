@@ -2,11 +2,11 @@
  "format": "kgspin-wiring-graph/1",
  "entities": [
   {
-   "name": "Chairman Orrin Lisk",
+   "name": "Orrin Lisk",
    "type": "CORPORATE_LEADER",
    "confidence": null,
    "span": [
-    0,
+    9,
     19
    ]
   },
@@ -20,5 +20,45 @@
    ]
   }
  ],
- "relationships": []
+ "relationships": [
+  {
+   "subject": "Orrin Lisk",
+   "predicate": "advises",
+   "object": "Orvik Corporation",
+   "confidence": 0.8424,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Orrin Lisk",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "title",
+     "value": "Chairman",
+     "raw": "Chairman",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "bound_person",
+   "object": "Orrin Lisk",
+   "confidence": 0.5924,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
 }

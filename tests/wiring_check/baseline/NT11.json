@@ -1,0 +1,44 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Castrel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    56,
+    75
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  },
+  {
+   "name": "Quellor Suite",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    39,
+    52
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Quellor Suite",
+   "predicate": "holds_position_at",
+   "object": "Castrel Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1
+  }
+ ]
+}

@@ -131,7 +131,7 @@ class TestOpenAIBackendMock:
         os.environ.pop("OPENAI_API_KEY", None)
 
     def test_init_uses_openai_OpenAI_entrypoint(self):
-        backend = OpenAIBackend()
+        backend = OpenAIBackend(model="m")
         assert backend.client is not None
         assert self.fake_openai.OpenAI.last_init_kwargs == {
             "api_key": "sk-test-key-for-mocks-only"
@@ -140,7 +140,7 @@ class TestOpenAIBackendMock:
     def test_init_raises_without_api_key(self):
         os.environ.pop("OPENAI_API_KEY", None)
         with pytest.raises(ValueError, match="OPENAI_API_KEY"):
-            OpenAIBackend()
+            OpenAIBackend(model="m")
 
     def test_complete_builds_user_message_and_returns_BackendResult(self):
         backend = OpenAIBackend(model="gpt-4o-mini")
@@ -156,7 +156,7 @@ class TestOpenAIBackendMock:
         assert kwargs["messages"] == [{"role": "user", "content": "hello world"}]
 
     def test_complete_includes_system_prompt_when_provided(self):
-        backend = OpenAIBackend()
+        backend = OpenAIBackend(model="m")
         backend.complete("user prompt", system_prompt="you are a kg extractor")
         kwargs = backend.client.chat.last_call_kwargs
         assert kwargs["messages"] == [
@@ -165,12 +165,12 @@ class TestOpenAIBackendMock:
         ]
 
     def test_inherits_BaseModelBackend(self):
-        backend = OpenAIBackend()
+        backend = OpenAIBackend(model="m")
         assert isinstance(backend, BaseModelBackend)
         assert hasattr(backend, "complete_async")
 
     def test_complete_async_returns_BackendResult(self):
-        backend = OpenAIBackend()
+        backend = OpenAIBackend(model="m")
         result = asyncio.run(backend.complete_async("hello"))
         assert isinstance(result, BackendResult)
         assert result.text == '{"ok": true}'
@@ -207,7 +207,7 @@ class TestOpenAIBackendMock:
         os.environ.pop("OPENAI_API_KEY", None)
         os.environ.pop("OPENROUTER_API_KEY", None)
         with pytest.raises(ValueError, match="OPENROUTER_API_KEY"):
-            OpenAIBackend(api_key_env="OPENROUTER_API_KEY")
+            OpenAIBackend(model="m", api_key_env="OPENROUTER_API_KEY")
 
     def test_timeout_forwarded_to_openai_client(self):
         # Phase-3 curation: socket-level timeout replaces the SIGALRM
@@ -311,7 +311,7 @@ class TestMistralBackendMock:
         os.environ.pop("MISTRAL_API_KEY", None)
 
     def test_init_uses_mistralai_client_Mistral_entrypoint(self):
-        backend = MistralBackend()
+        backend = MistralBackend(model="m")
         assert backend.client is not None
         assert self.client_mod.Mistral.last_init_kwargs == {
             "api_key": "test-mistral-key"
@@ -320,7 +320,7 @@ class TestMistralBackendMock:
     def test_init_raises_without_api_key(self):
         os.environ.pop("MISTRAL_API_KEY", None)
         with pytest.raises(ValueError, match="MISTRAL_API_KEY"):
-            MistralBackend()
+            MistralBackend(model="m")
 
     def test_complete_builds_messages_and_returns_BackendResult(self):
         backend = MistralBackend(model="mistral-large-latest")
@@ -336,7 +336,7 @@ class TestMistralBackendMock:
         assert kwargs["messages"] == [{"role": "user", "content": "hello"}]
 
     def test_complete_includes_system_prompt_when_provided(self):
-        backend = MistralBackend()
+        backend = MistralBackend(model="m")
         backend.complete("user", system_prompt="you are a kg extractor")
         kwargs = backend.client.chat.last_call_kwargs
         assert kwargs["messages"] == [
@@ -345,12 +345,12 @@ class TestMistralBackendMock:
         ]
 
     def test_inherits_BaseModelBackend(self):
-        backend = MistralBackend()
+        backend = MistralBackend(model="m")
         assert isinstance(backend, BaseModelBackend)
         assert hasattr(backend, "complete_async")
 
     def test_complete_async_returns_BackendResult(self):
-        backend = MistralBackend()
+        backend = MistralBackend(model="m")
         result = asyncio.run(backend.complete_async("hello"))
         assert isinstance(result, BackendResult)
         assert result.tokens_used == 99

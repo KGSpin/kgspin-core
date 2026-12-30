@@ -1,0 +1,73 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "ORVANE",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    60,
+    66
+   ]
+  },
+  {
+   "name": "Orvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    18
+   ]
+  },
+  {
+   "name": "Quillon Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    76,
+    95
+   ]
+  },
+  {
+   "name": "Tellmark Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    28,
+    48
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "ORVANE",
+   "predicate": "acquired",
+   "object": "Quillon Corporation",
+   "confidence": 0.9895,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "when",
+     "raw": "Last year",
+     "status": "unparsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Orvane Corporation",
+   "predicate": "acquired",
+   "object": "Tellmark Corporation",
+   "confidence": 0.987,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

@@ -15,7 +15,7 @@ from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.capabilities.contracts import Graduation, ObservationPolicy
 from kgspin_core.flow import _formations as FM
 from kgspin_core.flow import spine_bindings as sb
-from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from kgspin_core.flow.state import FlowState
 from tests._native_bundle_double import minimal_native_bundle
 
@@ -24,7 +24,7 @@ PAIR = {"subject": "default:lorem", "predicate": "supplies", "object": "default:
 
 
 def _cand(name, at):
-    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
     markers = MarkerArray()
     markers.append(EvidenceMarker(source_id="gliner", family="gliner", type_name="COMPANY", raw_score=0.9))
     obj = TypedObject(object_id=f"default:{name.lower()}", markers=markers,
@@ -43,7 +43,7 @@ def _admit(monkeypatch, rels, floors=None, aliases=(), layout=None):
     if layout:
         state.put("layout_document", [layout])
     state.put("relationship_candidate", rels)
-    step = CompiledStep(0, CAPABILITIES["admit"], (), {}, graduation=Graduation(min_rel_support=0))
+    step = compiled_step(0, CAPABILITIES["admit"], (), {}, graduation=Graduation(min_rel_support=0))
     ctx = SimpleNamespace(services={"bundle": minimal_native_bundle(), "calibrator": Calibrator(WEIGHTS)})
     sb.admit(state, step, ctx)
     return state

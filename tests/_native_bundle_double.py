@@ -30,7 +30,7 @@ next time an accessor is added.
 
 So this base does not RESTATE the accessor surface. It DELEGATES to a real
 ``NativeBundle``, built from a minimal but genuinely valid compiled artifact
-(``artifact_format: 4``, schema 6.3.48, the declared list fields under ``list_fields`` and the parser's
+(``artifact_format: 5``, schema 6.3.48, the declared list fields under ``list_fields`` and the parser's
 ``ner_models.dependency_roles``: the one shape core reads). Every
 accessor a subclass does not override answers exactly what a real artifact
 declaring nothing answers — ``{}``, ``[]``, ``''``, ``frozenset()`` — and a new
@@ -66,6 +66,8 @@ import json
 from typing import Any
 
 from kgspin_core.flow.native_bundle import NativeBundle
+
+from tests._starting_values import complete_bundle
 
 __all__ = ["NativeBundleDouble", "minimal_native_bundle", "native_bundle",
            "bundle_double", "formation"]
@@ -113,7 +115,8 @@ def _pattern_blocks() -> dict:
     from tests._round import round_bundle
     vocab = round_bundle("twowiki")["list_fields"]
     # the run's name connectives are pack content too (a flat block, taken whole from the arm)
-    return {**{name: vocab[name] for name in PATTERN_BLOCKS}, "name_connectives": vocab["name_connectives"]}
+    return {**{name: vocab[name] for name in PATTERN_BLOCKS}, "name_connectives": vocab["name_connectives"],
+            **{name: vocab[name] for name in ("name_titles", "family_name_position", "generation_suffixes")}}
 
 
 def _one_block(entries: list, *others: list) -> list:
@@ -145,10 +148,7 @@ def _list_fields(vocabulary: dict) -> tuple:
 
 
 def _model_declaration() -> dict:
-    """The round twowiki bundle's model declaration (``ner_models`` without its parser roles): at schema 6.3.48 the
-    parser's ``dependency_roles`` sit IN the model declaration, beside the declared ``syntax`` model, so a double that
-    carries the roles carries the model they are set with (a ``ner_models`` block with no model is malformed).
-    Binding it loads nothing; a model loads at its first use."""
+    """What the round twowiki bundle says of the models' labels (``ner_models`` without its parser roles)."""
     from tests._round import round_bundle
     return {k: v for k, v in round_bundle("twowiki")["ner_models"].items() if k != "dependency_roles"}
 
@@ -170,7 +170,7 @@ def minimal_native_bundle(**overrides: Any) -> NativeBundle:
     be a shape the engine refuses, which is not a useful thing to test against.
     """
     data: dict[str, Any] = _with_lists({
-        "artifact_format": 4,
+        "artifact_format": 5,
         "bundle_schema_version": "6.3.48",
         "identity": {
             "name": "test-double",
@@ -180,7 +180,7 @@ def minimal_native_bundle(**overrides: Any) -> NativeBundle:
         },
     }, _pack_defaults())
     data.update(overrides)
-    return NativeBundle(data)
+    return complete_bundle(data)
 
 
 def native_bundle(*, ontology: dict | None = None, tiers: dict | None = None,
@@ -199,7 +199,7 @@ def native_bundle(*, ontology: dict | None = None, tiers: dict | None = None,
     * ``vocabulary`` — ``{<field>: value}``, the declared list fields (``list_fields``; ``dependency_roles`` at
       ``ner_models``);
     * ``suppress`` — ``ontology.suppress``; ``identity`` — merged into the
-      identity block; ``**top_level`` — ``gliner_label_aliases``, ``sections``,
+      identity block; ``**top_level`` — ``sections``,
       ``agentic`` (their compiled path IS their YAML path).
 
     It writes the COMPILED artifact those compile to (``effective_lists``,

@@ -28,7 +28,7 @@ from kgspin_core.algebra.observation import STATE_AMBIGUOUS, STATE_TYPED, observ
 from kgspin_core.algebra.reentry import re_observe
 from kgspin_core.capabilities.contracts import ObservationPolicy, ReEntryLeashes
 
-POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 LEASHES = ReEntryLeashes(1, "strictly_improving", "derived_markers", 2)
 FLOORS = {"COMPANY": 0.5, "COMMERCIAL_OFFERING": 0.5, "PERSON": 0.5}
 WEIGHTS = {

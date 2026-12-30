@@ -17,6 +17,7 @@ from typing import Any, Dict, Optional
 import pytest
 
 from tests.fixtures.unread_levers.synthetic import build_artifact, flow
+from tests._starting_values import complete_bundle
 
 TEXT = ("Pellwater Corporation reported results for the year.\n\n"
         "Pellwater Corporation acquired Orlith Corporation in March.\n\n"
@@ -52,10 +53,9 @@ def run(name: str, art: Dict[str, Any], master=MASTER, text: str = TEXT):
     from kgspin_core.flow.bindings import ALGEBRA_BINDINGS
     from kgspin_core.flow.compiler import compile_flow
     from kgspin_core.flow.executor import Executor
-    from kgspin_core.flow.native_bundle import NativeBundle
     from kgspin_core.flow.spine_bindings import SPINE_BINDINGS
 
-    bundle = NativeBundle(art)
+    bundle = complete_bundle(art)
     weights = {n: s.evidence_weights for n, s in bundle.ontology.items()
                if s.evidence_weights is not None}
     services = {"bundle": bundle,
@@ -295,41 +295,14 @@ def test_em10_a_claim_born_head_never_admits_without_the_claims_edge(name):
     assert "Yenna" not in _admitted(st)
     assert [e for e in events(st, "graduation_gate", "endpoint_only")
             if e.object_id == head.object_id]
-    # control, flag off: discovery never births the head; fan-out's maker split
-    # does, and admits it as a company: "Yenna" is `common: false`, so the
-    # common gate leaves it -- the known gap, the stoplist class
-    off = run(name, artifact(seat=None), master=FIRST_NAME_MASTER, text=EM10_TEXT)
-    if name == "d":
-        assert "Yenna" not in candidates(off)
-    else:
-        assert _admitted(off)["Yenna"].verdict.type_name == "COMPANY"   # known gap
 
 
-# fan-out, flag OFF. A lead the maker split
-# alone cuts out is born endpoint_only only when its matched alias is `common: true`.
-COMMON_LEAD_MASTER = {"yenna": dict(FIRST_NAME_MASTER["yenna"], common=True)}
-
-
-def test_bug788_a_common_split_only_lead_is_endpoint_only():
-    st = run("f", artifact(seat=None), master=COMMON_LEAD_MASTER, text=EM10_TEXT)
-    lead = candidates(st)["Yenna"]
-    assert lead.attributes["birth"] == "maker_split_lead" and lead.attributes["endpoint_only"]
-    assert "Yenna" not in _admitted(st)
-    assert [e for e in events(st, "graduation_gate", "endpoint_only")
-            if e.object_id == lead.object_id]
-
-
-def test_bug788_a_non_common_split_only_lead_keeps_its_birth_the_known_gap():
-    st = run("f", artifact(seat=None), master=FIRST_NAME_MASTER, text=EM10_TEXT)
-    lead = candidates(st)["Yenna"]
-    assert not lead.attributes.get("endpoint_only")
-    assert _admitted(st)["Yenna"].verdict.type_name == "COMPANY"
-
-
-def test_bug788_a_common_lead_also_written_standalone_is_an_ordinary_candidate():
-    text = EM10_TEXT + "Yenna said the deal had closed.\n\n"
-    st = run("f", artifact(seat=None), master=COMMON_LEAD_MASTER, text=text)
-    assert not candidates(st)["Yenna"].attributes.get("endpoint_only")
+@pytest.mark.parametrize("common", (True, False))
+@pytest.mark.parametrize("name", FLOWS)
+def test_a_first_name_the_master_lists_is_no_company_inside_a_longer_name(name, common):
+    """The seat off: the record's own vote on "Yenna", cut out of the longer name, has no other family that agrees."""
+    st = run(name, artifact(seat=None), master={"yenna": dict(FIRST_NAME_MASTER["yenna"], common=common)}, text=EM10_TEXT)
+    assert "Yenna" not in candidates(st)
 
 
 @pytest.mark.parametrize("name", FLOWS)

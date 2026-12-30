@@ -48,7 +48,7 @@ def _run(monkeypatch, *, doc, licensed=("talbrin",), armed=True, spans=SPANS):
     monkeypatch.setattr(SB, "identity_of", lambda o: o.object_id)
     monkeypatch.setattr(SB, "_formation_spans", lambda o: [spans[o.object_id]])
     monkeypatch.setattr(SB, "_bundle", lambda _ctx: object())
-    monkeypatch.setattr(SB, "_clause_licence_on", lambda _b, _p: (armed, None))
+    monkeypatch.setattr(SB, "_clause_licence_on", lambda _b, _p: armed)
     monkeypatch.setattr(SB, "main_entity_id", lambda _st: None)
     monkeypatch.setattr(SB, "_seat_parse", lambda _text: doc)
     read = N(mechanism=SB.CLAUSE_LICENCE, inputs={"reason_code": SB.CLAUSE_LICENCE_READ, "predicate": "acquired",

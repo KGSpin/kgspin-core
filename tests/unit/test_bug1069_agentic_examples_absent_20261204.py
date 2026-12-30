@@ -12,9 +12,9 @@ from __future__ import annotations
 import json
 import re
 
-from kgspin_core.flow.native_bundle import NativeBundle
 
 from tests._round import round_bundle
+from tests._starting_values import complete_bundle
 from tests.unit.test_bug1068_agentic_type_floor_20261204 import (
     _FlashBackend, _Result, _events, _floored_bundle, _run, REGISTRANT, TEXT)
 
@@ -55,7 +55,7 @@ def _twowiki():
     assert not any(v.get("positive_examples") or v.get("negative_examples") for v in raw["relationships"].values()), \
         "the shipped example bundle declares no examples"
     assert lists["INDIVIDUAL_PERSON"]["confidence_floor"] == 0.5 and lists["GPE"]["confidence_floor"] == 0.5
-    return NativeBundle(raw), tuple(lists)
+    return complete_bundle(raw), tuple(lists)
 
 
 def test_agentic_flash_renders_without_examples_and_admits_on_the_shipped_twowiki_bundle():

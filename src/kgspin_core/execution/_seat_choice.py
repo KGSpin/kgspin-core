@@ -32,6 +32,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
+
 #: the ledger mechanism (one event per hit) and its reason code
 SEAT_CHOICE_MECHANISM = "seat_choice"
 SEAT_CHOICE = "seat_choice"
@@ -113,10 +114,8 @@ EITHER = "either"
 NONE = "none"
 
 #: the seat a list member's `list_member` vote speaks for, declared per predicate
-#: (`seat_choice.list_member_seat`); undeclared = :data:`LIST_MEMBER_SEAT_DEFAULT`, the documented default (the
-#: unit's members speak for the object seat). A declared noun-frame vote wins
+#: (`seat_choice.list_member_seat`); undeclared = `none`, the vote is not cast. A declared noun-frame vote wins
 #: over the list vote at the trigger site.
-LIST_MEMBER_SEAT_DEFAULT = OBJECT
 #: `seat_choice.lone_candidate_keeps_type` - rule 1 as a declared combining option;
 #: undeclared = True
 LONE_CANDIDATE_KEEPS_TYPE_DEFAULT = True
@@ -160,13 +159,13 @@ class SeatSpec:
     weights: Mapping[str, float]
     source: str = "relationship_defaults.seat_choice"
     anchor_seats: Mapping[str, str] = field(default_factory=dict)
-    list_member_seat: str = LIST_MEMBER_SEAT_DEFAULT
+    list_member_seat: str = NONE
     lone_candidate_keeps_type: bool = LONE_CANDIDATE_KEEPS_TYPE_DEFAULT
     #: ``keeps_seats`` / ``swaps_seats`` as declared, or None where the block
     #: declares none (= ``swaps_seats``, today's reading: the passive subject is the object)
     passive_voice: Optional[str] = None
     #: ``{producer: width}`` merged from the defaults and the predicate's override (every
-    #: :data:`WINDOW_PRODUCERS` key, 0 where undeclared), or empty where no block declares ``sentence_window``
+    #: :data:`WINDOW_PRODUCERS` key), or empty where no block declares ``sentence_window``
     sentence_window: Mapping[str, int] = field(default_factory=dict)
 
 
@@ -200,11 +199,11 @@ def width_of(widths: Mapping[str, int], producer: str) -> Tuple[int, Optional[st
     """The width ``producer`` reads from a predicate's merged :func:`sentence_window` and the bundle key that set it: the predicate's override where it declares the producer, else the defaults'. ``(0, None)`` where neither
     declares it (today's path)."""
     key = getattr(widths, "keys_of", {}).get(producer)
-    return int((widths or {}).get(producer, 0) or 0), key
+    return int(widths[producer]) if widths else 0, key
 
 
 def sentence_window(raw_bundle: Mapping[str, Any], predicate: str, *, priced: bool = True) -> Dict[str, int]:
-    """The predicate's merged ``sentence_window`` (every :data:`WINDOW_PRODUCERS` key; 0 where undeclared), or ``{}``
+    """The predicate's merged ``sentence_window`` (every :data:`WINDOW_PRODUCERS` key), or ``{}``
     where neither block declares one. Refuses (ValueError): an unknown producer key, a width that is not an integer
     >= 0, a predicate override of a defaults-only producer, and - with ``priced`` - a width above 0 where the merged
     block declares no ``weights.sentence_distance`` (0 is a declaration): a window is never unpriced. The bundle
@@ -218,9 +217,8 @@ def sentence_window(raw_bundle: Mapping[str, Any], predicate: str, *, priced: bo
                          f"relationship_defaults only (the relation model is asked every label in one window)")
     if SENTENCE_WINDOW not in base and SENTENCE_WINDOW not in over:
         return {}
-    merged = {k: 0 for k in WINDOW_PRODUCERS}
-    merged.update(b)
-    merged.update(o)
+    # a producer only the defaults may widen reads its own sentence where there are no defaults
+    merged = {**dict.fromkeys(WINDOW_DEFAULTS_ONLY, 0), **b, **o}
     keys_of = {k: f"relationship_defaults.seat_choice.{SENTENCE_WINDOW}.{k}" for k in b}
     keys_of.update({k: f"relationships.{predicate}.seat_choice.{SENTENCE_WINDOW}.{k}" for k in o})
     if priced and any(v > 0 for v in merged.values()):
@@ -239,10 +237,9 @@ def _num(v: Any) -> Optional[float]:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
-#: The keys a ``seat_choice`` block may hold, and the retired ones :func:`seat_spec` refuses by name
+#: The keys a ``seat_choice`` block may hold
 _KEYS = ("weights", *(f"{s}_seat" for s in ANCHOR_FRAME_SIGNALS), "list_member_seat", "lone_candidate_keeps_type",
          "passive_voice", SENTENCE_WINDOW)
-_RETIRED_KEYS = ("floor", "margin", "self_reference_seat", "passive_subject_seat", "possessive_seat")
 
 
 def seat_spec(raw_bundle: Mapping[str, Any], predicate: str) -> Optional[SeatSpec]:
@@ -255,7 +252,7 @@ def seat_spec(raw_bundle: Mapping[str, Any], predicate: str) -> Optional[SeatSpe
         if not isinstance(blk, Mapping):
             raise ValueError(f"seat_choice: a mapping of keys, got {blk!r}")
         for k in blk:
-            if k not in _KEYS and k not in _RETIRED_KEYS:
+            if k not in _KEYS:
                 raise ValueError(f"seat_choice.{k}: not a seat-choice key (the keys: {', '.join(_KEYS)})")
     weights: Dict[str, float] = {}
     for blk in (base.get("weights") or {}, over.get("weights") or {}):
@@ -268,9 +265,6 @@ def seat_spec(raw_bundle: Mapping[str, Any], predicate: str) -> Optional[SeatSpe
             if n is None or not math.isfinite(n) or (n < 0 and k not in SIGNED):
                 raise ValueError(f"seat_choice.weights.{k}: a weight is a finite number >= 0, got {v!r}")
             weights[k] = n
-    for retired in ("floor", "margin"):
-        if retired in base or retired in over:
-            raise ValueError(f"seat_choice.{retired}: retired (the relationship collapse decides)")
     anchor_seats: Dict[str, str] = {}
     for sig in ANCHOR_FRAME_SIGNALS:
         for blk in (base, over):
@@ -280,32 +274,18 @@ def seat_spec(raw_bundle: Mapping[str, Any], predicate: str) -> Optional[SeatSpe
             if v not in ANCHOR_SEAT_VALUES:
                 raise ValueError(f"seat_choice.{sig}_seat: one of {', '.join(ANCHOR_SEAT_VALUES)}, got {v!r}")
             anchor_seats[sig] = v
-    for blk in (base, over):
-        if "self_reference_seat" in blk:
-            raise ValueError("seat_choice.self_reference_seat: retired (a self-reference mention is "
-                             "an ordinary candidate of the registrant; there is no self_reference seat signal)")
     # Declared per predicate, the override winning key by key
-    list_member_seat, lone = LIST_MEMBER_SEAT_DEFAULT, LONE_CANDIDATE_KEEPS_TYPE_DEFAULT
-    passive_voice: Optional[str] = None
+    list_member_seat, lone = NONE, LONE_CANDIDATE_KEEPS_TYPE_DEFAULT
+    # A fact of one relationship: the shared block has no such key. Set once in the bundle; not a tuning field
+    passive_voice = over.get("passive_voice")
+    if passive_voice is not None and passive_voice not in PASSIVE_VOICE_VALUES:
+        raise ValueError(f"seat_choice.passive_voice: one of {', '.join(PASSIVE_VOICE_VALUES)}, got {passive_voice!r}")
     for blk in (base, over):
-        # The old key is refused at load, as every retired seat_choice key is (no alias, no fallback)
-        if "passive_subject_seat" in blk:
-            raise ValueError("seat_choice.passive_subject_seat: retired (renamed "
-                             "seat_choice.passive_voice: swaps_seats | keeps_seats)")
-        # Set once in the bundle, read here; not a tuning field
-        v = blk.get("passive_voice")
-        if v is not None:
-            if v not in PASSIVE_VOICE_VALUES:
-                raise ValueError(f"seat_choice.passive_voice: one of {', '.join(PASSIVE_VOICE_VALUES)}, got {v!r}")
-            passive_voice = v
         v = blk.get("list_member_seat")
         if v is not None:
             if v not in ANCHOR_SEAT_VALUES:
                 raise ValueError(f"seat_choice.list_member_seat: one of {', '.join(ANCHOR_SEAT_VALUES)}, got {v!r}")
             list_member_seat = v
-        if "possessive_seat" in blk:
-            raise ValueError("seat_choice.possessive_seat: retired (the possessor's seat is "
-                             "relationships.<REL>.formation.possessor_seat: subject | object)")
         v = blk.get("lone_candidate_keeps_type")
         if v is not None:
             if not isinstance(v, bool):
@@ -405,7 +385,7 @@ def _masses(cands: Sequence[SeatCandidate], spec: SeatSpec, lone: Optional[Mappi
     mass: Dict[str, Dict[str, float]] = {}
     parts: Dict[str, Dict[str, Tuple[float, float, float]]] = {}
     contrib: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
-    w_type = spec.weights.get("type", 0.0)
+    w_type = spec.weights["type"]
     for c in cands:
         mass[c.key], parts[c.key], contrib[c.key] = {}, {}, {}
         for s in SEATS:
@@ -413,7 +393,7 @@ def _masses(cands: Sequence[SeatCandidate], spec: SeatSpec, lone: Optional[Mappi
             r = g = 0.0
             tau = max(0.0, float(c.raw[s].get("type", 0.0)))
             for sig, raw in sorted(c.raw[s].items()):
-                w = spec.weights.get(sig, 0.0)
+                w = spec.weights[sig]
                 if w == 0.0 or raw == 0.0:
                     continue
                 t = {"signal": sig, "weight": w, "raw": round(raw, 6), "part": round(w * raw, 6)}
@@ -508,7 +488,7 @@ def all_pairs(cands: Sequence[SeatCandidate], spec: SeatSpec, *, subject_pool: O
             if anchored and getattr(spec, "lone_candidate_keeps_type", LONE_CANDIDATE_KEEPS_TYPE_DEFAULT)
             else {SUBJECT: set(), OBJECT: set()})
     mass, parts, contrib = _masses(cands, spec, lone)
-    w_type = spec.weights.get("type", 0.0)
+    w_type = spec.weights["type"]
     dom_rec: Dict[str, Any] = {}
     sp0, op0 = sp, op
     for seat in SEATS:
@@ -569,7 +549,7 @@ def all_pairs(cands: Sequence[SeatCandidate], spec: SeatSpec, *, subject_pool: O
                 if sig not in PAIR_SIGNALS:
                     raise ValueError(f"{sig}: not a pair signal ({', '.join(PAIR_SIGNALS)})")
                 raw = max(-1.0, min(1.0, float(raw)))
-                w = spec.weights.get(sig, 0.0)
+                w = spec.weights[sig]
                 if w == 0.0 or raw == 0.0:
                     continue
                 terms.append({"signal": sig, "weight": w, "raw": round(raw, 6), "part": round(w * raw, 6)})
@@ -961,18 +941,17 @@ def orient_by_type(cands: Sequence[SeatCandidate]) -> None:
                 c.raw[own][sig] = max(vals)
 
 
-def mark_detected_list_members(cands: Sequence[SeatCandidate], seat: str = LIST_MEMBER_SEAT_DEFAULT) -> None:
+def mark_detected_list_members(cands: Sequence[SeatCandidate], seat: str) -> None:
     """The trigger-site extension of the list-unit rule. A candidate inside a list the
     detector found (its group is a ``("list", …)`` group, :func:`apply_list_groups`) casts ``list_member`` toward the
-    object seat — the same signal and weight row as at the list unit. A subject-side list is outweighed by its members'
+    declared seat — the same signal and weight row as at the list unit. A subject-side list is outweighed by its members'
     role; an undirected predicate's members are co-fillers.
 
     Precedence: a member that already carries a NOUN-FRAME vote (:data:`ANCHOR_FRAME_SIGNALS`, cast
-    toward the seat the relationship declares) has its grammatical reason; the list vote is the structural default
-    and applies only where the frame is silent — frame present, no list re-vote.
+    toward the seat the relationship declares) has its grammatical reason; the list vote
+    applies only where the frame is silent — frame present, no list re-vote.
 
-    The vote speaks for the predicate's declared ``list_member_seat`` (``seat``; the default
-    is the object seat)."""
+    The vote speaks for the predicate's declared ``list_member_seat`` (``seat``; ``none`` casts nothing)."""
     for c in cands:
         if isinstance(c.group, tuple) and c.group and c.group[0] == "list":
             if any(c.raw[s].get(sig) for s in SEATS for sig in ANCHOR_FRAME_SIGNALS):
@@ -981,8 +960,8 @@ def mark_detected_list_members(cands: Sequence[SeatCandidate], seat: str = LIST_
 
 
 def mark_list_members(cands: Sequence[SeatCandidate], member_keys: Iterable[str],
-                      seat: str = LIST_MEMBER_SEAT_DEFAULT) -> None:
-    """The unit's members speak for the declared ``list_member_seat`` (``seat``; the default, the object seat),
+                      seat: str) -> None:
+    """The unit's members speak for the declared ``list_member_seat`` (``seat``; ``none`` casts nothing),
     and the list is ONE coordination group."""
     keys = set(member_keys)
     for c in cands:

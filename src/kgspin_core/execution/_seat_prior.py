@@ -96,7 +96,6 @@ __all__ = [
     "BASIS_DEPENDENCY",
     "BASIS_MODEL_PROPOSAL",
     "BASIS_POSSESSIVE",
-    "RETIRED_SEAT_PRIOR_FAMILY",
     "SEAT_PRIOR_FAMILY",
     "SEAT_PRIOR_MECHANISM",
     "SEAT_PRIOR_RAW",
@@ -115,11 +114,6 @@ SEAT_PRIOR_FAMILY = "seat_prior"
 
 #: The R10 mechanism the decision is ledgered under.
 SEAT_PRIOR_MECHANISM = "seat_prior"
-
-#: The id this family carried until D1.  Cue-path-only, never declared by any
-#: artifact.  ``assert_family`` refuses it with a pointer; ``NativeBundle``
-#: refuses an artifact that declares its weight cell.
-RETIRED_SEAT_PRIOR_FAMILY = "span_claim"
 
 #: A PRIOR IS A CONSTANT.  See the module docstring: the artifact's weight is
 #: the calibration, and what convinced us goes in the derivation.

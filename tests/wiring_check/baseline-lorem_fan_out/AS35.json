@@ -1,0 +1,52 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Dana Quillon",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    12
+   ]
+  },
+  {
+   "name": "Harvell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    68,
+    87
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Dana Quillon",
+   "predicate": "holds_position_at",
+   "object": "Harvell Corporation",
+   "confidence": 0.9916,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 5,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "chief executive officer",
+     "raw": "chief executive officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

@@ -1,45 +1,26 @@
-"""Declared, pinned NER models: the ONE loader.
+"""spaCy models: named by the flow, pinned, and loaded in ONE place.
 
-The rule: the domain declares which NER models it uses, a genre
-may override the declaration (mainly to change language), and NER is called IN
-PROCESS, as methods, the same way for every model. This module is the only place in
-``src/`` that calls ``spacy.load(`` or names a model — the lint
-``tests/execution/test_ner_models_loader_20261021.py::test_no_spacy_load_outside_the_loader``
-holds that.
-
-THE DECLARATION. The compiled artifact carries a self-contained ``ner_models`` block
-(core opens no registry file at extract time)::
+The flow names the models (``dependencies.syntax_model`` for the parser a run shares, ``models.spacy`` on a detection
+step) and carries, for each, the address and sha256 of its archive (``dependencies.model_archives``). The bundle says
+what their labels mean for its own types, whichever model runs::
 
     ner_models:
-      merge: vote | priority          # required once two or more entries carry `ner`
-      models:
-        - name: en_core_web_sm
-          version: 3.8.0
-          artifact_sha256: <sha256 of the pinned archive (wheel / sdist)>
-          artifact_url: <the archive URL uv.lock pins at that hash>
-          language: en
-          roles: [syntax, ner]
-          load_overrides: {}           # {dotted spaCy config path: value}
-          overrides_sha256: <canonical_overrides_sha256(load_overrides)>
-          license: MIT
-          attribution_notice: "..."
-          labels: [CARDINAL, ...]      # the model's own ner.labels, from the registry
-          label_map: {PERSON: PERSON, CARDINAL: drop, ...}
-      by_genre:                        # genre `ner_models_override`, resolved at compile
-        <genre name>: {merge: ..., models: [...], genre_version, genre_sha256}
-      digest: <blueprint's canonical digest of merge/models/by_genre>
+      label_map: {PERSON: PERSON, CARDINAL: drop, ...}   # a label of any model -> a parent, or drop
+      merge: vote | priority                             # needed once a step names two or more models
+      dependency_roles: {...}                            # the parser's labels, read by ``surface.parser_facts``
 
-A model plays one of two ROLES. ``syntax`` owns tokenization, sentences and the dep
-parse (exactly one per language); ``ner`` emits labels (zero or more). Swapping an
-``ner`` model never swaps the tokenizer GLiREL and the dep-walks read.
+Models run IN PROCESS, as methods, the same way for every model. This module is the only place in ``src/`` that calls
+``spacy.load(``, and it names no model: a lint test holds both.
 
-REFUSALS (Tenet 1, loud). :class:`NerModelRefusal` is deliberately NOT an
-``OSError``: the guards around parse call sites catch ``OSError`` to record a
-missing parser and carry on, and a refusal must not be absorbed by them. Every load
-attempt — loaded, refused or failed — is one structured ``ner_model_load`` event
-(:func:`load_events`, the diagnostic logger, and the ``logging`` record).
+A model plays one of two ROLES. ``syntax`` owns tokenization, sentences and the dependency parse (one per run);
+``ner`` emits labels (those the running step names). Swapping an ``ner`` model never swaps the tokenizer the relation
+model and the dependency walks read.
+
+REFUSALS (loud). :class:`NerModelRefusal` is deliberately NOT an ``OSError``: the guards around parse call sites catch
+``OSError`` to record a missing parse and go on, and a model that is not the one named must not be one of those.
+
+LOADING. One load per (name, version, archive, overrides) per process, version and archive checked before it.
 """
-
 from __future__ import annotations
 
 import contextlib
@@ -60,6 +41,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
+from kgspin_core.capabilities.model_ref import ModelRef, parse_archives, parse_model_ref, step_models
 from kgspin_core.capabilities.vocabularies import (NER_MERGE_MODES, OTHER_PARENT,
                                                    SPACY_PARENT_VOCABULARY)
 from kgspin_core.surface.parser_facts import as_read
@@ -70,10 +52,10 @@ __all__ = [
     "DROP",
     "declared_model_parents",
     "MERGE_MODES",
+    "LabelReading",
     "NerModelEntry",
     "NerModelRefusal",
     "NerModelSet",
-    "NerModelsDeclaration",
     "OTHER_PARENT",
     "REASON_CODES",
     "ROLE_NER",
@@ -82,12 +64,13 @@ __all__ = [
     "archive_path",
     "bind_model_set",
     "canonical_overrides_sha256",
-    "declaration_of",
     "fetch_archive",
     "load_events",
-    "model_tree_sha256",
+    "model_set_for",
+    "model_sets",
     "needs_archive",
     "ner_pipeline",
+    "note_parser",
     "preload_model_set",
     "syntax_pipeline",
 ]
@@ -104,14 +87,12 @@ DROP = "drop"
 UNDECLARED = "undeclared"
 VERSION_MISMATCH = "version_mismatch"
 ARTIFACT_HASH_MISMATCH = "artifact_hash_mismatch"
-OVERRIDES_HASH_MISMATCH = "overrides_hash_mismatch"
 MISSING_BLOCK = "missing_block"
 LOAD_ERROR = "load_error"
 #: a malformed declaration (core re-checks what compile must already have refused)
 MALFORMED_BLOCK = "malformed_block"
 REASON_CODES: Tuple[str, ...] = (
-    UNDECLARED, VERSION_MISMATCH, ARTIFACT_HASH_MISMATCH, OVERRIDES_HASH_MISMATCH,
-    MISSING_BLOCK, LOAD_ERROR, MALFORMED_BLOCK,
+    UNDECLARED, VERSION_MISMATCH, ARTIFACT_HASH_MISMATCH, MISSING_BLOCK, LOAD_ERROR, MALFORMED_BLOCK,
 )
 
 #: the views a pinned load serves. `tokenizer` is the lightweight view
@@ -132,7 +113,7 @@ class NerModelRefusal(RuntimeError):
 
 
 # ---------------------------------------------------------------------------
-# Hashes — ONE implementation, which blueprint's registry validator imports
+# Hashes
 # ---------------------------------------------------------------------------
 
 def canonical_overrides_sha256(overrides: Mapping[str, Any]) -> str:
@@ -142,61 +123,19 @@ def canonical_overrides_sha256(overrides: Mapping[str, Any]) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
-def model_tree_sha256(path: Path) -> str:
-    """sha256 over a model data directory: every file (``__pycache__`` excluded), as
-    ``<posix relpath>\\0<file sha256>\\n`` lines in sorted order.
-
-    This is the hash the loader can VERIFY — it is computed over exactly what
-    ``spacy.load`` reads. The wheel/sdist hash is the install-integrity pin, and it
-    lives in ``uv.lock``."""
-    root = Path(path)
-    lines: List[str] = []
-    for f in sorted(p for p in root.rglob("*") if p.is_file()):
-        rel = f.relative_to(root).as_posix()
-        if "__pycache__" in rel.split("/"):
-            continue
-        h = hashlib.sha256()
-        with open(f, "rb") as fh:
-            for chunk in iter(lambda: fh.read(1 << 20), b""):
-                h.update(chunk)
-        lines.append(f"{rel}\0{h.hexdigest()}\n")
-    return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()
-
-
-def _canonical_sha256(obj: Any) -> str:
-    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":"),
-                                     ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
-
-
 # ---------------------------------------------------------------------------
-# The declaration
+# The named models, and the bundle's reading of their labels
 # ---------------------------------------------------------------------------
-
-def _model_parents(label_set: Sequence[str], label_map: Mapping[str, str]) -> Tuple[str, ...]:
-    """A parent outside the static vocabulary is admitted only as a label the model
-    itself registers and its ``label_map`` targets — derived from the declaration, never a
-    literal in core. ``OTHER`` is excluded: no model label may target it."""
-    own = set(label_set)
-    return tuple(sorted({str(v) for v in label_map.values()
-                         if v != DROP and v != OTHER_PARENT and v not in SPACY_PARENT_VOCABULARY
-                         and v in own}))
-
 
 def declared_model_parents(block: Any) -> Tuple[str, ...]:
-    """The parents a bundle's ``ner_models`` block derives (domain set and every genre
-    override), read WITHOUT validating it: the ontology needs the key domain before any
-    model is used, and a malformed block is still refused, at its first model use, by
-    :class:`NerModelSet`. An absent block derives none."""
-    if not isinstance(block, Mapping):
+    """The parents a bundle's ``ner_models.label_map`` adds to the static vocabulary: a label it maps to itself or to
+    another label it names. Read WITHOUT validating the block: the ontology needs the key domain before any model is
+    used. ``OTHER`` is excluded: no model label may target it. An absent block adds none."""
+    label_map = block.get("label_map") if isinstance(block, Mapping) else None
+    if not isinstance(label_map, Mapping):
         return ()
-    sets = [block] + [s for s in dict(block.get("by_genre") or {}).values() if isinstance(s, Mapping)]
-    out: set = set()
-    for s in sets:
-        for m in s.get("models") or ():
-            if isinstance(m, Mapping) and ROLE_NER in (m.get("roles") or ()):
-                out.update(_model_parents([str(x) for x in (m.get("labels") or ())],
-                                          {str(k): str(v) for k, v in dict(m.get("label_map") or {}).items()}))
-    return tuple(sorted(out))
+    return tuple(sorted({str(v) for v in label_map.values()
+                         if v not in (DROP, OTHER_PARENT) and v not in SPACY_PARENT_VOCABULARY and v in label_map}))
 
 
 def _malformed(msg: str, name: str = "") -> NerModelRefusal:
@@ -209,31 +148,66 @@ SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 
 
 @dataclass(frozen=True)
+class LabelReading:
+    """What a bundle says about the labels of the models that run: ``label_map`` and ``merge``."""
+
+    #: model label -> top-level parent, or ``DROP``
+    label_map: Mapping[str, str] = field(default_factory=dict)
+    #: ``""`` where the bundle writes none; a step that names two or more models is then refused
+    merge: str = ""
+
+    @classmethod
+    def from_block(cls, block: Any) -> "LabelReading":
+        if block is None:
+            return cls()
+        if not isinstance(block, Mapping):
+            raise _malformed(f"`ner_models` must be a mapping, got {type(block).__name__}")
+        unknown = sorted(set(block) - set(BLOCK_KEYS))
+        if unknown:
+            raise _malformed(f"`ner_models` holds {unknown}; it says what labels mean ({list(BLOCK_KEYS)}), and the "
+                             f"flow names the models")
+        merge = str(block.get("merge") or "")
+        if merge and merge not in MERGE_MODES:
+            raise _malformed(f"`ner_models.merge` is {merge!r}, not one of {list(MERGE_MODES)}")
+        label_map = {str(k): str(v) for k, v in dict(block.get("label_map") or {}).items()}
+        outside = sorted(v for v in set(label_map.values())
+                         if v != DROP and v not in SPACY_PARENT_VOCABULARY and v not in label_map)
+        if outside:
+            raise _malformed(f"`ner_models.label_map` target(s) {outside} are neither in the closed parent vocabulary "
+                             f"nor labels the map names")
+        to_other = sorted(k for k, v in label_map.items() if v == OTHER_PARENT)
+        if to_other:
+            raise _malformed(f"`ner_models.label_map`: label(s) {to_other} target {OTHER_PARENT!r}, the reserved "
+                             f"parent no NER model can produce")
+        return cls(label_map=label_map, merge=merge)
+
+
+#: The keys of a bundle's ``ner_models``.
+BLOCK_KEYS: Tuple[str, ...] = ("label_map", "merge", "dependency_roles")
+
+
+@dataclass(frozen=True)
 class NerModelEntry:
-    """One declared, pinned model (the artifact's copy of its registry entry)."""
+    """One named, pinned model: the flow's name and version, its archive, and the bundle's label map."""
 
     name: str
     version: str
     artifact_sha256: str
-    language: str
-    roles: Tuple[str, ...]
-    load_overrides: Mapping[str, Any]
-    overrides_sha256: str
-    license: str
-    attribution_notice: str
-    #: the model's own ``ner.labels`` (the registry's ``labels``, copied by compile)
-    label_set: Tuple[str, ...]
-    #: model label -> top-level parent, or ``DROP``
-    label_map: Mapping[str, str]
     #: the pinned archive (wheel / sdist) URL; ``artifact_sha256`` is ITS hash
-    artifact_url: str = ""
-    #: OPTIONAL: sha256 over the installed model data directory (``model_tree_sha256``)
-    model_tree_sha256: str = ""
+    artifact_url: str
+    roles: Tuple[str, ...]
+    load_overrides: Mapping[str, Any] = field(default_factory=dict)
+    #: model label -> top-level parent, or ``DROP``
+    label_map: Mapping[str, str] = field(default_factory=dict)
 
     @property
     def key(self) -> Tuple[str, str, str, str]:
-        """The registry key (§4): one load per key per process."""
-        return (self.name, self.version, self.artifact_sha256, self.overrides_sha256)
+        """One load per key per process."""
+        return (self.name, self.version, self.artifact_sha256, canonical_overrides_sha256(self.load_overrides))
+
+    @property
+    def ref(self) -> ModelRef:
+        return ModelRef(self.name, self.version)
 
     @property
     def is_syntax(self) -> bool:
@@ -248,193 +222,79 @@ class NerModelEntry:
         target = self.label_map.get(label)
         return None if target in (None, DROP) else target
 
-    @property
-    def derived_parents(self) -> Tuple[str, ...]:
-        """The parents this model brings beyond the static vocabulary: its own
-        registered labels its ``label_map`` targets."""
-        return _model_parents(self.label_set, self.label_map)
-
-    @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "NerModelEntry":
-        if not isinstance(raw, Mapping):
-            raise _malformed(f"a ner_models entry must be a mapping, got {type(raw).__name__}")
-        name = str(raw.get("name") or "").strip()
-        if not name:
-            raise _malformed("a ner_models entry declares no `name`")
-        for key in ("version", "artifact_sha256", "artifact_url", "language",
-                    "overrides_sha256", "license", "attribution_notice"):
-            if not str(raw.get(key) or "").strip():
-                raise _malformed(f"ner_models entry {name!r} declares no `{key}`", name)
-        if not SHA256_HEX.fullmatch(str(raw["artifact_sha256"])):
-            raise _malformed(f"ner_models entry {name!r}: `artifact_sha256` must be 64 lowercase hex digits, got "
-                             f"{raw['artifact_sha256']!r}", name)
-        roles = tuple(str(r) for r in (raw.get("roles") or ()))
-        if not roles or any(r not in ROLES for r in roles) or len(set(roles)) != len(roles):
-            raise _malformed(f"ner_models entry {name!r}: `roles` must be a non-empty "
-                             f"subset of {list(ROLES)}, got {list(roles)}", name)
-        overrides = dict(raw.get("load_overrides") or {})
-        label_set = tuple(str(x) for x in (raw.get("labels") or ()))
-        label_map = {str(k): str(v) for k, v in dict(raw.get("label_map") or {}).items()}
-        entry = cls(
-            name=name, version=str(raw["version"]), artifact_sha256=str(raw["artifact_sha256"]),
-            language=str(raw["language"]), roles=roles, load_overrides=overrides,
-            overrides_sha256=str(raw["overrides_sha256"]), license=str(raw["license"]),
-            attribution_notice=str(raw["attribution_notice"]), label_set=label_set,
-            label_map=label_map, artifact_url=str(raw["artifact_url"]),
-            model_tree_sha256=str(raw.get("model_tree_sha256") or ""),
-        )
-        if canonical_overrides_sha256(overrides) != entry.overrides_sha256:
-            raise NerModelRefusal(
-                OVERRIDES_HASH_MISMATCH,
-                f"{name}@{entry.version}: declared load_overrides hash to "
-                f"{canonical_overrides_sha256(overrides)}, the pin says {entry.overrides_sha256}",
-                name=name, version=entry.version)
-        if not entry.is_ner and label_map:
-            raise _malformed(f"ner_models entry {name!r} carries no `ner` role but declares "
-                             f"a label_map", name)
-        if entry.is_ner:
-            missing = sorted(set(label_set) - set(label_map))
-            unknown = sorted(set(label_map) - set(label_set))
-            if not label_set or missing or unknown:
-                raise _malformed(
-                    f"ner_models entry {name!r}: label_map must name every label of the "
-                    f"model's registered labels exactly (missing {missing}, unknown {unknown})",
-                    name)
-            outside = sorted(v for v in set(label_map.values())
-                             if v != DROP and v not in SPACY_PARENT_VOCABULARY
-                             and v not in label_set)
-            if outside:
-                raise _malformed(
-                    f"ner_models entry {name!r}: label_map target(s) {outside} are neither in "
-                    f"the closed parent vocabulary nor labels the model registers", name)
-            to_other = sorted(k for k, v in label_map.items() if v == OTHER_PARENT)
-            if to_other:
-                raise _malformed(
-                    f"ner_models entry {name!r}: label(s) {to_other} target {OTHER_PARENT!r}, "
-                    f"the reserved parent no NER model can produce", name)
-        return entry
-
-    def provenance(self, spacy_version: str) -> Dict[str, Any]:
-        return {
-            "name": self.name, "version": self.version,
-            "ref": f"{self.name}@{self.version}",
-            "artifact_sha256": self.artifact_sha256,
-            "artifact_url": self.artifact_url,
-            "overrides_sha256": self.overrides_sha256,
-            "roles": list(self.roles), "language": self.language,
-            "license": self.license, "spacy_version": spacy_version,
-        }
+    def facts(self) -> Dict[str, Any]:
+        """What the run's model record says of a package: its version is its revision, checked at load."""
+        return {"revision": self.version, "artifact_sha256": self.artifact_sha256}
 
 
 @dataclass(frozen=True)
 class NerModelSet:
-    """The EFFECTIVE model set for one document (domain set, or its genre's override)."""
+    """The models the running step may use: the run's parser and the step's own ``ner`` models."""
 
     models: Tuple[NerModelEntry, ...]
-    merge: str
-    #: where it came from: "domain" or "genre:<name>"
-    source: str = "domain"
-    digest: str = ""
+    merge: str = ""
+    #: who names it, for messages
+    source: str = "the flow"
 
-    @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any], source: str = "domain") -> "NerModelSet":
-        if not isinstance(raw, Mapping):
-            raise _malformed(f"ner_models ({source}) must be a mapping")
-        models = tuple(NerModelEntry.from_mapping(m) for m in (raw.get("models") or ()))
-        if not models:
-            raise _malformed(f"ner_models ({source}) declares no models")
-        names = [m.name for m in models]
-        if len(set(names)) != len(names):
-            raise _malformed(f"ner_models ({source}) declares a model twice: {names}")
-        langs = sorted({m.language for m in models})
-        for lang in langs:
-            syn = [m.name for m in models if m.language == lang and m.is_syntax]
-            if len(syn) != 1:
-                raise _malformed(f"ner_models ({source}): language {lang!r} needs exactly one "
-                                 f"`syntax` model, declares {syn}")
-        merge = str(raw.get("merge") or "")
-        n_ner = sum(1 for m in models if m.is_ner)
-        if n_ner >= 2 and merge not in MERGE_MODES:
-            raise _malformed(f"ner_models ({source}): {n_ner} `ner` models need a declared "
-                             f"`merge` in {list(MERGE_MODES)}, got {merge!r}")
-        if merge and merge not in MERGE_MODES:
-            raise _malformed(f"ner_models ({source}): unknown merge {merge!r}")
-        body = {"merge": merge, "models": [_entry_body(m) for m in models]}
-        return cls(models=models, merge=merge or "vote", source=source,
-                   digest=_canonical_sha256(body))
+    @property
+    def detector_identity(self) -> List[Any]:
+        """What a recorded detector answer is keyed on: the step's models, their label map and ``merge``."""
+        return [self.merge, [[*m.key, dict(sorted(m.label_map.items()))] for m in self.ner_models]]
 
     @property
     def ner_models(self) -> Tuple[NerModelEntry, ...]:
         return tuple(m for m in self.models if m.is_ner)
 
-    def syntax(self, language: Optional[str] = None) -> NerModelEntry:
+    def syntax(self) -> NerModelEntry:
         for m in self.models:
-            if m.is_syntax and (language is None or m.language == language):
+            if m.is_syntax:
                 return m
-        raise _malformed(f"ner_models ({self.source}) has no syntax model for {language!r}")
+        raise NerModelRefusal(UNDECLARED, f"{self.source}: no parser is named (dependencies.syntax_model: "
+                              f"name@version), and the parse was asked for")
 
     def get(self, name: str) -> NerModelEntry:
         for m in self.models:
             if m.name == name:
                 return m
-        raise NerModelRefusal(UNDECLARED, f"model {name!r} is not declared in the effective "
-                              f"set ({self.source}: {[m.name for m in self.models]})", name=name)
-
-    def provenance(self) -> Dict[str, Any]:
-        """The extract JSON's ``provenance.ner_models`` record (§4)."""
-        return {
-            "source": self.source, "merge": self.merge, "digest": self.digest,
-            "models": [m.provenance(_spacy_version()) for m in self.models],
-        }
+        raise NerModelRefusal(UNDECLARED, f"model {name!r} is not named for {self.source} "
+                              f"({[m.name for m in self.models]})", name=name)
 
 
-def _entry_body(m: NerModelEntry) -> Dict[str, Any]:
-    return {"name": m.name, "version": m.version, "artifact_sha256": m.artifact_sha256,
-            "artifact_url": m.artifact_url, "language": m.language, "roles": list(m.roles),
-            "load_overrides": dict(m.load_overrides), "overrides_sha256": m.overrides_sha256,
-            "label_map": dict(sorted(m.label_map.items()))}
+def model_set_for(flow: Any, step: Any, reading: LabelReading) -> NerModelSet:
+    """The set ``step`` of ``flow`` runs with (``step`` None: the parser alone). The flow was checked when it was
+    compiled; what needs both files is checked here: two or more models on one step need the bundle's ``merge``."""
+    dependencies = getattr(flow, "dependencies", None) or {}
+    parser = parse_model_ref(dependencies["syntax_model"]) if "syntax_model" in dependencies else None
+    detectors = step_models(step).get("spacy", ()) if step is not None else ()
+    source = getattr(step, "label", None) or "the flow"
+    if detectors and not reading.label_map:
+        raise NerModelRefusal(MISSING_BLOCK, f"{source} names {', '.join(m.ref for m in detectors)} and the bundle's "
+                              f"`ner_models.label_map` is not written: no label of it could be read")
+    if len(detectors) >= 2 and reading.merge not in MERGE_MODES:
+        raise _malformed(f"{source} names {len(detectors)} models ({', '.join(m.ref for m in detectors)}) and the "
+                         f"bundle's `ner_models.merge` is not written: it must be one of {list(MERGE_MODES)}")
+    archives = parse_archives(dependencies.get("model_archives"))
+    models = []
+    for ref in dict.fromkeys(((parser,) if parser else ()) + tuple(detectors)):
+        archive = archives.get(ref.ref)
+        if archive is None:
+            raise _malformed(f"{ref}: dependencies.model_archives has no entry for it", ref.name)
+        roles = (((ROLE_SYNTAX,) if ref == parser else ()) + ((ROLE_NER,) if ref in detectors else ()))
+        models.append(NerModelEntry(
+            name=ref.name, version=ref.revision, artifact_sha256=archive.sha256, artifact_url=archive.url,
+            roles=roles, load_overrides=archive.load_overrides, label_map=reading.label_map))
+    return NerModelSet(models=tuple(models), merge=reading.merge, source=source)
 
 
-@dataclass(frozen=True)
-class NerModelsDeclaration:
-    """The artifact's whole block: the domain set plus each genre override."""
-
-    domain: NerModelSet
-    by_genre: Mapping[str, NerModelSet] = field(default_factory=dict)
-    digest: str = ""
-
-    @classmethod
-    def from_block(cls, block: Any) -> "NerModelsDeclaration":
-        if not block:
-            raise NerModelRefusal(
-                MISSING_BLOCK, "the artifact declares no `ner_models` block. There is no in-code "
-                "default model: declare the model(s) in the bundle "
-                "(schema v6.3.29 `ner_models`) and recompile")
-        if not isinstance(block, Mapping):
-            raise _malformed(f"`ner_models` must be a mapping, got {type(block).__name__}")
-        domain = NerModelSet.from_mapping(block, "domain")
-        by_genre = {str(g): NerModelSet.from_mapping(s, f"genre:{g}")
-                    for g, s in sorted(dict(block.get("by_genre") or {}).items())}
-        digest = _canonical_sha256({"domain": domain.digest,
-                                    "by_genre": {g: s.digest for g, s in by_genre.items()}})
-        return cls(domain=domain, by_genre=by_genre, digest=digest)
-
-    def effective(self, genre: Optional[str]) -> NerModelSet:
-        """The document's set: its bound genre's override (wholesale), else the domain's."""
-        if genre and genre in self.by_genre:
-            return self.by_genre[genre]
-        return self.domain
-
-
-def declaration_of(bundle: Any) -> NerModelsDeclaration:
-    """The bundle's parsed declaration, or a refusal. A direct read: an object that is
-    not a v6.3 artifact raises ``AttributeError``. Parsed per call (once per run): a
-    cache keyed on the bundle object is how an id()-keyed scorer once went stale."""
-    return NerModelsDeclaration.from_block(bundle.ner_models)
+def model_sets(flow: Any, bundle: Any) -> List[NerModelSet]:
+    """The set of every step of ``flow``, for a check before the first document: a refusal names the step."""
+    reading = LabelReading.from_block(bundle.ner_models)
+    return [model_set_for(flow, None, reading)] + [model_set_for(flow, s, reading) for s in flow.steps
+                                                   if step_models(s).get("spacy")]
 
 
 # ---------------------------------------------------------------------------
-# The active set (bound by the flow runner once per document)
+# The active set (bound by the executor for each step)
 # ---------------------------------------------------------------------------
 
 _ACTIVE: contextvars.ContextVar[Optional[NerModelSet]] = contextvars.ContextVar(
@@ -457,9 +317,8 @@ def active_model_set() -> NerModelSet:
     if s is None:
         _record_event(None, "refused", MISSING_BLOCK, role=ROLE_SYNTAX)
         raise NerModelRefusal(
-            MISSING_BLOCK, "no declared NER model set is bound: spaCy is reached only through "
-            "the artifact's `ner_models` declaration (bind it with "
-            "kgspin_core.execution.ner_models.bind_model_set)")
+            MISSING_BLOCK, "no model set is bound: spaCy is reached only through the models a flow names (bind "
+            "them with kgspin_core.execution.ner_models.bind_model_set)")
     return s
 
 
@@ -481,25 +340,38 @@ def _cached_event(m: NerModelEntry) -> Dict[str, Any]:
             "role": ",".join(m.roles), "outcome": "cached", "duration_ms": 0.0}
 
 
-def syntax_pipeline(view: str = VIEW_FULL, language: Optional[str] = None):
-    """The bound set's ``syntax`` model, as ``view``."""
-    s = active_model_set()
-    return _REGISTRY.view(s.syntax(language), view)
+def syntax_pipeline(view: str = VIEW_FULL):
+    """The run's parser, as ``view``. Asking for it is using it: the run records the model here."""
+    pipeline = _REGISTRY.view(active_model_set().syntax(), view)
+    note_parser()
+    return pipeline
+
+
+def note_parser() -> None:
+    """Record, on the run bound now (if any), that the run's parser was used."""
+    from kgspin_core.provenance import models_ran
+
+    entry = active_model_set().syntax()
+    models_ran.note(models_ran.PARSER, entry.ref, library="spacy", device="cpu", facts=entry.facts())
 
 
 def ner_pipeline(entry: NerModelEntry):
-    """A declared ``ner`` entry of the bound set, loaded (full view)."""
+    """An ``ner`` entry of the bound set, loaded (full view)."""
+    from kgspin_core.provenance import models_ran
+
     s = active_model_set()
     try:
-        declared = s.get(entry.name)
+        named = s.get(entry.name)
     except NerModelRefusal:
         _record_event(entry, "refused", UNDECLARED, role=ROLE_NER)
         raise
-    if declared.key != entry.key:
+    if named.key != entry.key:
         _record_event(entry, "refused", UNDECLARED, role=ROLE_NER)
         raise NerModelRefusal(UNDECLARED, f"{entry.name}@{entry.version} differs from the "
-                              f"effective set's pin", name=entry.name, version=entry.version)
-    return _REGISTRY.view(declared, VIEW_FULL)
+                              f"bound set's pin", name=entry.name, version=entry.version)
+    pipeline = _REGISTRY.view(named, VIEW_FULL)
+    models_ran.note(models_ran.DETECTOR, named.ref, library="spacy", device="cpu", facts=named.facts())
+    return pipeline
 
 
 # ---------------------------------------------------------------------------
@@ -560,7 +432,7 @@ def _record_event(entry: Optional[NerModelEntry], outcome: str, reason_code: Opt
         "name": entry.name if entry else None,
         "version": entry.version if entry else None,
         "artifact_sha256": entry.artifact_sha256 if entry else None,
-        "overrides_sha256": entry.overrides_sha256 if entry else None,
+        "overrides_sha256": canonical_overrides_sha256(entry.load_overrides) if entry else None,
         "role": role or (",".join(entry.roles) if entry else ""),
         "outcome": outcome,
         "spacy_version": _spacy_version(),
@@ -850,18 +722,6 @@ class _Registry:
             try:
                 data_dir = _model_data_dir(entry)
                 _verify_archive(entry)
-                if entry.model_tree_sha256:
-                    actual = model_tree_sha256(data_dir)
-                    if actual != entry.model_tree_sha256:
-                        raise NerModelRefusal(
-                            ARTIFACT_HASH_MISMATCH, f"{entry.name}@{entry.version}: the installed "
-                            f"model directory hashes to {actual}, the pin says "
-                            f"model_tree_sha256 {entry.model_tree_sha256}",
-                            name=entry.name, version=entry.version)
-                if canonical_overrides_sha256(entry.load_overrides) != entry.overrides_sha256:
-                    raise NerModelRefusal(OVERRIDES_HASH_MISMATCH,
-                                          f"{entry.name}@{entry.version}: load_overrides hash",
-                                          name=entry.name, version=entry.version)
                 import spacy
                 with warnings.catch_warnings(record=True) as caught:
                     warnings.simplefilter("always")

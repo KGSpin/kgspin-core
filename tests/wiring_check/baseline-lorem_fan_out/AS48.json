@@ -1,0 +1,124 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Dana Quillon",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    12
+   ]
+  },
+  {
+   "name": "Lorne Baskett",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    132,
+    145
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    45,
+    62
+   ]
+  },
+  {
+   "name": "Tove Arland",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    64,
+    75
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Dana Quillon",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.9921,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 3,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "past",
+     "raw": "no longer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "director",
+     "raw": "director",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Lorne Baskett",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.98,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 4,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "chief financial officer",
+     "raw": "chief financial officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Tove Arland",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.9857,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 5,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "chief executive officer",
+     "raw": "chief executive officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import Iterable, List, Optional, Tuple
 
 _TOKEN = re.compile(r"\S+")
 _EDGE_PUNCT = ".,;:()[]\"'’”“"
@@ -143,15 +143,3 @@ def leading_spans(core: str) -> List[Tuple[str, str, int]]:
             continue
         out.append((lead, rest, toks[k][1]))
     return out
-
-
-def written_standalone(text: str, part: str, inside: Sequence[Tuple[int, int]]) -> bool:
-    """Does ``part`` occur in ``text`` at a word boundary OUTSIDE every span of
-    ``inside`` (the cluster's own occurrences)? Textual standalone recurrence."""
-    if not part.strip():
-        return False
-    rx = re.compile(r"(?<!\w)" + re.escape(part) + r"(?!\w)")
-    for m in rx.finditer(text):
-        if all(m.end() <= a or m.start() >= b for a, b in inside):
-            return True
-    return False

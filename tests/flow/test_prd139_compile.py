@@ -23,9 +23,10 @@ import math
 import pytest
 
 from kgspin_core.execution._embedded_master import FactorTable, Factors
-from kgspin_core.flow.native_bundle import MalformedArtifact, NativeBundle, _yaml_shape
+from kgspin_core.flow.native_bundle import MalformedArtifact, _yaml_shape
 
 from tests.fixtures.unread_levers.synthetic import build_artifact
+from tests._starting_values import complete_bundle
 
 URI = "master/probe-companies@test"
 
@@ -35,7 +36,8 @@ def _f(value, lineage="bootstrap"):
 
 
 def _factors(naked=0.5, common=0.5, by_genre=None):
-    block = {"naked_bound": _f(naked), "common_alias_penalty": _f(common)}
+    block = {"naked_bound": _f(naked), "common_alias_penalty": _f(common),
+             "tail_common_penalty": _f(0.5)}
     if by_genre is not None:
         block["by_genre"] = by_genre
     return block
@@ -58,7 +60,7 @@ def _art(*, seat="subj", master=("COMPANY",), factors="default", predicate="offe
 
 def _refused(art) -> str:
     with pytest.raises(MalformedArtifact) as exc:
-        NativeBundle(art)
+        complete_bundle(art)
     return str(exc.value)
 
 
@@ -66,7 +68,7 @@ def _refused(art) -> str:
 
 
 def test_an_artifact_declaring_nothing_reads_off_everywhere():
-    bundle = NativeBundle(build_artifact())
+    bundle = complete_bundle(build_artifact())
     assert {p: bundle.relationships[p].embedded_master for p in bundle.relationships} == \
         {p: "off" for p in bundle.relationships}
     assert all(bundle.relationships[p].embedded_master_by_genre == {} for p in bundle.relationships)
@@ -74,25 +76,24 @@ def test_an_artifact_declaring_nothing_reads_off_everywhere():
     assert all(bundle.ontology[t].master_data is None for t in bundle.ontology)
 
 
-def test_an_absent_block_leaves_the_loaded_shape_as_it_was():
-    """D14(a): the shape of an artifact with no flag, no factors and no master_data is
-    unchanged — no new key appears in the loader's view of it."""
+def test_the_loader_adds_nothing_to_a_bundle_whose_claims_are_off():
+    """A bundle with every seat `off`, no factors and no master_data shows no other key in the loader's view of it."""
     art = build_artifact()
     shaped = _yaml_shape(art)
     assert "embedded_master_factors" not in shaped
     assert all("master_data" not in spec for spec in shaped["ontology"]["types"].values())
-    assert all("embedded_master" not in spec for spec in shaped["relationships"].values())
+    assert all(spec["embedded_master"] == "off" for spec in shaped["relationships"].values())
 
 
 def test_master_data_is_carried_to_the_type_view():
     """R8a, asserted on its own: the compiled per-type declaration reaches the type."""
-    bundle = NativeBundle(_art(seat=None, factors=None))
+    bundle = complete_bundle(_art(seat=None, factors=None))
     assert bundle.ontology["COMPANY"].master_data == URI
     assert bundle.ontology["COMMERCIAL_OFFERING"].master_data is None
 
 
 def test_an_off_flag_needs_no_mastered_seat_and_no_factors():
-    bundle = NativeBundle(_art(seat="off", master=(), factors=None))
+    bundle = complete_bundle(_art(seat="off", master=(), factors=None))
     assert bundle.relationships["offers"].embedded_master == "off"
 
 
@@ -100,19 +101,19 @@ def test_an_off_flag_needs_no_mastered_seat_and_no_factors():
 
 
 def test_subj_resolves_to_the_one_mastered_subject_type():
-    bundle = NativeBundle(_art())
+    bundle = complete_bundle(_art())
     assert bundle.relationships["offers"].embedded_master == "subj"
     assert bundle.embedded_master_mastered_type("offers", "subj") == "COMPANY"
 
 
 def test_obj_seat_is_built_the_same_way():
-    bundle = NativeBundle(_art(seat="obj", master=("COMMERCIAL_OFFERING",)))
+    bundle = complete_bundle(_art(seat="obj", master=("COMMERCIAL_OFFERING",)))
     assert bundle.relationships["offers"].embedded_master == "obj"
     assert bundle.embedded_master_mastered_type("offers", "obj") == "COMMERCIAL_OFFERING"
 
 
 def test_a_mixed_seat_with_exactly_one_mastered_type_is_accepted():
-    bundle = NativeBundle(_art(subject_types=["COMPANY", "COMMERCIAL_OFFERING"]))
+    bundle = complete_bundle(_art(subject_types=["COMPANY", "COMMERCIAL_OFFERING"]))
     assert bundle.embedded_master_mastered_type("offers", "subj") == "COMPANY"
 
 
@@ -169,14 +170,14 @@ def test_refusal_b_a_genre_override_turning_it_on_is_refused_too():
 
 
 def test_an_off_flag_on_an_undirected_predicate_loads():
-    NativeBundle(_art(predicate="competes_with", seat="off", factors=None))
+    complete_bundle(_art(predicate="competes_with", seat="off", factors=None))
 
 
 # ------------------------------------------------------------------ genre overrides
 
 
 def test_a_genre_seat_override_is_read_and_checked_like_the_base():
-    bundle = NativeBundle(_art(seat="off", embedded_master_by_genre={"probe_genre": "subj"}))
+    bundle = complete_bundle(_art(seat="off", embedded_master_by_genre={"probe_genre": "subj"}))
     rel = bundle.relationships["offers"]
     assert rel.embedded_master_seat(None) == "off"
     assert rel.embedded_master_seat("other_genre") == "off"
@@ -192,24 +193,24 @@ def test_a_bad_genre_seat_value_is_refused():
 
 def test_a_genre_factor_override_is_partial_and_wins_for_its_genre():
     art = _art(factors=_factors(by_genre={"probe_genre": {"common_alias_penalty": _f(0.0)}}))
-    table = NativeBundle(art).embedded_master_factors
+    table = complete_bundle(art).embedded_master_factors
     assert isinstance(table, FactorTable)
-    assert table.effective(None) == Factors(0.5, 0.5)
-    assert table.effective("other_genre") == Factors(0.5, 0.5)
-    assert table.effective("probe_genre") == Factors(0.5, 0.0)
+    assert table.effective(None) == Factors(0.5, 0.5, 0.5)
+    assert table.effective("other_genre") == Factors(0.5, 0.5, 0.5)
+    assert table.effective("probe_genre") == Factors(0.5, 0.0, 0.5)
 
 
 # ------------------------------------------------------------------ factors
 
 
 def test_factor_zero_is_accepted_and_votes_nothing():
-    table = NativeBundle(_art(factors=_factors(naked=0.0, common=0.0))).embedded_master_factors
-    assert table.effective(None) == Factors(0.0, 0.0)
+    table = complete_bundle(_art(factors=_factors(naked=0.0, common=0.0))).embedded_master_factors
+    assert table.effective(None) == Factors(0.0, 0.0, 0.5)
     assert table.effective(None).raw(naked_bound=False, common=False) == 0.0
 
 
 def test_factor_one_is_accepted():
-    table = NativeBundle(_art(factors=_factors(naked=1, common=1.0))).embedded_master_factors
+    table = complete_bundle(_art(factors=_factors(naked=1, common=1.0))).embedded_master_factors
     assert table.effective(None).raw(naked_bound=False, common=True) == 1.0
 
 
@@ -227,7 +228,6 @@ def test_refusal_c_a_genre_factor_outside_the_unit_interval():
 
 
 @pytest.mark.parametrize("block", [
-    {"naked_bound": _f(0.5)},                                       # one factor missing
     dict(_factors(), extra=_f(0.5)),                                # unknown key
     {"naked_bound": 0.5, "common_alias_penalty": _f(0.5)},          # not {value, lineage}
     dict(_factors(), by_genre={"g": {"weight": _f(0.5)}}),          # unknown genre key
@@ -244,5 +244,5 @@ def test_a_flagged_artifact_without_factors_is_refused():
 
 
 def test_factors_without_a_flag_load():
-    bundle = NativeBundle(_art(seat=None, master=(), factors=_factors(naked=0.25)))
+    bundle = complete_bundle(_art(seat=None, master=(), factors=_factors(naked=0.25)))
     assert bundle.embedded_master_factors.effective(None).naked_bound == 0.25

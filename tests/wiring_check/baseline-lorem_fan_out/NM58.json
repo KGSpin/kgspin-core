@@ -1,0 +1,18 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "T. Quarle",
+   "type": "PERSON",
+   "confidence": null,
+   "span": [
+    0,
+    9
+   ],
+   "aliases": [
+    "Thomas Quarle"
+   ]
+  }
+ ],
+ "relationships": []
+}

@@ -1,4 +1,4 @@
-"""``protagonist.self_reference.case: sensitive`` is honoured; ``positional`` refused.
+"""``entry_matching.self_reference.case: sensitive`` is honoured.
 
 "the Company", the defined term of a filing, is not "the company". Every reader of the declared self-reference
 case-folded its text first, so a ``sensitive`` declaration could never be told apart. The running-text readers
@@ -10,25 +10,24 @@ from __future__ import annotations
 import re
 from types import SimpleNamespace as N
 
-import pytest
-
 import kgspin_core.flow.spine_bindings as SB
 from kgspin_core.execution import _deictic_match as DM
 from kgspin_core.execution import _endpoint_provenance as EP
 from kgspin_core.execution import _self_reference_case as SRC
 
 
-def _bundle(entries):
-    """A bundle whose protagonist view reads ``entries`` the way the native view does."""
+def _bundle(tokens, case):
+    """A bundle whose protagonist view reads ``tokens`` the way the native view does."""
     from kgspin_core.flow.native_bundle import ProtagonistView
 
-    view = ProtagonistView(N(_y={"protagonist": {"self_reference": entries}}))
-    return N(protagonist=N(self_reference=view.self_reference,
+    view = ProtagonistView(N(_y={"protagonist": {"self_reference": [{"tokens": list(tokens)}]}},
+                             entry_matching={"self_reference": {"case": case}}))
+    return N(ontology={}, protagonist=N(declaration_type="COMPANY", self_reference=view.self_reference,
                            self_reference_sensitive=view.self_reference_sensitive))
 
 
-SENS = [{"tokens": ["the Company"], "case": "sensitive"}]
-LOOSE = [{"tokens": ["the company"]}]
+SENS = (["the Company"], "sensitive")
+LOOSE = (["the company"], "insensitive")
 
 
 def _hits(self_re, text):
@@ -36,13 +35,13 @@ def _hits(self_re, text):
 
 
 def test_the_view_names_only_the_sensitive_tokens_as_written():
-    b = _bundle(SENS + [{"tokens": ["registrant"], "case": "insensitive"}])
+    b = _bundle(*SENS)
     assert b.protagonist.self_reference_sensitive == ("the Company",)
-    assert _bundle(LOOSE).protagonist.self_reference_sensitive == ()
+    assert _bundle(*LOOSE).protagonist.self_reference_sensitive == ()
 
 
 def test_a_sensitive_token_matches_only_as_written_in_running_text():
-    self_re = SB._self_reference_regex(_bundle(SENS))
+    self_re = SB._self_reference_regex(_bundle(*SENS))
     text = "As the Company noted, the company of record filed."
     assert _hits(self_re, text) == [(3, 14)]
     assert SRC.search(self_re, "the company filed.", "the company filed.") is None
@@ -50,14 +49,14 @@ def test_a_sensitive_token_matches_only_as_written_in_running_text():
 
 
 def test_the_positions_the_seat_pool_reads_honour_case():
-    self_re = SB._self_reference_regex(_bundle(SENS))
+    self_re = SB._self_reference_regex(_bundle(*SENS))
     written = "the company sold units to the Company."
     got = SB._self_reference_positions(written.lower(), self_re, [], (), written=written)
     assert [(a, n) for a, n, _w in got] == [(26, 11)]
 
 
 def test_the_registrant_surface_and_the_endpoint_readers_honour_case():
-    self_re = SB._self_reference_regex(_bundle(SENS))
+    self_re = SB._self_reference_regex(_bundle(*SENS))
     assert SB._is_registrant_surface("the Company", self_re, set())
     assert not SB._is_registrant_surface("the company", self_re, set())
     assert EP.is_self_reference("the Company", (0, 11), self_re)
@@ -67,7 +66,7 @@ def test_the_registrant_surface_and_the_endpoint_readers_honour_case():
 
 def test_the_insensitive_default_is_todays_pattern_exactly():
     tokens = ["the company", "Company", "registrant"]
-    self_re = SB._self_reference_regex(_bundle([{"tokens": tokens}]))
+    self_re = SB._self_reference_regex(_bundle(tokens, "insensitive"))
     today = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(t) for t in sorted(
         {t.strip().lower() for t in tokens}, key=len, reverse=True)) + r")(?!\w)")
     assert isinstance(self_re, re.Pattern) and self_re.pattern == today.pattern
@@ -75,39 +74,19 @@ def test_the_insensitive_default_is_todays_pattern_exactly():
     assert _hits(self_re, text) == [(m.start(), m.end()) for m in today.finditer(text.lower())]
 
 
-def test_a_mixed_list_reads_each_token_by_its_own_case():
-    self_re = SB._self_reference_regex(_bundle(SENS + [{"tokens": ["registrant"]}]))
-    text = "The REGISTRANT and the company; the Company."
-    assert _hits(self_re, text) == [(4, 14), (32, 43)]
-
-
-def _matcher(entries):
-    b = _bundle(entries)
+def _matcher(tokens, case):
+    b = _bundle(tokens, case)
     return DM.SelfReferenceAnchorMatcher.build(b.protagonist.self_reference, ("the",), ("the",), ("a",),
                                                sensitive=b.protagonist.self_reference_sensitive)
 
 
 def test_the_deictic_matcher_honours_case_on_the_surface():
-    m = _matcher(SENS)
+    m = _matcher(*SENS)
     assert m.match("the Company") is not None and m.match("the Company's") is not None
     assert m.match("the company") is None
     assert m.match("The Company") is None          # as written means as written: a sentence-initial form is its own token
-    loose = _matcher(LOOSE)
+    loose = _matcher(*LOOSE)
     assert loose.match("the company") is not None and loose.match("THE COMPANY") is not None
-
-
-def test_positional_is_refused_at_load_by_name():
-    from kgspin_core.flow.native_bundle import NativeBundle
-
-    fake = N(_y={"protagonist": {"self_reference": [{"tokens": ["the Company"], "case": "positional"}]},
-                 "identity": {"name": "t", "domain_version": "0"}}, _source=None,
-             _FIX_RECOMPILE_FOR_ADR095="recompile")
-    fake._refuse = lambda *a, **k: NativeBundle._refuse(fake, *a, **k)
-    with pytest.raises(Exception, match=r"case: positional — not a legal value for "
-                                        r"protagonist.self_reference\[\]\.case"):
-        NativeBundle._validate_self_reference_case(fake)
-    ok = N(_y={"protagonist": {"self_reference": SENS + LOOSE}})
-    NativeBundle._validate_self_reference_case(ok)                       # sensitive / default: accepted
 
 
 def test_the_evidence_callers_hand_the_matcher_the_surface_as_written():
@@ -116,7 +95,7 @@ def test_the_evidence_callers_hand_the_matcher_the_surface_as_written():
     probe/match on the self-reference matcher in the flow passes the written surface once a sensitive token is
     declared, and the folded one otherwise (so a default bundle's ledger is byte-for-byte today's)."""
     import inspect
-    m = _matcher(SENS)
+    m = _matcher(*SENS)
     assert m.probe("the company") is None                      # folding first would have made this "the Company"
     src = inspect.getsource(SB)
     calls = re.findall(r"anchor_ref\.(?:probe|match)\(([^\n]*)", src)
@@ -130,10 +109,10 @@ def test_a_folded_identity_key_never_satisfies_a_sensitive_token():
     path also probes the candidate's STRIPPED identity key, which is normalised to lower case. "Company" folded to
     "company" then matched the lower-case token "as written". A caller-folded surface is passed as ``folded`` and a
     sensitive token never matches it; an insensitive token reads it exactly as before."""
-    m = _matcher([{"tokens": ["company"], "case": "sensitive"}])
+    m = _matcher(["company"], "sensitive")
     assert m.probe("Company", folded=("company",)) is None       # the written surface is capitalised: no match
     assert m.probe("company", folded=("company",)) is not None   # written lower case: matches as written
-    loose = _matcher([{"tokens": ["company"]}])
+    loose = _matcher(["company"], "insensitive")
     assert loose.probe("company", folded=("company",)) is not None
     assert loose.probe("zzz", folded=("company",)) is not None   # an insensitive token still reads the folded key
     import inspect
@@ -144,11 +123,11 @@ def test_a_folded_identity_key_never_satisfies_a_sensitive_token():
 
 # -- v4: the remaining readers (lorem E2704 on v3: the self-reference KEY check still resolved "Company") ------------
 
-LOWER_SENS = [{"tokens": ["company", "we"], "case": "sensitive"}]
+LOWER_SENS = (["company", "we"], "sensitive")
 
 
 def _key_check(monkeypatch, entries, surfaces):
-    b = _bundle(entries)
+    b = _bundle(*entries)
     monkeypatch.setattr(SB, "_bundle", lambda _ctx: b)
     monkeypatch.setattr(SB._protagonist, "declaration", lambda _services: N(names=[]))
     monkeypatch.setattr(SB, "_strip_sets", lambda _b: (frozenset(), frozenset()))
@@ -168,7 +147,7 @@ def test_the_key_check_reads_a_sensitive_token_as_written(monkeypatch):
 
 
 def test_the_key_check_insensitive_control_is_unchanged(monkeypatch):
-    n, resolved, _ = _key_check(monkeypatch, [{"tokens": ["company", "we"]}], ["Company", "company", "We"])
+    n, resolved, _ = _key_check(monkeypatch, (["company", "we"], "insensitive"), ["Company", "company", "We"])
     assert n == 3 and set(resolved.values()) == {"dumelle"}
 
 
@@ -184,11 +163,11 @@ def test_the_birth_sweeps_and_declared_tests_read_a_sensitive_token_as_written()
 
 
 def test_the_declared_surface_exemption_reads_a_sensitive_token_as_written(monkeypatch):
-    b = N(protagonist=_bundle(LOWER_SENS).protagonist)
+    b = N(protagonist=_bundle(*LOWER_SENS).protagonist)
     monkeypatch.setattr(SB, "_type_vocabulary", lambda _b: {})
     assert SB._normalize("company") not in SB._declared_surface_set(b)
     assert SB._declared_sensitive_tokens(b) == ("company", "we")
-    loose = N(protagonist=_bundle([{"tokens": ["company"]}]).protagonist)
+    loose = N(protagonist=_bundle(["company"], "insensitive").protagonist)
     assert SB._normalize("company") in SB._declared_surface_set(loose)
 
 

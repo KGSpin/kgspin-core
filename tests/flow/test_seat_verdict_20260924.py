@@ -16,7 +16,7 @@ from kgspin_core.flow._seat_verdict import (
     AMBIGUOUS_NOT_SEATED, SEATED, SeatReads, reads_seat, seat_decision, seat_verdict,
 )
 
-POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 WEIGHTS = {"COMPANY": {"gliner": 0.7, "spacy": 0.35, "seat_prior": 0.5},
            "COMMERCIAL_OFFERING": {"seat_prior": 0.7, "sibling": 0.5}}
 FAMILIES = {"COMPANY": {"ORG"}, "COMMERCIAL_OFFERING": {"PRODUCT"}}

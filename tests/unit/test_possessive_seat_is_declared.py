@@ -33,9 +33,10 @@ from kgspin_core.execution._possessive_fixed_point import (
     CONSTRUCTION_POSSESSIVE, POSSESSIVE_FIXED_POINT_FORMATION, find_constructions,
 )
 from kgspin_core.flow import spine_bindings as SB
-from kgspin_core.flow.compiler import CompiledStep
-from kgspin_core.flow.native_bundle import MalformedArtifact, NativeBundle
+from tests._step import compiled_step
+from kgspin_core.flow.native_bundle import MalformedArtifact
 from kgspin_core.flow.state import FlowState
+from tests._starting_values import complete_bundle
 
 PRED = "manufactured_by"
 TEXT = "Orvane's Quillo shipped."
@@ -67,30 +68,30 @@ def _data(seat=..., marker=True, pred=PRED, coref=None, weighted=True, retired=N
 
 
 def _bundle(seat, marker=True, **kw):
-    return NativeBundle(_data(seat, marker, **kw))
+    return complete_bundle(_data(seat, marker, **kw))
 
 
 # -- the load check -------------------------------------------------------------------------------------------------
 
 def test_an_armed_marker_with_no_seat_is_refused_naming_both_fields():
     with pytest.raises(MalformedArtifact) as caught:
-        NativeBundle(_data())
+        complete_bundle(_data("none"))
     msg = str(caught.value)
     assert f"relationships.{PRED}.formation.possessive_is_rel_marker is true and " in msg
-    assert f"relationships.{PRED}.formation.possessor_seat is absent" in msg
+    assert f"relationships.{PRED}.formation.possessor_seat names no seat" in msg
 
 
 @pytest.mark.parametrize("seat", ["subject", "object"])
 @pytest.mark.parametrize("weighted", [True, False])
 def test_an_armed_marker_with_a_seat_loads(seat, weighted):
-    assert SB._possessor_seat(NativeBundle(_data(seat, weighted=weighted)), PRED) == seat
+    assert SB._possessor_seat(complete_bundle(_data(seat, weighted=weighted)), PRED) == seat
 
 
 @pytest.mark.parametrize("marker", [True, False])
-@pytest.mark.parametrize("value", ["either", "none", "", 1, "Subject", " object ", "OBJECT"])
+@pytest.mark.parametrize("value", ["either", "both", "", 1, "Subject", " object ", "OBJECT"])
 def test_a_value_outside_the_legal_values_is_refused_at_load_naming_them(marker, value):
     with pytest.raises(MalformedArtifact) as caught:
-        NativeBundle(_data(value, marker=marker))
+        complete_bundle(_data(value, marker=marker))
     msg = str(caught.value)
     assert f"relationships.{PRED}.formation.possessor_seat is {value!r}, not a legal value" in msg
     assert "subject, object" in msg
@@ -99,9 +100,9 @@ def test_a_value_outside_the_legal_values_is_refused_at_load_naming_them(marker,
 @pytest.mark.parametrize("where", ["relationship", "defaults"])
 def test_the_seat_choice_spelling_is_retired_and_refused(where):
     with pytest.raises(MalformedArtifact) as caught:
-        NativeBundle(_data("subject", retired=where))
+        complete_bundle(_data("subject", retired=where))
     msg = str(caught.value)
-    assert "seat_choice.possessive_seat is retired" in msg and "formation.possessor_seat" in msg
+    assert "1 key(s) the schema does not declare" in msg and "seat_choice.possessive_seat" in msg
 
 
 def test_declaring_the_seat_arms_no_weighted_seat_choice():
@@ -122,7 +123,7 @@ def test_no_seat_with_the_marker_off_loads_and_seats_nothing():
 def _seat(bundle, monkeypatch):
     """Seat one "Orvane's Quillo" construction; returns the pairs handed to the relationship collapse (best first),
     what was handed to it, the state and the edges written directly."""
-    state, step = FlowState(), CompiledStep(0, CAPABILITIES["admit"], (), {})
+    state, step = FlowState(), compiled_step(0, CAPABILITIES["admit"], (), {})
     possessor = TypedObject(object_id="d:orvane", attributes={"surface": "Orvane"})
     possessed = TypedObject(object_id="d:quillo", attributes={"surface": "Quillo"})
     for o in (possessor, possessed):
@@ -166,7 +167,7 @@ def test_object_reverses_the_direction(monkeypatch):
 def test_with_no_weighted_seat_choice_the_construction_seats_its_members_directly(monkeypatch, seat, edge):
     data = _data(seat, weighted=False)
     data["relationship_defaults"].pop("seat_choice", None)
-    b = NativeBundle(data)
+    b = complete_bundle(data)
     assert SB._seat_spec_of(b, PRED) is None
     made, _, seen, _, rels = _seat(b, monkeypatch)
     assert made == 1 and seen == []
@@ -182,7 +183,7 @@ def test_no_seat_seats_nothing(monkeypatch):
 
 # -- the fixed point at discovery: who may possess, which seat each member's votes are for --------------------------
 
-_STEP = CompiledStep(0, CAPABILITIES["admit"], (), {})
+_STEP = compiled_step(0, CAPABILITIES["admit"], (), {})
 
 
 def _cand(oid, surface, settled=None, label=None):
@@ -303,7 +304,7 @@ def test_an_armed_marker_whose_possessor_set_is_empty_is_refused_at_load_naming_
     data["relationships"]["employed_by"]["object_types"] = []
     data["relationships"]["employed_by"].pop("object_types__origins", None)
     with pytest.raises(MalformedArtifact) as caught:
-        NativeBundle(data)
+        complete_bundle(data)
     msg = str(caught.value)
     assert "no type may possess" in msg
     for field in ("formation.possessive_is_rel_marker", "formation.possessor_seat", "object_types",
@@ -344,7 +345,7 @@ def test_a_list_on_the_object_seat_admits_a_listed_possessor_without_the_registr
     data["relationships"][PRED]["subject_types"] = ["COMMERCIAL_OFFERING", "ORG"]
     orvane = _cand("d:orvane", "Orvane", settled="ORG")
     quillo = _cand("d:quillo", "Quillo", settled="COMMERCIAL_OFFERING")
-    records, votes, _ = _discover(NativeBundle(data), TEXT, [orvane, quillo], monkeypatch)
+    records, votes, _ = _discover(complete_bundle(data), TEXT, [orvane, quillo], monkeypatch)
     assert [(r["possessor_object_id"], r["possessed_object_id"]) for r in records] == [("d:orvane", "d:quillo")]
 
 
@@ -353,7 +354,7 @@ def test_a_listed_type_the_possessor_seat_does_not_admit_is_refused_at_load():
     data = _data("object", coref=["COMMERCIAL_OFFERING", "ORG"])
     data["relationships"][PRED]["subject_types"] = ["COMMERCIAL_OFFERING", "ORG"]
     with pytest.raises(MalformedArtifact) as caught:
-        NativeBundle(data)
+        complete_bundle(data)
     assert f"names ['COMMERCIAL_OFFERING'], outside relationships.{PRED}.object_types" in str(caught.value)
 
 
@@ -424,7 +425,7 @@ def test_the_seat_scoped_model_is_asked_for_the_seat_of_the_name_the_look_found(
         data["relationships"][PRED]["subject_types"], data["relationships"][PRED]["object_types"] = (
             ["COMMERCIAL_OFFERING"], ["ORG"])
     asked = []
-    records, _, _ = _discover(NativeBundle(data), TEXT, [orvane, quillo], monkeypatch, protagonist=orvane,
+    records, _, _ = _discover(complete_bundle(data), TEXT, [orvane, quillo], monkeypatch, protagonist=orvane,
                               asked=asked)
     assert len(records) == 1 and records[0]["opened_from"] != "possessed"
     assert asked == [(SB._other_seat(seat), "d:quillo")]
@@ -498,7 +499,7 @@ def test_the_gate_refuses_an_object_seat_possessor_outside_the_declared_list(mon
     data = _data("object", coref=["COMMERCIAL_OFFERING"])
     data["relationships"][PRED]["subject_types"] = ["COMMERCIAL_OFFERING", "ORG"]
     data["relationships"][PRED]["object_types"] = ["COMMERCIAL_OFFERING", "ORG"]
-    kept, _ = _gate(NativeBundle(data), _edge("d:quillo", "d:orvane", "object"),
+    kept, _ = _gate(complete_bundle(data), _edge("d:quillo", "d:orvane", "object"),
                     {"d:quillo": "COMMERCIAL_OFFERING", "d:orvane": "ORG"},
                     {"d:quillo": ("COMMERCIAL_OFFERING", 0.9)}, monkeypatch)
     assert kept == []
@@ -780,7 +781,7 @@ def test_the_master_data_step_does_not_offer_again_what_the_fan_out_snap_offered
     state = FlowState()
     orvane, quillo = _cand("default:orvane", "Orvane"), _cand("default:quillo", "Quillo")
     state.put("entity_candidate", [orvane, quillo])
-    fan_out = CompiledStep(0, CAPABILITIES["claim_spans"], (), {})
+    fan_out = compiled_step(0, CAPABILITIES["claim_spans"], (), {})
     SB._mark(state, fan_out, "master_data_match", "refused", "test", object_id="default:orvane")
-    SB._master_data_markers(state, CompiledStep(1, CAPABILITIES["master_data_evidence"], (), {}), ctx)
+    SB._master_data_markers(state, compiled_step(1, CAPABILITIES["master_data_evidence"], (), {}), ctx)
     assert [m.family for m in orvane.markers] == [] and [m.family for m in quillo.markers] == ["master_data"]

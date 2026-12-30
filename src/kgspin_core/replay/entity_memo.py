@@ -102,16 +102,19 @@ class EntityModelMemo:
         return cls((data or {}).get("entries") or {})
 
     def call(self, key: str, fn: Callable[[], Any], *, ledger: Any = None,
-             stats: Optional[Dict[str, int]] = None, bind_stats: Any = None) -> List[Any]:
+             stats: Optional[Dict[str, int]] = None, bind_stats: Any = None,
+             served: Optional[Callable[[], None]] = None) -> List[Any]:
         """``fn()``'s hits for this chunk, through the memo.
 
         ``stats`` receives the GLiNER window counts (served from the entry on a hit; counted
         under ``bind_stats`` on a miss). ``ledger`` is the step's detection-error ledger: a
-        call that grew it is a degraded call and is not recorded."""
+        call that grew it is a degraded call and is not recorded. ``served`` is called on a hit."""
         self.asked.append(key)
         entry = self.entries.get(key)
         if entry is not None:
             self.hits += 1
+            if served is not None:
+                served()
             if stats is not None:
                 for k, v in (entry.get("stats") or {}).items():
                     stats[k] = stats.get(k, 0) + int(v)

@@ -121,8 +121,7 @@ def _type_confidence_floor(ctx: RunContext) -> Mapping[str, float]:
     bundle = services.get(BUNDLE)
     if bundle is None:
         return {}
-    return {t: spec.confidence_floor for t, spec in bundle.ontology.items()
-            if spec.confidence_floor is not None}
+    return {t: spec.confidence_floor for t, spec in bundle.ontology.items()}
 
 
 def _tap(ctx: RunContext) -> Optional[CalibrationLogTap]:

@@ -20,7 +20,7 @@ from kgspin_core.algebra import (
 )
 from kgspin_core.capabilities.contracts import ObservationPolicy, ReEntryLeashes
 
-POLICY = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 ONE_PASS = ReEntryLeashes(1, "strictly_improving", "derived_markers", 2)
 THREE_PASS = ReEntryLeashes(3, "strictly_improving", "derived_markers", 2)
 

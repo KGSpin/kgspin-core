@@ -3,7 +3,7 @@ one on the lorem flow?
 
 Static, seconds, no model. It reads the schema of record (blueprint ``references/schemas/v<ver>.surface.json``, whose
 slots are the schema's flat field list; a field id is the slot path as written there, e.g.
-``relationships/<REL_NAME>/negation``) and sorts every slot into exactly one of:
+``relationships/<REL_NAME>/contradictors``) and sorts every slot into exactly one of:
 
 * **outside the engine** (``NOT_ENGINE``): the schema itself declares it outside the engine (the AGENTIC surface, the
   REFERENCE surface, a ``read_site`` of ``identity`` or ``consumer:... no kgspin-core read site``), or the field-step
@@ -24,12 +24,20 @@ slots are the schema's flat field list; a field id is the slot path as written t
   - *path*: a call path in core's call graph (:mod:`.codegraph`, built from the source at check time) from the
     handler of a step of the lorem flow to the read site (for a list, a reader whose step the flow runs).
 
-  A field with all three, through a read site of its own, is **tagged by a passage and read on the flow**
-  (``TAGGED_AND_READ_ON_FLOW``). A field with a passage and a path only through a block-level read site is reported
-  apart, as **read site known only at block level** (``TAGGED_READ_AT_BLOCK_LEVEL``): it does not count as read on
-  the flow, and it does not fail the check. Neither status says that a fact of a passage's ideal graph depends on the
-  field: the check does not read the ideal graphs. A field whose tags grade nothing is accepted below as
-  ``exercised_not_asserted`` and counted with the accepted fields.
+  A field with all three is then **proven** or **owed**:
+
+  - proven (``MOVES_A_GRAPH``): with this one field changed and nothing else, the graph of a tagged passage changes.
+    ``python -m kgspin_core.wiring_check responses`` measures it on the engine and records the passage, the value and
+    what moved in ``tests/wiring_check/field-responses.json``. The record stands while the bed writes that value and
+    the passage has that text. That the block around a field is read is no proof;
+  - owed (``KNOWN_DEBT``): no such passage is known. The field is named in ``tests/wiring_check/field-debt.json``,
+    whose ``max`` says how many there are. The list may only shrink; a field in neither file fails.
+
+**The other direction**: while a bundle is loaded and run, every key the engine asks it for is noted
+(:mod:`.reads`). A read of a key the schema does not declare fails the check: no bundle can answer it.
+
+**When a code path is replaced, its settings are removed in the same change**: the schema rows, the bundle values, the
+readers and the entries in the lists here. A setting that outlives its reader is what this check exists to find.
 
 **The accepted list** (``tests/wiring_check/field-coverage-known-gaps.json``) gives every other behavioural field its
 class and a true one-line reason (:data:`ACCEPTED_CLASSES`): ``not_a_lever`` (no passage could exercise it),
@@ -61,15 +69,16 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, 
 
 from .bed import FLOW_SUFFIX, BedError, flow_name_of
 from .codegraph import CodeGraph, build_code_graph
+from .reads import Reads
 
-#: tagged by a passage, with a read site of the field's own and a call path to it from a lorem-flow step
-COVERED = "TAGGED_AND_READ_ON_FLOW"
-#: tagged by a passage, but the only read site on the flow reads the block the field sits in (a container key)
-BLOCK_LEVEL = "TAGGED_READ_AT_BLOCK_LEVEL"
+#: a passage tagged with the field has another graph when this one field is changed (a measured record, still current)
+COVERED = "MOVES_A_GRAPH"
+#: tagged by a passage and read on the flow, and no passage is known whose graph the field moves: known debt
+DEBT = "KNOWN_DEBT"
 ACCEPTED = "ACCEPTED"
 NOT_ENGINE = "NOT_ENGINE"
 CONTAINER = "CONTAINER"
-NO_PASSAGE, NO_READ_SITE, NO_PATH = "NO_PASSAGE", "NO_READ_SITE", "NO_PATH"
+NO_PASSAGE, NO_READ_SITE, NO_PATH, NOTHING_MOVES = "NO_PASSAGE", "NO_READ_SITE", "NO_PATH", "NOTHING_MOVES"
 NOT_ENGINE_SURFACES = ("AGENTIC", "REFERENCE")
 
 #: The classes of the accepted list, each with what it means. The order is the report's.
@@ -148,10 +157,13 @@ def not_a_lever_problems(fid: str, entry: Mapping[str, Any], doc: Mapping[str, A
 #: Slots that have slots below them AND a value of their own, so they are fields, not containers. Each is credited
 #: only by a passage tagged at the slot itself.
 OWN_VALUE_SLOTS: Dict[str, str] = {
-    "relationships/<REL_NAME>/anchors": "an anchor entry's own tokens and match settings; only `bind` is a slot below",
-    "relationships/<REL_NAME>/negation": "a negation entry's own tokens; only `position` and `window` are slots below",
+    "relationships/<REL_NAME>/anchors": "an anchor entry's own tokens; only `bind` is a slot below",
+    "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/anchors": "an anchor entry's own tokens; only `birth_max_tokens` is a slot below",
+    "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/negation": "a negation entry's own tokens; only `window` is a slot below",
+    "ontology/<SPACY_TYPE>/anchors": "as for a domain type",
+    "ontology/<SPACY_TYPE>/negation": "as for a domain type",
     "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/evidence_weights":
-        "the per-family weights; only the `model_label_drop` map is a slot below",
+        "the per-family weights; only `capitalization`, `sentence_opening` and `model_label_drop` are slots below",
 }
 
 #: The field-step map records every read of the compiled list layer under one key, `lists`. The retired pack keys
@@ -194,13 +206,15 @@ class FieldStatus:
     why: str = ""
     accepted_class: str = ""
     accepted_reason: str = ""
+    #: the measured record: which passage moves, and by what change
+    response: Dict[str, Any] = field(default_factory=dict)
 
     @property
     def behavioural(self) -> bool:
         return self.status not in (NOT_ENGINE, CONTAINER)
 
     def as_dict(self) -> Dict[str, Any]:
-        return {k: v for k, v in self.__dict__.items() if v not in ("", [], None)}
+        return {k: v for k, v in self.__dict__.items() if v not in ("", [], None, {})}
 
 
 @dataclass
@@ -208,8 +222,7 @@ class CoverageReport:
     schema_version: str
     flow: str
     fields: List[FieldStatus]
-    #: read-site seam on the flow -> the passages that reach it through a field tagged and read on the flow, by a
-    #: read site of that field's own (a field read only at block level, e.g. through `ontology`, credits no seam)
+    #: read-site seam on the flow -> the passages of the fields that move a graph and have their own read site there
     mechanisms: Dict[str, List[str]]
     problems: List[str]
     inputs: Dict[str, str]
@@ -223,14 +236,14 @@ class CoverageReport:
         return [f for f in self.fields if f.status == COVERED]
 
     @property
-    def block_level(self) -> List[FieldStatus]:
-        return [f for f in self.fields if f.status == BLOCK_LEVEL]
+    def debt(self) -> List[FieldStatus]:
+        return [f for f in self.fields if f.status == DEBT]
 
     @property
     def failing(self) -> List[FieldStatus]:
-        """Behavioural fields with no passage, read site or path that the accepted list does not list."""
+        """Behavioural fields that no passage proves, and that neither the accepted list nor the debt list names."""
         return [f for f in self.behavioural_fields
-                if f.status not in (COVERED, BLOCK_LEVEL) and not f.accepted_class]
+                if f.status not in (COVERED, DEBT) and not f.accepted_class]
 
     @property
     def ok(self) -> bool:
@@ -242,28 +255,29 @@ class CoverageReport:
         by_class = {c: sum(1 for f in beh if f.status == ACCEPTED and f.accepted_class == c) for c in ACCEPTED_CLASSES}
         by_failure: Dict[str, int] = {}
         for f in beh:
-            if f.status not in (COVERED, BLOCK_LEVEL):
+            if f.status not in (COVERED, DEBT):
                 for x in f.failures:
                     by_failure[x] = by_failure.get(x, 0) + 1
         mech = self.mechanisms
         return {"schema_fields": len(self.fields),
                 "not_engine": sum(1 for f in self.fields if f.status == NOT_ENGINE),
                 "containers": sum(1 for f in self.fields if f.status == CONTAINER),
-                "behavioural_fields": len(beh), "tagged_and_read_on_flow": len(self.covered),
-                "read_site_block_level_only": len(self.block_level),
+                "behavioural_fields": len(beh), "moves_a_graph": len(self.covered),
+                "moves_only_a_number": sum(1 for f in self.covered if f.response.get("moved") == "numbers"),
+                "known_debt": len(self.debt),
                 "accepted": sum(by_class.values()), "accepted_by_class": by_class,
                 "failing": len(self.failing), "by_failure": by_failure, "mechanisms": len(mech),
                 "mechanisms_covered": sum(1 for v in mech.values() if v)}
 
     def summary(self) -> str:
-        """The numbers, in words: behavioural fields; tagged by a passage and read on the flow; tagged with a read
-        site known only at block level; accepted, by class; failing."""
+        """The numbers, in words: behavioural fields; proven by a passage whose graph moves; known debt; accepted,
+        by class; failing."""
         c = self.counts()
         classes = ", ".join(f"{n} {k}" for k, n in c["accepted_by_class"].items())
         return (f"{c['behavioural_fields']} behavioural fields (of {c['schema_fields']} schema fields: "
                 f"{c['not_engine']} outside the engine and {c['containers']} containers are not counted); "
-                f"{c['tagged_and_read_on_flow']} tagged by a passage and read on the flow; "
-                f"{c['read_site_block_level_only']} tagged by a passage, read site known only at block level; "
+                f"{c['moves_a_graph']} move a passage's graph when changed ({c['moves_only_a_number']} of them only a "
+                f"confidence); {c['known_debt']} known debt (tagged and read, and no graph is known to move); "
                 f"{c['accepted']} accepted ({classes}); {c['failing']} failing")
 
     def as_dict(self) -> Dict[str, Any]:
@@ -381,16 +395,16 @@ def _list_table() -> Dict[str, Any]:
 
 def _list_readers(row: Any, steps: Sequence[str], sieves: Set[str]) -> List[str]:
     """``reader@step`` for every reader of a list row that the flow runs. A reader marked ``@run`` reads at every
-    run's entry, ``@surface_v2`` under surface v2 (the flow default); a conditional ``sieve:<name>`` reader only when
+    run's entry; a conditional ``sieve:<name>`` reader only when
     the flow declares that sieve."""
-    from kgspin_core.flow.list_fields import RUN, SURFACE_V2
+    from kgspin_core.flow.list_fields import RUN
 
     out = []
     for r in row.readers:
         if r.reader.startswith("sieve:") and r.reader.split(":", 1)[1] not in sieves:
             continue
         for s in r.steps:
-            if s in (RUN, SURFACE_V2) or s in steps:
+            if s == RUN or s in steps:
                 out.append(f"{r.reader}@{s.lstrip('@')}")
                 break
     return out
@@ -429,14 +443,50 @@ def _bundle_docs(blueprint_root: Path, manifest: Dict[str, Any], bed: Path) -> T
     return docs, problems
 
 
+def _debt_problems(debt: Mapping[str, Any], slots: Mapping[str, str]) -> List[str]:
+    """The debt list may only shrink: its length is written beside it, and a shorter list lowers the number."""
+    fields, most = list(debt.get("fields") or ()), debt.get("max", 0)
+    out = [f"debt list: {f} is not a field of the schema" for f in fields if f not in slots]
+    out += [f"debt list: {f} is listed twice" for f in sorted({f for f in fields if fields.count(f) > 1})]
+    if len(fields) > most:
+        out.append(f"debt list: {len(fields)} fields and `max` is {most}: a new field is proven by a passage, not owed")
+    elif len(fields) < most:
+        out.append(f"debt list: {len(fields)} fields and `max` is {most}: lower `max` to {len(fields)}")
+    return out
+
+
+def _read_problems(responses: Mapping[str, Any], reads: Optional[Reads]) -> List[str]:
+    """An engine read of a key the schema does not declare: no bundle can answer it."""
+    asked = set(responses.get("undeclared_reads") or ()) | {"/".join(p) for p in (reads.undeclared if reads else ())}
+    return [f"the engine asks a bundle for {p}, which the schema does not declare" for p in sorted(asked)]
+
+
+def _standing(moved: Mapping[str, Any], blueprint_root: Path, problems: List[str]) -> Dict[str, Any]:
+    """The measured records that are still true of the bed."""
+    from .bed import load_bed
+    from .responses import stale
+
+    bed, sources, out = load_bed(blueprint_root), {}, {}
+    for fid, record in moved.items():
+        why = stale(record, bed, sources)
+        if why:
+            problems.append(f"field responses: {fid}: {why}; measure it again")
+        else:
+            out[fid] = record
+    return out
+
+
 # ── the check ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def check_coverage(*, blueprint_root: Path, core_root: Path, schema_version: Optional[str] = None,
                    known_gaps: Optional[Mapping[str, Any]] = None, graph: Optional[CodeGraph] = None,
                    flow_path: Optional[Path] = None, manifest: Optional[Dict[str, Any]] = None,
-                   list_table: Optional[Dict[str, Any]] = None) -> CoverageReport:
+                   list_table: Optional[Dict[str, Any]] = None, responses: Optional[Mapping[str, Any]] = None,
+                   debt: Optional[Mapping[str, Any]] = None, reads: Optional[Reads] = None) -> CoverageReport:
     """Run the field-coverage check. ``known_gaps`` is the accepted list: field id -> ``{class, reason[, basis]}``
-    (a bare string is read as a ``no_passage`` reason). ``list_table`` replaces core's list-reader table (tests)."""
+    (a bare string is read as a ``no_passage`` reason). ``list_table`` replaces core's list-reader table (tests).
+    ``responses`` is the record of measured movements (:mod:`.responses`), ``debt`` the debt list, ``reads`` what the
+    engine asked of the lorem bundle in this process."""
     blueprint_root, core_root = Path(blueprint_root), Path(core_root)
     bed = blueprint_root / "references/beds/lorem"
     if manifest is None:
@@ -483,6 +533,12 @@ def check_coverage(*, blueprint_root: Path, core_root: Path, schema_version: Opt
         for site in entry.get("sites") or ():
             if site.get("seam") and site["seam"] not in graph.nodes:
                 problems.append(f"field-step map: key {key} names seam {site['seam']}, which is not in the code")
+
+    moved = dict((responses or {}).get("fields") or {})
+    owed = list((debt or {}).get("fields") or ())
+    problems += _debt_problems(debt or {}, slots)
+    problems += _read_problems(responses or {}, reads)
+    standing = _standing(moved, blueprint_root, problems) if moved else {}
 
     # passages per slot, from the bed manifest (TAGGED entries only: the bundle sets the field and a passage exercises it)
     passages_by_slot: Dict[str, Set[str]] = {}
@@ -613,8 +669,17 @@ def check_coverage(*, blueprint_root: Path, core_root: Path, schema_version: Opt
             st.status = ACCEPTED
         elif st.failures:
             st.status = st.failures[0]
-        elif not own_seams:
-            st.status = BLOCK_LEVEL
+        elif fid in standing and standing[fid]["passage"] in st.passages:
+            st.response = standing[fid]
+            if fid in owed:
+                problems.append(f"debt list: {fid} moves {standing[fid]['passage']}: remove it and lower `max`")
+        elif fid in owed:
+            st.status = DEBT
+        else:
+            st.failures.append(NOTHING_MOVES)
+            st.status = NOTHING_MOVES
+        if fid in owed and st.status not in (DEBT, COVERED):
+            problems.append(f"debt list: {fid} is {st.status}, not a tagged field that is read on the flow")
         for s in seams:  # every on-flow read site is a mechanism; it is credited only through a field read there
             mechanisms.setdefault(s, set()).update(st.passages if st.status == COVERED and s in own_seams else ())
         out.append(st)

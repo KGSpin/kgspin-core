@@ -12,6 +12,7 @@ import copy
 from typing import Any, Callable, Dict, List, Optional
 
 from tests.fixtures.unread_levers.synthetic import build_artifact, flow
+from tests._starting_values import complete_bundle
 
 
 def artifact(edit: Optional[Callable[[Dict[str, Any]], None]] = None) -> Dict[str, Any]:
@@ -39,10 +40,9 @@ def run(flow_def: Dict[str, Any], data: Dict[str, Any], text: str,
     from kgspin_core.flow.bindings import ALGEBRA_BINDINGS
     from kgspin_core.flow.compiler import compile_flow
     from kgspin_core.flow.executor import Executor
-    from kgspin_core.flow.native_bundle import NativeBundle
     from kgspin_core.flow.spine_bindings import SPINE_BINDINGS
 
-    bundle = NativeBundle(data)
+    bundle = complete_bundle(data)
     weights = {n: s.evidence_weights for n, s in bundle.ontology.items()
                if s.evidence_weights is not None}
     services = {"bundle": bundle,

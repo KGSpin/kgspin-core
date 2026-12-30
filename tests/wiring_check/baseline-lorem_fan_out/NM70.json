@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brask Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    40,
+    57
+   ]
+  },
+  {
+   "name": "Halden Foundry and Steel Works",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    30
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Halden Foundry and Steel Works",
+   "predicate": "acquired",
+   "object": "Brask Corporation",
+   "confidence": 0.984,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

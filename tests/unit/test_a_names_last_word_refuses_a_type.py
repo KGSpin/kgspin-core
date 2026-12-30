@@ -1,4 +1,4 @@
-"""A type's stoplist entry with `match: last_word`: a name ending in the word cannot take that type, and no other name is
+"""An entry of a type's `stoplist.last_word`: a name ending in the word cannot take that type, and no other name is
 touched."""
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from kgspin_core.algebra import Derivation, EvidenceMarker, MarkerArray, TypedObject
-from kgspin_core.capabilities.adornments import AnchorEntryError, validate_entry
+from kgspin_core.capabilities.adornments import AnchorEntryError, validate_entry_matching
 from kgspin_core.execution.anchor_match import ends_with
 from kgspin_core.flow import spine_bindings as sb
 from kgspin_core.flow.state import FlowState
@@ -35,13 +35,13 @@ def test_a_case_sensitive_entry_is_compared_as_written():
     assert not ends_with("Class D Badge", "badge", keep_case=True)
 
 
-def test_the_value_belongs_to_a_stoplist_and_reads_no_position():
-    assert validate_entry("stoplist", {"tokens": ["badge"], "match": "last_word"})["match"] == "last_word"
-    with pytest.raises(AnchorEntryError, match="positional"):
-        validate_entry("stoplist", {"tokens": ["badge"], "match": "last_word", "case": "positional"})
-    for sugar in ("anchors", "keywords", "self_reference"):
-        with pytest.raises(AnchorEntryError, match="last_word"):
-            validate_entry(sugar, {"tokens": ["badge"], "match": "last_word"})
+def test_the_group_reads_no_position():
+    from tests._starting_values import with_starting_values
+    block = with_starting_values({})["entry_matching"]
+    block["stoplist"]["case"] = "positional"
+    validate_entry_matching(block)
+    with pytest.raises(AnchorEntryError, match="positional.*last_word"):
+        validate_entry_matching(block, last_word=True)
 
 
 STEP = SimpleNamespace(capability=SimpleNamespace(name="observe_type"), label="observe_type")
@@ -59,7 +59,7 @@ def _candidate(surface, **attributes):
 
 
 def _refuse(monkeypatch, *objects, **entry):
-    entry = {"tokens": ["badge"], "match": "last_word", **entry}
+    entry = {"tokens": ["badge"], "match": "last_word", "case": "insensitive", **entry}
     monkeypatch.setattr(sb, "_type_vocabulary", lambda _b: {"OFFERING": {"stoplist": [entry]}, "COMPANY": {"stoplist": []}})
     monkeypatch.setattr(sb, "_type_key", lambda _b, t: f"ontology.PRODUCT.{t}")
     monkeypatch.setattr(sb, "_parent_tier_read", lambda *_a: (None, None))

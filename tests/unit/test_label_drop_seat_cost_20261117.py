@@ -22,7 +22,7 @@ from kgspin_core.capabilities.contracts import ObservationPolicy
 from kgspin_core.capabilities.evidence_families import EVIDENCE_FAMILIES, MODEL_LABEL_DROP, MODEL_LABEL_DROP_KEY
 from kgspin_core.flow import spine_bindings as sb
 
-POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 FLOOR = {"COMPANY": 0.5}
 GRID = (0.0, 0.25, 0.5, 0.75, 1.0)
 

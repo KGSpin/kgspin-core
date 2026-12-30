@@ -50,8 +50,8 @@
     "construction",
     "model_proposal"
    ],
-   "support": 3,
-   "formation": "possessive_fixed_point"
+   "support": 2,
+   "formation": "compound_formation"
   }
  ]
 }

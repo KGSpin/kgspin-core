@@ -1,7 +1,7 @@
 """The per-feature ablation knobs and bundle modes.
 
 The feature-wireup fields contract (§2): every merged feature has a
-declared ON/OFF knob, default ON (today's main), and a declared OFF that
+declared ON/OFF knob, written by every flow on the steps that host it, and a declared OFF that
 reproduces the behaviour before the feature landed — so a tuning run can ablate
 each one and every ablation run says, in its ledger header, which were ON.
 
@@ -39,13 +39,12 @@ class FeatureKnob:
     hosts: Tuple[str, ...]
     #: the R10 mechanism the feature's decisions are ledgered under
     mechanism: str
-    default: Any
+    #: the value that turns the feature on
+    on: Any
     off: Any
     off_means: str
     source: str
-    #: True when ON is DECLARED in the flow definitions and OFF is the key
-    #: absent (no registry default: the chosen-values doctrine refuses an empty
-    #: list, so absence is the OFF).
+    #: True when OFF is the key absent (an empty list is refused, so absence is the OFF).
     declared_in_flow: bool = False
 
 
@@ -53,19 +52,19 @@ FEATURE_KNOBS: Tuple[FeatureKnob, ...] = (
     FeatureKnob(
         feature="span-attributed votes", contract="typing.span_attributed_votes",
         knob="span_attributed_votes", hosts=("detect_entities", "evidence_model_ner"),
-        mechanism="vote_attribution", default=True, off=False,
+        mechanism="vote_attribution", on=True, off=False,
         off_means="every vote placed on a mention counts there (before vote attribution)",
         source="vote attribution"),
     FeatureKnob(
         feature="seat prior on bound anchor", contract="seating.seat_prior_on_bound_anchor",
         knob="seat_prior_on_bound_anchor", hosts=("extract_relationships_trigger",),
-        mechanism="seat_prior", default=True, off=False,
+        mechanism="seat_prior", on=True, off=False,
         off_means="a held anchor bind casts no seat prior",
         source="seat prior on bound anchor"),
     FeatureKnob(
         feature="dependency-first seating", contract="seating.dependency_first",
         knob="dependency_first", hosts=("extract_relationships_trigger", "bind_relationships"),
-        mechanism="seat_basis", default=True, off=False,
+        mechanism="seat_basis", on=True, off=False,
         off_means="positional seating only: rightmost typed subject before the "
                   "trigger, first typed object after it",
         source="dependency-first seating"),
@@ -73,20 +72,20 @@ FEATURE_KNOBS: Tuple[FeatureKnob, ...] = (
         feature="mention-index clustering", contract="identity_snap.mention_index",
         knob="mention_index",
         hosts=("detect_entities", "evidence_model_ner", "claim_spans"),
-        mechanism="mention_index", default=True, off=False,
+        mechanism="mention_index", on=True, off=False,
         off_means="string identity (normalized surface and section), no positional "
                   "placement",
         source="mention index"),
     FeatureKnob(
         feature="mention projection", contract="identity_snap.project_mentions",
         knob="project_mentions", hosts=("identity_snap",),
-        mechanism="mention_projection", default=True, off=False,
+        mechanism="mention_projection", on=True, off=False,
         off_means="objects placed only where a detector fired",
         source="mention projection (knob existed)"),
     FeatureKnob(
         feature="fan-out GLiNER birth", contract="evidence_model_ner.birth_components",
         knob="birth_components", hosts=("evidence_model_ner",),
-        mechanism="model_detection", default=("gliner",), off=None,
+        mechanism="model_detection", on=("gliner",), off=None,
         off_means="key absent: models are evidence only on fan-out (before "
                   "fan-out-restore); ON births only inside anchor windows "
                   "(fan_window must be declared)",
@@ -94,11 +93,12 @@ FEATURE_KNOBS: Tuple[FeatureKnob, ...] = (
         declared_in_flow=True),
 )
 
-#: Bundle-side modes (blueprint declares; absent = today's behaviour).
+#: Bundle-side modes: (key, its off value, what it does).
 BUNDLE_MODES: Tuple[Tuple[str, str, str], ...] = (
-    ("gliner_label_mode", "legacy_union", "plain_set: one GLiNER call on ontology.<TYPE>.model_label"),
     ("relationships.<REL>.model_label", "absent", "declared on every predicate: GLiREL asked in model labels"),
-    ("ontology.<TYPE>.surface_policy", "absent", "per-type canonical surface of a compound"),
+    ("ontology.<TYPE>.surface_policy", "whole", "per type: how a name written after another name, or with a title, is named"),
+    ("ontology.<TYPE>.document_name_matching", "absent",
+     "the key steps under which two spellings in one document are one entity; absent: every spelling is its own"),
     ("compound_formation", "absent", "a declared predicate formed lead -> remainder"),
     ("relationships.<REL>.embedded_master", "absent",
      "subj | obj: a master head births its run as a host"),
@@ -116,7 +116,7 @@ def feature_states(flow: Any, bundle: Any) -> Dict[str, Any]:
         per_step: Dict[str, Any] = {}
         for step in getattr(flow, "steps", ()):
             if step.capability.name in fk.hosts and fk.knob in step.capability.knobs:
-                value = step.knobs.get(fk.knob, step.capability.knobs[fk.knob].default)
+                value = step.knobs.get(fk.knob)
                 if value is None:
                     value = "absent"
                 elif isinstance(value, (list, tuple)):
@@ -129,14 +129,11 @@ def feature_states(flow: Any, bundle: Any) -> Dict[str, Any]:
 def _bundle_modes(bundle: Any) -> Mapping[str, Any]:
     if bundle is None:
         return {}
-    # The mode as the ENGINE consumes it (`gliner_model_labels` is the read the
-    # label plan makes; it is None exactly when the mode is legacy_union).
-    out: Dict[str, Any] = {"gliner_label_mode": ("plain_set" if bundle.gliner_model_labels
-                                                 is not None else "legacy_union")}
-    out["relation_model_labels"] = "declared" if bundle.relation_model_labels else "absent"
-    policies = {t: bundle.ontology[t].surface_policy for t in sorted(bundle.ontology)}
-    policies = {t: p for t, p in policies.items() if p is not None}
-    out["surface_policy"] = policies or "absent"
+    out: Dict[str, Any] = {"relation_model_labels": "declared" if bundle.relation_model_labels else "absent"}
+    out["surface_policy"] = {t: bundle.ontology[t].surface_policy for t in sorted(bundle.ontology)}
+    names = {t: bundle.ontology[t].document_name_matching() for t in sorted(bundle.ontology)}
+    out["document_name_matching"] = {t: r.as_record()
+                                     for t, r in names.items() if r is not None} or "absent"
     block = bundle.compound_formation
     out["compound_formation"] = ("absent" if block is None
                                  else "enabled" if block.get("enabled") else "disabled")

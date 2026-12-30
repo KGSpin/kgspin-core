@@ -180,27 +180,35 @@ party, under that party's licence, and kgspin-core does **not** check downloaded
 Pin and vet the models you use. The runner refuses to start when a model is not already in the local cache, unless
 you pass `--allow-model-download`.
 
+Every flow names its models as `name@revision`: the parser under `dependencies.syntax_model`, the entity models under
+`models` on the steps that run them, the relation model under `model`. The engine has no model of its own to fall back
+on: a step that uses a model and names none is refused when the flow loads, naming the step. To run another model, edit
+the flow. Each output lists the models that answered, with the revision that was loaded, under `provenance.models_ran`;
+if the bundle carries a record of the models it was tuned with, a difference is printed and recorded, and the run goes on.
+
+The flows in kgspin-blueprint name these:
+
 | model | used for | licence |
 |---|---|---|
 | `urchade/gliner_medium-v2.1` (GLiNER), revision `40ec4193` | entity candidates | Apache-2.0 |
 | `knowledgator/gliner-relex-large-v1.0` (relex), revision `4aedc922` | relationship candidates, in `discovery_deep` and `fan_out_deep` | Apache-2.0 |
-| `sentence-transformers/all-MiniLM-L6-v2` | embeddings | Apache-2.0 (its training data has its own terms) |
-| `cross-encoder/nli-deberta-v3-small` | optional entailment filter | Apache-2.0 |
 | spaCy `en_core_web_sm` 3.8.0 | tokenisation, parsing, base NER | MIT |
+
+The optional entailment filter (`nli_model` on a relation step) and the embedder run only for a flow or a caller that
+names their model; no shipped flow does.
 
 `NOTICE` lists each model's source endpoint and licence.
 
 ### Relationship extraction: the relation model
 
-Relationship candidates in `discovery_deep` and `fan_out_deep` come from a relation model. The default is
-`knowledgator/gliner-relex-large-v1.0` (a GLiNER relation-extraction checkpoint, Apache-2.0), loaded at the pinned
-revision `4aedc9226a5ac9e2f6b5ea3e91c1ee577c88a290`. A bundle can choose the checkpoint, its revision and its
-thresholds in its `relation_model` block; with no block the engine default applies, and the run's relation-model event
-records which values came from the bundle and which from the default. Check the licence of any checkpoint you select yourself.
+Relationship candidates in `discovery_deep` and `fan_out_deep` come from the relation model those flows name:
+`knowledgator/gliner-relex-large-v1.0` (a GLiNER relation-extraction checkpoint, Apache-2.0), at revision
+`4aedc9226a5ac9e2f6b5ea3e91c1ee577c88a290`. A bundle's `relation_model` block sets its thresholds and label counts, never
+the checkpoint. Check the licence of any checkpoint you name yourself.
 
 ## LLM providers (agentic flows only)
 
-The `agentic_*` flows call an LLM through one of three providers, chosen per run with the runner's `--provider`:
+The `agentic_*` flows call an LLM through one of three providers, named per run with the runner's `--provider`:
 
 | `--provider` | install extra | key (environment variable) |
 |---|---|---|
@@ -208,14 +216,15 @@ The `agentic_*` flows call an LLM through one of three providers, chosen per run
 | `gemini` | `gemini` | `GEMINI_API_KEY` or `GOOGLE_GENAI_API_KEY` |
 | `anthropic` | `anthropic` | `ANTHROPIC_API_KEY` |
 
-Name the model with `--model`; without it the provider's built-in default is used, so pass it. For OpenRouter,
-`--upstream <provider slug>` pins one upstream with fallbacks off; without it the run is recorded as not reproducible.
-With no `--provider`, the first key found in the order above is used. Keys are read from environment variables only. A
+Name the model with `--model`. Both are required: a run that names no provider or no model is refused before it starts;
+a key that is set chooses nothing. For OpenRouter, `--upstream <provider slug>` pins one upstream with fallbacks off;
+without it the run is recorded as not reproducible. The output records the model asked for and, where the provider
+reports it, the one that answered. Keys are read from environment variables only. A
 run whose provider has no key, has no client package, or is not one of these three is
 refused before it starts (exit 2), with one line naming the variable or the extra to install. `KGSPIN_AGENTIC_TIMEOUT_S` and `KGSPIN_AGENTIC_MAX_RETRIES` bound each call. Your use of a
 provider is under that provider's terms, and the document text you extract is sent to it.
 
-Both agentic flows run on any compiled bundle, the shipped twowiki examples included: entities are typed by the
+Both agentic flows run on any compiled bundle, the shipped twowiki example included: entities are typed by the
 model's own claim, and the bundle's per-type confidence floors compare with the model's stated confidence.
 `agentic_flash` also shows the model the bundle's declared examples; a bundle that declares none gets no examples
 section, and the run's ledger says so.
@@ -224,7 +233,8 @@ With `--main-entity`, both flows seat the declared subject (their `resolve_self_
 `protagonist` block names the node:
 - **The subject node:** the model's candidate for the declared name or an alias. When the model wrote only a fuller form
   ("Dr. Ada Example", "Example Widgets Group LLC"), that form is the subject; when the text also writes the declared
-  name alone, the subject is born there and the fuller form binds to it.
+  name alone, the subject is born there, and the fuller form binds to it where its type's `document_name_matching` lists
+  `cut_form`.
 - **Self-references:** the bundle's self-reference words ("we", "the Company") resolve onto it.
 - **Evidence checks:** an edge whose quote writes the subject as one of those words, or by its declared name, is
   verified against that sentence.
@@ -301,11 +311,12 @@ After the "Develop" setup above (`uv sync --extra dev`, then `uv pip install -e 
 ## Wiring check
 
 `python -m kgspin_core.wiring_check coverage` checks, statically, that every schema field the engine reads either has a
-test passage tagged at it, a read site in core and a call path from a flow step to that read site, or is on the
-accepted list (`tests/wiring_check/field-coverage-known-gaps.json`) with a class and a reason; it does not check that a
-fact of a passage's ideal graph depends on the field. `python -m kgspin_core.wiring_check lorem --allow-model-download`
-(the flag lets it fetch the models it needs from Hugging Face) extracts each of the
-test passages of kgspin-blueprint's lorem bed (a made-up domain, for engine testing, not for use) and compares the
+test passage whose graph is another one when that field alone is changed, or is on the accepted list
+(`tests/wiring_check/field-coverage-known-gaps.json`) with a class and a reason, or is named as known debt
+(`tests/wiring_check/field-debt.json`, a list that may only shrink); and that the engine asks a bundle for no key the
+schema does not declare. `python -m kgspin_core.wiring_check responses` measures which graphs move.
+`python -m kgspin_core.wiring_check lorem --allow-model-download` (the flag lets it fetch the models it needs from
+Hugging Face) extracts each of the test passages of kgspin-blueprint's lorem bed (a made-up domain, for engine testing, not for use) and compares the
 graph with the baseline recorded in `tests/wiring_check/baseline/` and with the passage's ideal graph. CI runs both
 against the blueprint commit `tests/wiring_check/blueprint.pin` names. See `tests/wiring_check/README.md`.
 

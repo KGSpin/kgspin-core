@@ -24,7 +24,7 @@ def _pass(backend, windows=2, events=None):
     window = types.SimpleNamespace(id="w0", start=0, text="Some text.")
     mark = (lambda *a, **k: events.append((a, k))) if events is not None else (lambda *_a, **_k: None)
     return ab._run_pass(prompt=prompt, windows=[window] * windows, backend=backend, provider_ran="openrouter",
-                        model_ran="vendor/typo-model", prior=[], stamp={}, mark=mark)
+                        model_ran="vendor/typo-model", prior=[], stamp={}, answers=[], mark=mark)
 
 
 class _NotFound(Exception):
@@ -80,7 +80,7 @@ def test_a_consensus_shot_that_failed_alone_does_not_refuse_inside_the_pass():
                                    render=lambda **_k: "prompt")
     window = types.SimpleNamespace(id="w0", start=0, text="Some text.")
     payloads = ab._run_pass(prompt=prompt, windows=[window], backend=_Always(RuntimeError("x")),
-                            provider_ran="openrouter", model_ran="m", prior=[], stamp={},
+                            provider_ran="openrouter", model_ran="m", prior=[], stamp={}, answers=[],
                             mark=lambda *_a, **_k: None, refuse_if_all_failed=False)
     assert len(payloads) == 1 and payloads[0]["error"]
 

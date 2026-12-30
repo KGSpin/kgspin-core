@@ -11,11 +11,13 @@ from kgspin_core.flow import _formations as FM
 from kgspin_core.flow import _reading_worth as RW
 from kgspin_core.flow import _rel_producers as RP
 from kgspin_core.flow import spine_bindings as sb
+from kgspin_core.flow.native_bundle import MalformedArtifact, NativeBundle
 from kgspin_core.flow.state import FlowState
 from tests.flow import test_fan_out_reads_seats_as_discovery as seats
 from tests.flow.test_every_formation_records_its_evidence import SOLD, edge
 from tests.flow.test_prd139_embedded_master_flow import run
 from tests.unit import test_bug1070_agentic_subject_seat_20261204 as agentic
+from tests._starting_values import complete_bundle, with_starting_values
 
 def _rec(producer="cue_claim", confidence=0.5, sentence=0, reason="type_signature", element=FM.CUE_TOKENS, **over):
     return FM.record(**{**dict(producer=producer, element=element, reason=reason, confidence=confidence,
@@ -39,12 +41,11 @@ def _rel(confidence, evidence="Lorem supplies Ipsum.", apart=0, **over):
 
 def _judged(rel, **fields):
     """An edge with no reading records, judged on its producers' confidences and its own quote."""
-    from kgspin_core.flow.native_bundle import NativeBundle
     art = seats._artifact()
     art["relationships"]["acquired"].update({**PRICED, **fields})
     if "mass" in art["relationships"]["acquired"]["confidence_floor"]:
         art["relationships"]["acquired"]["evidence_weights"] = {p: {"value": w} for p, w in WEIGHTS.items()}
-    return RW.Judge(FlowState(), NativeBundle(art), {"acquired"}).judge(rel)
+    return RW.Judge(FlowState(), complete_bundle(art), {"acquired"}).judge(rel)
 
 
 @pytest.mark.parametrize("confidence, evidence, apart, worth, stands", [
@@ -77,7 +78,7 @@ WEIGHTS = {"anchor": 1.0, "bind": 1.0, "cue_claim": 1.0, "embedded_master": 1.0,
 
 
 def _front(records, signal_strength):
-    rel = _rel(None, formations=records)
+    rel = _rel(0.5, formations=records)
     RW.stamp(rel, _judged(rel, confidence_floor={"mass": 0.0}, signal_strength=signal_strength))
     return RP.headline(rel)
 
@@ -89,16 +90,18 @@ def _front(records, signal_strength):
     ([_rec("cue_claim", 0.5), _rec("cue_claim", 0.8)], 1),
     ([_rec("cue_claim", 0.5), _rec("cue_claim", 0.5)], 0),                # a tie: the earlier reading
     ([_rec("cue_claim", 0.5), _rec("anchor", 0.5)], 1),                   # a tie: the earlier producer
-    ([_rec("cue_claim", 0.9), _rec("anchor", None)], 1),                  # nobody stated a confidence: full strength
+    ([_rec("cue_claim", 0.5), _rec("agentic_proposal", None)], 1),        # an assertion states none: judged in full
     ([_rec("cue_claim", 0.9, sentence=[0, 1]), _rec("cue_claim", 0.7)], 1),        # two sentences cost 0.5
     ([], None)])
 def test_the_headline_is_the_formation_worth_most(records, head):
     assert _front(records, signal_strength=1.0) == head
 
 
-def test_a_strength_no_bundle_declared_is_weighed_in_full():
-    assert RP.weighed_as("anchor", 0.0, False)[0] == 1.0
-    assert RP.weighed_as("anchor", 0.0, True)[0] == 0.0
+def test_only_an_assertion_may_state_no_confidence():
+    assert RP.judged_at("anchor", 0.0) == (0.0, "carried")
+    assert RP.judged_at("agentic_proposal", None) == (RP.UNSTATED, FM.UNDECLARED)
+    with pytest.raises(ValueError, match="anchor"):
+        RP.judged_at("anchor", None)
 
 
 def test_the_headline_is_copied_whole_with_its_confidence_as_carried():
@@ -150,15 +153,14 @@ def test_an_llms_assertion_states_no_confidence(tmp_path):
     assert "score" not in {k for k, v in rel["decision"].items() if v is not None}
 
 
-@pytest.mark.parametrize("source, stands_at", [("anchor", 0.0), ("agentic_proposal", 1.0)])
-def test_a_floor_per_source_reads_an_undeclared_confidence_by_its_source(source, stands_at):
-    rel = _rel(None, confidence_basis=FM.UNDECLARED, evidence_source=source)
-    assert RP.on_a_source_floor(rel) == stands_at
+def test_a_floor_per_source_judges_an_assertion_in_full():
+    rel = _rel(None, confidence_basis=FM.UNDECLARED, evidence_source="agentic_proposal")
+    assert RP.on_a_source_floor(rel) == 1.0
     assert RP.on_a_source_floor(_rel(None)) is None and RP.on_a_source_floor(_rel(0.4)) == 0.4
 
 
-@pytest.mark.parametrize("producer", ["anchor", "agentic_proposal"])
-def test_a_summed_floor_weighs_an_undeclared_confidence_in_full(producer):
+def test_a_summed_floor_weighs_an_undeclared_confidence_in_full():
+    producer = "agentic_proposal"
     rel = _rel(None, confidence_basis=FM.UNDECLARED, evidence_source=producer)
     RP.corroborate(rel, producer, 0.4)                                    # the same producer again, now with a number
     mass, (only,) = RP.collapse(_judged(rel, confidence_floor={"mass": 0.1}))
@@ -248,9 +250,10 @@ def test_a_bundle_that_leaves_a_producer_out_is_refused_by_its_name(slot, cell):
         art["relationships"]["offers"].pop("evidence_weights")
         art["relationships"]["offers"]["confidence_floor"] = dict.fromkeys(
             ("anchor", "construction", "cue_claim", "model_proposal", "agentic_proposal"), 0.3)
+    art = with_starting_values(art)
     art["relationships"]["offers"][slot].pop(cell)
-    with pytest.raises(Exception, match=cell):
-        run("d", art, text=SOLD)
+    with pytest.raises(MalformedArtifact, match=rf"relationships\.offers\.{slot}\b.*{cell}"):
+        NativeBundle(art)
 
 
 @pytest.mark.parametrize("settings, sentence, admitted", [
@@ -266,11 +269,10 @@ def test_a_bundle_that_leaves_a_producer_out_is_refused_by_its_name(slot, cell):
      "Orvik Corporation shrank and Harvell Corporation acquired a plant.", False)])
 def test_the_licensing_window_reads_its_declared_settings(settings, sentence, admitted):
     from kgspin_core.execution import _licensing_clause_window as LW
-    from kgspin_core.flow.native_bundle import NativeBundle
     art = seats._artifact()
     art["relationships"]["acquired"]["precision"] = {"licensing_cue": {
         "enabled": "enabled", "cue_window_tokens": 4, "inversion_cues": [], **settings}}
-    policy = LW.policy_from_bundle(NativeBundle(art), "acquired")
+    policy = LW.policy_from_bundle(complete_bundle(art), "acquired")
     word = "acquired" if "acquired" in sentence else "elsewhere"
     at = sentence.find(word) if word in sentence else len(sentence) + 5
     names = [[sentence.index(n), sentence.index(n) + len(n)] for n in ("Orvik Corporation", "Harvell Corporation")]

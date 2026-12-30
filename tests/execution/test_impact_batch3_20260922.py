@@ -13,8 +13,8 @@
   item 7  `adjacency_requires: name_evidence`, read from the compiled artifact
           (`anchor_assert/adjacency_requires`).
 
-MODEL-FREE: detectors are recorders; lorem names only; the schema values are read from
-the generated `_schema_defaults.py`, never restated here as numbers of the tests' own.
+MODEL-FREE: detectors are recorders; made-up names only; the schema's rules are read from
+`_schema_defaults.py` and a setting's starting value from `_starting_values.py`.
 """
 
 from __future__ import annotations
@@ -38,8 +38,11 @@ from kgspin_core.execution._list_maker import (
     ANOTHER_MEMBERS_MAKER, MAKER_OUTSIDE_MEMBER, maker_refusal, makers_in_span, same_maker,
 )
 from kgspin_core.execution._list_unit import SIBLING_BELOW_MINIMUM_MEMBERS, SIBLING_COLLAPSED
-from kgspin_core.flow import _schema_defaults as SD
-from kgspin_core.flow.compiler import CompiledStep
+from kgspin_core.capabilities import _schema_defaults as SD
+from tests._starting_values import value
+from tests._ner_models_double import models
+from tests._native_bundle_double import native_bundle
+from tests._step import compiled_step
 from kgspin_core.flow.spine_bindings import (
     ADJACENCY_REQUIRES, BIRTH_REFUSED, HEADING_LINE_SKIPPED, SEAT_PRIOR_SELF_CYCLE_EXCLUDED,
     _ListVote, _detector_birth_refusal, _index_list_units, _name_evidence_test, _normalize,
@@ -108,9 +111,9 @@ def _detect(monkeypatch, spacy_hits=(), doc=PASSAGE):
     monkeypatch.setattr("kgspin_core.execution.ner.spacy._spacy_extract_entities", fake_spacy)
     ctx = _Ctx()
     st = FlowState(); st.put("document", [doc])
-    SPINE_BINDINGS.handler("preprocess_layout")(st, CompiledStep(0, CAPABILITIES["preprocess_layout"], (), {}), ctx)
-    SPINE_BINDINGS.handler("chunk_text")(st, CompiledStep(1, CAPABILITIES["chunk_text"], (), {"max_chars": 4000, "overlap": 0}), ctx)
-    SPINE_BINDINGS.handler("detect_entities")(st, CompiledStep(2, CAPABILITIES["detect_entities"], (), {"components": ["spacy"]}), ctx)
+    SPINE_BINDINGS.handler("preprocess_layout")(st, compiled_step(0, CAPABILITIES["preprocess_layout"], (), {}), ctx)
+    SPINE_BINDINGS.handler("chunk_text")(st, compiled_step(1, CAPABILITIES["chunk_text"], (), {"max_chars": 4000, "overlap": 0}), ctx)
+    SPINE_BINDINGS.handler("detect_entities")(st, compiled_step(2, CAPABILITIES["detect_entities"], (), {"models": models("spacy")}), ctx)
     by = {_normalize(o.attributes["surface"]): o for o in st.objects.values()}
     return st, by
 
@@ -166,7 +169,7 @@ def test_a_quoted_defined_term_with_a_common_head_is_collected():
     text = ('Brassvane bought Orvik Bank (the \u201cOrvik acquisition\u201d). Its shares '
             '(the "Lumen C shares") and Tessaly Corp (the "Company") and ("Quintar") '
             'and (the "Proxy") remain.')
-    got = _defined_common_noun_terms(text)
+    got = _defined_common_noun_terms(text, ("the", "its"))
     assert got == {"orvik acquisition", "lumen c shares"}
     assert DEFINED_COMMON_NOUN == "defined_common_noun"
 
@@ -205,7 +208,7 @@ def _bundle(attributes=None):
         lists=ListFieldsView.of({"list_delimiters": CONNECTORS, "corporate_legal_forms": LegalForms.none(),
                                  "abbreviations": [], "honorifics": [], "office_titles": []},   # declared empty (P3)
                                 settings=attributes or {}),
-        ontology=_Ontology(), list_vote_min_margin=(SD.LIST_VOTE_MIN_MARGIN, "schema bootstrap (test)"))
+        ontology=_Ontology(), list_vote_min_margin=(value("list_vote/min_margin")["value"], "bootstrap"))
 
 
 def _index(sentence, members):
@@ -216,8 +219,8 @@ def _index(sentence, members):
     st.put("layout_document", [{"text": sentence, "sentences": [sent]}])
     in_sentence = {0: [(sentence.index(o.attributes["surface"]), o) for o in objs]}
     canonical = {o.object_id: o for o in objs}
-    step = CompiledStep(0, CAPABILITIES["extract_relationships_trigger"], (), {})
-    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+    step = compiled_step(0, CAPABILITIES["extract_relationships_trigger"], (), {})
+    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
     lv = _ListVote(_bundle(), policy, Calibrator({"PERSON": {"spacy": 0.7, "sibling": 0.5}}))
     votes = _index_list_units(st, step, _bundle(), sentences=[sent], in_sentence=in_sentence,
                               canonical=canonical, layout={"text": sentence},
@@ -266,7 +269,7 @@ def test_a_proposals_own_prior_adds_mass_but_never_admits_its_endpoint():
     Counted, the two families meet the quorum; as the proposal's own vote (mass
     only), they do not — and the pooled mass is unchanged."""
     weights = {"COMPANY": {"spacy": 0.35, "seat_prior": 0.5}}
-    policy = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+    policy = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 
     def run(detail):
         arr = MarkerArray()
@@ -411,8 +414,8 @@ def _stamp(genre):
                 sentences.append({"text": t, "start": a, "end": a + len(t),
                                   "index": len(sentences), "section_id": "default"})
     ctx = SimpleNamespace(services={"genre": genre,
-                                    "bundle": SimpleNamespace(sections={})})
-    step = CompiledStep(0, CAPABILITIES["preprocess_layout"], (), {})
+                                    "bundle": SimpleNamespace(sections={}, lists=ListFieldsView.of({}))})
+    step = compiled_step(0, CAPABILITIES["preprocess_layout"], (), {})
     import kgspin_core.flow.spine_bindings as sb
     sb_bundle = sb._bundle
     sb._bundle = lambda c: c.services["bundle"]
@@ -466,16 +469,31 @@ def _cand(surface, families):
 def test_name_evidence_is_a_name_detector_person_vote_or_a_surname_mention(monkeypatch):
     import kgspin_core.flow.spine_bindings as sb
     monkeypatch.setattr(sb, "_person_seat_vocabulary",
-                        lambda bundle: ({"PERSON": {"PERSON"}, "CORPORATE_LEADER": {"PERSON"}},
+                        lambda _bundle: ({"PERSON": {"PERSON"}, "CORPORATE_LEADER": {"PERSON"}},
                                         frozenset(), frozenset(), frozenset()))
     full = _cand("Ilsa Varenne", [("gliner", "PERSON")])
     surname = _cand("Varenne", [("spacy", "PERSON")])
     spacy_only = _cand("Worldwide", [("spacy", "PERSON")])
     other = _cand("Kestrel Group", [("gliner", "COMPANY")])
-    test = _name_evidence_test(None, [full, surname, spacy_only, other])
+    test = _name_evidence_test(native_bundle(), [full, surname, spacy_only, other], name_family="gliner")
     assert test(full) and test(surname)
-    assert not test(spacy_only), "spaCy's PERSON vote is not name evidence"
+    assert not test(spacy_only), "spaCy's PERSON vote is not name evidence where the name detector runs"
     assert not test(other), "a GLiNER vote on a non-person type is not name evidence"
+
+
+def test_name_evidence_is_spacys_person_vote_where_no_name_detector_runs(monkeypatch):
+    import kgspin_core.flow.spine_bindings as sb
+    monkeypatch.setattr(sb, "_person_seat_vocabulary",
+                        lambda _bundle: ({"PERSON": {"PERSON"}, "CORPORATE_LEADER": {"PERSON"}},
+                                        frozenset(), frozenset(), frozenset()))
+    full = _cand("Ilsa Varenne", [("spacy", "PERSON")])
+    surname = _cand("Varenne", [])
+    company = _cand("Kestrel Group", [("spacy", "COMPANY")])
+    keyword = _cand("Tarn Hollow", [("keyword", "CORPORATE_LEADER")])
+    test = _name_evidence_test(native_bundle(), [full, surname, company, keyword], name_family="spacy")
+    assert (test(full), test(surname)) == ("model", "surname")
+    assert not test(company), "a spaCy vote on a non-person type is not name evidence"
+    assert not test(keyword), "only a model's reading of the name is name evidence"
 
 
 def test_the_block_is_read_from_the_compiled_provenance():

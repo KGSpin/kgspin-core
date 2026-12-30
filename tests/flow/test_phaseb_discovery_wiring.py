@@ -21,7 +21,7 @@ being re-pointed at something else: a scope knob that decides which sentence a
 fingerprint hit draws its seats from has no meaning once nothing scores a hit.
 
 What that leaves, and what these tests now pin: the H-module is a real second
-producer over typed candidates with seat types applied; ``nli_verify`` gates
+producer over typed candidates with seat types applied; ``nli_model`` gates
 its proposals and is OFF by default; the shared GLiREL proposer still behaves
 differently on the fan-out path; and the Phase C span-inventory lever.
 
@@ -51,6 +51,7 @@ from tests._fixture_flows import served_fixture_dir
 #: the vendored flows AS SERVED by this file's artifact double (no pack block): the
 #: fixture-roster sweep, 2026-09-24 — see tests/_fixture_flows.py
 FIXTURES = served_fixture_dir()
+from tests._step import with_starting_knobs
 from _native_bundle_double import NativeBundleDouble, native_bundle
 
 # Four sentences, one chunk. The registrant appears in s0/s1 only; s2 names
@@ -88,7 +89,7 @@ ENTITIES: List[Tuple[str, str]] = [
 # schema's own names, so the content a double declares is written in the
 # YAML's shape and SERVED by a real `NativeBundle` built from it. A subclass
 # overrides the content constants; top-level YAML attributes (`sections`,
-# `agentic`, `gliner_label_aliases`) are still overridden directly.
+# `agentic`) are still overridden directly.
 class _ArtifactDouble(NativeBundleDouble):
     #: The run's registrant. Not a bundle key (the engine takes the
     #: registrant from the `main_entity` SERVICE); kept here only so each test
@@ -121,7 +122,7 @@ class _Bundle(_ArtifactDouble):
     entity_constraints: Dict[str, Any] = {"precision_pass": {"anchor_phrase_scan_enabled": True}}
     TIERS = {"ORG": ["COMPANY"], "PERSON": ["PERSON", "CORPORATE_LEADER"]}
     ONTOLOGY: Dict[str, Dict[str, Any]] = {
-        t: {"keywords": [], "anchors": [], "stoplist": [], "negation": []}
+        t: {"model_label": t, "keywords": [], "anchors": [], "stoplist": {}, "negation": []}
         for t in ("COMPANY", "CORPORATE_LEADER")
     }
     RELATIONSHIPS: Dict[str, Dict[str, Any]] = {
@@ -226,7 +227,7 @@ def _flow_file(tmp_path: Path, name: str, hmodule: Dict[str, Any] | None,
     if thresholds:
         raw["thresholds"] = {"threshold_hierarchy": thresholds}
     path = tmp_path / f"{name}.FLOW.yaml"
-    path.write_text(yaml.safe_dump(raw, sort_keys=False))
+    path.write_text(yaml.safe_dump(with_starting_knobs(raw), sort_keys=False))
     return path
 
 
@@ -282,7 +283,7 @@ ACME, GAMMA, BETA, DELTA, JANE = (
 # subject: there is no hit to scope and no borderline to rescue. Ten tests were
 # deleted here rather than re-pointed, because re-pointing them at the trigger
 # rule or the H-module would have been a different assertion wearing the same
-# name. The H-module's own verify arm (``nli_verify``) is exercised below and
+# name. The H-module's own verify arm (``nli_model``) is exercised below and
 # is unaffected.
 # ---------------------------------------------------------------------------
 
@@ -344,13 +345,13 @@ def test_the_hmodule_proposes_over_typed_candidates_with_seat_types_applied(monk
 
 
 @pytest.mark.skip(reason="needs the GLiREL relation model, which is not in the public tree")
-def test_nli_verify_gates_heavy_proposals_and_is_off_by_default(monkeypatch, tmp_path):
+def test_nli_model_gates_heavy_proposals_and_is_off_by_default(monkeypatch, tmp_path):
     glirel = _FakeGLiREL({"took over": [
         {"head_text": "Beta Labs Inc.", "tail_text": "Delta Corp", "label": "acquired", "score": 0.8}]})
     nli = _FakeNLI(entails_if="NOTHING")
     state = _run(monkeypatch, tmp_path, hmodule={}, glirel=glirel, nli=nli)
     assert (BETA, "acquired", DELTA) in _triples(state) and nli.pairs == []
-    state = _run(monkeypatch, tmp_path, hmodule={"nli_verify": True}, glirel=glirel, nli=nli)
+    state = _run(monkeypatch, tmp_path, hmodule={"nli_model": "acme/nli@r1"}, glirel=glirel, nli=nli)
     assert (BETA, "acquired", DELTA) not in _triples(state)
     refused = _events(state, "nli_entailment", "refused")
     assert refused and refused[0]["inputs"]["role"] == "verify"
@@ -361,7 +362,7 @@ def test_enrich_glirel_on_the_fan_out_path_still_offers_every_candidate(monkeypa
     """The shared proposer must not change fan_out_deep: untyped candidates
     are offered as ENTITY, no seat check, source 'relation_model'."""
     from kgspin_core.flow.state import FlowState
-    from kgspin_core.flow.compiler import CompiledStep
+    from tests._step import compiled_step
     from kgspin_core.capabilities import CAPABILITIES
 
     glirel = _FakeGLiREL({"took over": [
@@ -370,9 +371,9 @@ def test_enrich_glirel_on_the_fan_out_path_still_offers_every_candidate(monkeypa
     state = FlowState()
     state.put("document", [DOC])
     SPINE_BINDINGS.handler("preprocess_layout")(
-        state, CompiledStep(0, CAPABILITIES["preprocess_layout"], (), {}), _Ctx())
+        state, compiled_step(0, CAPABILITIES["preprocess_layout"], (), {}), _Ctx())
     # birth without ANY evidence: nothing typed, nothing observed
-    step = CompiledStep(1, CAPABILITIES["enrich_relation_model"], (), {})
+    step = compiled_step(1, CAPABILITIES["enrich_relation_model"], (), {})
     objects = []
     for surface, _ in ENTITIES[:4]:
         at = DOC.find(surface)
@@ -410,8 +411,8 @@ def test_a_typoed_hmodule_mode_fails_compile(tmp_path):
 
 def test_a_step_local_threshold_must_name_its_parent_in_the_hierarchy(tmp_path):
     """The schema rule ('every *_threshold names its parent') binds a value the
-    FILE chose. Defaults live on the declared knob
-    and the ratified flows, which choose nothing, keep compiling.
+    FILE chose. A shipped flow names every
+    threshold it writes.
 
     Carried over from ``nli_rescore_threshold`` on the removed L-module to
     ``anchor_threshold`` on the H-module: same rule, same shape, a knob that
@@ -432,8 +433,8 @@ def test_the_registry_declares_the_surviving_phase_b_knobs_and_mechanisms():
 
     hm = CAPABILITIES["extract_relationships_hmodule"]
     assert CAPABILITIES["detect_entities"].knobs["span_inventory"].members == ("first_per_chunk", "all")
-    assert CAPABILITIES["detect_entities"].knobs["span_inventory"].default == "first_per_chunk"
-    assert hm.knobs["nli_verify"].default is False
+    assert CAPABILITIES["detect_entities"].knobs["span_inventory"].bootstrap == "first_per_chunk"
+    assert not hm.knobs["nli_model"].required and hm.knobs["nli_model"].bootstrap is None
     assert {"relation_model_enrichment", "nli_entailment", "endpoint_type_binding"} <= set(hm.mechanisms)
     assert "nli_entailment" in MECHANISMS
 
@@ -451,17 +452,18 @@ def test_the_registry_declares_the_surviving_phase_b_knobs_and_mechanisms():
 
 def _detect(inventory):
     from kgspin_core.capabilities import CAPABILITIES
-    from kgspin_core.flow.compiler import CompiledStep
+    from tests._ner_models_double import models
+    from tests._step import compiled_step
     from kgspin_core.flow.state import FlowState
 
     doc = ("Microsoft Corporation reported revenue. Nuance Communications Inc. was acquired by "
            "Microsoft Corporation in 2022. Microsoft Corporation also acquired Activision Blizzard Inc.")
     state = FlowState(); state.put("document", [doc])
-    SPINE_BINDINGS.handler("preprocess_layout")(state, CompiledStep(0, CAPABILITIES["preprocess_layout"], (), {}), _Ctx())
-    SPINE_BINDINGS.handler("chunk_text")(state, CompiledStep(1, CAPABILITIES["chunk_text"], (), {"max_chars": 4000, "overlap": 0}), _Ctx())
-    knobs = {"components": ["spacy"]} | ({"span_inventory": inventory} if inventory else {})
+    SPINE_BINDINGS.handler("preprocess_layout")(state, compiled_step(0, CAPABILITIES["preprocess_layout"], (), {}), _Ctx())
+    SPINE_BINDINGS.handler("chunk_text")(state, compiled_step(1, CAPABILITIES["chunk_text"], (), {"max_chars": 4000, "overlap": 0}), _Ctx())
+    knobs = {"models": models("spacy")} | ({"span_inventory": inventory} if inventory else {})
     try:
-        SPINE_BINDINGS.handler("detect_entities")(state, CompiledStep(2, CAPABILITIES["detect_entities"], (), knobs), _Ctx())
+        SPINE_BINDINGS.handler("detect_entities")(state, compiled_step(2, CAPABILITIES["detect_entities"], (), knobs), _Ctx())
     except Exception as exc:  # pragma: no cover - spaCy unavailable
         pytest.skip(f"spaCy unavailable: {exc}")
     ms = next((o for o in state.objects.values() if _normalize(o.attributes["surface"]) == "microsoft corporation"), None)

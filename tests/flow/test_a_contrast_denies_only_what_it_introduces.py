@@ -12,13 +12,13 @@ import copy
 import pytest
 
 from kgspin_core.flow import _contrast as CT
-from kgspin_core.flow import _formations as FM
 from kgspin_core.flow import _reading_worth as RW
 from kgspin_core.flow import _rel_producers as RP
 from kgspin_core.flow import spine_bindings as sb
 from kgspin_core.utils.nlp import get_nlp_full
 from tests.flow.test_prd139_embedded_master_flow import run
 from tests.flow.test_shadow_verdicts_record_and_decide_nothing import CUES, LEAD, Stage, artifact
+from tests._ner_models_double import ambient_set
 
 PHRASES = ("rather than", "instead of", "without", "is almost absent")
 ORVIK, PELLAM, HARVELL, CASTREL, DARVALE, CORVANE = (
@@ -27,9 +27,8 @@ ORVIK, PELLAM, HARVELL, CASTREL, DARVALE, CORVANE = (
 
 @pytest.fixture(scope="module")
 def parser():
-    from kgspin_core.execution.ner_models import bind_model_set, declaration_of
-    from kgspin_core.flow.native_bundle import NativeBundle
-    with bind_model_set(declaration_of(NativeBundle(artifact())).effective(None)):
+    from kgspin_core.execution.ner_models import bind_model_set
+    with bind_model_set(ambient_set()):
         yield get_nlp_full()
 
 

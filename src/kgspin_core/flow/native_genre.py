@@ -81,6 +81,11 @@ class NativeGenre:
         #: rule the bundle keeps): two loads of the same bytes
         #: from unrelated paths are the same genre.
         self._source = Path(source) if source else None
+        if "ner_models_override" in self._d:
+            raise MalformedGenre(self._refuse(
+                "ner_models_override: a genre may not change a model",
+                "The flow names the models, for every document it reads. Name another in the flow.",
+            ))
         self._identity = self._d.get("identity") or {}
         if not isinstance(self._identity, Mapping):
             raise MalformedGenre(self._refuse(
@@ -155,17 +160,6 @@ class NativeGenre:
             shape = spec.get("shape") if isinstance(spec, Mapping) else spec
             out[str(name)] = str(shape)
         return out
-
-    def names_for_shape(self, shape: str) -> List[str]:
-        """Every section declaring ``shape``, in the file's own order.
-
-        Several sections may share a shape — a genre of record has both
-        ``signature_page`` and ``certification_block`` shaped
-        ``signature_block`` — so this returns a LIST. Callers that need one
-        name treat "more than one" as ambiguity to ledger, never to resolve by
-        picking the first.
-        """
-        return [n for n, s in self.sections.items() if s == shape]
 
     @property
     def processed_by(self) -> List[str]:

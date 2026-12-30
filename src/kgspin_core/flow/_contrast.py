@@ -128,7 +128,7 @@ def _begins(doc: Any, at: int, inside: set) -> List[Any]:
 
 def _joined(token: Any) -> bool:
     """Does it stand beside a word without depending on what it says: punctuation, "and", what "and" joins on?"""
-    return token.dep_ in ("punct", "cc") or token.dep_ in _dep("conjunct")
+    return any(token.dep_ in _dep(group) for group in ("punctuation", "coordinator", "conjunct"))
 
 
 def _complements(verb: Any, after: int, before: int) -> List[Any]:
@@ -224,7 +224,7 @@ class Contrasts:
         later one; else a word outside the contrast, where one of its names is inside; else a word inside it, where
         the contrast names nobody and holds every such word of the sentence."""
         s0 = int(sentence["start"])
-        words = self._declared(predicate, sentence)
+        words = self.declared(predicate, sentence)
         between = [w for w in words if len(names) > 1 and names[0][1] <= w[0] and w[1] <= names[-1][0]]
         out = [w for w in words if not g.holds((w[0] - s0, w[1] - s0))]
         if one_inside:
@@ -233,7 +233,7 @@ class Contrasts:
             return []
         return between[-1:] or ([] if out else words[:1])
 
-    def _declared(self, predicate: str, sentence: Mapping[str, Any]) -> List[Span]:
+    def declared(self, predicate: str, sentence: Mapping[str, Any]) -> List[Span]:
         """The relationship's declared words written in the sentence, in document offsets."""
         s0, out = int(sentence["start"]), set()
         for hit in self.at.state.get("rel_signal") if self.at.state.has("rel_signal") else ():

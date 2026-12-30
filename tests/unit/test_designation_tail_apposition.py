@@ -17,7 +17,7 @@ import pytest
 from kgspin_core.algebra import TypedObject
 from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.flow import spine_bindings as sb
-from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from kgspin_core.flow.state import FlowState
 
 TRAILING = frozenset({"corporation"})
@@ -46,8 +46,8 @@ def _run(monkeypatch, text: str, doc: Optional[List[N]], surfaces: Sequence[str]
     st.put("layout_document", [{"text": text, "sentences": [
         {"index": 0, "start": 0, "end": len(text), "text": text}]}])
     monkeypatch.setattr(sb, "_seat_parse", lambda _t: doc)
-    step = CompiledStep(8, CAPABILITIES["register_doc_aliases"], (), {})
-    sb._register_truncated_surfaces(st, step, cands, TRAILING, CONNECTORS, [])
+    step = compiled_step(8, CAPABILITIES["register_doc_aliases"], (), {})
+    sb._register_truncated_surfaces(st, step, cands, TRAILING, CONNECTORS, [], lambda _name, _cut: False)
     return [e.inputs["alias"] for e in st.signals.events
             if e.mechanism == "doc_alias_registration" and e.outcome == "refused"
             and e.inputs.get("reason_code") == sb.DESIGNATION_TAIL]

@@ -1,0 +1,136 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Dravane Tovrin",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    66,
+    80
+   ]
+  },
+  {
+   "name": "Ombrel Murell",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    48,
+    61
+   ]
+  },
+  {
+   "name": "Trisken Kestrine",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    30,
+    46
+   ]
+  },
+  {
+   "name": "Velquor Solvane",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    15
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Dravane Tovrin",
+   "predicate": "competes_with",
+   "object": "Ombrel Murell",
+   "confidence": 0.5768,
+   "sources": [
+    "anchor"
+   ],
+   "support": 2,
+   "formation": "seat_pair"
+  },
+  {
+   "subject": "Dravane Tovrin",
+   "predicate": "competes_with",
+   "object": "Trisken Kestrine",
+   "confidence": 0.5768,
+   "sources": [
+    "anchor"
+   ],
+   "support": 2,
+   "formation": "seat_pair"
+  },
+  {
+   "subject": "Dravane Tovrin",
+   "predicate": "competes_with",
+   "object": "Velquor Solvane",
+   "confidence": 0.9941,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "competes",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Ombrel Murell",
+   "predicate": "competes_with",
+   "object": "Trisken Kestrine",
+   "confidence": 0.5884,
+   "sources": [
+    "anchor"
+   ],
+   "support": 2,
+   "formation": "seat_pair"
+  },
+  {
+   "subject": "Ombrel Murell",
+   "predicate": "competes_with",
+   "object": "Velquor Solvane",
+   "confidence": 0.9922,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "competes",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Trisken Kestrine",
+   "predicate": "competes_with",
+   "object": "Velquor Solvane",
+   "confidence": 0.9904,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "competes",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

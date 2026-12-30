@@ -365,10 +365,10 @@ OFF_PATH_KEYS_BASELINE = (
     # was fixed" are different events that look identical in a diff.
     #
     # ---- NOT dead config ----
-    # `ner_models` is read at the RUN ENTRY, `flow.executor.ner_model_binding`
+    # `ner_models` is read at the RUN ENTRY, `flow.executor.label_reading`
     # (called by `Executor.run` / `Executor.resume` before the first step), and at
     # `run_extract`'s preflight — never inside a step handler. The steps reach
-    # the declared models through the bound set (`execution.ner_models.
+    # the named models through the bound set (`execution.ner_models.
     # active_model_set`, the SERVICE_MEDIATED_READS entry below). The walk starts at
     # step handlers and the dispatch funnels, and `Executor.run` is neither, so the
     # instrument cannot see upward to it: the partial-routing shape the funnel roots
@@ -405,17 +405,16 @@ SERVICE_MEDIATED_READS: tuple = (
         "service": "ner_model_set",
         "keys": ("ner_models",),
         "accessor": "kgspin_core.execution.ner_models:active_model_set",
-        "built_by": ("kgspin_core.flow.executor:ner_model_binding",
+        "built_by": ("kgspin_core.flow.executor:label_reading",
                      "scripts/spec/run_extract.py"),
-        "why": ("The executor resolves the artifact's "
-                "ner_models block (the document's genre override, else the domain set) once "
-                "per run and binds it; every step that runs a declared model — model NER, "
-                "and every syntax consumer (tokenizer, parser, dep-walks) — reaches it "
+        "why": ("The executor reads the artifact's ner_models block (what model labels mean) once "
+                "per run and binds it with the models each step names; every step that runs one — "
+                "model NER, and every syntax consumer (tokenizer, parser, dep-walks) — reaches it "
                 "through active_model_set. A model change is an extraction change: no "
                 "replay."),
     },
     {
-        # Fold split: the executor binds the v2 SurfaceRun from the bundle once per
+        # Fold split: the executor binds the SurfaceRun from the bundle once per
         # run (`dispatch.bind` reads every predicate's cue fold), and the anchor scan reads it through the run's
         # ContextVar — a path no call edge records. The read takes effect at the anchor scan only: the index's wider
         # fold postings move no exact lookup, bound or list (MAJOR-4, C1), so earlier cuts stay bundle-neutral.
@@ -449,15 +448,6 @@ CELL_NARROWINGS: tuple = (
     # `cells` tuple: the site reads the KEY SET only (the predicate names).
     {
         "key_path": "relationships",
-        # the relationship negation cues are read by evidence_anchors itself (the bind it injects
-        # receives them), so the read site is reachable on every flow that runs the step
-        "seam": "kgspin_core.flow.spine_bindings:_relationship_negation_cues",
-        "cells": ("<REL_NAME>.negation",),
-        "why": ("`for name, rel in bundle.relationships.items()` reading `rel.negation_entries`, the derived view of "
-                "relationships.<REL>.negation (each predicate's entries whole)"),
-    },
-    {
-        "key_path": "relationships",
         # the list-unit site reads the shared parse, so this is reached from discover_relationship_candidates
         # too; recorded whole, it put every relationship cell's replay class at the pretyping cut
         "seam": "kgspin_core.flow.spine_bindings:_passive_seat",
@@ -478,13 +468,6 @@ CELL_NARROWINGS: tuple = (
         "seam": "kgspin_core.flow.spine_bindings:_relation_model_propose",
         "cells": (),
         "why": "`labels = sorted(bundle.relationships)` — the predicate names only",
-    },
-    {
-        "key_path": "relationships",
-        "seam": "kgspin_core.execution._native_formation:artifact_declares",
-        "cells": (),
-        "why": ("`for predicate in bundle.relationships` — the names; each predicate's "
-                "formation block is read through formation_block (its own read site)"),
     },
     # A derived view's SOURCE narrowed to the cells the view reads under it.
     {

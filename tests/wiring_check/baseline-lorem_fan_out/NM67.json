@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brask Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    70,
+    87
+   ]
+  },
+  {
+   "name": "Morvane Mills",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    32,
+    45
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Morvane Mills",
+   "predicate": "acquired",
+   "object": "Brask Corporation",
+   "confidence": 0.9843,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

@@ -13,6 +13,7 @@ from ._base import (
     BaseModelBackend,
     _reassemble_prompt,
     register_backend,
+    required_model,
 )
 
 # Per-backend "unbounded" translation.
@@ -28,7 +29,7 @@ _ANTHROPIC_DEFAULT_MAX_TOKENS = 16384
 class AnthropicBackend(BaseModelBackend):
     """Anthropic Claude API backend. Tested and supported."""
 
-    def __init__(self, model: str = None):
+    def __init__(self, model: str):
         try:
             import anthropic
         except ImportError as e:
@@ -44,9 +45,7 @@ class AnthropicBackend(BaseModelBackend):
         if not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
             raise ValueError("Anthropic API key not found. Set ANTHROPIC_API_KEY environment variable.")
         self.client = anthropic.Anthropic()
-        self.model = model or os.getenv(
-            "ANTHROPIC_MODEL", "claude-sonnet-4-20250514"
-        )
+        self.model = required_model(model, "anthropic")
 
     def complete(
         self,
@@ -96,4 +95,5 @@ class AnthropicBackend(BaseModelBackend):
             text=response.content[0].text,
             tokens_used=tokens_used,
             model=effective_model,
+            served_model=str(getattr(response, "model", None) or "") or None,
         )

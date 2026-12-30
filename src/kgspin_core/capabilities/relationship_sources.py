@@ -101,8 +101,8 @@ REL_EVIDENCE_SOURCES: Mapping[str, RelSourceSpec] = {
         ),
         confidence_meaning=(
             "None: the LLM states no confidence for a relationship, so the edge "
-            "carries null (`confidence_basis: undeclared`).  A summed floor "
-            "weighs it at 1.0 and it stands on any floor in [0, 1]."
+            "carries null (`confidence_basis: undeclared`) and is judged at "
+            "1.0 on either floor."
         ),
         produced_by=(
             "kgspin_core/flow/agentic_bindings.py::agentic_extract",
@@ -157,9 +157,8 @@ REL_EVIDENCE_SOURCES: Mapping[str, RelSourceSpec] = {
         ),
         confidence_meaning=(
             "The anchor entry's declared `signal_strength`, carried through as "
-            "the hit's confidence (0.0 where the entry declares none).  An "
-            "officer-table row states none: its edge carries null and stands on "
-            "a floor of 0.0 only."
+            "the hit's confidence, an officer-table row's included.  An "
+            "artifact that declares anchors and no strength is refused at load."
         ),
         produced_by=(
             "kgspin_core/flow/spine_bindings.py::bind_relationships",
@@ -179,8 +178,8 @@ REL_EVIDENCE_SOURCES: Mapping[str, RelSourceSpec] = {
         ),
         confidence_meaning=(
             "The seat choice's mass for the pair where the predicate declares "
-            "one, else the predicate's declared `signal_strength` (0.0 where it "
-            "declares none), as an anchor's."
+            "one, else the predicate's declared `signal_strength`, as an "
+            "anchor's."
         ),
         produced_by=(
             "kgspin_core/flow/spine_bindings.py::_seat_possessive_claims",

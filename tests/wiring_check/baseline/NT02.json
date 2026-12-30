@@ -1,0 +1,45 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    46,
+    63
+   ]
+  },
+  {
+   "name": "Pharmaceuticals",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    20,
+    35
+   ]
+  },
+  {
+   "name": "Worldwide",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    9
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvik Corporation",
+   "predicate": "bound_leader",
+   "object": "Worldwide",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  }
+ ]
+}

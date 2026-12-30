@@ -1,7 +1,7 @@
 """Span-attributed votes — the typing half of positional identity.
 
 Identity is POSITIONAL: overlapping mentions are one cluster, and a
-cluster is one object (decomposed to a name core, a leading maker split off).
+cluster is one object (decomposed to a name core).
 It also POOLED every vote in the cluster onto that object — so a vote cast on
 the compound "<Maker> <Product>" typed the product, and a vote cast on a nested
 "<Maker>" typed the container. Identity by cluster is right; typing by cluster
@@ -21,13 +21,9 @@ EXCLUDED with a reason:
 * ``span_mismatch`` — a vote on a sub-span (it does not flow UP to the
   container) or on a longer / partially overlapping span (it does not flow
   DOWN);
-* ``compound_to_lead`` — a vote on the full compound of a maker split. It counts
-  for the entity whose surface IS the compound under the vote type's surface
-  policy. Blueprint's ``surface_policy`` slot is not shipped yet (next sprint);
-  until it is, :data:`DEFAULT_COMPOUND_OWNER` (``lead``) applies, and the vote
-  counts for the maker and is recorded as excluded on the remainder. The policy
-  is READ (:func:`compound_owner`), never a literal branch, so the schema slot
-  replaces the default with no engine change.
+An excluded vote is KEPT with the span it was cast on (:attr:`AttributionBook.held`):
+a vote on a part of a compound name is that part's own evidence when its readings
+are judged (``execution/_name_readings``).
 
 Complexity: a vote is PLACED on the mention it overlaps through the positional
 interval index (``MentionIndex.overlapping``: bisect, ``O(log n + k)``); the
@@ -39,23 +35,13 @@ Pure, stdlib only.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 #: ledger mechanism + reason codes (one place, so a reader cannot drift)
 VOTE_ATTRIBUTION = "vote_attribution"
 COUNTED = "counted"
 SPAN_MISMATCH = "span_mismatch"
-COMPOUND_TO_LEAD = "compound_to_lead"
-REASONS = (SPAN_MISMATCH, COMPOUND_TO_LEAD)
-
-#: who owns a vote cast on a maker-split compound, by surface policy
-OWNER_LEAD = "lead"
-OWNER_REMAINDER = "remainder"
-#: THE DEFAULT pending blueprint's ``surface_policy``: the
-#: compound's vote counts for the lead (maker) side.
-DEFAULT_COMPOUND_OWNER = OWNER_LEAD
-#: the policy value (per type) that keeps a compound's vote on the remainder
-_REMAINDER_POLICIES = frozenset({"remainder", "compound", "maker_retaining"})
+REASONS = (SPAN_MISMATCH,)
 
 Span = Tuple[int, int]
 
@@ -102,31 +88,6 @@ def is_variant(vote_span: Sequence[int], vote_surface: str,
     return core_span(vote_surface, vote_span, decl) == core_span(target_surface, target_span, decl)
 
 
-def covers_compound(vote_core: Span, maker_span: Span, product_span: Span) -> bool:
-    """Does a vote's core span cover the maker AND the remainder of a split?"""
-    return vote_core[0] <= maker_span[0] and vote_core[1] >= product_span[1]
-
-
-def compound_owner(type_name: str, policy_of: Optional[Callable[[str], Any]] = None) -> str:
-    """Who owns a vote of ``type_name`` cast on a maker-split compound.
-
-    ``policy_of(type_name)`` reads the type's declared surface policy (the
-    blueprint slot). Absent / undeclared → :data:`DEFAULT_COMPOUND_OWNER`."""
-    declared = None
-    if policy_of is not None:
-        try:
-            declared = policy_of(type_name)
-        except Exception as _swallowed:  # an unreadable policy is an undeclared one
-            from kgspin_core.surface.refusal import record_swallow
-            record_swallow('execution._vote_attribution.compound_owner', _swallowed)
-            declared = None
-    if isinstance(declared, Mapping):
-        declared = declared.get("compound") or declared.get("mode")
-    if declared is not None and str(declared).strip().lower() in _REMAINDER_POLICIES:
-        return OWNER_REMAINDER
-    return DEFAULT_COMPOUND_OWNER
-
-
 class AttributionBook:
     """Per-object record of the votes that counted and the ones excluded.
 
@@ -135,13 +96,14 @@ class AttributionBook:
 
     def __init__(self) -> None:
         self._excluded: Dict[Any, List[Dict[str, Any]]] = {}
-        self._redirected: Dict[Any, int] = {}
-        self.totals: Dict[str, int] = {COUNTED: 0, SPAN_MISMATCH: 0, COMPOUND_TO_LEAD: 0}
+        #: every excluded vote that knows its span, as ``(vote, the surface it was cast on)``
+        self.held: List[Tuple[Any, str]] = []
+        self.totals: Dict[str, int] = {COUNTED: 0, SPAN_MISMATCH: 0}
         self.by_type: Dict[str, Dict[str, int]] = {}
 
     def _tally(self, reason: str, type_name: str) -> None:
         self.totals[reason] = self.totals.get(reason, 0) + 1
-        row = self.by_type.setdefault(str(type_name), {COUNTED: 0, SPAN_MISMATCH: 0, COMPOUND_TO_LEAD: 0})
+        row = self.by_type.setdefault(str(type_name), {COUNTED: 0, SPAN_MISMATCH: 0})
         row[reason] = row.get(reason, 0) + 1
 
     def counted(self, type_name: str, n: int = 1) -> None:
@@ -154,25 +116,21 @@ class AttributionBook:
     def placed(self, type_name: str) -> None:
         """A vote kept at placement (it will be tallied as a marker)."""
 
-    def exclude(self, key: Any, vote: Any, reason: str, *, surface: str = "",
-                counted_on: Any = None) -> None:
+    def exclude(self, key: Any, vote: Any, reason: str, *, surface: str = "") -> None:
         family, type_name, score = vote[0], vote[1], vote[2]
         rec = {"family": family, "type": type_name, "raw_score": round(float(score), 6),
                "cast_span": list(span_of(vote)) if span_of(vote) else None,
                "cast_surface": surface, "reason": reason}
-        if counted_on is not None:
-            rec["counted_on"] = str(counted_on)
+        if span_of(vote):
+            self.held.append((vote, surface))
         self._excluded.setdefault(key, []).append(rec)
         self._tally(reason, type_name)
-
-    def redirected_in(self, key: Any) -> None:
-        self._redirected[key] = self._redirected.get(key, 0) + 1
 
     def excluded(self, key: Any) -> List[Dict[str, Any]]:
         return list(self._excluded.get(key, ()))
 
     def touched(self, key: Any) -> bool:
-        return key in self._excluded or key in self._redirected
+        return key in self._excluded
 
     def entry(self, key: Any, markers: Sequence[Any]) -> Dict[str, Any]:
         """The ``vote_attribution`` inputs for one object: every counted span
@@ -185,6 +143,4 @@ class AttributionBook:
         return {"counted": len(counted),
                 "counted_marker_ids": [m.marker_id for m in counted],
                 "excluded": len(excl), "excluded_by_reason": dict(sorted(reasons.items())),
-                "excluded_votes": excl,
-                "redirected_in": self._redirected.get(key, 0),
-                "compound_owner_default": DEFAULT_COMPOUND_OWNER}
+                "excluded_votes": excl}

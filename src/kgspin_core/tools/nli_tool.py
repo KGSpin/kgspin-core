@@ -18,21 +18,20 @@ from kgspin_core.surface.parser_facts import as_read
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "cross-encoder/nli-deberta-v3-small"
-#: The hub commit the default model is loaded at. It applies to the default model only: another model is loaded at
-#: the revision its caller names (none = the hub's latest).
-DEFAULT_REVISION = "fa2804872c3b4bd748f38c0185cc85775361e735"
-#: ``revision`` not given: the default model's pinned commit for the default model, none for any other
-_UNSET = object()
-
-# Label indices for the CrossEncoder NLI model
-_LABEL_MAPPING = {0: "contradiction", 1: "entailment", 2: "neutral"}
+#: What a score means here, whatever order the model answers in.
+LABELS = ("entailment", "contradiction", "neutral")
 
 
-def _revision_for(model_name: str, revision: object) -> Optional[str]:
-    if revision is _UNSET:
-        return DEFAULT_REVISION if model_name == DEFAULT_MODEL else None
-    return None if revision is None else str(revision)
+def _label_order(model_name: str, model: object) -> Tuple[str, ...]:
+    """The model's outputs in order, read from its own ``config.id2label``: checkpoints order the three differently.
+    A model that does not name exactly the three is refused, never read in another model's order."""
+    config = getattr(model, "config", None) or getattr(getattr(model, "model", None), "config", None)
+    named = {int(k): str(v).strip().lower() for k, v in dict(getattr(config, "id2label", None) or {}).items()}
+    order = tuple(named[i] for i in sorted(named))
+    if sorted(order) != sorted(LABELS) or sorted(named) != list(range(len(LABELS))):
+        raise ValueError(f"entailment model {model_name!r}: its config names its outputs {named or 'nowhere'}; "
+                         f"expected {list(LABELS)} in some order")
+    return order
 
 
 class NLITool:
@@ -44,10 +43,14 @@ class NLITool:
     - Relationship verification with configurable hypothesis templates
     """
 
-    def __init__(self, model_name: str = DEFAULT_MODEL, revision: object = _UNSET):
+    def __init__(self, model_name: str, revision: str):
+        if not model_name or not revision:
+            raise ValueError(f"no entailment model: got name {model_name!r} and revision {revision!r}")
         self.model_name = model_name
-        self.revision: Optional[str] = _revision_for(model_name, revision)
+        self.revision = revision
         self._model = None
+        #: the model's outputs in order, as its own configuration names them; set at load
+        self._labels: Tuple[str, ...] = ()
 
     def _load_model(self):
         if self._model is None:
@@ -65,8 +68,10 @@ class NLITool:
                 assert_no_remote_code(self.model_name, self.revision)
                 return CrossEncoder(self.model_name, revision=self.revision, local_files_only=offline_now())
 
-            logger.info("Loading NLI model: %s@%s", self.model_name, self.revision or "latest")
-            self._model = load_offline_first(self.model_name, _load, kind="nli", revision=self.revision)
+            logger.info("Loading NLI model: %s@%s", self.model_name, self.revision)
+            model = load_offline_first(self.model_name, _load, kind="nli", revision=self.revision)
+            self._labels = _label_order(self.model_name, model)
+            self._model = model
         return self._model
 
     @property
@@ -97,7 +102,7 @@ class NLITool:
         probs = exp_scores / exp_scores.sum()
 
         return {
-            _LABEL_MAPPING[i]: float(probs[i])
+            self._labels[i]: float(probs[i])
             for i in range(len(probs))
         }
 
@@ -173,7 +178,7 @@ class NLITool:
             exp_scores = np.exp(scores - np.max(scores))
             probs = exp_scores / exp_scores.sum()
             results.append({
-                _LABEL_MAPPING[i]: float(probs[i])
+                self._labels[i]: float(probs[i])
                 for i in range(len(probs))
             })
         return results
@@ -184,14 +189,13 @@ _TOOLS: Dict[Tuple[str, Optional[str]], NLITool] = {}
 _TOOLS_LOCK = threading.Lock()
 
 
-def get_nli_tool(model_name: str = DEFAULT_MODEL, revision: object = _UNSET) -> NLITool:
-    """The shared NLITool for ``model_name`` at ``revision`` (not given: :data:`DEFAULT_REVISION` for the default
-    model, the hub's latest for any other; ``None``: the latest)."""
-    key = (model_name, _revision_for(model_name, revision))
+def get_nli_tool(model_name: str, revision: str) -> NLITool:
+    """The shared NLITool for ``model_name`` at ``revision``."""
+    key = (model_name, revision)
     with _TOOLS_LOCK:
         tool = _TOOLS.get(key)
         if tool is None:
-            tool = _TOOLS[key] = NLITool(model_name=key[0], revision=key[1])
+            tool = _TOOLS[key] = NLITool(model_name, revision)
     return tool
 
 
@@ -199,16 +203,3 @@ def reset_nli_tools() -> None:
     """Forget every shared tool (tests)."""
     with _TOOLS_LOCK:
         _TOOLS.clear()
-
-
-def check_entailment(premise: str, hypothesis: str) -> Dict[str, float]:
-    """
-    Check entailment between premise and hypothesis.
-
-    Main tool function callable by agents.
-
-    Returns:
-        Dict with "entailment", "contradiction", "neutral" scores.
-    """
-    tool = get_nli_tool()
-    return tool.check_entailment(premise, hypothesis)

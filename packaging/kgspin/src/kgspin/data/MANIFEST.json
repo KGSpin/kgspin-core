@@ -1,9 +1,9 @@
 {
  "files": [
   {
-   "bytes": 2006019,
+   "bytes": 2054614,
    "path": "bundle/twowiki.compiled.json",
-   "sha256": "2a945b5d4187791dbcf2545afc2e850a170dac6a41cea03b96eb9d94861443de",
+   "sha256": "37862bf2409335cf404ed3b9f9fd3bd5c00c5463b76c441d8967361e9bc82cb7",
    "source": {
     "commit": "6e015a81157ea0238bb00aae6f0319645c976d38",
     "path": "examples/twowiki.compiled.json",
@@ -23,9 +23,9 @@
    }
   },
   {
-   "bytes": 4236,
+   "bytes": 5733,
    "path": "flows/discovery_deep.FLOW.yaml",
-   "sha256": "09f2d88d5299066c465c2f998dcb1906e56b5806aae058773a99d95956f04736",
+   "sha256": "10d21eed5bc0c82150d04d4066444fbd6c74dec618ab02869a0ae01d539ce63a",
    "source": {
     "commit": "6e015a81157ea0238bb00aae6f0319645c976d38",
     "path": "references/flows/discovery_deep.FLOW.yaml",

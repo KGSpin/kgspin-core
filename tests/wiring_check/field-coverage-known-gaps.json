@@ -1,7 +1,7 @@
 {
  "format": "kgspin-wiring-known-gaps/2",
- "about": "The behavioural fields of the schema of record that the field-coverage check does not count as tagged by a passage and read on the flow, each accepted by review with its class and a true reason; a `not_a_lever` entry also names the `basis` the check verifies against the schema. Containers and fields outside the engine are not listed: they are in neither count. An entry on a field the bed manifest tags names the tagged passages in `overrides` and says why each tag grades nothing. The check fails on any other field with no passage, read site or path, and on an entry that what it can verify contradicts (an entry for a field that now passes all three must be removed). Shrink the real gaps; grow this list only with a reviewer's acceptance.",
- "schema_version": "6.3.49",
+ "about": "The behavioural fields of the schema of record that the field-coverage check neither counts as moving a passage's graph nor as known debt, each accepted by review with its class and a true reason; a `not_a_lever` entry also names the `basis` the check verifies against the schema. Containers and fields outside the engine are not listed: they are in neither count. An entry on a field the bed manifest tags names the tagged passages in `overrides` and says why each tag grades nothing. The check fails on any other field with no passage, read site or path, and on an entry that what it can verify contradicts (an entry for a field that now passes all three must be removed). Shrink the real gaps; grow this list only with a reviewer's acceptance.",
+ "schema_version": "6.3.55",
  "flow": "lorem_deep",
  "classes": {
   "not_a_lever": "no passage could exercise it (a version tag, a retired key, prose, a pin, an invariant with one legal value, a field read only outside extraction)",
@@ -53,14 +53,6 @@
    "class": "no_passage",
    "reason": "No passage: the factor applies only to a name embedded in a master-data record's name, and no passage has one."
   },
-  "gliner_label_aliases": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`gliner_label_aliases`). The schema refuses it beside the bundle's gliner_label_mode plain_set."
-  },
-  "gliner_label_mode": {
-   "class": "exercised_not_asserted",
-   "reason": "plain_set decides the labels every GLiNER proposal is asked for, so every passage runs under it, but no ideal fact depends on it as against the other mode."
-  },
   "identity/bundle_schema_version": {
    "class": "not_a_lever",
    "basis": "identity",
@@ -76,34 +68,13 @@
    "basis": "retired",
    "reason": "Retired since schema 6.3.47: the compiler refuses the key and kgspin-core never reads it."
   },
-  "identity_resolution/null_prior/arm": {
-   "class": "exercised_not_asserted",
-   "reason": "E577 arms the null prior on the common alias Orchard, but its ideal graph states only the entity Orchard (COMPANY) and no other relationship: it encodes no master binding, so no fact depends on the prior.",
-   "overrides": [
-    "E577"
-   ]
-  },
-  "identity_resolution/null_prior/weight": {
-   "class": "exercised_not_asserted",
-   "reason": "E577 sets the null-prior weight, but its ideal graph encodes no master binding, so no fact depends on it.",
-   "overrides": [
-    "E577"
-   ]
-  },
   "identity_resolution/null_prior/weight_source": {
    "class": "exercised_not_asserted",
-   "reason": "E577 sets the null-prior weight source, but its ideal graph encodes no master binding, so no fact depends on it.",
+   "reason": "E577 and NP01 set the null-prior weight source, but their ideal graphs encode no master binding, so no fact depends on it.",
    "overrides": [
-    "E577"
+    "E577",
+    "NP01"
    ]
-  },
-  "identity_resolution/null_prior_by_genre/<GENRE_ID>/arm": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`identity_resolution.null_prior_by_genre`)."
-  },
-  "identity_resolution/null_prior_by_genre/<GENRE_ID>/weight": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`identity_resolution.null_prior_by_genre`)."
   },
   "identity_resolution/null_prior_by_genre/<GENRE_ID>/weight_source": {
    "class": "bundle_unset",
@@ -116,21 +87,19 @@
   },
   "list_vote/min_margin": {
    "class": "no_passage",
-   "reason": "No passage: the compiler fills 0.4; the margin decides only a list whose members vote for different types, and every listed passage's members share one type."
+   "reason": "No passage: the margin decides only a list whose members vote for different types, and every listed passage's members share one type."
   },
   "ner_models/dependency_roles": {
    "class": "exercised_not_asserted",
    "reason": "The parser's dependency-label map, read at every run's entry and by every bind and seating rule, but no ideal fact depends on a particular entry of it."
   },
-  "ner_models/merge": {
-   "class": "not_a_lever",
-   "basis": "deployment_pin",
-   "reason": "Decides between two models' hits on one span; the lorem bundle declares one model, so there is nothing to merge and no passage can exercise it."
+  "ner_models/label_map": {
+   "class": "no_passage",
+   "reason": "No passage: every passage's detector labels are read through it, at the bundle's one map, and no passage is written for another reading of a label."
   },
-  "ner_models/models": {
-   "class": "not_a_lever",
-   "basis": "deployment_pin",
-   "reason": "The installed model records (name, version, artifact sha256): a deployment pin, not a value a passage could vary."
+  "ner_models/merge": {
+   "class": "no_passage",
+   "reason": "No passage: it decides between two spaCy models' hits on one span, and each flow of the bed names one, so there is nothing to merge."
   },
   "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/agentic_only": {
    "class": "not_a_lever",
@@ -172,8 +141,8 @@
    "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
   },
   "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth/match/ranking": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`master_growth`, experimental, schema 6.3.49)."
+   "class": "no_passage",
+   "reason": "No passage yet (experimental, schema 6.3.49): master growth decides whether a name not in the master data is added to it, across documents; a lorem passage is one document, and the passages for it are pending in the bed manifest."
   },
   "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/master_growth/match/threshold": {
    "class": "no_passage",
@@ -227,19 +196,6 @@
     "E001"
    ]
   },
-  "ontology/<SPACY_TYPE>/stoplist": {
-   "class": "no_passage",
-   "reason": "No passage: no passage text holds an ORG-tier stoplist word (Act, Statute, Regulation, Directive, Ordinance). The tag on GN2040 grades nothing, and NW01 to NW06 hold an entry of the type's own list.",
-   "overrides": [
-    "GN2040",
-    "NW01",
-    "NW02",
-    "NW03",
-    "NW04",
-    "NW05",
-    "NW06"
-   ]
-  },
   "protagonist/declaration_type": {
    "class": "exercised_not_asserted",
    "reason": "Every passage with a main entity (E1616, E1622, E3117, GS0184, L27a, L31a) declares a COMPANY protagonist, but no ideal fact depends on the declared type alone. The tag on GN2085 grades nothing: it runs with no protagonist.",
@@ -251,31 +207,41 @@
    "class": "no_passage",
    "reason": "No passage: the floor (2) decides only a declared name shorter than it, and every main entity (SpinCo) is longer."
   },
-  "relation_model/backend": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relation_model`). The extract_relationships_hmodule step runs the relation model on the engine's defaults (tools/relation_model.py), so the defaults are exercised, but the bundle sets no value a passage could be tagged for."
-  },
   "relation_model/entity_threshold": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relation_model`). The extract_relationships_hmodule step runs the relation model on the engine's defaults (tools/relation_model.py), so the defaults are exercised, but the bundle sets no value a passage could be tagged for."
+   "class": "no_passage",
+   "reason": "No passage: the relation model reads it on every passage, at its starting value, and no passage depends on another value."
   },
   "relation_model/labels_per_pair": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relation_model`). The extract_relationships_hmodule step runs the relation model on the engine's defaults (tools/relation_model.py), so the defaults are exercised, but the bundle sets no value a passage could be tagged for."
-  },
-  "relation_model/model": {
-   "class": "not_a_lever",
-   "basis": "deployment_pin",
-   "reason": "Which relation-model checkpoint runs: a pin chosen once with the backend, not a value a passage could vary."
+   "class": "no_passage",
+   "reason": "No passage: the relation model reads it on every passage, at its starting values, and no passage depends on how many labels a pair keeps."
   },
   "relation_model/relation_threshold": {
    "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relation_model`). The extract_relationships_hmodule step runs the relation model on the engine's defaults (tools/relation_model.py), so the defaults are exercised, but the bundle sets no value a passage could be tagged for."
+   "reason": "The lorem bundle writes it null: each step uses its own cut-off, and no passage's own setting of it is tagged."
   },
-  "relation_model/revision": {
-   "class": "not_a_lever",
-   "basis": "deployment_pin",
-   "reason": "Which revision of the relation model's weights runs: a pin, not a value a passage could vary."
+  "relationship_defaults/precision/licensing_cue/bare_and_is_a_boundary": {
+   "class": "no_passage",
+   "reason": "No passage changes it for the whole bundle. The engine reads both levels by one rule (`capabilities/relationship_precision`), and LW04 tests the same key on one relationship."
+  },
+  "relationship_defaults/precision/licensing_cue/clause_separators": {
+   "class": "no_passage",
+   "reason": "No passage changes it for the whole bundle. The engine reads both levels by one rule (`capabilities/relationship_precision`), and LW03 and LW04 test the same key on one relationship."
+  },
+  "relationship_defaults/precision/licensing_cue/cue_window_tokens": {
+   "class": "no_passage",
+   "reason": "No passage: the window is read only where no parse reads the sentence, and every flow of the bed parses."
+  },
+  "relationship_defaults/precision/licensing_cue/refuse_cross_clause": {
+   "class": "no_passage",
+   "reason": "No passage changes it for the whole bundle. The engine reads both levels by one rule (`capabilities/relationship_precision`), and LW01 tests the same key on one relationship."
+  },
+  "relationship_defaults/precision/licensing_cue/require_cue_in_clause": {
+   "class": "no_passage",
+   "reason": "No passage changes it for the whole bundle. The engine reads both levels by one rule (`capabilities/relationship_precision`), and LW02 tests the same key on one relationship."
+  },
+  "relationship_defaults/precision/licensing_cue/weight": {
+   "class": "no_passage",
+   "reason": "No passage changes it for the whole bundle. The engine reads both levels by one rule (`capabilities/relationship_precision`), and LW05 and LW06 test the same key on one relationship."
   },
   "relationship_defaults/seat_choice/anchor_attachment_seat": {
    "class": "bundle_unset",
@@ -291,7 +257,7 @@
   },
   "relationship_defaults/seat_choice/list_member_seat": {
    "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationship_defaults.seat_choice`). Absent, the weighted seat choice is off."
+   "reason": "The lorem bundle sets it per relationship, not here (`relationship_defaults.seat_choice`). Absent, a list member's vote is not cast."
   },
   "relationship_defaults/seat_choice/lone_candidate_keeps_type": {
    "class": "bundle_unset",
@@ -309,13 +275,9 @@
    "class": "exercised_not_asserted",
    "reason": "Set (true) on four binds; E021, E104, E114 and E115 fire a bind that carries it, but no ideal fact depends on the bound object's own type vote."
   },
-  "relationships/<REL_NAME>/contradictors": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationships.<REL>.contradictors`)."
-  },
   "relationships/<REL_NAME>/cue_fold": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationships.<REL>.cue_fold`)."
+   "class": "no_passage",
+   "reason": "The lorem bundle writes it empty for every relationship: a cue matches its exact form only. No passage writes a cue in another form."
   },
   "relationships/<REL_NAME>/cues/tokens/ref": {
    "class": "bundle_unset",
@@ -386,29 +348,25 @@
     "E1568"
    ]
   },
-  "relationships/<REL_NAME>/negation/position": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationships.<REL>.negation[].position`). E043's negation runs on the default."
-  },
-  "relationships/<REL_NAME>/negation/window": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationships.<REL>.negation[].window`). E043's negation runs on the default."
-  },
   "relationships/<REL_NAME>/precision/citation_shape_sieve/enabled": {
    "class": "no_passage",
-   "reason": "No passage: no passage text has a citation shape ('et al.')."
+   "reason": "No passage: the lorem bundle writes it only to switch the sieve off on relationships whose passages hold no such name."
   },
   "relationships/<REL_NAME>/precision/citation_shape_sieve/reject_pattern": {
+   "class": "bundle_unset",
+   "reason": "The lorem bundle writes it once for every relationship (`relationship_defaults.precision`), not here. A list written here replaces that one, by the rule CU03 tests on `inversion_cues`."
+  },
+  "relationships/<REL_NAME>/precision/generic_endpoint_sieve/enabled": {
    "class": "no_passage",
-   "reason": "No passage: no passage text has a citation shape ('et al.')."
+   "reason": "No passage: the lorem bundle writes it only to switch the sieve off on relationships whose passages hold no such name."
+  },
+  "relationships/<REL_NAME>/precision/generic_endpoint_sieve/generic_noun_lexicon": {
+   "class": "bundle_unset",
+   "reason": "The lorem bundle writes it once for every relationship (`relationship_defaults.precision`), not here. A list written here replaces that one, by the rule CU03 tests on `inversion_cues`."
   },
   "relationships/<REL_NAME>/precision/licensing_cue/cue_window_tokens": {
-   "class": "no_passage",
-   "reason": "No passage: the window is read only where no parse reads the sentence, and every flow of the bed parses."
-  },
-  "relationships/<REL_NAME>/reading_order_first_seat": {
-   "class": "exercised_not_asserted",
-   "reason": "Set (subject) on four predicates and read on their anchor hits (E021, E043, E217, E1568, E3117), but no ideal fact depends on it apart from the other seating rules."
+   "class": "bundle_unset",
+   "reason": "The lorem bundle writes it once for every relationship (`relationship_defaults.precision`), not here."
   },
   "relationships/<REL_NAME>/relation_kind": {
    "class": "exercised_not_asserted",
@@ -422,28 +380,24 @@
    ]
   },
   "relationships/<REL_NAME>/seat_choice/anchor_attachment_seat": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationships.<REL>.seat_choice`). Absent, the weighted seat choice is off."
-  },
-  "relationships/<REL_NAME>/seat_choice/list_member_seat": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationships.<REL>.seat_choice`). Absent, the weighted seat choice is off."
+   "class": "no_passage",
+   "reason": "No passage: every relationship that weighs its seats writes the starting value, and no passage shows another."
   },
   "relationships/<REL_NAME>/seat_choice/lone_candidate_keeps_type": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationships.<REL>.seat_choice`). Absent, the weighted seat choice is off."
+   "class": "no_passage",
+   "reason": "No passage: every relationship that weighs its seats writes the starting value, and no passage shows another."
   },
   "relationships/<REL_NAME>/seat_choice/passive_voice": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationships.<REL>.seat_choice`). Absent, the weighted seat choice is off."
+   "class": "no_passage",
+   "reason": "No passage: every relationship that weighs its seats writes the starting value, and no passage shows another."
   },
   "relationships/<REL_NAME>/seat_prior_seeding_floor/object": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationships.<REL>.seat_prior_seeding_floor.object`)."
+   "class": "no_passage",
+   "reason": "No passage: every relationship writes `any`, the starting value, and no passage sets a floor."
   },
   "relationships/<REL_NAME>/seat_prior_seeding_floor/subject": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`relationships.<REL>.seat_prior_seeding_floor.subject`)."
+   "class": "no_passage",
+   "reason": "No passage: every relationship writes `any`, the starting value, and no passage sets a floor."
   },
   "relationships/<REL_NAME>/self_loop": {
    "class": "exercised_not_asserted",
@@ -467,6 +421,11 @@
    "overrides": [
     "GN0153"
    ]
+  },
+  "tuned_with": {
+   "class": "not_a_lever",
+   "basis": "no_extraction_read",
+   "reason": "A tuning tool's record of the models that ran: the end of a run compares it with the models that answered and reports the result, and no extraction step reads it."
   },
   "vocabulary/abbreviations": {
    "class": "no_passage",
@@ -509,6 +468,10 @@
    "reason": "Not read on the lorem_deep flow: its one reader is the zero_determiner sieve of clean_candidates, which lorem_deep does not declare (the lorem bundle does not set it either).",
    "step": "clean_candidates.sieves.zero_determiner"
   },
+  "vocabulary/family_name_position": {
+   "class": "no_passage",
+   "reason": "Read only by the name-evidence test, for a candidate beside an office title that no detector called a person; every person in the passages has such a vote. kgspin-core's tests/execution/test_impact_batch3_20260922.py exercises it."
+  },
   "vocabulary/function_words": {
    "class": "exercised_not_asserted",
    "reason": "Every passage holds function words, but no ideal fact depends on a particular entry."
@@ -526,13 +489,12 @@
    "reason": "E013, FN23a, GS0605 and L31a hold 'and', but the bed and the engine source do not show an ideal fact that depends on the list (FN23a's listed competitors each also have a model proposal)."
   },
   "vocabulary/list_introducers": {
-   "class": "bundle_unset",
-   "reason": "The lorem bundle does not set this value (`vocabulary.list_introducers`). Surface v2 reads it only when present; E1622, FN23a and GS0605 carry 'include'."
+   "class": "no_passage",
+   "reason": "The lorem bundle writes it empty. Surface v2 reads it; E1622, FN23a and GS0605 carry 'include', and no passage runs with a word in the list."
   },
   "vocabulary/name_connectives": {
-   "class": "not_on_flow",
-   "reason": "Not read on the lorem_deep flow: its one reader is the birth_slugs step (the fan-out flows), which lorem_deep does not run.",
-   "step": "birth_slugs"
+   "class": "no_passage",
+   "reason": "Read where a signature block's name in capitals is cut from its line (preprocess_layout), and by the birth_slugs step of the fan-out flows. No passage signs for a company whose name holds a connective."
   },
   "vocabulary/name_token_patterns": {
    "class": "exercised_not_asserted",
@@ -548,7 +510,7 @@
   },
   "vocabulary/office_titles_adjacency_requires": {
    "class": "exercised_not_asserted",
-   "reason": "GS0184 and L31a put a title beside a name, but no ideal fact depends on the adjacency setting."
+   "reason": "On the checked flow GS0184 and L31a put a title beside a name, but no ideal fact depends on the adjacency setting. NT07 and NT09 depend on it, on fan-out flow variants; the bed manifest has no row for a pack setting, so no passage is tagged at it."
   },
   "vocabulary/past_participle": {
    "class": "exercised_not_asserted",

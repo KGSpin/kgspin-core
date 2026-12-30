@@ -117,9 +117,9 @@ def test_passive_voice_is_declared_per_relationship():
 
 
 def test_the_old_key_is_refused_with_no_alias():
-    # no alias, no fallback - the retired key is refused at load like every retired seat_choice key
+    # no alias, no fallback - it is a key the schema does not declare
     for v in ("subject", "object"):
-        with pytest.raises(ValueError, match="passive_subject_seat: retired"):
+        with pytest.raises(ValueError, match="passive_subject_seat: not a seat-choice key"):
             SC.seat_spec(_bundle(passive_subject_seat=v), "builds_on")
 
 

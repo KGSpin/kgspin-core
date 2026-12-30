@@ -88,7 +88,8 @@ def _detect(monkeypatch, *, doc, spacy_hits=(), gliner_hits=(), components=("spa
     import re
     from kgspin_core.capabilities import CAPABILITIES
     from kgspin_core.execution.ner import gliner as G
-    from kgspin_core.flow.compiler import CompiledStep
+    from tests._ner_models_double import models
+    from tests._step import compiled_step
     from kgspin_core.flow.state import FlowState
     from tests.flow.test_phaseb_discovery_wiring import _Ctx  # type: ignore
 
@@ -116,13 +117,14 @@ def _detect(monkeypatch, *, doc, spacy_hits=(), gliner_hits=(), components=("spa
                         lambda bundle: ["Dr."])  # noqa: ARG005
     ctx = _Ctx()
     st = FlowState(); st.put("document", [doc])
-    SPINE_BINDINGS.handler("preprocess_layout")(st, CompiledStep(0, CAPABILITIES["preprocess_layout"], (), {}), ctx)
-    SPINE_BINDINGS.handler("chunk_text")(st, CompiledStep(
-        1, CAPABILITIES["chunk_text"], (), {"max_chars": max_chars, "overlap": overlap}), ctx)
-    knobs = {"components": list(components)}
+    SPINE_BINDINGS.handler("preprocess_layout")(st, compiled_step(0, CAPABILITIES["preprocess_layout"], (), {}), ctx)
+    SPINE_BINDINGS.handler("chunk_text")(st, compiled_step(
+        1, CAPABILITIES["chunk_text"], (), {
+            "max_chars": max_chars, "min_chars": max_chars // 2, "overlap": overlap}), ctx)
+    knobs = {"models": models(*components)}
     if birth_components:
         knobs["birth_components"] = list(birth_components)
-    SPINE_BINDINGS.handler("detect_entities")(st, CompiledStep(
+    SPINE_BINDINGS.handler("detect_entities")(st, compiled_step(
         2, CAPABILITIES["detect_entities"], (), knobs), ctx)
     by = {_normalize(o.attributes["surface"]): o for o in st.get("entity_candidate")}
     return st, by
@@ -158,20 +160,20 @@ def test_MUSTFAIL_a_one_mention_bounded_three_ways_is_one_object(monkeypatch):
     obj = people[0]
     # freeze 6 (D4): no decoration is declared here ("Dame" is no declared
     # honorific, "CEO" no declared role), so both GLiNER bounds are maximal name
-    # cores and compete on producer boundary votes — GLiNER's 0.9 beats 0.7.
+    # cores, and the longest one shaped like a name stands (no score chooses a spelling).
     # (The declared-decoration case is the Dr. Smith MUST-FAIL below.)
-    assert obj.attributes["surface"] == "Dana Voss, CEO"
+    assert obj.attributes["surface"] == "Dame Dana Voss"
     assert obj.attributes["surface_basis"] == "name_core"
     # SUPERSEDES the
     # pooling half of this pin: identity is still ONE object, but with no
     # declared decoration the three bounds are three name cores, and a vote
     # counts only on the core it was cast on — the spaCy "Dana Voss" and the
-    # GLiNER "Dame Dana Voss" votes are excluded `span_mismatch` (ledger).
+    # GLiNER "Dana Voss, CEO" votes are excluded `span_mismatch` (ledger).
     assert {"gliner"} == {m.family for m in obj.markers}
     assert len([m for m in obj.markers if m.family == "gliner"]) == 1, "only the canonical bound's vote counts"
     va = [e for e in st.signals.events if e.mechanism == "vote_attribution" and e.object_id == obj.object_id]
     assert va and va[0].inputs["excluded_by_reason"] == {"span_mismatch": 2}
-    assert set(obj.attributes["aliases"]) >= {"Dana Voss", "Dame Dana Voss"}
+    assert set(obj.attributes["aliases"]) >= {"Dana Voss", "Dana Voss, CEO"}
     ev = [e for e in st.signals.events if e.mechanism == MI.MENTION_CLUSTER]
     assert ev and ev[0].object_id == obj.object_id
 
@@ -237,7 +239,8 @@ def test_e_no_overlapping_variants_adds_nothing(monkeypatch):
                      spacy_hits=[("Kestrel Labs", "ORG"), ("Dana Voss", "PERSON")])
     for o in by.values():
         assert not {"surface_basis", "cluster_variants", "aliases"} & set(o.attributes)
-    assert not [e for e in st.signals.events if e.mechanism == MI.MENTION_CLUSTER]
+    assert not [e for e in st.signals.events if e.mechanism == MI.MENTION_CLUSTER
+                and e.inputs["reason_code"] != "name_readings_raised"]
 
 
 # ============================================================ fan-out attachment
@@ -324,12 +327,12 @@ def test_typer_vote_longer_than_the_born_mention_is_not_pooled_onto_it(monkeypat
     st, by = _detect(monkeypatch, doc=doc, components=("spacy", "gliner"),
                      birth_components=("spacy",),
                      spacy_hits=[("Nova", "PRODUCT")],
-                     gliner_hits=[("Kestrel Nova", "COMPANY", 0.9), ("Nova", "COMMERCIAL_OFFERING", 0.8)])
+                     gliner_hits=[("Kestrel Nova", "COMPANY", 0.9), ("Nova", "CORPORATE_LEADER", 0.8)])
     assert "nova" in by and "kestrel nova" not in by, sorted(by)
     fams = _families(by["nova"])
     if not any(f == "gliner" for f, _t in fams):
         pytest.skip("the test double bundle declares no GLiNER labels")
-    assert ("gliner", "COMMERCIAL_OFFERING") in fams, "the exact-span typer vote is placed"
+    assert ("gliner", "CORPORATE_LEADER") in fams, "the exact-span typer vote is placed"
     assert ("gliner", "COMPANY") not in fams, "the longer span's vote is not pooled onto the nested name"
 
 
@@ -341,7 +344,7 @@ _W = {"anchor": {"value": 0.85}, "role": {"value": 0.7}, "gliner": {"value": 0.7
       "spacy": {"value": 0.7}, "master_data": {"value": 0.9}}
 
 
-def _decomp_ctx(master=None, determiners=(), titles=("CEO",), vocab_titles=True):
+def _decomp_ctx(master=None, determiners=(), titles=("CEO",), vocab_titles=True, policy="core"):
     from tests.flow.test_phaseb_discovery_wiring import _ArtifactDouble  # type: ignore
 
     class _B(_ArtifactDouble):
@@ -349,22 +352,23 @@ def _decomp_ctx(master=None, determiners=(), titles=("CEO",), vocab_titles=True)
         TIERS = {"ORG": ["COMPANY"], "PRODUCT": ["COMMERCIAL_OFFERING"],
                  "PERSON": ["PERSON", "CORPORATE_LEADER"]}
         ONTOLOGY = {
-            "COMPANY": {"keywords": [], "anchors": [], "stoplist": [], "negation": [],
+            "COMPANY": {"keywords": [], "anchors": [], "stoplist": {}, "negation": [],
                         "evidence_weights": _W},
-            "COMMERCIAL_OFFERING": {"keywords": [], "anchors": [], "stoplist": [], "negation": [],
+            "COMMERCIAL_OFFERING": {"keywords": [], "anchors": [], "stoplist": {}, "negation": [],
                                     "evidence_weights": _W},
-            "PERSON": {"keywords": [], "stoplist": [], "negation": [], "evidence_weights": _W,
+            "PERSON": {"keywords": [], "stoplist": {}, "negation": [], "evidence_weights": _W,
                        "anchors": [{"tokens": ["Dr."], "position": "leading", "surface": "strip",
                                     "source": "linguistic/vocabulary/honorifics"}]},
-            "CORPORATE_LEADER": {"keywords": [], "stoplist": [], "negation": [], "evidence_weights": _W,
+            "CORPORATE_LEADER": {"keywords": [], "stoplist": {}, "negation": [], "evidence_weights": _W,
                                  "anchors": [{"tokens": list(titles), "position": "adjacent",
                                               "source": "linguistic/vocabulary/office_titles"}]},
         }
+        ONTOLOGY = {t: {**spec, "surface_policy": policy} for t, spec in ONTOLOGY.items()}
+        ONTOLOGY = {t: {**spec, "model_label": t} for t, spec in ONTOLOGY.items()}
         RELATIONSHIPS = {"offers": {"anchors": ["offers"], "signal_strength": 0.3,
                                     "subject_types": ["COMPANY"],
                                     "object_types": ["COMMERCIAL_OFFERING"], "symmetric": False}}
-        # vocab_titles=False is the COMPILED shape: the office_titles ref is inlined into the adjacent anchor
-        # entry and the vocabulary block itself is absent
+        # vocab_titles=False: the titles are written on the adjacent anchor alone, and no `office_titles` is declared
         VOCABULARY = {"honorifics": ["Dr."], **({"office_titles": list(titles)} if vocab_titles else {}),
                       **({"definite_determiners": list(determiners)} if determiners else {})}
 
@@ -375,10 +379,10 @@ def _decomp_ctx(master=None, determiners=(), titles=("CEO",), vocab_titles=True)
 
 
 def _detect6(monkeypatch, *, doc, spacy_hits=(), gliner_hits=(), master=None, determiners=(), titles=("CEO",),
-             vocab_titles=True):
+             vocab_titles=True, policy="core"):
     """`_detect` on the decomposition double (declared honorifics / roles / offers)."""
     import tests.flow.test_phaseb_discovery_wiring as W  # type: ignore
-    ctx = _decomp_ctx(master, determiners, titles, vocab_titles)
+    ctx = _decomp_ctx(master, determiners, titles, vocab_titles, policy)
     monkeypatch.setattr(W, "_Ctx", lambda: ctx)
     st, by = _detect(monkeypatch, doc=doc, spacy_hits=spacy_hits, gliner_hits=gliner_hits)
     monkeypatch.setattr("kgspin_core.execution._honorific_coalescence.get_bundle_honorifics",
@@ -407,51 +411,20 @@ def test_MUSTFAIL_decomposition_name_core_honorific_and_role(monkeypatch):
     assert obj.attributes["surface_basis"].startswith("name_core")
 
 
-def test_MUSTFAIL_a_maker_with_its_own_company_vote_splits_off(monkeypatch):
-    """Lenovo / ThinkStation PGX: the maker's OWN GLiNER company hit splits it off
-    (even though "Lenovo" is never written alone); the remainder is the product."""
-    doc = "Lorem ipsum. The Lenovo ThinkStation PGX ships to lorem labs.\n"
-    st, by = _detect6(monkeypatch, doc=doc,
-                      gliner_hits=[("Lenovo ThinkStation PGX", "COMMERCIAL_OFFERING", 0.8),
-                                   ("Lenovo", "COMPANY", 0.7)])
+def test_a_compound_is_one_candidate_here_and_a_vote_on_its_part_is_held(monkeypatch):
+    """"the <Maker> <Product> platform": the lower-case edges are decorations by shape. Detection cuts nothing: the
+    whole is the candidate, its lead and remainder are raised as its readings, and the company vote cast on the lead
+    counts for no whole. It is held for that part (``test_compound_name_readings`` has the choice)."""
+    doc = "Lorem ipsum. We ported it to the Quorvex Vela platform last year.\n"
+    st, by = _detect6(monkeypatch, doc=doc, gliner_hits=[("the Quorvex Vela platform", "COMMERCIAL_OFFERING", 0.8),
+                                                         ("Quorvex", "COMPANY", 0.9)])
     _need_gliner(by, st)
-    assert {"lenovo", "thinkstation pgx"} <= set(by), sorted(by)
-    assert "lenovo thinkstation pgx" not in by
-    assert ("gliner", "COMPANY") in _families(by["lenovo"])
-    assert ("gliner", "COMPANY") not in _families(by["thinkstation pgx"])
-    # the offering
-    # vote was cast on the full compound "Lenovo ThinkStation PGX"; under the
-    # DEFAULT surface policy (`compound_to_lead`, pending blueprint) it counts
-    # for the lead and is recorded as excluded on the remainder.
-    assert not by["thinkstation pgx"].markers.all()
-    assert ("gliner", "COMMERCIAL_OFFERING") in _families(by["lenovo"])
-    assert "Lenovo ThinkStation PGX" in by["thinkstation pgx"].attributes["aliases"]
-    assert by["thinkstation pgx"].attributes["maker_split"][0]["maker"] == "Lenovo"
-
-
-def test_MUSTFAIL_generic_head_is_a_decoration_and_the_maker_splits(monkeypatch):
-    """NMS Vela: "the NMS Vela platform" — 'the' and 'platform' are lower-case
-    generic edges (decorations by SHAPE, no list); NMS splits off on its own vote."""
-    doc = "Lorem ipsum. We ported it to the NMS Vela platform last year.\n"
-    st, by = _detect6(monkeypatch, doc=doc,
-                      gliner_hits=[("the NMS Vela platform", "COMMERCIAL_OFFERING", 0.8),
-                                   ("NMS", "COMPANY", 0.9)])
-    _need_gliner(by, st)
-    assert {"nms", "vela"} <= set(by), sorted(by)
-    assert "the NMS Vela platform" in by["vela"].attributes["aliases"]
-    assert ("gliner", "COMPANY") not in _families(by["vela"])
-
-
-def test_MUSTFAIL_a_mastered_maker_splits_with_no_standalone_mention(monkeypatch):
-    """(A): "Apple M1" with Apple mastered splits, although "Apple" is never
-    written alone and no producer bounded it — master data is company evidence."""
-    doc = "Lorem ipsum. The benchmark ran on an Apple M1 laptop.\n"
-    st, by = _detect6(monkeypatch, doc=doc,
-                      gliner_hits=[("Apple M1", "COMMERCIAL_OFFERING", 0.8)],
-                      master={"apple": {"type": "COMPANY", "id": "md:apple", "surface": "Apple"}})
-    _need_gliner(by, st)
-    assert {"apple", "m1"} <= set(by), sorted(by)
-    assert by["m1"].attributes["maker_split"][0]["evidence"] == "master_alias"
+    assert "quorvex vela" in by and not {"quorvex", "vela"} & set(by), sorted(by)
+    whole = by["quorvex vela"]
+    assert _families(whole) == [("gliner", "COMMERCIAL_OFFERING")]
+    surface = whole.attributes["surface"]
+    assert [(surface[a:b], surface[c:d]) for a, b, c, d in whole.attributes["name_readings"]] == [("Quorvex", "Vela")]
+    assert [(doc[slice(*v["span"])], v["family"], v["type"]) for v in st.part_votes] == [("Quorvex", "gliner", "COMPANY")]
 
 
 @pytest.mark.parametrize("hits", [
@@ -474,22 +447,6 @@ def test_bug842_a_company_full_name_that_is_a_master_record_is_never_maker_split
     _need_gliner(by, st)
     assert "velorix systems" in by and "systems" not in by, sorted(by)
     assert not by["velorix systems"].attributes.get("maker_split")
-
-
-def test_MUSTFAIL_the_nvidia_h100_is_two_objects(monkeypatch):
-    """The question: "the NVIDIA H100 is the best product" → NVIDIA
-    (COMPANY vote) + H100 (offering vote), never one entity "nvidia h100".
-    (That the base engine's `offers` edge still forms is a bed/fixture leg.)"""
-    doc = "Lorem ipsum. We think the NVIDIA H100 is the best product.\n"
-    st, by = _detect6(monkeypatch, doc=doc,
-                      gliner_hits=[("NVIDIA H100", "COMMERCIAL_OFFERING", 0.85),
-                                   ("NVIDIA", "COMPANY", 0.9)])
-    _need_gliner(by, st)
-    assert "nvidia h100" not in by and {"nvidia", "h100"} <= set(by), sorted(by)
-    assert ("gliner", "COMPANY") in _families(by["nvidia"])
-    # the compound's offering vote follows the default surface policy
-    # (`compound_to_lead`) — H100 must earn its own quorum on its own interval
-    assert ("gliner", "COMMERCIAL_OFFERING") not in _families(by["h100"])
 
 
 def test_MUSTFAIL_a_product_fragment_spacy_calls_org_still_pools(monkeypatch):
@@ -525,40 +482,6 @@ def test_textual_recurrence_alone_never_splits_a_name(monkeypatch):
     _need_gliner(by, st)
     assert "securities and exchange commission" not in by or "u s securities and exchange commission" in by, sorted(by)
     assert not any(o.attributes.get("maker_split") for o in by.values())
-
-
-def test_a_born_standalone_maker_with_its_own_company_vote_splits(monkeypatch):
-    """Sony / PlayStation 5: "Sony" is born on its own (a GLiNER company vote
-    there) and also leads the product name; it splits off."""
-    doc = "Lorem ipsum. Sony reported results. The Sony PlayStation 5 sold well.\n"
-    st, by = _detect6(monkeypatch, doc=doc,
-                      gliner_hits=[("Sony PlayStation 5", "COMMERCIAL_OFFERING", 0.8)],
-                      spacy_hits=[("Sony", "COMPANY")])
-    _need_gliner(by, st)
-    if "sony playstation 5" in by:
-        pytest.skip("spaCy's 'Sony' inside the product joined the cluster differently")
-    assert {"sony", "playstation 5"} <= set(by), sorted(by)
-
-
-def test_a_maker_never_absorbs_its_products(monkeypatch):
-    """Tech-funnel finding (freeze 6b, news_bfdf9b2ce1ea03c4): with "Microsoft
-    365" written alone (an offering) and "Microsoft" (own GLiNER company hit)
-    nested in "Microsoft 365 Personal", the split is the MAKER with company
-    evidence — never "Microsoft 365" on recurrence — and the maker object never
-    takes the product's name as an alias."""
-    doc = ("Lorem ipsum. Microsoft 365 is sold widely. "
-           "The Microsoft 365 Personal plan costs lorem.\n")
-    st, by = _detect6(monkeypatch, doc=doc,
-                      gliner_hits=[("Microsoft 365 Personal", "COMMERCIAL_OFFERING", 0.87),
-                                   ("Microsoft 365", "COMMERCIAL_OFFERING", 0.8),
-                                   ("Microsoft", "COMPANY", 0.9)])
-    _need_gliner(by, st)
-    assert "microsoft" in by, sorted(by)
-    assert "Microsoft 365 Personal" not in (by["microsoft"].attributes.get("aliases") or ())
-    owner = [k for k, o in by.items() if "Microsoft 365 Personal" in (o.attributes.get("aliases") or ())
-             or o.attributes["surface"] == "Microsoft 365 Personal"]
-    assert owner and owner[0] != "microsoft", owner
-
 
 
 def test_bug844_a_decorated_single_mention_whose_core_is_a_master_record_takes_the_core(monkeypatch):
@@ -597,15 +520,16 @@ def test_bug848_a_lone_word_behind_an_article_keeps_it(monkeypatch):
 
 # --- role titles from the COMPILED shape; a leading title is a decoration -------------
 
-def test_bug850_a_leading_office_title_is_stripped_from_a_person_name_written_once(monkeypatch):
-    """"Chairman Idra Fenwick" kept its title. The compiled
-    artifact carries the office titles only inlined in the adjacent anchor entry (no vocabulary block), and the
-    name core never stripped a LEADING title. The core is the candidate."""
+@pytest.mark.parametrize("declared, kept, gone", [
+    (True, "idra fenwick", "chairman idra fenwick"), (False, "chairman idra fenwick", "idra fenwick")])
+def test_bug850_a_declared_leading_office_title_is_stripped_from_a_name_written_once(monkeypatch, declared, kept, gone):
+    """The words of `office_titles` are the titles; a title written only on an anchor is anchor evidence, and the
+    name stands as written."""
     doc = "Lorem ipsum. Belcot Corporation is led by Chairman Idra Fenwick today.\n"
     st, by = _detect6(monkeypatch, doc=doc, gliner_hits=[("Chairman Idra Fenwick", "CORPORATE_LEADER", 0.8)],
-                      titles=("CEO", "Chairman"), vocab_titles=False)
+                      titles=("CEO", "Chairman"), vocab_titles=declared)
     _need_gliner(by, st)
-    assert "idra fenwick" in by and "chairman idra fenwick" not in by, sorted(by)
+    assert kept in by and gone not in by, sorted(by)
 
 
 def test_bug850_a_title_before_a_one_word_name_keeps_it(monkeypatch):
@@ -613,18 +537,17 @@ def test_bug850_a_title_before_a_one_word_name_keeps_it(monkeypatch):
     two-token name core)."""
     doc = "Lorem ipsum. Belcot Corporation is led by Chairman Fenwick today.\n"
     st, by = _detect6(monkeypatch, doc=doc, gliner_hits=[("Chairman Fenwick", "CORPORATE_LEADER", 0.8)],
-                      titles=("CEO", "Chairman"), vocab_titles=False)
+                      titles=("CEO", "Chairman"))
     _need_gliner(by, st)
     assert "chairman fenwick" in by, sorted(by)
 
 
-def test_bug850_the_trailing_role_reads_the_compiled_shape_too(monkeypatch):
-    """The 2026-10-02 case on the COMPILED shape (no vocabulary office_titles): "Smith, CEO" still
-    decomposes to "Smith" with the role vote."""
+def test_bug850_the_trailing_role_reads_the_declared_titles(monkeypatch):
+    """"Smith, CEO" decomposes to "Smith" with the role vote."""
     doc = "Lorem ipsum dolor. Yesterday Dr. Smith, CEO, spoke to the board.\n"
     st, by = _detect6(monkeypatch, doc=doc, spacy_hits=[("Dr. Smith", "PERSON")],
                       gliner_hits=[("Smith, CEO", "PERSON", 0.8), ("Dr. Smith, CEO", "PERSON", 0.7)],
-                      vocab_titles=False)
+                      vocab_titles=True)
     _need_gliner(by, st)
     smiths = [o for o in by.values() if "smith" in _normalize(o.attributes["surface"])]
     assert len(smiths) == 1 and smiths[0].attributes["role_title"] == "CEO", sorted(by)

@@ -336,8 +336,7 @@ class Calibrator:
         _key_name = getattr(_FAMS.get(marker.family), "cell_key", None)
         if _key_name is not None:
             # A KEYED cell: ``evidence_weights.<T>.<family>`` maps each key to its own row; the
-            # marker names its key, and that row is the weight. A row the artifact does not declare reads the
-            # family's core default, exactly as an absent cell does.
+            # marker names its key, and that row is the weight.
             _key = str(((marker.derivation.detail or {}) if marker.derivation is not None else {}).get(_key_name, ""))
             if not _key:
                 raise CalibrationError(
@@ -351,25 +350,6 @@ class Calibrator:
             family_path = f"{marker.family}.{_key}"
         else:
             family_path = marker.family
-        if weight is None:
-            # The ONE family with a core neutral default (``sibling``): the same
-            # scalar for every type, declared on the family, reported as consumed
-            # so the ledger shows the artifact did not declare the cell.
-            from kgspin_core.capabilities.evidence_families import EVIDENCE_FAMILIES
-
-            default = getattr(EVIDENCE_FAMILIES.get(marker.family), "default_weight", None)
-            if default is not None:
-                self.consumed_cells.setdefault(
-                    (marker.type_name, family_path),
-                    {"leaf": "core_default", "value": float(default), "lineage": BOOTSTRAP})
-                return CalibratedMarker(
-                    marker=marker,
-                    calibrated=float(default) * float(marker.raw_score),
-                    basis=CalibrationBasis.SCALAR_ONE_BIN,
-                    basis_ref=f"{self.key_path(marker.type_name)}.evidence_weights.{family_path}"
-                              f" (undeclared; core neutral default)",
-                    lineage=BOOTSTRAP,
-                )
         if weight is None:
             raise CalibrationError(
                 f"type {marker.type_name!r} declares no evidence weight for "

@@ -1,0 +1,56 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Chairman Tobin Calloway",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    29,
+    52
+   ]
+  },
+  {
+   "name": "Merrow Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    18
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Chairman Tobin Calloway",
+   "predicate": "holds_position_at",
+   "object": "Merrow Corporation",
+   "confidence": 0.903,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "is",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Merrow Corporation",
+   "predicate": "bound_leader",
+   "object": "Chairman Tobin Calloway",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "bind",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

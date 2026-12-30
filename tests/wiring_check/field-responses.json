@@ -1,0 +1,2126 @@
+{
+ "format": "kgspin-field-responses/1",
+ "schema_version": "6.3.55",
+ "_why": "Written by `python -m kgspin_core.wiring_check responses`. Each field was changed alone, from `written` to `changed_to`, and the passage's graph moved.",
+ "undeclared_reads": [],
+ "reads": [
+  "agentic",
+  "artifact",
+  "artifact_format",
+  "bundle_schema_version",
+  "compile_provenance",
+  "compound_formation",
+  "embedded_master_factors",
+  "embedded_master_factors/by_genre",
+  "embedded_master_factors/common_alias_penalty",
+  "embedded_master_factors/common_alias_penalty/lineage",
+  "embedded_master_factors/common_alias_penalty/value",
+  "embedded_master_factors/naked_bound",
+  "embedded_master_factors/naked_bound/lineage",
+  "embedded_master_factors/naked_bound/value",
+  "embedded_master_factors/tail_common_penalty",
+  "embedded_master_factors/tail_common_penalty/lineage",
+  "embedded_master_factors/tail_common_penalty/value",
+  "entry_matching",
+  "entry_matching/keywords",
+  "entry_matching/keywords/case",
+  "entry_matching/keywords/match",
+  "entry_matching/negation",
+  "entry_matching/negation/position",
+  "entry_matching/self_reference",
+  "entry_matching/self_reference/case",
+  "entry_matching/stoplist",
+  "entry_matching/stoplist/case",
+  "entry_matching/suppress",
+  "entry_matching/suppress/case",
+  "entry_matching/suppress/match",
+  "entry_matching/type_anchors",
+  "entry_matching/type_anchors/case",
+  "entry_matching/type_anchors/match",
+  "evidence_weights",
+  "evidence_weights_basis",
+  "identity",
+  "identity/bundle_schema_version",
+  "identity/domain",
+  "identity/domain_version",
+  "identity/name",
+  "identity_resolution",
+  "identity_resolution/null_prior",
+  "identity_resolution/null_prior/arm",
+  "identity_resolution/null_prior/midpoint",
+  "identity_resolution/null_prior/signal_weights",
+  "identity_resolution/null_prior/signal_weights/document_corroboration",
+  "identity_resolution/null_prior/signal_weights/embedded_master",
+  "identity_resolution/null_prior/signal_weights/name_case",
+  "identity_resolution/null_prior/signal_weights/type_evidence",
+  "identity_resolution/null_prior/weight",
+  "identity_resolution/null_prior/weight/lineage",
+  "identity_resolution/null_prior/weight/value",
+  "identity_resolution/null_prior/weight_source",
+  "identity_resolution/null_prior_by_genre",
+  "identity_resolution/null_prior_by_genre/*",
+  "identity_resolution/null_prior_by_genre/*/arm",
+  "identity_resolution/null_prior_by_genre/*/midpoint",
+  "identity_resolution/null_prior_by_genre/*/signal_weights",
+  "identity_resolution/null_prior_by_genre/*/signal_weights/document_corroboration",
+  "identity_resolution/null_prior_by_genre/*/signal_weights/embedded_master",
+  "identity_resolution/null_prior_by_genre/*/signal_weights/name_case",
+  "identity_resolution/null_prior_by_genre/*/signal_weights/type_evidence",
+  "identity_resolution/null_prior_by_genre/*/weight",
+  "identity_resolution/null_prior_by_genre/*/weight/lineage",
+  "identity_resolution/null_prior_by_genre/*/weight/value",
+  "identity_resolution/null_prior_by_genre/*/weight_source",
+  "list_vote",
+  "list_vote/min_margin",
+  "list_vote/min_margin/lineage",
+  "list_vote/min_margin/value",
+  "mentions_record",
+  "mentions_record/enabled",
+  "mentions_record/labels",
+  "ner_models",
+  "ner_models/dependency_roles",
+  "ontology",
+  "ontology/*/*",
+  "ontology/*/*/anchors",
+  "ontology/*/*/anchors/assert",
+  "ontology/*/*/anchors/birth",
+  "ontology/*/*/anchors/birth_max_tokens",
+  "ontology/*/*/anchors/position",
+  "ontology/*/*/anchors/role",
+  "ontology/*/*/anchors/source",
+  "ontology/*/*/anchors/surface",
+  "ontology/*/*/anchors/tokens",
+  "ontology/*/*/confidence_floor",
+  "ontology/*/*/definition",
+  "ontology/*/*/document_name_matching",
+  "ontology/*/*/document_name_matching/key_steps",
+  "ontology/*/*/document_name_matching/min_full_words",
+  "ontology/*/*/document_name_matching/min_matched_tokens",
+  "ontology/*/*/document_name_matching/naming",
+  "ontology/*/*/document_name_matching_by_genre",
+  "ontology/*/*/document_name_matching_by_genre/*/key_steps",
+  "ontology/*/*/document_name_matching_by_genre/*/min_full_words",
+  "ontology/*/*/document_name_matching_by_genre/*/min_matched_tokens",
+  "ontology/*/*/document_name_matching_by_genre/*/naming",
+  "ontology/*/*/evidence_weights",
+  "ontology/*/*/evidence_weights/agentic",
+  "ontology/*/*/evidence_weights/anchor",
+  "ontology/*/*/evidence_weights/anchor/lineage",
+  "ontology/*/*/evidence_weights/anchor/normalization",
+  "ontology/*/*/evidence_weights/anchor/value",
+  "ontology/*/*/evidence_weights/capitalization",
+  "ontology/*/*/evidence_weights/capitalization/lineage",
+  "ontology/*/*/evidence_weights/capitalization/normalization",
+  "ontology/*/*/evidence_weights/capitalization/table",
+  "ontology/*/*/evidence_weights/capitalization/value",
+  "ontology/*/*/evidence_weights/embedded_master",
+  "ontology/*/*/evidence_weights/embedded_master/lineage",
+  "ontology/*/*/evidence_weights/embedded_master/normalization",
+  "ontology/*/*/evidence_weights/embedded_master/value",
+  "ontology/*/*/evidence_weights/gliner",
+  "ontology/*/*/evidence_weights/gliner/lineage",
+  "ontology/*/*/evidence_weights/gliner/normalization",
+  "ontology/*/*/evidence_weights/gliner/value",
+  "ontology/*/*/evidence_weights/keyword",
+  "ontology/*/*/evidence_weights/keyword/lineage",
+  "ontology/*/*/evidence_weights/keyword/normalization",
+  "ontology/*/*/evidence_weights/keyword/value",
+  "ontology/*/*/evidence_weights/master_data",
+  "ontology/*/*/evidence_weights/master_data/lineage",
+  "ontology/*/*/evidence_weights/master_data/normalization",
+  "ontology/*/*/evidence_weights/master_data/value",
+  "ontology/*/*/evidence_weights/role",
+  "ontology/*/*/evidence_weights/role/lineage",
+  "ontology/*/*/evidence_weights/role/normalization",
+  "ontology/*/*/evidence_weights/role/value",
+  "ontology/*/*/evidence_weights/seat_prior",
+  "ontology/*/*/evidence_weights/seat_prior/lineage",
+  "ontology/*/*/evidence_weights/seat_prior/normalization",
+  "ontology/*/*/evidence_weights/seat_prior/value",
+  "ontology/*/*/evidence_weights/sentence_opening",
+  "ontology/*/*/evidence_weights/sentence_opening/lineage",
+  "ontology/*/*/evidence_weights/sentence_opening/normalization",
+  "ontology/*/*/evidence_weights/sentence_opening/table",
+  "ontology/*/*/evidence_weights/sentence_opening/value",
+  "ontology/*/*/evidence_weights/sibling",
+  "ontology/*/*/evidence_weights/sibling/lineage",
+  "ontology/*/*/evidence_weights/sibling/normalization",
+  "ontology/*/*/evidence_weights/sibling/value",
+  "ontology/*/*/evidence_weights/spacy",
+  "ontology/*/*/evidence_weights/spacy/lineage",
+  "ontology/*/*/evidence_weights/spacy/normalization",
+  "ontology/*/*/evidence_weights/spacy/subtype_prior",
+  "ontology/*/*/evidence_weights/spacy/value",
+  "ontology/*/*/evidence_weights/type_signature",
+  "ontology/*/*/evidence_weights/type_signature/value",
+  "ontology/*/*/keywords",
+  "ontology/*/*/keywords/tokens",
+  "ontology/*/*/master_data",
+  "ontology/*/*/master_growth",
+  "ontology/*/*/master_growth/admission",
+  "ontology/*/*/master_growth/match",
+  "ontology/*/*/master_growth/match/blend_weight",
+  "ontology/*/*/master_growth/match/ranking",
+  "ontology/*/*/master_growth/match/threshold",
+  "ontology/*/*/master_growth/mode",
+  "ontology/*/*/model_label",
+  "ontology/*/*/negation",
+  "ontology/*/*/negation/window",
+  "ontology/*/*/negative_examples",
+  "ontology/*/*/positive_examples",
+  "ontology/*/*/span_completion",
+  "ontology/*/*/span_completion_max_extension_tokens",
+  "ontology/*/*/stoplist",
+  "ontology/*/*/stoplist/compositional",
+  "ontology/*/*/stoplist/last_word",
+  "ontology/*/*/stoplist/whole_surface",
+  "ontology/*/*/surface_policy",
+  "ontology/children_by_parent",
+  "ontology/effective_lists",
+  "ontology/suppress",
+  "ontology/tiers",
+  "ontology/types",
+  "protagonist",
+  "protagonist/declaration_type",
+  "protagonist/declared_name_min_chars",
+  "protagonist/self_reference",
+  "protagonist/self_reference/tokens",
+  "relation_model",
+  "relation_model/entity_threshold",
+  "relation_model/labels_per_pair",
+  "relation_model/relation_threshold",
+  "relationship_defaults",
+  "relationship_defaults/precision",
+  "relationship_defaults/precision/assertion/denial_words",
+  "relationship_defaults/precision/assertion/speculation_words",
+  "relationship_defaults/precision/citation_shape_sieve/reject_pattern",
+  "relationship_defaults/precision/citation_shape_sieve/reject_pattern/enabled",
+  "relationship_defaults/precision/citation_shape_sieve/reject_pattern/pattern",
+  "relationship_defaults/precision/generic_endpoint_sieve/generic_noun_lexicon",
+  "relationship_defaults/precision/licensing_cue/inversion_cues",
+  "relationship_defaults/seat_choice",
+  "relationships",
+  "relationships/*",
+  "relationships/*/anchors/bind",
+  "relationships/*/anchors/bind/object",
+  "relationships/*/anchors/bind/subject",
+  "relationships/*/anchors/tokens",
+  "relationships/*/confidence_floor/*",
+  "relationships/*/contradictors/tokens",
+  "relationships/*/cues/threshold",
+  "relationships/*/cues/tokens",
+  "relationships/*/cues/tokens/ref",
+  "relationships/*/cues/tokens/stem",
+  "relationships/*/cues/tokens/token",
+  "relationships/*/cues/tokens/weight",
+  "relationships/*/evidence_weights/*",
+  "relationships/*/evidence_weights/*/value",
+  "relationships/*/formation/acquirer_clause_licence",
+  "relationships/*/formation/clause_licence_weight",
+  "relationships/*/formation/enumeration",
+  "relationships/*/formation/object_seat",
+  "relationships/*/formation/object_typing_by_role",
+  "relationships/*/formation/possessive_is_rel_marker",
+  "relationships/*/formation/possessor_parent",
+  "relationships/*/formation/possessor_seat",
+  "relationships/*/formation/structural_token_endpoint",
+  "relationships/*/formation/structural_token_min_lower_occurrences",
+  "relationships/*/formation/subject_clause_gap_tokens",
+  "relationships/*/formation/subject_coreference",
+  "relationships/*/formation/subject_gate",
+  "relationships/*/formation/subject_typing_by_role",
+  "relationships/*/formation/type_signature",
+  "relationships/*/hierarchy/parent_seat",
+  "relationships/*/precision",
+  "relationships/*/precision/assertion/denial_words",
+  "relationships/*/precision/assertion/speculation_words",
+  "relationships/*/precision/licensing_cue/inversion_cues",
+  "relationships/*/seat_choice",
+  "relationships/*/seat_choice/anchor_attachment_seat",
+  "relationships/*/seat_choice/anchor_complement_seat",
+  "relationships/*/seat_choice/anchor_possessor_seat",
+  "relationships/*/seat_choice/list_member_seat",
+  "relationships/*/seat_choice/lone_candidate_keeps_type",
+  "relationships/*/seat_choice/passive_voice",
+  "relationships/*/seat_choice/sentence_window",
+  "relationships/*/seat_choice/sentence_window/anchor",
+  "relationships/*/seat_choice/sentence_window/cue_claim",
+  "relationships/*/seat_choice/weights",
+  "relationships/*/seat_choice/weights/anchor_attachment",
+  "relationships/*/seat_choice/weights/anchor_attachment/value",
+  "relationships/*/seat_choice/weights/anchor_complement",
+  "relationships/*/seat_choice/weights/anchor_complement/value",
+  "relationships/*/seat_choice/weights/anchor_possessor",
+  "relationships/*/seat_choice/weights/anchor_possessor/value",
+  "relationships/*/seat_choice/weights/aside",
+  "relationships/*/seat_choice/weights/aside/value",
+  "relationships/*/seat_choice/weights/attributive",
+  "relationships/*/seat_choice/weights/attributive/value",
+  "relationships/*/seat_choice/weights/birth_anchor",
+  "relationships/*/seat_choice/weights/birth_anchor/value",
+  "relationships/*/seat_choice/weights/clause_licence",
+  "relationships/*/seat_choice/weights/clause_licence/value",
+  "relationships/*/seat_choice/weights/co_member",
+  "relationships/*/seat_choice/weights/co_member/value",
+  "relationships/*/seat_choice/weights/contradictor",
+  "relationships/*/seat_choice/weights/contradictor/value",
+  "relationships/*/seat_choice/weights/coordination",
+  "relationships/*/seat_choice/weights/coordination/value",
+  "relationships/*/seat_choice/weights/cue",
+  "relationships/*/seat_choice/weights/cue/value",
+  "relationships/*/seat_choice/weights/filer_unwritten",
+  "relationships/*/seat_choice/weights/filer_unwritten/value",
+  "relationships/*/seat_choice/weights/list_member",
+  "relationships/*/seat_choice/weights/list_member/value",
+  "relationships/*/seat_choice/weights/master_data",
+  "relationships/*/seat_choice/weights/master_data/value",
+  "relationships/*/seat_choice/weights/position",
+  "relationships/*/seat_choice/weights/position/value",
+  "relationships/*/seat_choice/weights/possessive",
+  "relationships/*/seat_choice/weights/possessive/value",
+  "relationships/*/seat_choice/weights/possessive_clitic",
+  "relationships/*/seat_choice/weights/possessive_clitic/value",
+  "relationships/*/seat_choice/weights/role",
+  "relationships/*/seat_choice/weights/role/value",
+  "relationships/*/seat_choice/weights/sentence_distance",
+  "relationships/*/seat_choice/weights/sentence_distance/value",
+  "relationships/*/seat_choice/weights/subject_gate",
+  "relationships/*/seat_choice/weights/subject_gate/value",
+  "relationships/*/seat_choice/weights/type",
+  "relationships/*/seat_choice/weights/type/value",
+  "relationships/*/seat_choice/weights/type_signature",
+  "relationships/*/seat_choice/weights/type_signature/value",
+  "relationships/*/seat_prior_seeding_floor/object",
+  "relationships/*/seat_prior_seeding_floor/subject",
+  "relationships/*/seats/object/confidence_floor",
+  "relationships/*/seats/object/dominance_ratio",
+  "relationships/*/seats/subject/confidence_floor",
+  "relationships/*/seats/subject/dominance_ratio",
+  "scenarios",
+  "sections",
+  "sections/*/features",
+  "vocabulary",
+  "vocabulary/abbreviations",
+  "vocabulary/agent_markers",
+  "vocabulary/all_capitals_patterns",
+  "vocabulary/all_capitals_patterns/enabled",
+  "vocabulary/all_capitals_patterns/key",
+  "vocabulary/all_capitals_patterns/meaning",
+  "vocabulary/all_capitals_patterns/pattern",
+  "vocabulary/brand_symbols",
+  "vocabulary/clause_punctuation",
+  "vocabulary/clause_punctuation/*",
+  "vocabulary/copulas",
+  "vocabulary/corporate_legal_forms",
+  "vocabulary/corporate_legal_forms_position",
+  "vocabulary/definite_determiners",
+  "vocabulary/determiners",
+  "vocabulary/family_name_position",
+  "vocabulary/function_words",
+  "vocabulary/generation_suffixes",
+  "vocabulary/honorifics",
+  "vocabulary/indefinite_determiners",
+  "vocabulary/initial_patterns",
+  "vocabulary/initial_patterns/enabled",
+  "vocabulary/initial_patterns/key",
+  "vocabulary/initial_patterns/meaning",
+  "vocabulary/initial_patterns/pattern",
+  "vocabulary/joined_initials_patterns",
+  "vocabulary/joined_initials_patterns/enabled",
+  "vocabulary/joined_initials_patterns/key",
+  "vocabulary/joined_initials_patterns/meaning",
+  "vocabulary/joined_initials_patterns/pattern",
+  "vocabulary/list_delimiters",
+  "vocabulary/list_introducers",
+  "vocabulary/name_connectives",
+  "vocabulary/name_titles",
+  "vocabulary/name_token_patterns",
+  "vocabulary/name_token_patterns/enabled",
+  "vocabulary/name_token_patterns/key",
+  "vocabulary/name_token_patterns/meaning",
+  "vocabulary/name_token_patterns/pattern",
+  "vocabulary/non_terminal_period_patterns",
+  "vocabulary/non_terminal_period_patterns/enabled",
+  "vocabulary/non_terminal_period_patterns/key",
+  "vocabulary/non_terminal_period_patterns/meaning",
+  "vocabulary/non_terminal_period_patterns/pattern",
+  "vocabulary/office_titles",
+  "vocabulary/office_titles_adjacency_requires",
+  "vocabulary/past_participle",
+  "vocabulary/past_participle/*",
+  "vocabulary/person_name_patterns",
+  "vocabulary/person_name_patterns/enabled",
+  "vocabulary/person_name_patterns/key",
+  "vocabulary/person_name_patterns/meaning",
+  "vocabulary/person_name_patterns/pattern",
+  "vocabulary/possessive_clitics",
+  "vocabulary/proper_noun_patterns",
+  "vocabulary/proper_noun_patterns/enabled",
+  "vocabulary/proper_noun_patterns/key",
+  "vocabulary/proper_noun_patterns/meaning",
+  "vocabulary/proper_noun_patterns/pattern",
+  "vocabulary/relative_pronoun",
+  "vocabulary/relative_pronoun/*",
+  "vocabulary/word_order"
+ ],
+ "fields": {
+  "entry_matching/keywords/case": {
+   "passage": "LM01",
+   "flow": "lorem_deep",
+   "setting": "entry_matching.keywords.case",
+   "written": "insensitive",
+   "changed_to": "sensitive",
+   "moved": "facts",
+   "text": "sha256:638e78f4830a9667",
+   "difference": [
+    "- entity Kettermark GROUP (COMPANY, span [0, 16], None)"
+   ]
+  },
+  "entry_matching/keywords/match": {
+   "passage": "LM01",
+   "flow": "lorem_deep",
+   "setting": "entry_matching.keywords.match",
+   "written": "word_boundary",
+   "changed_to": "exact",
+   "moved": "facts",
+   "text": "sha256:638e78f4830a9667",
+   "difference": [
+    "- entity Kettermark GROUP (COMPANY, span [0, 16], None)"
+   ]
+  },
+  "entry_matching/negation/position": {
+   "passage": "LM15",
+   "flow": "lorem_deep",
+   "setting": "entry_matching.negation.position",
+   "written": "following",
+   "changed_to": "preceding",
+   "moved": "facts",
+   "text": "sha256:d97e33baf0560740",
+   "difference": [
+    "- entity Lumio™ (COMMERCIAL_OFFERING, span [27, 33], None)"
+   ]
+  },
+  "entry_matching/self_reference/case": {
+   "passage": "LM13",
+   "flow": "lorem_fan_out",
+   "setting": "entry_matching.self_reference.case",
+   "written": "insensitive",
+   "changed_to": "sensitive",
+   "moved": "facts",
+   "text": "sha256:7453f7a43c007d09",
+   "difference": [
+    "- relationship SpinCo -acquired-> Kalvory Corporation (0.9642, anchor,model_proposal)"
+   ]
+  },
+  "entry_matching/stoplist/case": {
+   "passage": "LM05",
+   "flow": "lorem_deep",
+   "setting": "entry_matching.stoplist.case",
+   "written": "insensitive",
+   "changed_to": "sensitive",
+   "moved": "facts",
+   "text": "sha256:a775c6c9bb04b465",
+   "difference": [
+    "+ entity Voucher (COMMERCIAL_OFFERING, span [29, 36], None)",
+    "+ relationship Orvik Corporation -bound_offering-> Voucher (0.3, anchor,bind)"
+   ]
+  },
+  "entry_matching/suppress/case": {
+   "passage": "LM11",
+   "flow": "lorem_deep",
+   "setting": "entry_matching.suppress.case",
+   "written": "insensitive",
+   "changed_to": "sensitive",
+   "moved": "facts",
+   "text": "sha256:d90e1a11aba8467e",
+   "difference": [
+    "+ entity Quellor Suite (COMMERCIAL_OFFERING, span [29, 42], None)",
+    "+ relationship Orvik Corporation -bound_offering-> Quellor Suite (0.3, anchor,bind)"
+   ]
+  },
+  "entry_matching/suppress/match": {
+   "passage": "LM11",
+   "flow": "lorem_deep",
+   "setting": "entry_matching.suppress.match",
+   "written": "whole_surface",
+   "changed_to": "compositional",
+   "moved": "facts",
+   "text": "sha256:d90e1a11aba8467e",
+   "difference": [
+    "+ entity Quellor Suite (COMMERCIAL_OFFERING, span [29, 42], None)",
+    "+ relationship Orvik Corporation -bound_offering-> Quellor Suite (0.3, anchor,bind)"
+   ]
+  },
+  "entry_matching/type_anchors/case": {
+   "passage": "LM03",
+   "flow": "lorem_deep",
+   "setting": "entry_matching.type_anchors.case",
+   "written": "insensitive",
+   "changed_to": "sensitive",
+   "moved": "facts",
+   "text": "sha256:dfe929bed917d227",
+   "difference": [
+    "- entity Brim Dorl Sax (COMMERCIAL_OFFERING, span [14, 27], None)"
+   ]
+  },
+  "entry_matching/type_anchors/match": {
+   "passage": "LM03",
+   "flow": "lorem_deep",
+   "setting": "entry_matching.type_anchors.match",
+   "written": "word_boundary",
+   "changed_to": "compositional",
+   "moved": "facts",
+   "text": "sha256:dfe929bed917d227",
+   "difference": [
+    "~ entity Brim Dorl Sax (COMMERCIAL_OFFERING, span [14, 27], None) -> Brim Dorl Sax (COMPANY, span [14, 27], None)"
+   ]
+  },
+  "identity_resolution/null_prior/arm": {
+   "passage": "NP11",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior.arm",
+   "written": "on",
+   "changed_to": "off",
+   "moved": "facts",
+   "text": "sha256:37e3ff883f44f2ba",
+   "difference": [
+    "+ entity Orchard (COMPANY, span [0, 7], None)"
+   ]
+  },
+  "identity_resolution/null_prior/midpoint": {
+   "passage": "NP12",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior.midpoint",
+   "written": 0.6,
+   "changed_to": 0.0,
+   "moved": "facts",
+   "text": "sha256:37e3ff883f44f2ba",
+   "difference": [
+    "- entity Orchard (COMPANY, span [0, 7], None)"
+   ]
+  },
+  "identity_resolution/null_prior/signal_weights/document_corroboration": {
+   "passage": "NP06",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior.signal_weights.document_corroboration",
+   "written": 1.0,
+   "changed_to": 0.0,
+   "moved": "facts",
+   "text": "sha256:e7786df81e6090fe",
+   "difference": [
+    "- entity Orchard (COMPANY, span [23, 30], None)"
+   ]
+  },
+  "identity_resolution/null_prior/signal_weights/embedded_master": {
+   "passage": "NP08",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior.signal_weights.embedded_master",
+   "written": 1.0,
+   "changed_to": 0.0,
+   "moved": "facts",
+   "text": "sha256:e10f54a7c7744775",
+   "difference": [
+    "- entity Orchard (COMPANY, span [0, 7], None)"
+   ]
+  },
+  "identity_resolution/null_prior/signal_weights/name_case": {
+   "passage": "NP04",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior.signal_weights.name_case",
+   "written": 1.0,
+   "changed_to": 0.0,
+   "moved": "facts",
+   "text": "sha256:f8f445a48149f0a4",
+   "difference": [
+    "- entity Orchard (COMPANY, span [17, 24], None)"
+   ]
+  },
+  "identity_resolution/null_prior/signal_weights/type_evidence": {
+   "passage": "NP02",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior.signal_weights.type_evidence",
+   "written": 1.0,
+   "changed_to": 0.0,
+   "moved": "facts",
+   "text": "sha256:c4a4ed19c7a89ec0",
+   "difference": [
+    "- relationship Dana Quillon -holds_position_at-> Orchard (0.9785, model_proposal)"
+   ]
+  },
+  "identity_resolution/null_prior/weight": {
+   "passage": "NP11",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior.weight",
+   "written": {
+    "value": 0.5,
+    "lineage": "bootstrap"
+   },
+   "changed_to": {
+    "value": 0.0,
+    "lineage": "bootstrap"
+   },
+   "moved": "facts",
+   "text": "sha256:37e3ff883f44f2ba",
+   "difference": [
+    "+ entity Orchard (COMPANY, span [0, 7], None)"
+   ]
+  },
+  "identity_resolution/null_prior_by_genre/<GENRE_ID>/arm": {
+   "passage": "NP17",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior_by_genre.news_article.arm",
+   "written": "on",
+   "changed_to": "off",
+   "moved": "facts",
+   "text": "sha256:37e3ff883f44f2ba",
+   "difference": [
+    "+ entity Orchard (COMPANY, span [0, 7], None)"
+   ]
+  },
+  "identity_resolution/null_prior_by_genre/<GENRE_ID>/midpoint": {
+   "passage": "NP17",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior_by_genre.news_article.midpoint",
+   "written": 0.5,
+   "changed_to": 1.0,
+   "moved": "facts",
+   "text": "sha256:37e3ff883f44f2ba",
+   "difference": [
+    "+ entity Orchard (COMPANY, span [0, 7], None)"
+   ]
+  },
+  "identity_resolution/null_prior_by_genre/<GENRE_ID>/signal_weights/document_corroboration": {
+   "passage": "NP15",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior_by_genre.news_article.signal_weights.document_corroboration",
+   "written": 0.0,
+   "changed_to": 1.0,
+   "moved": "facts",
+   "text": "sha256:e7786df81e6090fe",
+   "difference": [
+    "+ entity Orchard (COMPANY, span [23, 30], None)"
+   ]
+  },
+  "identity_resolution/null_prior_by_genre/<GENRE_ID>/signal_weights/embedded_master": {
+   "passage": "NP16",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior_by_genre.news_article.signal_weights.embedded_master",
+   "written": 0.0,
+   "changed_to": 1.0,
+   "moved": "facts",
+   "text": "sha256:e10f54a7c7744775",
+   "difference": [
+    "+ entity Orchard (COMPANY, span [0, 7], None)"
+   ]
+  },
+  "identity_resolution/null_prior_by_genre/<GENRE_ID>/signal_weights/name_case": {
+   "passage": "NP14",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior_by_genre.news_article.signal_weights.name_case",
+   "written": 0.0,
+   "changed_to": 1.0,
+   "moved": "facts",
+   "text": "sha256:f8f445a48149f0a4",
+   "difference": [
+    "+ entity Orchard (COMPANY, span [17, 24], None)"
+   ]
+  },
+  "identity_resolution/null_prior_by_genre/<GENRE_ID>/signal_weights/type_evidence": {
+   "passage": "NP13",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior_by_genre.news_article.signal_weights.type_evidence",
+   "written": 0.0,
+   "changed_to": 1.0,
+   "moved": "facts",
+   "text": "sha256:c4a4ed19c7a89ec0",
+   "difference": [
+    "+ relationship Dana Quillon -holds_position_at-> Orchard (0.9785, model_proposal)"
+   ]
+  },
+  "identity_resolution/null_prior_by_genre/<GENRE_ID>/weight": {
+   "passage": "NP17",
+   "flow": "lorem_deep",
+   "setting": "identity_resolution.null_prior_by_genre.news_article.weight",
+   "written": {
+    "value": 0.5,
+    "lineage": "bootstrap"
+   },
+   "changed_to": {
+    "value": 0.0,
+    "lineage": "bootstrap"
+   },
+   "moved": "facts",
+   "text": "sha256:37e3ff883f44f2ba",
+   "difference": [
+    "+ entity Orchard (COMPANY, span [0, 7], None)"
+   ]
+  },
+  "mentions_record/enabled": {
+   "passage": "MR01",
+   "flow": "lorem_deep",
+   "setting": "mentions_record.enabled",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:553bfe6622f4065c",
+   "difference": [
+    "- mention MONEY '$5 million' [40, 50]",
+    "- mention DATE 'March 3, 2022' [54, 67]"
+   ]
+  },
+  "mentions_record/labels": {
+   "passage": "MR01",
+   "flow": "lorem_deep",
+   "setting": "mentions_record.labels",
+   "written": [
+    "DATE",
+    "MONEY",
+    "PERCENT",
+    "TIME"
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:553bfe6622f4065c",
+   "difference": [
+    "- mention MONEY '$5 million' [40, 50]",
+    "- mention DATE 'March 3, 2022' [54, 67]"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/anchors": {
+   "passage": "NT07",
+   "flow": "lorem_fan_out_rapid",
+   "setting": "ontology.PERSON.CORPORATE_LEADER.anchors",
+   "written": "sha256:a7a9cbbf30b30b4c",
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:0c33a7c53c12655b",
+   "difference": [
+    "- entity Orla Vennick (CORPORATE_LEADER, span [40, 52], None)",
+    "- relationship Orla Vennick -holds_position_at-> Quorral Corporation (0.3, anchor) [tense=present]"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/anchors/birth_max_tokens": {
+   "passage": "ST07",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.COMMERCIAL_OFFERING.anchors.0.birth_max_tokens",
+   "written": 3,
+   "changed_to": 1,
+   "moved": "facts",
+   "text": "sha256:8c057f06f3b88bf1",
+   "difference": [
+    "+ entity Sax Kit (COMMERCIAL_OFFERING, span [24, 31], None)",
+    "- entity Brim Dorl Sax Kit (COMMERCIAL_OFFERING, span [14, 31], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/confidence_floor": {
+   "passage": "OT03",
+   "flow": "lorem_rapid",
+   "setting": "ontology.PERSON.PERSON.confidence_floor",
+   "written": 0.5,
+   "changed_to": 0.0,
+   "moved": "facts",
+   "text": "sha256:3e8a273d721e9aff",
+   "difference": [
+    "+ entity Ilsa Varrow (PERSON, span [0, 11], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/document_name_matching/key_steps": {
+   "passage": "NM18",
+   "flow": "lorem_deep",
+   "setting": "ontology.ORG.COMPANY.document_name_matching.key_steps",
+   "written": [
+    "strip_article",
+    "strip_legal_suffix",
+    "fold_case",
+    "defined_term",
+    "cut_form"
+   ],
+   "changed_to": [
+    "strip_article",
+    "fold_case",
+    "defined_term",
+    "cut_form"
+   ],
+   "moved": "facts",
+   "text": "sha256:1d8c34d8772a75bf",
+   "difference": [
+    "+ entity ORVANE (COMPANY, span [60, 66], None)",
+    "~ entity Orvane Corporation (COMPANY, span [0, 18], None) -> Orvane Corporation (COMPANY, span [0, 18], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/document_name_matching/min_full_words": {
+   "passage": "NM44",
+   "flow": "lorem_deep",
+   "setting": "ontology.PERSON.PERSON.document_name_matching.min_full_words",
+   "written": 1,
+   "changed_to": 0,
+   "moved": "facts",
+   "text": "sha256:2c84e9b2a87e7ffe",
+   "difference": [
+    "~ entity Tobin Rell (CORPORATE_LEADER, span [0, 10], None) -> Tobin Rell (CORPORATE_LEADER, span [0, 10], None)",
+    "+ relationship Brask Corporation -bound_leader-> Tobin Rell (0.5, cue_claim)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/document_name_matching/min_matched_tokens": {
+   "passage": "NM42",
+   "flow": "lorem_deep",
+   "setting": "ontology.PERSON.CORPORATE_LEADER.document_name_matching.min_matched_tokens",
+   "written": 2,
+   "changed_to": 12,
+   "moved": "facts",
+   "text": "sha256:75375a28cb54f36b",
+   "difference": [
+    "~ entity Tobin Rell Quarle (CORPORATE_LEADER, span [0, 17], None) -> Tobin Rell Quarle (CORPORATE_LEADER, span [0, 17], None)",
+    "- relationship Tobin Rell Quarle -holds_position_at-> Brask Corporation (0.9954, model_proposal)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/document_name_matching/naming": {
+   "passage": "NM04",
+   "flow": "lorem_deep",
+   "setting": "ontology.PERSON.CORPORATE_LEADER.document_name_matching.naming",
+   "written": "longest_form",
+   "changed_to": "first_mention",
+   "moved": "facts",
+   "text": "sha256:5c68c6fbf6257659",
+   "difference": [
+    "+ entity Vennick (CORPORATE_LEADER, span [14, 21], None)",
+    "- entity Orla Vennick (CORPORATE_LEADER, span [64, 76], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/document_name_matching_by_genre/<GENRE_ID>/key_steps": {
+   "passage": "ST14",
+   "flow": "lorem_deep",
+   "setting": "ontology.PERSON.CORPORATE_LEADER.document_name_matching_by_genre.news_article.key_steps",
+   "written": [
+    "strip_titles",
+    "fold_accents",
+    "fold_case",
+    "split_initials",
+    "ordered_tokens"
+   ],
+   "changed_to": [
+    "ordered_tokens"
+   ],
+   "moved": "facts",
+   "text": "sha256:5f37dd824ccf39f1",
+   "difference": [
+    "+ entity T. Adam Quarle (CORPORATE_LEADER, span [0, 14], None)",
+    "~ entity Thomas A. QUARLE (CORPORATE_LEADER, span [71, 87], None) -> Thomas A. QUARLE (CORPORATE_LEADER, span [71, 87], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/document_name_matching_by_genre/<GENRE_ID>/min_full_words": {
+   "passage": "ST14",
+   "flow": "lorem_deep",
+   "setting": "ontology.PERSON.CORPORATE_LEADER.document_name_matching_by_genre.news_article.min_full_words",
+   "written": 1,
+   "changed_to": 2,
+   "moved": "facts",
+   "text": "sha256:5f37dd824ccf39f1",
+   "difference": [
+    "+ entity T. Adam Quarle (CORPORATE_LEADER, span [0, 14], None)",
+    "~ entity Thomas A. QUARLE (CORPORATE_LEADER, span [71, 87], None) -> Thomas A. QUARLE (CORPORATE_LEADER, span [71, 87], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/document_name_matching_by_genre/<GENRE_ID>/min_matched_tokens": {
+   "passage": "NM49",
+   "flow": "lorem_deep",
+   "setting": "ontology.PERSON.CORPORATE_LEADER.document_name_matching_by_genre.news_article.min_matched_tokens",
+   "written": 2,
+   "changed_to": 1,
+   "moved": "facts",
+   "text": "sha256:c61cabcc264b8979",
+   "difference": [
+    "- entity Vennick (CORPORATE_LEADER, span [69, 76], None)",
+    "~ entity Orla Vennick (CORPORATE_LEADER, span [0, 12], None) -> Orla Vennick (CORPORATE_LEADER, span [0, 12], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/document_name_matching_by_genre/<GENRE_ID>/naming": {
+   "passage": "ST14",
+   "flow": "lorem_deep",
+   "setting": "ontology.PERSON.CORPORATE_LEADER.document_name_matching_by_genre.news_article.naming",
+   "written": "longest_form",
+   "changed_to": "fullest_tokens",
+   "moved": "facts",
+   "text": "sha256:5f37dd824ccf39f1",
+   "difference": [
+    "+ entity Thomas Adam QUARLE (CORPORATE_LEADER, span [71, 87], None)",
+    "- entity Thomas A. QUARLE (CORPORATE_LEADER, span [71, 87], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/every_anchor/birth": {
+   "passage": "LM17",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.COMMERCIAL_OFFERING.every_anchor.birth",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:8c057f06f3b88bf1",
+   "difference": [
+    "- entity Brim Dorl Sax Kit (COMMERCIAL_OFFERING, span [14, 31], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/every_anchor/birth_max_tokens": {
+   "passage": "LM17",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.COMMERCIAL_OFFERING.every_anchor.birth_max_tokens",
+   "written": 3,
+   "changed_to": 1,
+   "moved": "facts",
+   "text": "sha256:8c057f06f3b88bf1",
+   "difference": [
+    "+ entity Sax Kit (COMMERCIAL_OFFERING, span [24, 31], None)",
+    "- entity Brim Dorl Sax Kit (COMMERCIAL_OFFERING, span [14, 31], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/every_anchor/position": {
+   "passage": "LM17",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.COMMERCIAL_OFFERING.every_anchor.position",
+   "written": "trailing",
+   "changed_to": "leading",
+   "moved": "facts",
+   "text": "sha256:8c057f06f3b88bf1",
+   "difference": [
+    "- entity Brim Dorl Sax Kit (COMMERCIAL_OFFERING, span [14, 31], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/every_negation/window": {
+   "passage": "LM19",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.COMMERCIAL_OFFERING.every_negation.window",
+   "written": 8,
+   "changed_to": 1,
+   "moved": "facts",
+   "text": "sha256:0815fe0ec1c20a8c",
+   "difference": [
+    "+ entity Lumio™ (COMMERCIAL_OFFERING, span [37, 43], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/evidence_weights": {
+   "passage": "E001",
+   "flow": "lorem_rapid",
+   "setting": "ontology.ORG.COMPANY.evidence_weights",
+   "written": "sha256:fa337b3932e41c6f",
+   "changed_to": "sha256:3517cdf5881a4ff9",
+   "moved": "facts",
+   "text": "sha256:f1f9c9e959c40e8d",
+   "difference": [
+    "- entity Brassvane Corporation (COMPANY, span [50, 71], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/evidence_weights/capitalization": {
+   "passage": "CP01",
+   "flow": "lorem_deep",
+   "setting": "ontology.ORG.COMPANY.evidence_weights.capitalization",
+   "written": {
+    "value": 0.5,
+    "lineage": "bootstrap"
+   },
+   "changed_to": {
+    "value": 0.0,
+    "lineage": "bootstrap"
+   },
+   "moved": "facts",
+   "text": "sha256:1d4e910ddbb599ea",
+   "difference": [
+    "- entity Brassvane (COMPANY, span [14, 23], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/evidence_weights/sentence_opening": {
+   "passage": "CP03",
+   "flow": "lorem_deep",
+   "setting": "ontology.ORG.COMPANY.evidence_weights.sentence_opening",
+   "written": {
+    "value": 0.5,
+    "lineage": "bootstrap"
+   },
+   "changed_to": {
+    "value": 0.0,
+    "lineage": "bootstrap"
+   },
+   "moved": "facts",
+   "text": "sha256:150f2ded21526684",
+   "difference": [
+    "- entity Brassvane (COMPANY, span [0, 9], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/keywords": {
+   "passage": "E3113",
+   "flow": "lorem_rapid",
+   "setting": "ontology.ORG.COMPANY.keywords",
+   "written": [
+    {
+     "tokens": [
+      "Technologies",
+      "Ventures",
+      "Capital",
+      "Holdings",
+      "Solutions",
+      "Global",
+      "Biopharma"
+     ]
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:a0334f1a2cf1d058",
+   "difference": [
+    "- entity Pellmar Ventures (COMPANY, span [0, 16], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/model_label": {
+   "passage": "E1567",
+   "flow": "lorem_fan_out",
+   "setting": "ontology.PRODUCT.COMMERCIAL_OFFERING.model_label",
+   "written": "offering",
+   "changed_to": "offering qzx",
+   "moved": "facts",
+   "text": "sha256:aabe93e7cccf4803",
+   "difference": [
+    "- entity Ruvo (COMMERCIAL_OFFERING, span [26, 30], None)",
+    "- relationship Talbrin Corporation -offers-> Ruvo (1.0, cue_claim) [tense=present]"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/negation": {
+   "passage": "E1564",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.COMMERCIAL_OFFERING.negation",
+   "written": [
+    {
+     "tokens": "prototype",
+     "window": 2
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:9a59f33bffca3714",
+   "difference": [
+    "+ entity Lumio™ (COMMERCIAL_OFFERING, span [27, 33], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/negation/window": {
+   "passage": "ST06",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.COMMERCIAL_OFFERING.negation.0.window",
+   "written": 8,
+   "changed_to": 2,
+   "moved": "facts",
+   "text": "sha256:0815fe0ec1c20a8c",
+   "difference": [
+    "+ entity Lumio™ (COMMERCIAL_OFFERING, span [37, 43], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/span_completion": {
+   "passage": "ST01",
+   "flow": "lorem_deep",
+   "setting": "ontology.ORG.COMPANY.span_completion",
+   "written": "enabled",
+   "changed_to": "disabled",
+   "moved": "facts",
+   "text": "sha256:ead41f26cfe943a9",
+   "difference": [
+    "+ entity Orvik group (COMPANY, span [13, 24], None)",
+    "- entity Orvik group, Pte. Ltd. (COMPANY, span [13, 24], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/span_completion_max_extension_tokens": {
+   "passage": "ST01",
+   "flow": "lorem_deep",
+   "setting": "ontology.ORG.COMPANY.span_completion_max_extension_tokens",
+   "written": 4,
+   "changed_to": 1,
+   "moved": "facts",
+   "text": "sha256:ead41f26cfe943a9",
+   "difference": [
+    "+ entity Orvik group (COMPANY, span [13, 24], None)",
+    "- entity Orvik group, Pte. Ltd. (COMPANY, span [13, 24], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/stoplist/compositional": {
+   "passage": "LM21",
+   "flow": "lorem_deep",
+   "setting": "ontology.ORG.COMPANY.stoplist.compositional",
+   "written": [
+    {
+     "tokens": [
+      "harbour"
+     ]
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:e47b957b4f1c59d0",
+   "difference": [
+    "+ entity Harbour Vantry (COMPANY, span [27, 41], None)",
+    "+ relationship Orvik Corporation -acquired-> Harbour Vantry (0.96, anchor,model_proposal)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/stoplist/last_word": {
+   "passage": "LM07",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.COMMERCIAL_OFFERING.stoplist.last_word",
+   "written": [
+    {
+     "tokens": [
+      "badge",
+      "badges",
+      "token"
+     ]
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:a66af5b1a266c499",
+   "difference": [
+    "+ entity Class D BADGE (COMMERCIAL_OFFERING, span [68, 81], None)",
+    "+ relationship Orvik Corporation -bound_offering-> Class D BADGE (0.3, anchor,bind)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/stoplist/whole_surface": {
+   "passage": "LM05",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.COMMERCIAL_OFFERING.stoplist.whole_surface",
+   "written": [
+    {
+     "tokens": [
+      "voucher"
+     ]
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:a775c6c9bb04b465",
+   "difference": [
+    "+ entity Voucher (COMMERCIAL_OFFERING, span [29, 36], None)",
+    "+ relationship Orvik Corporation -bound_offering-> Voucher (0.3, anchor,bind)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/surface_policy": {
+   "passage": "NT03",
+   "flow": "lorem_fan_out",
+   "setting": "ontology.PERSON.CORPORATE_LEADER.surface_policy",
+   "written": "core",
+   "changed_to": "maker_retaining",
+   "moved": "facts",
+   "text": "sha256:f43094772063e93c",
+   "difference": [
+    "+ entity Chairman Dana Quillon (CORPORATE_LEADER, span [30, 51], None)",
+    "- entity Dana Quillon (CORPORATE_LEADER, span [39, 51], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/anchors": {
+   "passage": "GS2080",
+   "flow": "lorem_deep",
+   "setting": "ontology.ORG.anchors",
+   "written": [
+    {
+     "tokens": "Consortium",
+     "position": "trailing"
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:796fc8585af2e1f7",
+   "difference": [
+    "+ entity Quintar Consortium (ALPHA, span [0, 18], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/anchors/birth_max_tokens": {
+   "passage": "ST11",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.anchors.0.birth_max_tokens",
+   "written": 3,
+   "changed_to": 1,
+   "moved": "facts",
+   "text": "sha256:b98f0048ebfbca2b",
+   "difference": [
+    "+ entity Sax Case (COMMERCIAL_OFFERING, span [24, 32], None)",
+    "- entity Brim Dorl Sax Case (COMMERCIAL_OFFERING, span [14, 32], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/every_anchor/birth": {
+   "passage": "LM18",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.every_anchor.birth",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:b98f0048ebfbca2b",
+   "difference": [
+    "- entity Brim Dorl Sax Case (COMMERCIAL_OFFERING, span [14, 32], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/every_anchor/birth_max_tokens": {
+   "passage": "LM18",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.every_anchor.birth_max_tokens",
+   "written": 3,
+   "changed_to": 1,
+   "moved": "facts",
+   "text": "sha256:b98f0048ebfbca2b",
+   "difference": [
+    "+ entity Sax Case (COMMERCIAL_OFFERING, span [24, 32], None)",
+    "- entity Brim Dorl Sax Case (COMMERCIAL_OFFERING, span [14, 32], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/every_anchor/position": {
+   "passage": "LM18",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.every_anchor.position",
+   "written": "trailing",
+   "changed_to": "leading",
+   "moved": "facts",
+   "text": "sha256:b98f0048ebfbca2b",
+   "difference": [
+    "- entity Brim Dorl Sax Case (COMMERCIAL_OFFERING, span [14, 32], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/every_negation/window": {
+   "passage": "LM20",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.every_negation.window",
+   "written": 8,
+   "changed_to": 1,
+   "moved": "facts",
+   "text": "sha256:4d6587e8f0264b94",
+   "difference": [
+    "+ entity Lumio™ (COMMERCIAL_OFFERING, span [35, 41], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/keywords": {
+   "passage": "GS2081",
+   "flow": "lorem_deep",
+   "setting": "ontology.ORG.keywords",
+   "written": [
+    {
+     "tokens": "Group"
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:258360a7730bbbd6",
+   "difference": [
+    "- entity Kettermark Group (COMPANY, span [0, 16], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/negation/window": {
+   "passage": "ST10",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.negation.0.window",
+   "written": 8,
+   "changed_to": 2,
+   "moved": "facts",
+   "text": "sha256:4d6587e8f0264b94",
+   "difference": [
+    "+ entity Lumio™ (COMMERCIAL_OFFERING, span [35, 41], None)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/stoplist/compositional": {
+   "passage": "LM23",
+   "flow": "lorem_deep",
+   "setting": "ontology.ORG.stoplist.compositional",
+   "written": [
+    {
+     "tokens": [
+      "harbour"
+     ]
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:e47b957b4f1c59d0",
+   "difference": [
+    "+ entity Harbour Vantry (COMPANY, span [27, 41], None)",
+    "+ relationship Orvik Corporation -acquired-> Harbour Vantry (0.96, anchor,model_proposal)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/stoplist/last_word": {
+   "passage": "LM09",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.stoplist.last_word",
+   "written": [
+    {
+     "tokens": [
+      "badge"
+     ]
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:e3df66dcb47e55d0",
+   "difference": [
+    "+ entity Class D Badge (COMMERCIAL_OFFERING, span [25, 38], None)",
+    "+ relationship Orvik Corporation -bound_offering-> Class D Badge (0.3, anchor,bind)"
+   ]
+  },
+  "ontology/<SPACY_TYPE>/stoplist/whole_surface": {
+   "passage": "LM10",
+   "flow": "lorem_deep",
+   "setting": "ontology.PRODUCT.stoplist.whole_surface",
+   "written": [
+    {
+     "tokens": [
+      "voucher"
+     ]
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:a775c6c9bb04b465",
+   "difference": [
+    "+ entity Voucher (COMMERCIAL_OFFERING, span [29, 36], None)",
+    "+ relationship Orvik Corporation -bound_offering-> Voucher (0.3, anchor,bind)"
+   ]
+  },
+  "ontology/suppress": {
+   "passage": "LM11",
+   "flow": "lorem_deep",
+   "setting": "ontology.suppress",
+   "written": [
+    {
+     "tokens": [
+      "quellor suite"
+     ]
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:d90e1a11aba8467e",
+   "difference": [
+    "+ entity Quellor Suite (COMMERCIAL_OFFERING, span [29, 42], None)",
+    "+ relationship Orvik Corporation -bound_offering-> Quellor Suite (0.3, anchor,bind)"
+   ]
+  },
+  "protagonist/self_reference": {
+   "passage": "PS15",
+   "flow": "lorem_fan_out",
+   "setting": "protagonist.self_reference",
+   "written": [
+    {
+     "tokens": [
+      "company",
+      "our",
+      "we"
+     ]
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:a3f2e878fd4ba4b9",
+   "difference": [
+    "- relationship Orvik Corporation -is_subsidiary_of-> Larkspan Maritime Holdings Corporation (0.9818, anchor,model_proposal) [tense=present]"
+   ]
+  },
+  "relationship_defaults/precision/assertion/denial_weight": {
+   "passage": "ST03",
+   "flow": "lorem_deep",
+   "setting": "relationship_defaults.precision.assertion.denial_weight",
+   "written": 0.0,
+   "changed_to": 1.0,
+   "moved": "facts",
+   "text": "sha256:e5dfca49bf66a13b",
+   "difference": [
+    "- relationship Tessaly Corporation -acquired-> Quintar Corporation (0.978, anchor,model_proposal)"
+   ]
+  },
+  "relationship_defaults/precision/assertion/denial_words": {
+   "passage": "AS06",
+   "flow": "lorem_deep",
+   "setting": "relationship_defaults.precision.assertion.denial_words",
+   "written": [
+    {
+     "ref": "linguistic/en@7.0.0#negation_markers"
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:2ce79972b7565d98",
+   "difference": [
+    "+ relationship Castrel Corporation -competes_with-> Orvik Corporation (0.3, anchor) [tense=present]"
+   ]
+  },
+  "relationship_defaults/precision/assertion/enabled": {
+   "passage": "AS77",
+   "flow": "lorem_deep",
+   "setting": "relationship_defaults.precision.assertion.enabled",
+   "written": "disabled",
+   "changed_to": "enabled",
+   "moved": "facts",
+   "text": "sha256:66d9d994d798f517",
+   "difference": [
+    "- relationship Orvik Corporation -acquired-> Castrel Corporation (0.9548, model_proposal)"
+   ]
+  },
+  "relationship_defaults/precision/assertion/marker_links": {
+   "passage": "AS02",
+   "flow": "lorem_deep",
+   "setting": "relationship_defaults.precision.assertion.marker_links",
+   "written": 1,
+   "changed_to": 0,
+   "moved": "facts",
+   "text": "sha256:b6868955de87fb95",
+   "difference": [
+    "+ relationship Harvell Corporation -acquired-> Pellam Corporation (0.9629, anchor,model_proposal)"
+   ]
+  },
+  "relationship_defaults/precision/assertion/speculation_weight": {
+   "passage": "AS71",
+   "flow": "lorem_deep",
+   "setting": "relationship_defaults.precision.assertion.speculation_weight",
+   "written": 0.0,
+   "changed_to": 1.0,
+   "moved": "facts",
+   "text": "sha256:a9d36d9fc97bc56c",
+   "difference": [
+    "- relationship Orvik Corporation -acquired-> Castrel Corporation (0.9745, model_proposal)"
+   ]
+  },
+  "relationship_defaults/precision/assertion/speculation_words": {
+   "passage": "AS27",
+   "flow": "lorem_deep",
+   "setting": "relationship_defaults.precision.assertion.speculation_words",
+   "written": [
+    {
+     "ref": "linguistic/en@7.0.0#speculation_markers"
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:a9d36d9fc97bc56c",
+   "difference": [
+    "+ relationship Orvik Corporation -acquired-> Castrel Corporation (0.9745, model_proposal)"
+   ]
+  },
+  "relationship_defaults/precision/assertion/statement_links": {
+   "passage": "AS11",
+   "flow": "lorem_deep",
+   "setting": "relationship_defaults.precision.assertion.statement_links",
+   "written": 1,
+   "changed_to": 0,
+   "moved": "facts",
+   "text": "sha256:0dc6e44bfbd1684d",
+   "difference": [
+    "+ relationship Pellam Corporation -acquired-> Castrel Corporation (0.997, model_proposal)"
+   ]
+  },
+  "relationship_defaults/precision/generic_endpoint_sieve/enabled": {
+   "passage": "OF12",
+   "flow": "lorem_deep",
+   "setting": "relationship_defaults.precision.generic_endpoint_sieve.enabled",
+   "written": "enabled",
+   "changed_to": "disabled",
+   "moved": "facts",
+   "text": "sha256:d03c569f9384b093",
+   "difference": [
+    "+ relationship Orvik Corporation -offers-> GPU (1.0, cue_claim,model_proposal) [tense=present]"
+   ]
+  },
+  "relationship_defaults/precision/generic_endpoint_sieve/generic_noun_lexicon": {
+   "passage": "OF12",
+   "flow": "lorem_deep",
+   "setting": "relationship_defaults.precision.generic_endpoint_sieve.generic_noun_lexicon",
+   "written": [
+    "gpu",
+    "llm",
+    "latency",
+    "task",
+    "input",
+    "workload",
+    "memory",
+    "model",
+    "ai",
+    "kernel",
+    "inference"
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:d03c569f9384b093",
+   "difference": [
+    "+ relationship Orvik Corporation -offers-> GPU (1.0, cue_claim,model_proposal) [tense=present]"
+   ]
+  },
+  "relationship_defaults/precision/licensing_cue/contrast_weight": {
+   "passage": "AS78",
+   "flow": "lorem_deep",
+   "setting": "relationship_defaults.precision.licensing_cue.contrast_weight",
+   "written": 0.0,
+   "changed_to": 1.0,
+   "moved": "facts",
+   "text": "sha256:8a65c214928b895a",
+   "difference": [
+    "- relationship Orvik Corporation -acquired-> Harvell Corporation (0.9347, anchor,model_proposal)"
+   ]
+  },
+  "relationship_defaults/precision/licensing_cue/enabled": {
+   "passage": "CT01",
+   "flow": "lorem_deep",
+   "setting": "relationship_defaults.precision.licensing_cue.enabled",
+   "written": "enabled",
+   "changed_to": "disabled",
+   "moved": "facts",
+   "text": "sha256:89651fa6828117dc",
+   "difference": [
+    "+ relationship Orvik Corporation -acquired-> Harvell Corporation (0.9502, anchor,model_proposal)",
+    "- relationship Orvik Corporation -divested-> Harvell Corporation (0.6145, anchor)"
+   ]
+  },
+  "relationship_defaults/precision/licensing_cue/inversion_cues": {
+   "passage": "CT01",
+   "flow": "lorem_deep",
+   "setting": "relationship_defaults.precision.licensing_cue.inversion_cues",
+   "written": [
+    {
+     "ref": "linguistic/en@7.0.0#contrast_markers"
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:89651fa6828117dc",
+   "difference": [
+    "+ relationship Orvik Corporation -acquired-> Harvell Corporation (0.9502, anchor,model_proposal)",
+    "- relationship Orvik Corporation -divested-> Harvell Corporation (0.6145, anchor)"
+   ]
+  },
+  "relationships/<REL_NAME>/anchors": {
+   "passage": "CN01",
+   "flow": "lorem_fan_out",
+   "setting": "relationships.acquired.anchors",
+   "written": "sha256:84f7cf4df95cea31",
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:a88b2b1d5060d0ee",
+   "difference": [
+    "- relationship Tarnoq Systems, Inc. -acquired-> Orvik Corporation (0.3, anchor)"
+   ]
+  },
+  "relationships/<REL_NAME>/anchors/bind/object": {
+   "passage": "E021",
+   "flow": "lorem_deep",
+   "setting": "relationships.bound_subsidiary.anchors.0.bind.object",
+   "written": [
+    "prep_of"
+   ],
+   "changed_to": [
+    "appos_right"
+   ],
+   "moved": "facts",
+   "text": "sha256:2247f914fb8d8ecf",
+   "difference": [
+    "- relationship Tessaly Corporation -bound_subsidiary-> Quintar Corporation (0.3, anchor,bind)"
+   ]
+  },
+  "relationships/<REL_NAME>/anchors/bind/subject": {
+   "passage": "E021",
+   "flow": "lorem_deep",
+   "setting": "relationships.bound_subsidiary.anchors.0.bind.subject",
+   "written": [
+    "nsubj_via_head_verb"
+   ],
+   "changed_to": [
+    "appos_left"
+   ],
+   "moved": "facts",
+   "text": "sha256:2247f914fb8d8ecf",
+   "difference": [
+    "- relationship Tessaly Corporation -bound_subsidiary-> Quintar Corporation (0.3, anchor,bind)"
+   ]
+  },
+  "relationships/<REL_NAME>/confidence_floor": {
+   "passage": "L31a",
+   "flow": "lorem_deep",
+   "setting": "relationships.holds_position_at.confidence_floor",
+   "written": {
+    "anchor": 0.0,
+    "cue_claim": 0.3,
+    "model_proposal": 0.3,
+    "construction": 0.0,
+    "agentic_proposal": 0.3
+   },
+   "changed_to": {
+    "anchor": 1.0,
+    "cue_claim": 1.0,
+    "model_proposal": 1.0,
+    "construction": 1.0,
+    "agentic_proposal": 1.0
+   },
+   "moved": "facts",
+   "text": "sha256:4babfd0e05ca6c22",
+   "difference": [
+    "- relationship Wren Oyelaran -holds_position_at-> SpinCo (0.9553, anchor,model_proposal) [tense=present; title=Chief Executive Officer]"
+   ]
+  },
+  "relationships/<REL_NAME>/contradictors": {
+   "passage": "EV30",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.contradictors",
+   "written": [
+    {
+     "tokens": [
+      "certain assets"
+     ]
+    }
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:962411b18a5bcc3e",
+   "difference": [
+    "+ relationship Corvane Corporation -acquired-> Harvell Corporation (0.6292, anchor,model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/cues/threshold": {
+   "passage": "SC01",
+   "flow": "lorem_fan_out",
+   "setting": "relationships.offers.cues.threshold",
+   "written": 1.0,
+   "changed_to": 2.0,
+   "moved": "facts",
+   "text": "sha256:a098ff7a9155c6ea",
+   "difference": [
+    "- entity Corvexa® Desk Lamp (COMMERCIAL_OFFERING, span [28, 46], None)",
+    "- relationship Orvik Corporation -offers-> Corvexa (1.0, cue_claim) [tense=present]"
+   ]
+  },
+  "relationships/<REL_NAME>/cues/tokens/weight": {
+   "passage": "EV70",
+   "flow": "lorem_deep",
+   "setting": "relationships.offers.cues.tokens.0.weight",
+   "written": 1.0,
+   "changed_to": 0.0,
+   "moved": "facts",
+   "text": "sha256:610e995b01e29cf7",
+   "difference": [
+    "- relationship Orvik Corporation -offers-> Quellor Suite™ (1.0, cue_claim)",
+    "- relationship Orvik Corporation -offers-> • Tessaly Kit™ (1.0, cue_claim)"
+   ]
+  },
+  "relationships/<REL_NAME>/excludes": {
+   "passage": "ST15",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.excludes",
+   "written": [
+    "divested"
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:07c77fe4b1e8606f",
+   "difference": [
+    "+ relationship Pellam Corporation -divested-> Darvale Corporation (0.9846, model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/fields/amount": {
+   "passage": "RF01",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.fields.amount",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:839799b25a226a62",
+   "difference": [
+    "~ relationship Talbrin Corporation -acquired-> Orvel Corporation (0.9942, anchor,model_proposal) [when={'on': '2021-09-01'}; amount={'value': '88300000', 'curre"
+   ]
+  },
+  "relationships/<REL_NAME>/fields/tense": {
+   "passage": "RF02",
+   "flow": "lorem_deep",
+   "setting": "relationships.holds_position_at.fields.tense",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:e1c86307b396542e",
+   "difference": [
+    "~ relationship Dana Quillon -holds_position_at-> Brassvane Corporation (0.9772, anchor,model_proposal) [when={'start': '2019-03', 'end': '2022-06'}; tense=past;"
+   ]
+  },
+  "relationships/<REL_NAME>/fields/title": {
+   "passage": "RF02",
+   "flow": "lorem_deep",
+   "setting": "relationships.holds_position_at.fields.title",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:e1c86307b396542e",
+   "difference": [
+    "~ relationship Dana Quillon -holds_position_at-> Brassvane Corporation (0.9772, anchor,model_proposal) [when={'start': '2019-03', 'end': '2022-06'}; tense=past;"
+   ]
+  },
+  "relationships/<REL_NAME>/fields/version": {
+   "passage": "RF11",
+   "flow": "lorem_deep",
+   "setting": "relationships.offers.fields.version",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:f4274c510e4089ef",
+   "difference": [
+    "~ relationship Corvane Corporation -offers-> 4th Gen Quellor Suite (0.9424, model_proposal) [tense=present; version=4th Gen] -> Corvane Corporation -offers-> 4t"
+   ]
+  },
+  "relationships/<REL_NAME>/fields/when": {
+   "passage": "RF01",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.fields.when",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:839799b25a226a62",
+   "difference": [
+    "~ relationship Talbrin Corporation -acquired-> Orvel Corporation (0.9942, anchor,model_proposal) [when={'on': '2021-09-01'}; amount={'value': '88300000', 'curre"
+   ]
+  },
+  "relationships/<REL_NAME>/formation/acquirer_clause_licence": {
+   "passage": "CL04",
+   "flow": "lorem_deep",
+   "setting": "relationships.divested.formation.acquirer_clause_licence",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:14ea30c4d5172a06",
+   "difference": [
+    "+ relationship Brassvane Corporation -divested-> Orvik Corporation (0.7739, model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/formation/clause_licence_weight": {
+   "passage": "LW07",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.formation.clause_licence_weight",
+   "written": 0.1,
+   "changed_to": 1.0,
+   "moved": "facts",
+   "text": "sha256:fe559bebc2132303",
+   "difference": [
+    "- relationship Orvik Corporation -acquired-> Castrel Corporation (0.9722, model_proposal)",
+    "- relationship Orvik Corporation -acquired-> Harvell Corporation (0.7943, model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/formation/co_member_pairs": {
+   "passage": "EV72",
+   "flow": "lorem_deep",
+   "setting": "relationships.competes_with.formation.co_member_pairs",
+   "written": {
+    "COMPANY": "cross"
+   },
+   "changed_to": {
+    "COMPANY": "refuse"
+   },
+   "moved": "facts",
+   "text": "sha256:a08d58aa87b6fc4c",
+   "difference": [
+    "- relationship Brassvane Corporation -competes_with-> Orvik Corporation (0.3, anchor)",
+    "- relationship Brassvane Corporation -competes_with-> Pellam Corporation (0.3, anchor)"
+   ]
+  },
+  "relationships/<REL_NAME>/formation/enumeration": {
+   "passage": "PS12",
+   "flow": "lorem_fan_out",
+   "setting": "relationships.acquired.formation.enumeration",
+   "written": "enabled",
+   "changed_to": "disabled",
+   "moved": "numbers",
+   "text": "sha256:ef44c895016f627a",
+   "difference": [
+    "~ relationship Larkspan Corporation -acquired-> Brassvane Corporation (0.9985, anchor,model_proposal) -> Larkspan Corporation -acquired-> Brassvane Corporation ",
+    "~ relationship Larkspan Corporation -acquired-> Quenby Ipsum Corp (0.9977, anchor,model_proposal) -> Larkspan Corporation -acquired-> Quenby Ipsum Corp (0.9977,"
+   ]
+  },
+  "relationships/<REL_NAME>/formation/object_typing_by_role": {
+   "passage": "NM25",
+   "flow": "lorem_deep",
+   "setting": "relationships.bound_offering.formation.object_typing_by_role",
+   "written": "bound_anchor",
+   "changed_to": "disabled",
+   "moved": "facts",
+   "text": "sha256:be9aaae0aafe7be2",
+   "difference": [
+    "- entity Talbrin (COMMERCIAL_OFFERING, span [71, 78], None)",
+    "- relationship Orvane Corporation -bound_offering-> Talbrin (0.3, anchor,bind)"
+   ]
+  },
+  "relationships/<REL_NAME>/formation/possessive_is_rel_marker": {
+   "passage": "GS0189",
+   "flow": "lorem_deep",
+   "setting": "relationships.advises.formation.possessive_is_rel_marker",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:9e12f6e570a417e2",
+   "difference": [
+    "- relationship Orrin Arland -advises-> Orvik Corporation (0.3, construction)"
+   ]
+  },
+  "relationships/<REL_NAME>/formation/possessor_seat": {
+   "passage": "PS13",
+   "flow": "lorem_deep",
+   "setting": "relationships.is_subsidiary_of.formation.possessor_seat",
+   "written": "object",
+   "changed_to": "subject",
+   "moved": "facts",
+   "text": "sha256:199857cfe9440a39",
+   "difference": [
+    "+ relationship Larkspan Corporation -is_subsidiary_of-> Orvik Corporation (0.205, anchor)"
+   ]
+  },
+  "relationships/<REL_NAME>/formation/structural_token_endpoint": {
+   "passage": "NT02",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.formation.structural_token_endpoint",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:df10a99673df345a",
+   "difference": [
+    "+ relationship Pharmaceuticals -acquired-> Orvik Corporation (0.9764, anchor,model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/formation/subject_clause_gap_tokens": {
+   "passage": "SG02",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.formation.subject_clause_gap_tokens",
+   "written": 8,
+   "changed_to": 0,
+   "moved": "facts",
+   "text": "sha256:3f51b81db9f4dfd0",
+   "difference": [
+    "- relationship Talbrin Corporation -acquired-> Orvel Corporation (0.9918, anchor,model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/precision/assertion/denial_weight": {
+   "passage": "AS79",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.precision.assertion.denial_weight",
+   "written": 1.0,
+   "changed_to": 0.0,
+   "moved": "facts",
+   "text": "sha256:3c777b2927468eaf",
+   "difference": [
+    "+ relationship Orvik Corporation -acquired-> Castrel Corporation (0.9548, model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/precision/assertion/denial_words": {
+   "passage": "AS87",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.precision.assertion.denial_words",
+   "written": [
+    "failed to"
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:cfe11d4c81b9fd64",
+   "difference": [
+    "+ relationship Orvik Corporation -acquired-> Harvell Corporation (0.9653, model_proposal) [tense=future]"
+   ]
+  },
+  "relationships/<REL_NAME>/precision/assertion/enabled": {
+   "passage": "AS79",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.precision.assertion.enabled",
+   "written": "enabled",
+   "changed_to": "disabled",
+   "moved": "facts",
+   "text": "sha256:3c777b2927468eaf",
+   "difference": [
+    "+ relationship Orvik Corporation -acquired-> Castrel Corporation (0.9548, model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/precision/assertion/marker_links": {
+   "passage": "AS79",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.precision.assertion.marker_links",
+   "written": 1,
+   "changed_to": 0,
+   "moved": "facts",
+   "text": "sha256:3c777b2927468eaf",
+   "difference": [
+    "+ relationship Orvik Corporation -acquired-> Castrel Corporation (0.9548, model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/precision/assertion/speculation_weight": {
+   "passage": "AS88",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.precision.assertion.speculation_weight",
+   "written": 1.0,
+   "changed_to": 0.0,
+   "moved": "facts",
+   "text": "sha256:a9d36d9fc97bc56c",
+   "difference": [
+    "+ relationship Orvik Corporation -acquired-> Castrel Corporation (0.9745, model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/precision/assertion/speculation_words": {
+   "passage": "AS88",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.precision.assertion.speculation_words",
+   "written": [
+    "may"
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:a9d36d9fc97bc56c",
+   "difference": [
+    "+ relationship Orvik Corporation -acquired-> Castrel Corporation (0.9745, model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/precision/assertion/statement_links": {
+   "passage": "AS91",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.precision.assertion.statement_links",
+   "written": 1,
+   "changed_to": 0,
+   "moved": "facts",
+   "text": "sha256:cde17939b5efa89b",
+   "difference": [
+    "+ relationship Orvik Corporation -acquired-> Harvell Corporation (0.988, anchor,model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/precision/licensing_cue/bare_and_is_a_boundary": {
+   "passage": "LW04",
+   "flow": "lorem_deep",
+   "setting": "relationships.offers.precision.licensing_cue.bare_and_is_a_boundary",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:ae4f0ff9f14aa9d4",
+   "difference": [
+    "+ relationship Orvik Corporation -offers-> Vessal Kit (1.0, cue_claim) [tense=present]",
+    "~ relationship Pellam Corporation -offers-> Vessal Kit (0.9274, cue_claim,model_proposal) [tense=present] -> Pellam Corporation -offers-> Vessal Kit (1.0, cue_c"
+   ]
+  },
+  "relationships/<REL_NAME>/precision/licensing_cue/clause_separators": {
+   "passage": "LW03",
+   "flow": "lorem_deep",
+   "setting": "relationships.offers.precision.licensing_cue.clause_separators",
+   "written": [
+    "whereas"
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:eb66e4a38c69837f",
+   "difference": [
+    "+ relationship Orvik Corporation -offers-> Vessal Kit (1.0, cue_claim) [tense=present]",
+    "+ relationship Pellam Corporation -offers-> Quellor Suite (1.0, cue_claim) [tense=present]"
+   ]
+  },
+  "relationships/<REL_NAME>/precision/licensing_cue/contrast_weight": {
+   "passage": "AS89",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.precision.licensing_cue.contrast_weight",
+   "written": 0.0,
+   "changed_to": 1.0,
+   "moved": "facts",
+   "text": "sha256:8a65c214928b895a",
+   "difference": [
+    "- relationship Orvik Corporation -acquired-> Harvell Corporation (0.9347, anchor,model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/precision/licensing_cue/weight": {
+   "passage": "LW05",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.precision.licensing_cue.weight",
+   "written": 0.1,
+   "changed_to": 1.0,
+   "moved": "facts",
+   "text": "sha256:c64e3f3e9475673d",
+   "difference": [
+    "- relationship Orvik Corporation -acquired-> Harvell Corporation (0.6145, anchor,model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/protagonist_role": {
+   "passage": "PS49",
+   "flow": "lorem_deep",
+   "setting": "relationships.is_subsidiary_of.protagonist_role",
+   "written": "object",
+   "changed_to": "subject",
+   "moved": "facts",
+   "text": "sha256:0860ede2a6fc58b5",
+   "difference": [
+    "- relationship Orvik Corporation -is_subsidiary_of-> Larkspan Corporation (0.4393, anchor)"
+   ]
+  },
+  "relationships/<REL_NAME>/seat_choice/anchor_complement_seat": {
+   "passage": "PS09",
+   "flow": "lorem_rapid",
+   "setting": "relationships.is_subsidiary_of.seat_choice.anchor_complement_seat",
+   "written": "subject",
+   "changed_to": "object",
+   "moved": "facts",
+   "text": "sha256:4b12c7d802e6bfd1",
+   "difference": [
+    "- relationship Quenby Ipsum Corp. -is_subsidiary_of-> Larkspan Corporation (0.2946, anchor)"
+   ]
+  },
+  "relationships/<REL_NAME>/seat_choice/anchor_possessor_seat": {
+   "passage": "PS09",
+   "flow": "lorem_rapid",
+   "setting": "relationships.is_subsidiary_of.seat_choice.anchor_possessor_seat",
+   "written": "object",
+   "changed_to": "subject",
+   "moved": "numbers",
+   "text": "sha256:4b12c7d802e6bfd1",
+   "difference": [
+    "~ relationship Quenby Ipsum Corp. -is_subsidiary_of-> Larkspan Corporation (0.2946, anchor) -> Quenby Ipsum Corp. -is_subsidiary_of-> Larkspan Corporation (0.29"
+   ]
+  },
+  "relationships/<REL_NAME>/seat_choice/sentence_window": {
+   "passage": "XS01",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.seat_choice.sentence_window",
+   "written": {
+    "anchor": 1,
+    "cue_claim": 0
+   },
+   "changed_to": {
+    "anchor": 0,
+    "cue_claim": 0
+   },
+   "moved": "facts",
+   "text": "sha256:c5f6319d9905b61e",
+   "difference": [
+    "- relationship Brassvane Corporation -acquired-> Orvik Corporation (0.2032, anchor)"
+   ]
+  },
+  "relationships/<REL_NAME>/seat_choice/weights": {
+   "passage": "XS01",
+   "flow": "lorem_deep",
+   "setting": "relationships.acquired.seat_choice.weights",
+   "written": "sha256:937aa16933776635",
+   "changed_to": "sha256:1e143395ad72972f",
+   "moved": "facts",
+   "text": "sha256:c5f6319d9905b61e",
+   "difference": [
+    "- relationship Brassvane Corporation -acquired-> Orvik Corporation (0.2032, anchor)"
+   ]
+  },
+  "relationships/<REL_NAME>/seats/object/confidence_floor": {
+   "passage": "E001",
+   "flow": "lorem_deep",
+   "setting": "relationships.bound_leader.seats.object.confidence_floor",
+   "written": {
+    "CORPORATE_LEADER": 0.5
+   },
+   "changed_to": {
+    "CORPORATE_LEADER": 1.0
+   },
+   "moved": "facts",
+   "text": "sha256:f1f9c9e959c40e8d",
+   "difference": [
+    "- relationship Brassvane Corporation -bound_leader-> Dana Quillon (0.5, cue_claim)"
+   ]
+  },
+  "relationships/<REL_NAME>/seats/object/dominance_ratio": {
+   "passage": "CL06",
+   "flow": "lorem_deep",
+   "setting": "relationships.divested.seats.object.dominance_ratio",
+   "written": 1.25,
+   "changed_to": 2.0,
+   "moved": "facts",
+   "text": "sha256:d4f0f48aeb88011d",
+   "difference": [
+    "+ relationship Brassvane Corporation -divested-> Pellam Corporation (0.181, anchor)"
+   ]
+  },
+  "relationships/<REL_NAME>/seats/subject/confidence_floor": {
+   "passage": "E104",
+   "flow": "lorem_deep",
+   "setting": "relationships.is_subsidiary_of.seats.subject.confidence_floor",
+   "written": {
+    "COMPANY": 0.5
+   },
+   "changed_to": {
+    "COMPANY": 0.0
+   },
+   "moved": "facts",
+   "text": "sha256:af1dc9b355c17a52",
+   "difference": [
+    "+ relationship The Nimbrel Scanner -is_subsidiary_of-> Velmora Corporation (0.229, anchor)"
+   ]
+  },
+  "relationships/<REL_NAME>/seats/subject/dominance_ratio": {
+   "passage": "EV25",
+   "flow": "lorem_deep",
+   "setting": "relationships.is_subsidiary_of.seats.subject.dominance_ratio",
+   "written": 1.25,
+   "changed_to": 2.0,
+   "moved": "facts",
+   "text": "sha256:8ecf7206dbf65aa4",
+   "difference": [
+    "+ relationship Orvik Corporation -is_subsidiary_of-> Darvale Corporation (0.1573, anchor)"
+   ]
+  },
+  "relationships/<REL_NAME>/signal_strength": {
+   "passage": "BD01",
+   "flow": "lorem_fan_out_rapid",
+   "setting": "relationships.holds_position_at.signal_strength",
+   "written": 0.3,
+   "changed_to": -1.0,
+   "moved": "facts",
+   "text": "sha256:0c33a7c53c12655b",
+   "difference": [
+    "- relationship Orla Vennick -holds_position_at-> Quorral Corporation (0.3, anchor) [tense=present]"
+   ]
+  },
+  "vocabulary/generation_suffixes": {
+   "passage": "ST13",
+   "flow": "lorem_deep",
+   "setting": "vocabulary.generation_suffixes",
+   "written": "sha256:829e7e40b9a869fc",
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:c2ae36ec3a001052",
+   "difference": [
+    "~ entity John Adam Marrow III (CORPORATE_LEADER, span [0, 20], None) -> John Adam Marrow III (CORPORATE_LEADER, span [0, 20], None)",
+    "+ relationship Brask Corporation -bound_leader-> John Adam Marrow III (0.5, cue_claim)"
+   ]
+  },
+  "vocabulary/initial_patterns": {
+   "passage": "NM02",
+   "flow": "lorem_deep",
+   "setting": "vocabulary.initial_patterns",
+   "written": "sha256:d0029968f4cdb947",
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:61e912976f688a7d",
+   "difference": [
+    "~ entity Orla Vennick (CORPORATE_LEADER, span [0, 12], None) -> Orla Vennick (CORPORATE_LEADER, span [0, 12], None)",
+    "- relationship Brask Corporation -bound_leader-> Orla Vennick (0.5, cue_claim)"
+   ]
+  },
+  "vocabulary/joined_initials_patterns": {
+   "passage": "NM42",
+   "flow": "lorem_deep",
+   "setting": "vocabulary.joined_initials_patterns",
+   "written": "sha256:7ba60050e90fbb5c",
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:75375a28cb54f36b",
+   "difference": [
+    "~ entity Tobin Rell Quarle (CORPORATE_LEADER, span [0, 17], None) -> Tobin Rell Quarle (CORPORATE_LEADER, span [0, 17], None)",
+    "- relationship Tobin Rell Quarle -holds_position_at-> Brask Corporation (0.9954, model_proposal)"
+   ]
+  },
+  "vocabulary/name_titles": {
+   "passage": "NM04",
+   "flow": "lorem_fan_out",
+   "setting": "vocabulary.name_titles",
+   "written": "sha256:d9b28327dc0c2149",
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:5c68c6fbf6257659",
+   "difference": [
+    "+ entity Ms. Vennick (PERSON, span [10, 21], None)",
+    "~ entity Orla Vennick (CORPORATE_LEADER, span [64, 76], None) -> Orla Vennick (CORPORATE_LEADER, span [64, 76], None)"
+   ]
+  },
+  "vocabulary/person_name_patterns": {
+   "passage": "NM29",
+   "flow": "lorem_deep",
+   "setting": "vocabulary.person_name_patterns",
+   "written": "sha256:ebcdc1f6c308fc6e",
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:5e5eee1379fe6496",
+   "difference": [
+    "+ relationship Quorral Corporation -bound_leader-> VENNICK (0.5, cue_claim)",
+    "+ relationship VENNICK -holds_position_at-> Quorral Corporation (0.9859, anchor,model_proposal) [tense=present; title=chief executive officer]"
+   ]
+  }
+ }
+}

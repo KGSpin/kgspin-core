@@ -287,12 +287,7 @@ def preflight_models(models: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 # ── What a run will load, as the bundle resolves it ──────────────────────────────────────────────────────────────
 
-#: GLiNER's engine default (``tools/gliner_tool.py``), loaded when a detect step lists the ``gliner`` component.
-GLINER_DEFAULT_MODEL = "urchade/gliner_medium-v2.1"
-#: The hub commit GLiNER's default model is loaded at. A default in code: no bundle field names GLiNER's model or
-#: revision. Another model id passed to the tool is loaded at the revision the caller gives (none = the hub's latest).
-GLINER_DEFAULT_REVISION = "40ec419335d09393f298636f471328b722c6da9e"
-#: The relation-model backends that load through GLiNER and so may read a backbone repository.
+#: The kinds of model that load through GLiNER and so may read a backbone repository.
 _GLINER_FAMILY = ("gliner", "relex")
 
 
@@ -329,29 +324,25 @@ def backbone_repos(model_name: str, revision: Optional[str] = None) -> List[str]
     return repos
 
 
-def models_for_run(flow: Any, bundle: Any = None) -> List[Dict[str, Any]]:
-    """Every model a run of ``flow`` on ``bundle`` will load, with the revision each must be cached at.
+#: What the model in each of a step's model settings is.
+_MODEL_SETTING_KINDS = {"model": "relex", "nli_model": "nli"}
 
-    - GLiNER's default, when a ``detect_entities`` / ``evidence_model_ner`` step lists the ``gliner`` component;
-    - the relation model AS THE BUNDLE RESOLVES IT (``bundle.relation_model``: backend, model id or local path,
-      revision; the engine default when the bundle declares none), when the flow has a relation-model step;
-    - each GLiNER-family checkpoint's backbone repositories (:func:`backbone_repos`).
 
-    Why: the runner's gate listed only the engine defaults, so a bundle that named another relation model, and
-    the backbone GLiNER fetches its config and tokenizer from, were downloaded without ``--allow-model-download``.
-    """
-    steps = {s.capability.name for s in flow.steps}
-    components: set = set()
-    for step in flow.steps:
-        if step.capability.name in ("detect_entities", "evidence_model_ner"):
-            components |= {str(c) for c in (step.knobs.get("components") or ())}
-    needed: List[Dict[str, Any]] = []
-    if "gliner" in components:
-        needed.append({"name": GLINER_DEFAULT_MODEL, "kind": "gliner", "revision": GLINER_DEFAULT_REVISION})
-    if steps & {"extract_relationships_hmodule", "enrich_relation_model"}:
-        from kgspin_core.tools.relation_model import resolve
-        cfg = bundle.relation_model if bundle is not None and hasattr(bundle, "relation_model") else resolve(None)
-        needed.append({"name": cfg["model"], "kind": cfg["backend"], "revision": cfg.get("revision")})
+def models_for_run(flow: Any) -> List[Dict[str, Any]]:
+    """Every hub model a run of ``flow`` will load, with the revision each must be cached at: the ones its steps name,
+    and each GLiNER-family checkpoint's backbone repositories (:func:`backbone_repos`), which gliner fetches a config
+    and a tokenizer from. Models installed as packages are checked by ``execution.ner_models``."""
+    from kgspin_core.capabilities._types import KnobType
+    from kgspin_core.capabilities.evidence_families import PACKAGED_DETECTORS
+    from kgspin_core.capabilities.model_ref import parse_model_ref, step_models
+
+    named = [(family, model) for step in flow.steps for family, models in step_models(step).items()
+             if family not in PACKAGED_DETECTORS for model in models]
+    named += [(_MODEL_SETTING_KINDS[knob], parse_model_ref(step.knobs[knob])) for step in flow.steps
+              for knob, spec in step.capability.knobs.items()
+              if spec.type is KnobType.MODEL and knob in step.knobs]
+    needed: List[Dict[str, Any]] = [{"name": model.name, "kind": kind, "revision": model.revision}
+                                    for kind, model in dict.fromkeys(named)]
     for entry in list(needed):
         if entry["kind"] in _GLINER_FAMILY:
             for repo in backbone_repos(entry["name"], entry["revision"]):

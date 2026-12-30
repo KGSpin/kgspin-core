@@ -1,0 +1,18 @@
+title = "kgspin-core secret scan"
+
+[extend]
+useDefault = true
+
+# The two wiring check baselines record the sha256 of each bed file. Some file names contain the word "token", which the
+# generic rule reads as a key. Only that rule, only these two files, only a line that is a .yaml name and its sha256.
+[[allowlists]]
+description = "sha256 of a bundle variant in a wiring check baseline"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''(^|/)tests/wiring_check/baseline(-lorem_fan_out)?/meta\.json$''',
+]
+regexes = [
+  '''^\s*"[A-Za-z0-9_./-]+\.yaml": "[0-9a-f]{64}",?\s*$''',
+]

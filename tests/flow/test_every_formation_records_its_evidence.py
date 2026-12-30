@@ -18,12 +18,14 @@ from kgspin_core.flow import _rel_producers as RP
 from kgspin_core.flow import agentic_bindings
 from kgspin_core.flow import spine_bindings as sb
 from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from tests.fixtures.unread_levers.synthetic import _predicate, build_artifact
 from tests.flow import test_a_repeated_model_proposal_keeps_its_best_evidence as model_step
 from tests.flow import test_fan_out_reads_seats_as_discovery as seats
 from tests.flow import test_prd139_embedded_master_flow as embedded
 from tests.flow.test_prd139_embedded_master_flow import run
 from tests.unit import test_bug1070_agentic_subject_seat_20261204 as agentic
+from tests._starting_values import complete_bundle
 
 LEAD = "Pellwater Corporation reported results.\n\n"
 
@@ -57,7 +59,7 @@ def one(rec, *, producer, element, reason, words, ends, support, sentence, basis
 
 
 def _step(name: str) -> CompiledStep:
-    return CompiledStep(0, CAPABILITIES[name], (), {})
+    return compiled_step(0, CAPABILITIES[name], (), {})
 
 
 COORDINATED = LEAD + ("Orvik Corporation and Brisk Corporation acquired Castrel Corporation, Darvale Corporation and "
@@ -260,27 +262,32 @@ def test_a_possessive_alone_forms_an_edge_with_its_one_record(name):
     assert rel["evidence_source"] == rec["producer"] == "construction"
 
 
-def test_a_reading_with_no_declared_strength_has_no_confidence():
+def test_a_possessive_states_the_strength_its_relationship_declares():
     art = build_artifact()
     art["ontology"]["effective_lists"]["COMMERCIAL_OFFERING"]["master_data"] = "master/probe@test"
-    art["relationships"]["offers"].pop("signal_strength")
+    art["relationships"]["offers"]["signal_strength"] = 0.45
     rel = edge(run("f", art, master=MASTER, text=OWNED), "pellwater corporation", "offers", "quill")
     rec = next(r for r in rel["formations"] if r["formation_reason"]["element"] == FM.CLITIC)
-    assert (rec["confidence"], rec["confidence_basis"]) == (None, FM.UNDECLARED)
+    assert (rec["confidence"], rec["confidence_basis"]) == (0.45, FM.DECLARED_STRENGTH)
 
 
 COMPOUND = LEAD + "Larkspan Corporation grew. Larkspan Opal Engine™ serves banks. Opal Engine™ grew.\n\n"
 
 
-def test_a_compound_and_the_name_that_modifies_the_other():
-    state = run("f", seats._compounds("core"), master=seats.MAKER, text=COMPOUND)
-    recs = {r["formation_reason"]["element"]: r for r in read(edge(state, "larkspan", "offers", "opal engine"),
-                                                              COMPOUND)}
+def test_a_compound_and_the_name_that_modifies_the_other(monkeypatch):
+    # the detector reads the two names and nothing longer, so the attributive construction meets both as well
+    text = LEAD + "Banks use Larkspan Corporation Opal Engine daily. Opal Engine grew.\n\n"
+    seats._reads(monkeypatch, "Larkspan Corporation", ("Opal Engine", "COMMERCIAL_OFFERING"))
+    state = run("d", seats._compounds("core"), text=text)
+    recs = {r["formation_reason"]["element"]: r for r in read(edge(state, "larkspan corporation", "offers", "opal engine"),
+                                                              text)}
     one(recs[FM.COMPOUND], producer=RP.PRODUCER_CONSTRUCTION, element=FM.COMPOUND, reason="compound_formation",
-        words=["Larkspan"], ends=("Larkspan", "Larkspan Opal Engine"), support="Larkspan Opal Engine", sentence=2,
+        words=["Larkspan Corporation"], ends=("Larkspan Corporation", "Larkspan Corporation Opal Engine"),
+        support="Larkspan Corporation Opal Engine", sentence=1,
         basis=FM.DECLARED_STRENGTH, confidence=0.3)
     one(recs[FM.ATTRIBUTIVE], producer=RP.PRODUCER_CONSTRUCTION, element=FM.ATTRIBUTIVE, reason="possessive_fixed_point",
-        words=["Larkspan"], ends=("Larkspan", "Opal Engine"), support="Larkspan Opal Engine", sentence=2,
+        words=["Larkspan Corporation"], ends=("Larkspan Corporation", "Opal Engine"),
+        support="Larkspan Corporation Opal Engine", sentence=1,
         basis=FM.MEASURED)
 
 
@@ -428,7 +435,7 @@ def test_a_possessive_and_a_compound_met_twice_are_recorded_twice():
     assert [r["sentence_index"] for r in read(rel, text)
             if r["formation_reason"]["element"] == FM.CLITIC] == [1, 2]
     text = COMPOUND + "Larkspan Opal Engine™ sold well.\n\n"
-    rel = edge(run("f", seats._compounds("core"), master=seats.MAKER, text=text), "larkspan", "offers", "opal engine")
+    rel = edge(run("f", seats._compounds("core"), master=seats.MAKER, text=text), "larkspan corporation", "offers", "opal engine")
     assert len([r for r in rel["formations"] if r["formation_reason"]["element"] == FM.COMPOUND]) == 2
 
 
@@ -512,7 +519,6 @@ def test_a_model_pair_across_sentences_is_supported_by_the_stretch_it_read():
 
 
 def test_a_model_pair_of_two_list_members():
-    from kgspin_core.flow.native_bundle import NativeBundle
     text = "Rivals are Castrel Corp, Darvale Corp and Ferrow Corp."
     state = sb.FlowState()
     sent = {"index": 0, "start": 0, "end": len(text), "text": text}
@@ -521,7 +527,7 @@ def test_a_model_pair_of_two_list_members():
         "surface": n, "span": (text.index(n), text.index(n) + len(n)),
         "all_spans": [(text.index(n), text.index(n) + len(n))]}) for n in ("Castrel Corp", "Darvale Corp", "Ferrow Corp")]
     rel = sb._tag_co_member(state, _step("enrich_relation_model"),
-                            NativeBundle(build_artifact()), sent=sent, head=objs[0], tail=objs[1],
+                            complete_bundle(build_artifact()), sent=sent, head=objs[0], tail=objs[1],
                             subject_id=objs[0].object_id, object_id=objs[1].object_id, predicate="competes_with",
                             score=0.8, source="relation_model", gap=", ", offered=objs)
     (rec,) = read(rel, text)
@@ -531,11 +537,12 @@ def test_a_model_pair_of_two_list_members():
 
 # ------------------------------------------------------------------ rows and assertions
 
-def test_an_officer_table_row_has_no_declared_confidence():
-    from kgspin_core.flow.native_bundle import NativeBundle
+@pytest.mark.parametrize("strength", [0.3, 0.7])
+def test_an_officer_table_row_states_its_relationships_strength(strength):
     art = build_artifact()
     art["relationships"]["leads"] = _predicate("A company leads another.", "COMPANY", "leads", kind="standard",
                                                anchors=("chair",), role="object")
+    art["relationships"]["leads"]["signal_strength"] = strength
     text = "Name Title\nOrla Venn\nChair and Director\nend."
     at = text.index("Orla")
     span = [at, text.index("\nend")]
@@ -548,15 +555,15 @@ def test_an_officer_table_row_has_no_declared_confidence():
     rels = []
     for _ in range(2):                                   # the second time the row meets the edge it formed
         sb._seat_officer_table_rows(state, _step("extract_relationships_trigger"),
-                                    NativeBundle(art), layout=layout, canonical={venn.object_id: venn},
+                                    complete_bundle(art), layout=layout, canonical={venn.object_id: venn},
                                     protagonist=filer, by_triple={(r["subject"], r["predicate"], r["object"]): r
                                                                   for r in rels}, rels=rels)
     (rel,) = rels
-    assert rel["support"] == 2 and len(rel["formations"]) == 2
+    assert rel["support"] == 2 and len(rel["formations"]) == 2 and rel["confidence"] == strength
     for rec in read(rel, text):
         one(rec, producer=RP.PRODUCER_ANCHOR, element=FM.TABLE_CELL, reason="officer_table",
             words=["Chair"], ends=("Orla Venn", None),
-            support="Orla Venn\nChair and Director", sentence=0, basis=FM.UNDECLARED)
+            support="Orla Venn\nChair and Director", sentence=0, basis=FM.DECLARED_STRENGTH, confidence=strength)
     assert rel["formations"][0]["element"]["tokens"] == ["chair"]
 
 

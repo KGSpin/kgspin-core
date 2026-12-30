@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Lumio™",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    27,
+    33
+   ]
+  }
+ ],
+ "relationships": []
+}

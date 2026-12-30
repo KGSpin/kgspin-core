@@ -43,9 +43,7 @@ PIN = hashlib.sha256(WHEEL).hexdigest()
 
 def _entry(pin: str = PIN):
     return nm.NerModelEntry(name="fake_model", version="1.0.0", artifact_sha256=pin, artifact_url=URL,
-                            language="en", roles=("syntax", "ner"), load_overrides={},
-                            overrides_sha256=nm.canonical_overrides_sha256({}), license="MIT",
-                            attribution_notice="", label_set=(), label_map={})
+                            roles=("syntax", "ner"))
 
 
 class _Dist:
@@ -141,14 +139,12 @@ def test_an_artifact_url_that_does_not_end_in_a_file_name_is_refused(url):
 
 
 @pytest.mark.parametrize("bad", ["../../..", "A" * 64, "a" * 63, "a" * 64 + "/x", ""])
-def test_a_bundle_artifact_sha256_that_is_not_a_sha256_is_refused(bad):
-    raw = {"name": "fake_model", "version": "1.0.0", "artifact_sha256": bad, "artifact_url": URL, "language": "en",
-           "roles": ["syntax"], "load_overrides": {}, "overrides_sha256": nm.canonical_overrides_sha256({}),
-           "license": "MIT", "attribution_notice": "x"}
-    with pytest.raises(nm.NerModelRefusal) as ei:
-        nm.NerModelEntry.from_mapping(raw)
-    assert ei.value.reason_code == nm.MALFORMED_BLOCK
-    assert nm.NerModelEntry.from_mapping({**raw, "artifact_sha256": PIN}).artifact_sha256 == PIN
+def test_an_archive_sha256_that_is_not_a_sha256_is_refused(bad):
+    """It names a folder under the data root, so nothing else may pass."""
+    from kgspin_core.capabilities.model_ref import ModelRefRefused, parse_archives
+    with pytest.raises(ModelRefRefused, match="sha256 must be 64 lowercase hex digits"):
+        parse_archives({"fake_model@1.0.0": {"url": URL, "sha256": bad}})
+    assert parse_archives({"fake_model@1.0.0": {"url": URL, "sha256": PIN}})["fake_model@1.0.0"].sha256 == PIN
 
 
 @pytest.mark.usefixtures("env")

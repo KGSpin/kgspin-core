@@ -51,7 +51,7 @@ TEXT = "Orvane Corp acquired Tellmark Inc. Armonk Labs hired staff. Arm hired Or
 def _run(entities, relationships, policy=None, text=TEXT):
     reply = json.dumps({"entities": entities, "relationships": relationships})
     bundle = _floored_bundle()
-    weights = {n: s.evidence_weights for n, s in bundle.ontology.items() if s.evidence_weights is not None}
+    weights = {n: {"agentic": 1.0} for n in bundle.ontology}                  # the claim weighs what the model said
     services = {"bundle": bundle, "calibrator": Calibrator(weights), "main_entity": "", "genre": None,
                 "master_data": {}, "doc_id": "d", LLM_BACKEND: NS(model="scripted", complete=lambda *_a, **_k: _Result(reply))}
     if policy:

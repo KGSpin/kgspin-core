@@ -66,10 +66,12 @@ from kgspin_core.capabilities.feature_knobs import feature_states  # noqa: E402
 from kgspin_core.execution.extract_document import extract_document, run_triple  # noqa: E402
 from kgspin_core.flow.bindings import ALGEBRA_BINDINGS           # noqa: E402
 from kgspin_core.flow.compiler import compile_flow_file          # noqa: E402
+from kgspin_core.flow.document_names import aliases_of, shown           # noqa: E402
 from kgspin_core.flow.executor import Executor                   # noqa: E402
 from kgspin_core.flow.spine_bindings import SPINE_BINDINGS       # noqa: E402
 from kgspin_core.flow.native_genre import genre_digest            # noqa: E402
 from kgspin_core.provenance.envelope import code_sha, source_digest  # noqa: E402
+from kgspin_core.provenance.models_ran import difference_line, differences  # noqa: E402
 from kgspin_core.provenance.ledger_contract import (               # noqa: E402
     digest_of_text, handshake_line, mint_header,
 )
@@ -81,20 +83,31 @@ RUN_SERVICE_KEYS = ("experiment_slots", "prose_selection_source", "prior_extract
 
 class ReplayBackend:
     """Recorded replies by prompt sha256 (--replay). A prompt with no recorded reply RAISES, so the agentic
-    step ledgers that call as failed: a replay never invents a reply and never reuses one for another prompt."""
+    step ledgers that call as failed: a replay never invents a reply and never reuses one for another prompt.
 
-    model = "replay"
+    ``provider`` and ``model`` are the ones the replies were saved with (the file's own keys of those names), and the
+    run's record of the models that ran marks them as read from a saved record."""
 
-    def __init__(self, responses: Dict[str, str], source: str = "") -> None:
-        self.responses, self.source = dict(responses), source
+    from_saved_record = True
+
+    def __init__(self, responses: Dict[str, str], source: str = "", provider: str = "", model: str = "") -> None:
+        self.responses, self.source, self.provider, self.model = dict(responses), source, provider, model
 
     @classmethod
-    def from_file(cls, path: Path) -> "ReplayBackend":
+    def from_file(cls, path: Path, provider: str = "", model: str = "") -> "ReplayBackend":
+        """``provider`` and ``model`` (the run's options) stand in for what the file does not name; an option that
+        names another than the file does is refused."""
         doc = json.loads(Path(path).read_text(encoding="utf-8"))
         rs = doc.get("responses") if isinstance(doc, dict) else None
         if not isinstance(rs, dict):
             raise SystemExit(f"REFUSING TO START: {path} carries no responses mapping")
-        return cls({str(k): str(v) for k, v in rs.items()}, source=str(path))
+        saved = {}
+        for key, option in (("provider", provider), ("model", model)):
+            saved[key] = str(doc.get(key) or option or "")
+            if option and option != saved[key]:
+                raise SystemExit(f"REFUSING TO START: --{key} {option} is not what the replies in {path} were saved "
+                                 f"with ({key} {saved[key]})")
+        return cls({str(k): str(v) for k, v in rs.items()}, source=str(path), **saved)
 
     def complete(self, prompt: str, **_kw: Any) -> Any:
         import hashlib as _h
@@ -103,7 +116,7 @@ class ReplayBackend:
         if key not in self.responses:
             raise LookupError(f"replay: no recorded reply for prompt {key[:12]} ({self.source})")
         return SimpleNamespace(text=self.responses[key], tokens_used=0, prompt_tokens=0, completion_tokens=0,
-                               model="replay", served_provider="replay", served_model="replay")
+                               model=self.model, served_provider=None, served_model=None)
 
 
 def _bundle_digest(bundle) -> str:
@@ -427,26 +440,38 @@ def registrant_refusal(text: str, main_entity: str, aliases=(), self_reference=(
 #: output graph for the document. Exit code 5, after one refusal line.
 RUN_RAISED = "run_raised"
 RUN_RAISED_RC = 5
-#: A flow that calls an LLM, with no usable provider: refused before anything loads or is written.
+#: A flow that calls an LLM the run does not name, or cannot use: refused before anything loads or is written.
 PROVIDER_REFUSED_RC = 2
 
 
-def _llm_provider_refusal(args, flow, run_services: Mapping[str, Any], replay_backend: Any) -> Optional[str]:
-    """One line when the flow calls an LLM and the requested provider cannot be used (unknown, no key, or no
-    client package); None otherwise. Checked before any model loads, so no traceback and no empty graph."""
-    from kgspin_core.flow.agentic_bindings import LLM_BACKEND, LLM_STEPS, provider_refusal
+def _llm_services(args, replay_backend: Any) -> Dict[str, Any]:
+    """The run services that name the LLM of the agentic steps: the provider and model of --provider and --model, the
+    other slots of --model-slot, or the saved replies of --replay."""
+    return {**({"llm_backend": replay_backend} if replay_backend is not None else {}),
+            "llm_provider": args.provider or None,
+            "llm_model": args.model or None,
+            "llm_upstream": args.upstream or None,
+            **({"llm_reasoning": args.reasoning} if args.reasoning else {}),
+            "llm_model_slots": _model_slots(args.model_slot)}
+
+
+def _llm_provider_refusal(args, flow, replay_backend: Any) -> Optional[str]:
+    """One line when the flow calls an LLM that the run does not name or that cannot be used (no provider or model,
+    an unknown provider, no key, or no client package); None otherwise. Checked before any model loads, so no
+    traceback and no empty graph."""
+    from kgspin_core.flow.agentic_bindings import LLM_STEPS, PRIMARY_SLOT, llm_refusal
     llm_steps = sorted({s.name for s in flow.steps if s.name in LLM_STEPS})
-    if not llm_steps or replay_backend is not None or LLM_BACKEND in run_services:
+    refusal = llm_refusal(flow.steps, _llm_services(args, replay_backend))
+    if llm_steps and replay_backend is not None and not (replay_backend.provider and replay_backend.model):
+        refusal = (PRIMARY_SLOT, f"the replies in {replay_backend.source} do not name the provider and model they "
+                                 f"were saved with")
+    if refusal is None:
         return None
-    requests = [("--provider", args.provider)] + [
-        (f"--model-slot {name}", slot["provider"]) for name, slot in _model_slots(args.model_slot).items()]
-    for flag, provider in requests:
-        why = provider_refusal(provider)
-        if why:
-            slot = f"{flag}: " if flag != "--provider" else ""
-            return (f"REFUSED: --flow {args.flow} calls an LLM ({', '.join(llm_steps)}); {slot}{why}. "
-                    f"No LLM call was made and nothing was written.")
-    return None
+    slot, why = refusal
+    fix = ("pass --provider and --model" if slot == PRIMARY_SLOT
+           else f"pass --model-slot {slot}=PROVIDER:MODEL[@UPSTREAM]")
+    return (f"REFUSED: --flow {args.flow} calls an LLM ({', '.join(llm_steps)}); {why}; {fix}. "
+            f"No LLM call was made and nothing was written.")
 
 
 def _normalizer_refused_line(exc) -> str:
@@ -558,13 +583,6 @@ def strong_core_metrics(state, main_entity: str) -> dict:
     }
 
 
-def _models_for_flow(flow, bundle=None) -> List[Dict[str, Any]]:
-    """The models this flow will actually load on this bundle, with their revisions (the library decides:
-    ``kgspin_core.tools.model_loading.models_for_run``)."""
-    from kgspin_core.tools.model_loading import models_for_run
-    return models_for_run(flow, bundle)
-
-
 def _model_slots(specs: List[str]) -> Dict[str, Dict[str, str]]:
     """``NAME=PROVIDER:MODEL[@UPSTREAM]`` -> ``{NAME: {provider, model, upstream}}``."""
     out: Dict[str, Dict[str, str]] = {}
@@ -650,9 +668,11 @@ def main(argv):
                     help="run a document that genuinely HAS no registrant. Required to "
                          "run --path/--scenario-dir without --main-entity: "
                          "without it, an omitted protagonist is refused rather than run")
-    ap.add_argument("--provider", default="", help="agentic runs: LLM provider for THIS run (openrouter|gemini|anthropic); absent = the first of "
-                         "OPENROUTER_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY that is set")
-    ap.add_argument("--model", default="", help="agentic runs: provider model id for THIS run; absent = deployment default")
+    ap.add_argument("--provider", default="",
+                    help="the LLM provider of this run's agentic steps (openrouter|gemini|anthropic); required, with "
+                         "--model, when the flow has one. No provider is picked by which key is set")
+    ap.add_argument("--model", default="",
+                    help="the provider's model id for this run's agentic steps; required with --provider")
     ap.add_argument("--upstream", default="",
                     help="agentic runs (openrouter): pin THIS run's calls to one upstream provider "
                          "(provider.order=[X], allow_fallbacks=false); absent = unpinned")
@@ -747,7 +767,9 @@ def main(argv):
                          "extract path for agentic_correct); any other key is refused")
     ap.add_argument("--replay", type=Path, default=None,
                     help="recorded LLM replies {\"responses\": {<prompt sha256>: <reply text>}} served as the "
-                         "llm_backend; a prompt with no recorded reply FAILS that call (ledgered), nothing invented")
+                         "llm_backend; a prompt with no recorded reply FAILS that call (ledgered), nothing invented. The "
+                         "file's `provider` and `model` say which LLM the replies are of; --provider and --model do "
+                         "when it does not")
     ap.add_argument("--dump-kind", action="append", default=[], metavar="KIND",
                     help="also write the run's <KIND> data (e.g. prose_selection, correction_record) to "
                          "<stem>-<KIND>.json")
@@ -964,7 +986,7 @@ def _setup(args, docs: List[Any]):
                   f"({list(RUN_SERVICE_KEYS)})", file=sys.stderr)
             return 2
     if args.replay is not None:
-        replay_backend = ReplayBackend.from_file(args.replay)
+        replay_backend = ReplayBackend.from_file(args.replay, args.provider, args.model)
 
     # a record is refused BY NAME before the extract slot or any
     # model is taken. It names ONE text, so it cannot cover a scenario directory.
@@ -1123,7 +1145,7 @@ def _load_run_context(args, run_services: Dict[str, Any], replay_backend: Any):
         raise SystemExit(f"no flow file for {args.flow!r}: no {args.flow}.FLOW.yaml in --flow-dir "
                          + ", ".join(str(d) for d in args.flow_dir))
     flow = compile_flow_file(_cand)
-    refusal = _llm_provider_refusal(args, flow, run_services, replay_backend)
+    refusal = _llm_provider_refusal(args, flow, replay_backend)
     if refusal:
         print(refusal, file=sys.stderr, flush=True)
         return PROVIDER_REFUSED_RC
@@ -1228,9 +1250,8 @@ def _load_run_context(args, run_services: Dict[str, Any], replay_backend: Any):
     # produce degraded cells (a rate-limited load read as "no entities") fails
     # at second zero instead, naming what is missing. --allow-model-download
     # opts back into a network fetch for a first-time machine.
-    from kgspin_core.tools.model_loading import preflight_models
-    from kgspin_core.tools.model_loading import download_hint
-    needed = _models_for_flow(flow, bundle)
+    from kgspin_core.tools.model_loading import download_hint, models_for_run, preflight_models
+    needed = models_for_run(flow)
     rows = preflight_models(needed)
     for row in rows:
         print(f"[preflight] {row['kind']:<12} {row['name']:<45} "
@@ -1246,25 +1267,27 @@ def _load_run_context(args, run_services: Dict[str, Any], replay_backend: Any):
                   file=sys.stderr)
         return 2
 
-    # DECLARED-MODEL PREFLIGHT. The artifact
-    # names its NER models (no in-code default): every model of the effective set
-    # for this genre is located, version- and hash-checked and loaded BEFORE the
-    # first document. A missing block, an uninstalled model or a pin mismatch exits
-    # 2 at second zero, naming what is wrong.
-    from kgspin_core.execution.ner_models import (NerModelRefusal, declaration_of, fetch_archive,
-                                                  needs_archive, preload_model_set)
+    # PACKAGED-MODEL PREFLIGHT. The flow names its spaCy models (no in-code default) and the bundle says what their
+    # labels mean: every one is located, version- and hash-checked and loaded BEFORE the first document. An
+    # uninstalled model, a pin mismatch or a malformed label block exits 2 at second zero, naming what is wrong.
+    from kgspin_core.execution.ner_models import (NerModelRefusal, fetch_archive, model_sets, needs_archive,
+                                                  preload_model_set)
     try:
-        ner_set = declaration_of(bundle).effective(genre.name if genre is not None else None)
-        # An installer that records no hash (uv) leaves the load to check the model against a kept copy of the
-        # pinned archive; with --allow-model-download that copy is fetched here, and its sha256 checked, first.
-        for _m in ner_set.models:
-            if args.allow_model_download and needs_archive(_m):
-                print(f"[preflight] ner_model    {_m.name + '@' + _m.version:<45} fetching the pinned archive "
-                      f"to check the installed files against it")
-                fetch_archive(_m)
-        for ev in preload_model_set(ner_set):
-            print(f"[preflight] ner_model    {ev['name'] + '@' + ev['version']:<45} "
-                  f"{ev['outcome']} ({ev['role']}, {ev['duration_ms']} ms)")
+        checked: set = set()
+        for model_set in model_sets(flow, bundle):
+            # An installer that records no hash (uv) leaves the load to check the model against a kept copy of the
+            # pinned archive; with --allow-model-download that copy is fetched here, and its sha256 checked, first.
+            for _m in model_set.models:
+                if args.allow_model_download and _m.ref not in checked and needs_archive(_m):
+                    print(f"[preflight] ner_model    {_m.ref:<45} fetching the pinned archive "
+                          f"to check the installed files against it")
+                    fetch_archive(_m)
+            for ev in preload_model_set(model_set):
+                ref = f"{ev['name']}@{ev['version']}"
+                if ref not in checked:
+                    print(f"[preflight] ner_model    {ref:<45} {ev['outcome']} ({ev['role']}, "
+                          f"{ev['duration_ms']} ms)")
+                checked.add(ref)
     except NerModelRefusal as exc:
         print(f"[preflight] FAIL {exc}", file=sys.stderr)
         return 2
@@ -1274,7 +1297,7 @@ def _load_run_context(args, run_services: Dict[str, Any], replay_backend: Any):
             "pipeline": pipeline, "flow_path": _cand, "flow": flow, "genre": genre,
             "master_data": master_data, "md_header": md_header, "master_version": master_version,
             "master_stoplist": master_stoplist, "master_services": master_services,
-            "lexicon_services": lexicon_services, "ner_set": ner_set,
+            "lexicon_services": lexicon_services,
             "run_services": run_services, "replay_backend": replay_backend}
 
 
@@ -1288,7 +1311,7 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
     pipeline, _cand, flow, genre = ctx["pipeline"], ctx["flow_path"], ctx["flow"], ctx["genre"]
     master_data, md_header, master_version = ctx["master_data"], ctx["md_header"], ctx["master_version"]
     master_stoplist, master_services = ctx["master_stoplist"], ctx["master_services"]
-    lexicon_services, ner_set = ctx["lexicon_services"], ctx["ner_set"]
+    lexicon_services = ctx["lexicon_services"]
     run_services, replay_backend = ctx["run_services"], ctx["replay_backend"]
     #: Item 2: a run given a
     #: `--main-entity` whose registrant never became a candidate produced a graph
@@ -1391,12 +1414,7 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
                 **({"document_time": args.document_date} if args.document_date else {}),
                 # T5: absent unless the runner passes them
                 **run_services,
-                **({"llm_backend": replay_backend} if replay_backend is not None else {}),
-                "llm_provider": args.provider or None,
-                "llm_model": args.model or None,
-                "llm_upstream": args.upstream or None,
-                **({"llm_reasoning": args.reasoning} if args.reasoning else {}),
-                "llm_model_slots": _model_slots(args.model_slot),
+                **_llm_services(args, replay_backend),
                 # an EXPORTING run records every relation-model
                 # window, so a replay before the relation-model step is served
                 # them; a run that exports nothing binds none (unchanged path)
@@ -1420,6 +1438,9 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
     # the files of one name are of one run: an earlier run's extract document does not stay beside this run's files
     (args.out / f"{stem}-extract.json").unlink(missing_ok=True)
     ledger = state.signal_ledger()
+    # the models that answered, and how they differ from the bundle's tuning record: reported, never a refusal
+    models_ran = state.models_ran.records
+    model_differences = differences(models_ran, bundle.compile_provenance.tuned_with, flow.name)
     # JSONL, not one JSON blob. A 20k-event ledger from a full 10-K exceeded an
     # 8MB cap and was truncated MID-STRING, producing a file that parsed as
     # nothing — a ledger that cannot be read is not a ledger. One record per
@@ -1466,8 +1487,8 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
                    "features": feature_states(flow, bundle),
                    # which processed text this graph came from
                    "normalizer": normalizer,
-                   # the effective model set
-                   "ner_models": ner_set.digest,
+                   "models_ran": models_ran,
+                   "model_differences": model_differences,
                    # the master version (omitted when none) and
                    # the stoplist read (omitted when none) — additive keys
                    **({"master_version": master_version} if master_version else {}),
@@ -1510,20 +1531,15 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
     # handshake computed separately could agree with nothing.
     print(f"[handshake] {handshake_line(header)}")
     strong_core = strong_core_metrics(state, main_entity)
+    aliases = aliases_of(state.get("entity_candidate"))
     source = {k: v for k, v in (("published", args.document_date), ("genre", args.document_genre)) if v}
-    from kgspin_core.tools import gliner_tool as _gt
-    backends = {
-        "requested": os.environ.get(_gt.BACKEND_ENV) or "torch-cpu",
-        "gliner": getattr(_gt._gliner_tool, "effective_backend", None) if _gt._gliner_tool else "not loaded",
-    }
     output = {
-        # §4: which declared models typed
-        # this graph (and that a machine did), travelling with the graph
-        "provenance": {"ner_models": ner_set.provenance(),
+        # which models made this graph (and that a machine did), travelling with the graph
+        "provenance": {"models_ran": models_ran,
+                       "model_differences": model_differences,
                        "automated_extraction": True,
                        # omitted when the run has no master version
                        **({"master_version": master_version} if master_version else {})},
-        "inference_backend": backends,
         "step_budget_s": {t["step"]: round(t["elapsed_ms"] / 1000.0, 2)
                           for t in state.ledger if isinstance(t, dict) and "elapsed_ms" in t},
         "strong_core": strong_core,
@@ -1541,11 +1557,13 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
         "elapsed_s": round(elapsed, 3), "cpu_s": round(cpu, 3),
         "candidates": len(state.objects),
         "admitted_entities": [
-            {"surface": o.attributes["surface"], "span": o.attributes.get("span"),
+            {**shown(o), "span": o.attributes.get("span"),
              # the identity an edge's endpoint names, so a reader maps an edge back to the
              # admitted surface instead of the id's normalized key
              "object_id": o.object_id,
              "verdict": o.verdict.state_label if o.verdict else None,
+             # the entity's other spellings in this document (document_name_matching). Absent when it has none.
+             **({"aliases": aliases[o.object_id]} if o.object_id in aliases else {}),
              # input offsets of the entity's sentence and,
              # inside it, of its surface. Absent when not placed.
              **({"evidence_offsets": o.attributes["evidence_offsets"]}
@@ -1605,6 +1623,7 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
     print(f"{doc_id}: {len(text)} chars, {elapsed:.1f}s, {len(state.objects)} candidates, "
           f"{len(output['admitted_entities'])} admitted, {len(output['relationships'])} rels, "
           f"{output['mechanism_events']} events -> {args.out}")
+    print(f"{doc_id}: {difference_line(model_differences)}")
     if args.log_level != "default":
         _a = ledger["attributions"]
         print(f"[log-level={args.log_level}] {_a['recorded']} attribution record(s), "
@@ -1617,7 +1636,7 @@ def _run_doc(ctx: Dict[str, Any], args: Any, normalizer_record: Any, doc_id: str
         path = args.out / f"{stem}-extract.json"
         try:
             path.write_text(extract_document(
-                state, doc_id=doc_id, text=text, triple=run_triple(header), flow=flow, bundle=bundle,
+                state, doc_id=doc_id, text=text, triple=run_triple(header), bundle=bundle,
                 master_version=master_version,
                 # a year or a month names no day, and none is made up
                 document_time=args.document_date if len(args.document_date or "") >= 10 else None,

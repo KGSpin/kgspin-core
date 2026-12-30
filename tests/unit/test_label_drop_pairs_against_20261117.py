@@ -21,7 +21,7 @@ from kgspin_core.capabilities.evidence_families import (
     EVIDENCE_FAMILIES, MODEL_LABEL_DROP, MODEL_LABEL_DROP_KEY, SIGN_AGAINST, bootstrap_family_ids)
 from kgspin_core.algebra.calibration import CalibrationError
 
-POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 FLOORS = {"ALPHA": 0.5, "BETA": 0.5}
 
 
@@ -49,7 +49,7 @@ def _gate(verdict):
 def test_the_family_is_registered_against_keyed_and_absent_safe():
     assert AGAINST_FAMILIES == {MODEL_LABEL_DROP}, "the contradiction row is out (ledger item 3)"
     spec = EVIDENCE_FAMILIES[MODEL_LABEL_DROP]
-    assert spec.sign == SIGN_AGAINST and spec.default_weight == 0.0 and spec.cell_key == MODEL_LABEL_DROP_KEY
+    assert spec.sign == SIGN_AGAINST and spec.cell_key == MODEL_LABEL_DROP_KEY
     assert MODEL_LABEL_DROP not in bootstrap_family_ids(), "an absent-safe family is never a bootstrap requirement"
 
 
@@ -58,10 +58,17 @@ def test_the_calibrator_reads_the_marker_labels_row():
     arr = MarkerArray()
     _m(arr, MODEL_LABEL_DROP, "ALPHA", label="LAW")
     _m(arr, MODEL_LABEL_DROP, "ALPHA", "x", label="DATE")
-    _m(arr, MODEL_LABEL_DROP, "ALPHA", "y", label="GPE")          # no GPE row: the family's core default, 0
     got = [cal.calibrate(m).calibrated for m in arr]
-    assert got == pytest.approx([0.75, 0.25, 0.0])
+    assert got == pytest.approx([0.75, 0.25])
     assert ("ALPHA", "model_label_drop.LAW") in cal.consumed_cells
+
+
+def test_a_label_with_no_row_has_no_weight_to_read():
+    """No marker is cast for a pair the bundle writes no row for; one built by hand is refused."""
+    arr = MarkerArray()
+    _m(arr, MODEL_LABEL_DROP, "ALPHA", label="GPE")
+    with pytest.raises(CalibrationError):
+        Calibrator(_weights(0.5)).calibrate(list(arr)[0])
 
 
 def test_a_keyed_marker_naming_no_label_is_refused():

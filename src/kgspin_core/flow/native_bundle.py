@@ -55,8 +55,13 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional, Tuple
 
 from kgspin_core.algebra.ontology import OntologyEligibility
+from kgspin_core.capabilities import declared_keys, required_settings
+from kgspin_core.capabilities.adornments import (LIST_KIND, STOPLIST_GROUPS, AnchorEntryError, joined, joined_stoplist,
+                                                 validate_entry, validate_entry_matching)
+from kgspin_core.capabilities.relationship_precision import where_written, with_precision
 from kgspin_core.capabilities.vocabularies import OTHER_PARENT
 from kgspin_core.flow._compiled_shape import COMPILED_TO_YAML
+from kgspin_core.flow import list_fields
 from kgspin_core.flow.list_fields import ListFieldsView, strip_kind_origins
 
 #: Schema 6.3.27 `invariant_why`: the tolerance a parent
@@ -139,9 +144,8 @@ class IdentityView(_View):
 
     @property
     def domain_version(self) -> str:
-        """The DOMAIN's revision. ``6.3.1`` when absent — the older
-        read's own fallback, kept byte-identical."""
-        return str(self._block().get("domain_version", "6.3.1"))
+        """The DOMAIN's revision, empty when the bundle declares none."""
+        return str(self._block().get("domain_version", "") or "")
 
     @property
     def bundle_schema_version(self) -> str:
@@ -216,42 +220,8 @@ class TypeView(_View):
         return f"ontology.{self.parent or '<SPACY_TYPE>'}.{self._name}"
 
     @property
-    @derived_view(source=("ontology.<TYPE>.keywords",))
-    def keywords_positional(self) -> frozenset:
-        """The keyword tokens whose entry declares ``case: positional`` (a capture that counts only
-        where the token is written capitalised mid-sentence). Empty: every keyword reads as before."""
-        out = set()
-        for entry in self._spec().get("keywords") or ():
-            if isinstance(entry, dict) and entry.get("case") == "positional":
-                out.update(str(t) for t in _entry_tokens(entry))
-        return frozenset(out)
-
-    @property
-    @derived_view(source=("ontology.<TYPE>.keywords",))
-    def keywords_sensitive(self) -> frozenset:
-        """The keyword tokens whose entry declares ``case: sensitive`` (compared as written, on both sides).
-        Every other keyword token folds case, unless it is positional."""
-        out = set()
-        for entry in self._spec().get("keywords") or ():
-            if isinstance(entry, dict) and entry.get("case") == "sensitive":
-                out.update(str(t) for t in _entry_tokens(entry))
-        return frozenset(out)
-
-    @property
-    @derived_view(source=("ontology.<TYPE>.keywords",))
-    def keywords_match(self) -> Dict[str, str]:
-        """``{token: match}`` for the keyword entries that declare ``match`` (the schema's
-        ``word_boundary`` default, ``exact``, ``compositional``). A token no entry adorns reads the default."""
-        out: Dict[str, str] = {}
-        for entry in self._spec().get("keywords") or ():
-            if isinstance(entry, dict) and entry.get("match"):
-                for t in _entry_tokens(entry):
-                    out.setdefault(str(t), str(entry["match"]))
-        return out
-
-    @property
     def keywords(self) -> List[str]:
-        """``keywords`` (use=capture), as their tokens.
+        """``keywords`` as their tokens.
 
         ``keywords`` and ``anchors`` stay SEPARATE — the whole point of the
         native shape (FLAG-3): nothing has to be read as capture-only to avoid
@@ -261,18 +231,20 @@ class TypeView(_View):
 
     @property
     def anchors(self) -> List[Any]:
-        """``anchors`` (use=assert and friends), as authored: each entry keeps its
-        adornments so the anchor-object semantics (match, position, surface,
-        case, use, trigger) are available rather than flattened away."""
-        return self._spec().get("anchors") or []
+        """``anchors``: each entry as written, with the ``match`` and ``case`` the bundle's ``entry_matching`` block
+        writes for type anchors beside it."""
+        return self._b._entries_of(self._name, "anchors")
 
     @property
     def stoplist(self) -> List[Any]:
-        return self._spec().get("stoplist") or []
+        """``stoplist`` as one list: each entry with its group (``whole_surface``, ``compositional``, ``last_word``) as
+        ``match`` and the ``case`` the ``entry_matching`` block writes for stoplists."""
+        return self._b._entries_of(self._name, "stoplist")
 
     @property
     def negation(self) -> List[Any]:
-        return self._spec().get("negation") or []
+        """``negation``: each entry with the ``position`` the ``entry_matching`` block writes for negation cues."""
+        return self._b._entries_of(self._name, "negation")
 
     @property
     def definition(self) -> Optional[str]:
@@ -303,37 +275,27 @@ class TypeView(_View):
         return _example_surfaces(self._spec().get("negative_examples"))
 
     @property
-    def span_completion(self) -> Optional[Dict[str, Any]]:
-        """``span_completion`` as a BLOCK, or ``None`` when the type declares none.
-
-        Two authored shapes, and both are meaningful:
-
-        * ``span_completion: enabled`` — the SHORTHAND. Arms the lever and
-          leaves its safety parameters on their declared defaults.
-        * ``span_completion: {enabled: true, safety: {...}, ...}`` — the FULL
-          block, the same shape the three edge levers read out of
-          ``relationships.<REL>.precision.<lever>``.
-
-        Both normalise to the block, with ``enabled`` read through
-        :func:`_enabled` (``bool("disabled")`` is ``True``). A type that
-        declares nothing is ``None``, not ``{"enabled": False}`` — the caller
-        cannot then read "the domain turned it off" where the domain said
-        nothing at all.
-        """
-        raw = self._spec().get("span_completion")
-        if raw is None:
-            return None
-        if isinstance(raw, Mapping):
-            block = dict(raw)
-            block["enabled"] = _enabled(
-                block.get("enabled", False),
-                f"ontology.{self._name}.span_completion.enabled")
-            return block
-        return {"enabled": _enabled(raw, f"ontology.{self._name}.span_completion")}
+    def span_completion(self) -> bool:
+        """``span_completion``: may a cut-short name of this type be completed to its legal form (``enabled`` or
+        ``disabled``)."""
+        return _enabled(self._spec()["span_completion"], f"ontology.{self._name}.span_completion")
 
     @property
-    def confidence_floor(self) -> Optional[float]:
-        """F3 — the type's tunable floor, or ``None``.
+    def span_completion_max_extension_tokens(self) -> Optional[int]:
+        """How many tokens a completion may add to a name. Written wherever ``span_completion`` is ``enabled``; ``None``
+        where it is not written, and nothing completes there."""
+        raw = self._spec().get("span_completion_max_extension_tokens")
+        if raw is not None and (not isinstance(raw, int) or isinstance(raw, bool) or raw < 1):
+            raise self._b._refuse(
+                f"ontology.{self._name}.span_completion_max_extension_tokens is {raw!r}, not a whole number of 1 or more",
+                "It is the number of tokens a completion may add. A completion that may add none is "
+                "`span_completion: disabled`.",
+                fix="Set a whole number of 1 or more in the domain instance and recompile.")
+        return raw
+
+    @property
+    def confidence_floor(self) -> float:
+        """F3 — the type's tunable floor.
 
         The per-type floor is the DOMAIN's lever (a customer decides how much
         evidence a COMPANY needs). The fan-out floor is an algorithmic constant
@@ -341,9 +303,7 @@ class TypeView(_View):
         ``flow.step_policy``. One value, one home, and the two are different
         values.
         """
-        raw = self._spec().get("confidence_floor")
-        if raw is None:
-            return None
+        raw = self._spec()["confidence_floor"]
         try:
             value = _number(raw)
         except (TypeError, ValueError):
@@ -363,22 +323,17 @@ class TypeView(_View):
         return value
 
     @property
-    def surface_policy(self) -> Optional[str]:
-        """``surface_policy`` (schema 6.3.24) — the CANONICAL
-        SURFACE of a compound mention of this type, or ``None``.
+    def surface_policy(self) -> str:
+        """``surface_policy`` (schema 6.3.24) — how a name of this type that is written after another name, or with a
+        title, is named.
 
-        Closed values: ``maker_retaining`` (the canonical keeps the lead — "NVIDIA
-        H100"; the lead is also its own entity; the remainder is an alias),
-        ``core`` (the canonical is the name core; decorations become evidence),
-        ``whole`` (no split). ABSENT = ``None`` = core's built-in fallback
-        (``_vote_attribution.DEFAULT_COMPOUND_OWNER``): an instance below
-        6.3.24, or one that declares nothing, behaves exactly as it did. A value
-        outside the three is REFUSED: read as the fallback, it would sit in the
-        artifact looking like a lever that does nothing.
+        Closed values: ``maker_retaining`` (the whole keeps the name — "Acme
+        Widget"; the lead is also its own entity; the remainder is another spelling),
+        ``core`` (the name is the remainder, and a title is no part of it),
+        ``whole`` (nothing is cut). Every type writes one (a required setting); a value
+        outside the three is REFUSED.
         """
         raw = self._spec().get("surface_policy")
-        if raw is None:
-            return None
         value = str(raw).strip()
         if value not in SURFACE_POLICIES:
             raise self._b._refuse(
@@ -386,6 +341,21 @@ class TypeView(_View):
                 f"The schema's values are {list(SURFACE_POLICIES)} (6.3.24, closed).",
                 fix="Correct the type's `surface_policy` in the domain instance and recompile.")
         return value
+
+    @derived_view(source=("ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.document_name_matching",
+                          "ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.document_name_matching_by_genre"))
+    def document_name_matching(self, genre: Optional[str] = None) -> Optional[Any]:
+        """``document_name_matching`` / ``document_name_matching_by_genre`` as the
+        :class:`~kgspin_core.flow.document_names.Recipe` of a document of ``genre``, or ``None``: the type writes no
+        record, or the one that governs lists no step, and every spelling of the type is its own entity."""
+        from kgspin_core.flow.document_names import DocumentNameMatchingError, recipe
+
+        try:
+            return recipe(self._spec(), genre, f"ontology.{self._name}")
+        except DocumentNameMatchingError as exc:
+            raise self._b._refuse(str(exc), "The record is {key_steps, naming}, with the two minimums where it lists "
+                                            "`ordered_tokens`; its steps and naming rules are from closed "
+                                            "lists.") from None
 
     @property
     def master_data(self) -> Optional[str]:
@@ -415,8 +385,7 @@ class TypeView(_View):
         — the ONE plain-language label a zero-shot entity model (GLiNER) is asked
         for this type, or ``None`` when the type declares none.
 
-        Read only under ``gliner_label_mode: plain_set`` (the type ids stay the
-        labels under ``legacy_union``). A declared value that is not a non-empty
+        A declared value that is not a non-empty
         string is REFUSED at load: a blank label asks the model for nothing and
         reads, in the artifact, like a label.
         """
@@ -424,16 +393,13 @@ class TypeView(_View):
                             f"ontology.{self._name}.model_label")
 
     @property
-    def evidence_weights(self) -> Optional[Dict[str, Any]]:
-        """``evidence_weights.<family>`` — the type's calibration cells, or ``None``.
+    def evidence_weights(self) -> Dict[str, Any]:
+        """``evidence_weights.<family>`` — the type's calibration cells.
 
         Keyed by R4 family directly (FLAG-4): the legacy six-technique matrix
-        is not consulted. The compiler fills a family the schema's
-        ``evidence_family_defaults`` scopes to this type when the instance is
-        silent. A fresh copy per read.
+        is not consulted. A fresh copy per read.
         """
-        raw = self._spec().get("evidence_weights")
-        return dict(raw) if raw is not None else None
+        return dict(self._spec()["evidence_weights"])
 
 
 class OntologyView(_View, Mapping):
@@ -469,8 +435,7 @@ class OntologyView(_View, Mapping):
         feature: ``CEO``, ``January``, ``United States`` are not "not a
         COMPANY", they are *not an entity at all*, and expressing that as a
         stoplist entry on every type in turn is both lossy and unmaintainable.
-        A suppress entry carries the anchor-object's own adornments (``match``,
-        ``tokens``, ``source``) and its ``use`` is ``suppress`` by construction.
+        Each entry comes with the ``match`` and ``case`` the bundle's ``entry_matching`` block writes for this list.
 
         ``resolve > suppress`` still holds: ``evidence_anchors`` evaluates the
         self-reference arm first and a resolved mention never reaches this
@@ -491,24 +456,7 @@ class OntologyView(_View, Mapping):
                 "would read downstream as 'nothing is suppressed', which is "
                 "the silent-empty-set failure this refusal exists to prevent.",
             )
-        out: List[Dict[str, Any]] = []
-        for i, entry in enumerate(raw):
-            if isinstance(entry, str):
-                entry = {"tokens": [entry]}
-            if not isinstance(entry, Mapping):
-                raise self._b._refuse(
-                    f"ontology.suppress[{i}] is {type(entry).__name__}, not a string or an anchor object",
-                    "An entry that cannot be read would suppress nothing.")
-            use = str(entry.get("use", "suppress")).lower()
-            if use != "suppress":
-                raise self._b._refuse(
-                    f"ontology.suppress carries an entry with use: {use!r}",
-                    "Every entry in the type-less suppress block is a veto. An "
-                    "entry declaring another use would be silently inert here, "
-                    "and the domain would believe it had asserted something.",
-                )
-            out.append(dict(entry))
-        return out
+        return joined(raw, self._b.entry_matching["suppress"])
 
     @property
     @derived_view(source=("ontology.<SPACY_TYPE>",))
@@ -521,7 +469,7 @@ class OntologyView(_View, Mapping):
     @derived_view(source=("ontology.<SPACY_TYPE>", "ner_models"))
     def eligibility(self) -> OntologyEligibility:
         """The observation's eligible child-type set, over the parent tier. A parent
-        beyond the static vocabulary is legal only when a declared NER model derives it.
+        beyond the static vocabulary is legal only when the bundle's ``ner_models.label_map`` names it.
         """
         from kgspin_core.execution.ner_models import declared_model_parents
 
@@ -539,9 +487,9 @@ class OntologyView(_View, Mapping):
         """Top-level PARENT -> its DISTRIBUTION over domain types, ``{parent: ((child, prior), …)}``.
 
         The key is the PARENT, no longer a
-        model label. A declared model's label reaches a parent through its
-        ``ner_models[].label_map`` (``execution.ner_models``) and the parent reaches
-        its children here. For ``en_core_web_sm`` under an identity label_map the
+        model label. A model's label reaches a parent through
+        ``ner_models.label_map`` (``execution.ner_models``) and the parent reaches
+        its children here. For a spaCy-labelled model under an identity label_map the
         two are the same strings, so the projection is the one it always was. The
         reserved parent ``OTHER`` never has a row (§3).
 
@@ -554,27 +502,18 @@ class OntologyView(_View, Mapping):
         ``evidence_weights.spacy.subtype_prior`` = P(child | the parent's label).
         A parent ROW (the children of one parent) is read one of two ways:
 
-          * the row declares NO prior — the LEGACY PROJECTION, exactly as before
-            (the regression control), each as ``((child, 1.0),)``:
-              - one child -> that child (ORG -> COMPANY);
-              - many children, one sharing the parent's name -> that one
-                (PERSON -> PERSON, not CORPORATE_LEADER);
-              - many children, none matching -> DROPPED, and the caller can see it;
+          * the row declares NO prior — nothing says what the label is evidence
+            for, so it casts no vote, and the caller can see the row is dropped;
           * the row declares priors — every child with a prior ``> 0``, at that
             prior, in the ontology's child order. A child with no prior, or a
-            prior of 0, receives NO spaCy share (§1); a row whose priors are all
-            0 is DROPPED, as the legacy rule drops it. The schema's bootstrap
-            (1.0 for the legacy child, 0.0 for the others) therefore projects
-            exactly the legacy map.
+            prior of 0, receives NO spaCy share; a row whose priors are all
+            0 is DROPPED.
 
         A spaCy hit casts one marker per child at ``raw_score = prior`` (§3), so
         a row summing to ``<= 1`` (refused at load otherwise) never asserts more
         mass than today's one vote. PER-GENRE priors are not read (they are
-        never averaged). The genre dimension that landed in schema 6.3.29 is the
-        MODEL SET (``ner_models.by_genre``, a genre's ``ner_models_override``
-        replacing the domain's list wholesale), not the priors: this projection
-        stays per-domain, and a per-genre prior would still change only the cell
-        :meth:`NativeBundle._subtype_prior` reads.
+        never averaged): this projection stays per-domain, and a per-genre prior
+        would still change only the cell :meth:`NativeBundle._subtype_prior` reads.
         """
         mapping: Dict[str, Tuple[Tuple[str, float], ...]] = {}
         for parent, children in self._b._tiers.items():
@@ -599,10 +538,6 @@ class OntologyView(_View, Mapping):
                 row = tuple((k, p) for k, p in priors.items() if p is not None and p > 0.0)
                 if row:
                     mapping[parent] = row
-            elif len(kids) == 1:
-                mapping[parent] = ((kids[0], 1.0),)
-            elif parent in kids:
-                mapping[parent] = ((parent, 1.0),)
         return mapping
 
 
@@ -649,20 +584,21 @@ class RelationshipView(_View):
                             f"relationships.{self._name}.model_label")
 
     @property
+    @derived_view(source=("relationship_defaults.precision", "relationships.<REL>.precision"))
     def precision(self) -> Optional[Dict[str, Any]]:
-        """F1 edge side — the per-predicate precision levers, or ``None``.
+        """F1 edge side — the precision levers this predicate reads, or ``None``: the bundle-wide settings, with each
+        key the predicate writes in place of the bundle-wide one (``capabilities/relationship_precision``).
 
         The block the D1 levers read: ``generic_endpoint_sieve``,
-        ``licensing_cue``, ``citation_shape_sieve``. Per predicate rather than
-        per bundle, which is the substantive change from the legacy
-        ``entity_constraints.precision_pass`` home: an inverted-cue guard that
-        is right for ``licensed_from`` is wrong for ``competes_with``.
+        ``licensing_cue``, ``assertion``, ``citation_shape_sieve``. A predicate can write any
+        key of its own: an inverted-cue guard that is right for
+        ``licensed_from`` may be wrong for ``competes_with``.
 
         TWO AUTHORED SHAPES PER LEVER, and the schema declares both — a bare
         ENUM STRING (``generic_endpoint_sieve: enabled``) and a BLOCK
         (``licensing_cue: {enabled: enabled, cue_window_tokens: 4}``). Both are
-        normalised here to the block form the levers read, so the MECHANISM
-        modules never learn that a schema field has two spellings.
+        normalised to the block form where the two levels are merged, so the
+        MECHANISM modules never learn that a schema field has two spellings.
 
         **The enum goes through :func:`_enabled`, not through ``bool()``.**
         ``bool("disabled")`` is ``True``, and these levers REMOVE things.
@@ -675,14 +611,10 @@ class RelationshipView(_View):
             return None
         levers: Dict[str, Any] = {}
         for lever, raw in block.items():
-            where = f"relationships.{self._name}.precision.{lever}"
-            if isinstance(raw, Mapping):
-                entry = dict(raw)
-                if "enabled" in entry:
-                    entry["enabled"] = _enabled(entry["enabled"], f"{where}.enabled")
-                levers[str(lever)] = entry
-            else:
-                levers[str(lever)] = {"enabled": _enabled(raw, where)}
+            entry = dict(raw)
+            if "enabled" in entry:
+                entry["enabled"] = _enabled(entry["enabled"], self._b.precision_key(self._name, f"{lever}.enabled"))
+            levers[str(lever)] = entry
         return levers
 
     @property
@@ -713,7 +645,7 @@ class RelationshipView(_View):
 
         On an identical-seat predicate whose direction nothing determines, the
         binder binds on reading order; this names the seat the FIRST candidate
-        takes. Absent = ``subject``, the binder's own fallback. Ignored on an
+        takes. ``none`` = no edge is bound on reading order. Ignored on an
         undirected predicate (direction carries no meaning there).
         """
         raw = self._spec().get("reading_order_first_seat")
@@ -723,7 +655,7 @@ class RelationshipView(_View):
         if value not in ("subject", "object"):
             raise self._b._refuse(
                 f"relationships.{self._name}.reading_order_first_seat is {raw!r}",
-                "The declared values are 'subject' and 'object'. Anything else "
+                "The declared values are 'subject', 'object' and 'none'. Anything else "
                 "would bind on the default seat while the domain believes it "
                 "stated the other.",
             )
@@ -731,8 +663,8 @@ class RelationshipView(_View):
 
     @property
     def seat_prior_seeding_floor(self) -> Optional[Dict[str, float]]:
-        """Schema 6.3.28: ``{subject: <mass>, object: <mass>}``, each key
-        optional, or ``None``; each value a finite number >= 0, with no upper bound.
+        """Schema 6.3.28: ``{subject: <mass>, object: <mass>}``, ``any`` read as a missing
+        key, or ``None``; each value a finite number >= 0, with no upper bound.
 
         The minimum SUMMED AGREEING mass of a seat's type (each family's strongest
         vote, summed over the agreeing families, mass-only votes excluded — the
@@ -807,8 +739,7 @@ class RelationshipView(_View):
                     raise self._b._refuse(
                         f"{where} is {raw!r}",
                         f"The schema declares an integer >= {low} for this "
-                        f"parameter (TUNABLE, no default: leave it unset for the "
-                        f"design constant). Coercing it would move a bound the "
+                        f"parameter. Coercing it would move a bound the "
                         f"domain did not set.",
                         fix="Correct the value in the domain instance and "
                             "recompile.",
@@ -963,7 +894,7 @@ class RelationshipView(_View):
             raise self._b._refuse(
                 f"{where} names {outside!r}, outside "
                 f"relationships.{self._name}.{key} {admitted!r} (the seat the possessor takes: "
-                f"relationships.{self._name}.formation.possessor_seat is {seat or 'absent'!s})",
+                f"relationships.{self._name}.formation.possessor_seat is {seat or 'none'})",
                 "The set limits the POSSESSOR, so it must be a subset of the types of the seat the "
                 "possessor takes. A type that seat does not admit would seat edges admission refuses, and "
                 "blueprint's compile refuses the same list.",
@@ -1044,7 +975,9 @@ class RelationshipView(_View):
         """D4 — the lowest carried confidence an edge may be emitted with, PER
         REL-EVIDENCE SOURCE: ``{source: floor}`` with one cell for every id in
         ``kgspin_core.capabilities.relationship_sources.source_ids()``, or
-        ``None`` when the predicate declares no floor (core holds no number).
+        ``None`` when the predicate is judged on one summed floor (:attr:`collapse`).
+        A predicate that declares neither a floor nor weights takes the schema's
+        ``relationship_floor_defaults.by_source`` values.
 
         TWO LEGAL FORMS, and the scalar is not deprecated:
 
@@ -1070,8 +1003,6 @@ class RelationshipView(_View):
         from kgspin_core.capabilities.relationship_sources import source_ids
 
         raw = self._spec().get("confidence_floor")
-        if raw is None:
-            return None
         if self.collapse is not None:
             # schema 6.3.35: `{mass: x}` is the ONE floor of the evidence collapse, not a per-source
             # floor; the admission reads it through `collapse` (flow/_rel_producers.py).
@@ -1239,18 +1170,15 @@ class RelationshipView(_View):
         return sentence_window(raw, self._name, priced=False)
 
     @property
-    @derived_view(source=("relationships.<REL>.evidence_weights", "relationships.<REL>.confidence_floor",
-                          "relationships.<REL>.signal_strength"))
-    def collapse(self) -> Optional[Tuple[Dict[str, float], float, bool]]:
-        """Schema 6.3.35 — ``(weights, mass_floor, strength_declared)`` of the relationship evidence collapse, or
-        ``None`` when the predicate declares neither (today's per-source floors apply). ``strength_declared``:
-        whether the predicate declares ``signal_strength`` (c36 (1): an anchor-type producer on a predicate that
-        declares none counts confidence 1.0).
+    @derived_view(source=("relationships.<REL>.evidence_weights", "relationships.<REL>.confidence_floor"))
+    def collapse(self) -> Optional[Tuple[Dict[str, float], float]]:
+        """Schema 6.3.35 — ``(weights, mass_floor)`` of the relationship evidence collapse, or
+        ``None`` when the predicate declares neither (the per-source floors apply).
 
         ``evidence_weights``: one ``{value in [0, 1], lineage}`` cell per producer in
         :data:`kgspin_core.flow._rel_producers.PRODUCERS`; ``confidence_floor: {mass: x}``: the one floor the
-        summed mass is admitted against. The two are declared together or not at all, and every producer has a
-        cell (an omitted weight is a cell nobody wrote, not a default). Each is REFUSED at load otherwise."""
+        summed mass is admitted against. The two are written together. REFUSED at load: one without the other, and a
+        weight map that omits a producer."""
         from kgspin_core.flow._rel_producers import PRODUCERS
 
         spec = self._spec()
@@ -1260,14 +1188,11 @@ class RelationshipView(_View):
         where = f"relationships.{self._name}"
         if raw_w is None and not is_mass:
             return None
-        if raw_w is None or not is_mass:
+        if not is_mass:
             raise self._b._refuse(
-                f"{where} declares {'evidence_weights' if raw_w is not None else 'confidence_floor.mass'} "
-                f"without {'confidence_floor: {mass: x}' if raw_w is not None else 'evidence_weights'}",
-                "Schema 6.3.35: the producer weights and the one mass floor are declared together or not at "
-                "all. Weights with no mass floor would be read by nothing; a mass floor with no weights would "
-                "judge a sum nobody defined.",
-                fix="Declare both blocks in the domain instance and recompile.")
+                f"{where} declares evidence_weights beside a confidence_floor that is not {{mass: x}}",
+                "The weights make a summed mass, and only the one summed floor judges it.",
+                fix="Write `confidence_floor: {mass: x}` in the domain instance and recompile.")
         if set(raw_f) != {"mass"}:
             raise self._b._refuse(
                 f"{where}.confidence_floor is {dict(raw_f)!r}; the mass form has the one key `mass`",
@@ -1280,13 +1205,12 @@ class RelationshipView(_View):
                 "Every producer that can form an edge has a weight cell; an omitted cell is a cell nobody "
                 "wrote, and a name no producer carries is a weight that never applies.",
                 fix=f"Declare one cell for each of {list(PRODUCERS)} and recompile.")
-        weights = {}
+        weights: Dict[str, float] = {}
         for producer in PRODUCERS:
             cell = raw_w[producer]
             value = cell.get("value") if isinstance(cell, Mapping) else cell
             weights[producer] = self._floor_cell(value, where=f"{where}.evidence_weights.{producer}.value")
-        return (weights, self._floor_cell(raw_f["mass"], where=f"{where}.confidence_floor.mass", evidence_units=True),
-                spec.get("signal_strength") is not None)
+        return (weights, self._floor_cell(raw_f["mass"], where=f"{where}.confidence_floor.mass", evidence_units=True))
 
     def _floor_cell(self, raw: Any, *, where: str, evidence_units: bool = False) -> float:
         """One ``confidence_floor`` number, range-checked, or a load refusal. ``evidence_units``: a floor compared with SUMMED evidence (a seat's type evidence, an edge's producer mass) takes any
@@ -1366,10 +1290,9 @@ class RelationshipView(_View):
         return text or None
 
     @property
-    def signal_strength(self) -> Optional[float]:
-        """``relationships.<REL_NAME>.signal_strength`` as declared, or ``None`` where it is not."""
-        raw = self._spec().get("signal_strength")
-        return None if raw is None else float(raw)
+    def signal_strength(self) -> float:
+        """``relationships.<REL_NAME>.signal_strength``: the confidence of a reading that states none of its own."""
+        return float(self._spec()["signal_strength"])
 
     @property
     def status(self) -> Optional[str]:
@@ -1465,25 +1388,6 @@ class RelationshipView(_View):
         return excludes_of(self._spec())
 
     @property
-    def negation(self) -> List[str]:
-        """The predicate's negation entries, as their tokens."""
-        return _tokens(self._spec().get("negation"))
-
-    @property
-    @derived_view(source=("relationships.<REL>.negation",))
-    def negation_entries(self) -> List[Dict[str, Any]]:
-        """The predicate's negation entries WHOLE (``tokens`` with their ``window`` and ``position``), a
-        fresh copy per read; a bare string entry reads as ``{tokens: [it]}``. The relationship negation bind reads
-        them, so the declared window and side reach it (``negation`` above keeps the tokens only)."""
-        out: List[Dict[str, Any]] = []
-        for entry in self._spec().get("negation") or ():
-            if isinstance(entry, str):
-                out.append({"tokens": [entry]})
-            elif isinstance(entry, Mapping):
-                out.append(dict(entry))
-        return out
-
-    @property
     @derived_view(source=("relationships.<REL>.contradictors",))
     def contradictors(self) -> List[str]:
         """PROPOSED row (scratch arms only): the predicate's contradictor entries (``[{tokens}]``), as their
@@ -1493,8 +1397,8 @@ class RelationshipView(_View):
 
     @property
     def cue_fold(self) -> Tuple[str, ...]:
-        """``relationships.<REL_NAME>.cue_fold`` — the folds this predicate's anchors match under ``surface: v2``
-        (fold split): ``exact`` always, plus any of ``lower``, ``norm``, ``lemma``, in fold
+        """``relationships.<REL_NAME>.cue_fold`` — the folds this predicate's anchors match:
+        ``exact`` always, plus any of ``lower``, ``norm``, ``lemma``, in fold
         order. Absent or empty = ``exact``. An unknown fold is refused at load (``_validate_cue_folds``)."""
         from kgspin_core.surface.folds import FoldSet
         return FoldSet.parse(self._spec().get("cue_fold"), f"relationships.{self._name}.cue_fold").kinds
@@ -1516,9 +1420,7 @@ class RelationshipView(_View):
         direction = self.direction
         return {
             "keywords": tokens,
-            # An anchored predicate without it is refused at load,
-            # so the 0.0 is reached only by a predicate with no anchor edge
-            "signal_strength": float(spec.get("signal_strength", 0.0)),
+            "signal_strength": self.signal_strength,
             "enabled": bool(tokens),
             "source": list(spec.get("subject_types") or []),
             "target": list(spec.get("object_types") or []),
@@ -1595,24 +1497,11 @@ class ProtagonistView(_View):
     @property
     @derived_view(source=("protagonist.self_reference",))
     def self_reference_sensitive(self) -> Tuple[str, ...]:
-        """The declared tokens whose entry says ``case: sensitive``, as written, first-seen order.
-
-        Every other token (no ``case``, or ``insensitive``) is read case-folded, which is today's reading. A token
-        declared both ways is insensitive: an insensitive declaration already matches every spelling.
-        ``case: positional`` is refused at load (:meth:`NativeBundle._validate_self_reference_case`), so it never
-        reaches here.
-        """
-        loose = {t.strip().lower() for e in self._block().get("self_reference") or ()
-                 if str((e.get("case") if isinstance(e, dict) else None) or "insensitive").lower() != "sensitive"
-                 for t in _entry_tokens(e) if t.strip()}
-        out: Dict[str, None] = {}
-        for entry in self._block().get("self_reference") or ():
-            if not isinstance(entry, dict) or str(entry.get("case") or "").lower() != "sensitive":
-                continue
-            for token in _entry_tokens(entry):
-                if token.strip() and token.strip().lower() not in loose:
-                    out.setdefault(token.strip(), None)
-        return tuple(out)
+        """The declared tokens that are compared as written: all of them where ``entry_matching.self_reference.case`` is
+        ``sensitive``, none where it is ``insensitive``."""
+        if self._b.entry_matching["self_reference"]["case"] != "sensitive":
+            return ()
+        return tuple(dict.fromkeys(t.strip() for t in self.self_reference if t.strip()))
 
     @property
     def declared_name_min_chars(self) -> Tuple[int, str]:
@@ -1620,27 +1509,18 @@ class ProtagonistView(_View):
 
         Schema 6.3.27, BOOTSTRAP_ONLY: the minimum length, in NORMALIZED
         characters, of a declared protagonist name the resolver searches the
-        text for. Read from the INSTANCE; absent, the schema's ``bootstrap:``
-        value, generated into ``flow/_schema_defaults.py`` from the pinned schema
-        (never a constant held here). ``basis`` names which, for the ledger.
+        text for. ``basis`` names the field, for the ledger.
         REFUSED at load: not an integer, or below 1 (a boolean is not one).
         """
-        from kgspin_core.flow import _schema_defaults as SD
 
-        block = self._block()
-        if "declared_name_min_chars" not in block:
-            return (SD.PROTAGONIST_DECLARED_NAME_MIN_CHARS,
-                    f"schema bootstrap ({SD.PROTAGONIST_DECLARED_NAME_MIN_CHARS_PATH}, "
-                    f"{SD.SCHEMA} @ {SD.SCHEMA_PIN}); the instance declares none")
-        value = block["declared_name_min_chars"]
+        value = self._block()["declared_name_min_chars"]
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
             raise self._b._refuse(
                 f"protagonist.declared_name_min_chars is {value!r}, not an integer >= 1",
                 "It is the shortest declared protagonist name core searches the text "
                 "for. A value that is not a positive integer would either search for "
                 "every one-character initial or for nothing.",
-                fix="Correct the value in the domain instance (or remove it to take "
-                    "the schema's bootstrap) and recompile.")
+                fix="Correct the value in the domain instance and recompile.")
         return (value, "instance (protagonist.declared_name_min_chars)")
 
     @property
@@ -1722,13 +1602,19 @@ class CompileProvenanceView(_View):
     def pack_digest(self) -> str:
         return str(self._block().get("pack_digest") or "")
 
+    @property
+    def tuned_with(self) -> Optional[Mapping[str, Any]]:
+        """The models the bundle was tuned with, as the tuning tool wrote them and the compiler copied them, or None.
+        It is compared with the models that run (``provenance.models_ran.differences``) and decides nothing."""
+        return self._block().get("tuned_with")
+
 
 class NativeBundle:
     """A v6.3 compiled artifact, read in the YAML schema's own words.
 
     The attributes ARE the schema's top-level sections: ``identity``,
     ``ontology``, ``relationships``, ``protagonist`` are views;
-    ``gliner_label_aliases``, ``sections`` and ``agentic`` are read at their
+    ``sections`` and ``agentic`` are read at their
     own paths; ``compile_provenance`` gathers the compiler's metadata.
     """
 
@@ -1742,10 +1628,22 @@ class NativeBundle:
         #: opens a file the artifact points at"), which is why two loads of the
         #: same bytes from unrelated paths produce identical accessors (S2-3).
         self._source = Path(source) if source else None
+        _undeclared = declared_keys.undeclared(self._d)
+        if _undeclared:
+            raise self._refuse(
+                f"{len(_undeclared)} key(s) the schema does not declare: "
+                + "; ".join(".".join(map(str, p)) for p in _undeclared),
+                "No code reads a key nothing declares, so a misspelt setting would look like a choice.",
+                fix="Remove or correct them in the bundle's source and recompile.")
         #: THE LOADER. The compiled artifact restructured under the YAML's own
         #: key paths, by ``COMPILED_TO_YAML`` — the ONE place a compiled name
         #: is read. Everything below reads ``self._y``.
         self._y = _token_lists(_shape_or_refuse(source, _yaml_shape, self._d))
+        #: every relationship with the precision settings it reads (the bundle-wide ones, and its own in their place);
+        #: the readers below meet a setting that says "off" as no setting. In that order: a relationship's own "refuse"
+        #: takes the place of a bundle-wide number before it is read as no number.
+        _written = _shape_or_refuse(source, _with_precision, self._y)
+        self._y["relationships"] = {name: _without_off_words(spec) for name, spec in _written.items()}
         self._types: Dict[str, Mapping[str, Any]] = self._y["ontology"]["types"]
         self._tiers: Dict[str, Any] = self._y["ontology"]["tiers"]
         #: domain type -> its ONE spaCy parent (`ontology.<SPACY_TYPE>.<DOMAIN_TYPE>`).
@@ -1765,6 +1663,19 @@ class NativeBundle:
                 fix="Place each domain type under exactly one parent in the domain "
                     "instance and recompile.")
         self._parent_of = {t: ps[0] for t, ps in _placed.items()}
+        _missing = required_settings.missing(
+            {**self._d, **self._y, "relationships": _written}, [(("ontology", self._parent_of.get(t, "<SPACY_TYPE>"), t), body) for t, body in self._types.items()])
+        _missing += list_fields.unwritten(self._d)
+        if _missing:
+            raise self._refuse(
+                f"{len(_missing)} setting(s) are not written: " + "; ".join(".".join(map(str, p)) for p in _missing),
+                "Every setting the engine reads is written in the bundle. The engine supplies none, because a value "
+                "nobody wrote cannot be read, tuned or questioned.",
+                fix="Write them in the bundle's source (`python -m scripts.compiler.fill` in the schema's repository "
+                    "writes the schema's starting values) and recompile.")
+        #: ``entry_matching``: how each kind of token list is compared with the text (``match``, ``case``, ``position``)
+        self.entry_matching: Dict[str, Dict[str, str]] = {k: dict(v) for k, v in self._y["entry_matching"].items()}
+        self._entries: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
         #: Validated AT CONSTRUCTION — before the first document. A refusal that
         #: fired on first use would fire mid-sweep, after cells had banked.
         #: every list field core reads, through the one table (``flow/list_fields``). The schema
@@ -1777,6 +1688,9 @@ class NativeBundle:
         self.relationships = RelationshipsView(self)
         self.protagonist = ProtagonistView(self)
         self.compile_provenance = CompileProvenanceView(self)
+        #: how each kind of list is compared, and every entry of every list: the keys and values its readers
+        #: know. First, because every view of a list joins the two
+        self._validate_entries()
         #: Same reason, same place: an `excludes` entry naming a predicate the
         #: artifact does not declare can never fire, so it is refused here
         #: rather than silently dropped at extraction.
@@ -1788,10 +1702,6 @@ class NativeBundle:
         #: relationship anchor that NO scan can reach is a malformed bundle,
         #: not a silent no-op.
         self._validate_anchor_reachability()
-        #: An ANCHORED
-        #: predicate with no `signal_strength` loaded, and the anchor-scan view
-        #: supplied 0.0 — every anchor edge on it scored zero, silently.
-        self._validate_anchored_predicates_declare_signal_strength()
         #: The SHAPE rule for `protagonist.self_reference`.
         #: Same place, same
         #: reason: a token of the wrong shape resolves whole mentions onto the
@@ -1828,10 +1738,8 @@ class NativeBundle:
         #: the seat choice's sentence window: known producer keys, integer widths >= 0, the relation model's width
         #: on the defaults only, and a declared `sentence_distance` weight wherever a width is above 0
         self._validate_sentence_window()
-        #: every entry that matches text: the adornments its use admits, with the values they admit
-        self._validate_entries()
-        #: every negation entry, on a type and on a relationship: a cue, a position and a window the readers can use
-        self._validate_negation()
+        #: the assertion settings of every relationship: weights and reaches their reader can use
+        self._validate_assertion()
         #: every value a type's or a relationship's view reads is read once here: a value a view refuses is refused
         #: before the first document, never in the middle of a run
         self._validate_views()
@@ -1845,14 +1753,13 @@ class NativeBundle:
         self.compound_formation
         for _type_name in self._types:
             self.ontology[_type_name].surface_policy
-        #: Schema 6.3.25: an unknown
-        #: `gliner_label_mode`, a `plain_set` type with no `model_label`, a label
+            self.ontology[_type_name].document_name_matching()
+        #: Schema 6.3.25: a label
         #: two types share, and a partial / colliding GLiREL label declaration all
         #: refuse here, before the first document.
         self.gliner_model_labels
         self.relation_model_labels
-        #: The relation model (`relation_model`, schema row pending): an unknown backend, a key the backend does
-        #: not read, or a threshold outside [0, 1] refuses here, before the first document.
+        #: The relation model's knobs (`relation_model`): a key that is not read, or a threshold outside [0, 1] refuses here, before the first document.
         self.relation_model
         #: Schema 6.3.27 (subtype priors + the protagonist floor): a
         #: malformed `subtype_prior`, a parent row summing above 1, and a
@@ -1867,17 +1774,11 @@ class NativeBundle:
         #: the failure mode is SILENCE — core would read `seat_prior`, find
         #: nothing, refuse the prior, and the artifact author would be looking
         #: at a cell they had correctly filled in.
-        self._validate_no_retired_evidence_family()
         #: R1. `anchors[].assert.definitive`
         #: is the key v6.3.10 added to privilege the brand mark. The route it
         #: armed is GONE, and a key that no longer does anything must say so
         #: rather than sit in the artifact looking load-bearing.
         self._validate_no_definitive_assert()
-        #: `protagonist.self_reference.case: positional` is not a legal value:
-        #: no reader of a self-reference can supply the occurrence's sentence position the rule needs.
-        self._validate_self_reference_case()
-        #: The served alias map, validated before the first document.
-        self.gliner_label_aliases
         #: A declared anchor
         #: token the scanner's stopword set drops is WARNED here, once per
         #: load — never refused (a hard failure would break bundles in the
@@ -1925,7 +1826,7 @@ class NativeBundle:
         "the Company", "the registrant"). It is NOT a proper noun, NOT the
         registrant's own name, and NOT a roster name.
 
-        WHY THE REFUSAL IS AT LOAD AND WHY IT IS A REFUSAL. `use: resolve`
+        WHY THE REFUSAL IS AT LOAD AND WHY IT IS A REFUSAL. A self-reference
         means every candidate whose surface matches the token STOPS BEING ITS
         OWN ENTITY and becomes a mention of the registrant. A proper noun in
         that list therefore deletes a real company from every graph the
@@ -1970,7 +1871,7 @@ class NativeBundle:
             raise MalformedArtifact(
                 "protagonist.self_reference must hold CLOSED-CLASS DEICTIC "
                 "phrases — the words a document uses to point at itself — "
-                "because `use: resolve` makes every matching candidate a "
+                "because a self-reference makes every matching candidate a "
                 "mention of the registrant rather than an entity of its own. "
                 "A name in this list deletes a real entity from every graph "
                 "this artifact produces, and the ledger records that as a "
@@ -1978,14 +1879,16 @@ class NativeBundle:
                 + "; ".join(offenders))
 
     # -- section internals the views and validators share ----------------
+    def precision_key(self, predicate: Optional[str], leaf: str = "") -> str:
+        """Where the bundle writes the precision setting ``leaf`` that ``predicate`` reads, for the ledger: the row a
+        reader of the event can change."""
+        return where_written(self._d, predicate, leaf)
+
     def _rel_block(self, predicate: str) -> Mapping[str, Any]:
         spec = self._y["relationships"].get(predicate)
         return spec if isinstance(spec, Mapping) else {}
 
     # -- top-level paths read verbatim -----------------------------------
-    _FIX_ALIASES = ("fix: correct `gliner_label_aliases` in the domain instance "
-                    "and recompile (blueprint schema >= 6.3.13).")
-
     @property
     @derived_view(source=("identity.linguistic_packs",))
     def lists(self) -> "ListFieldsView":
@@ -1996,62 +1899,15 @@ class NativeBundle:
 
     @property
     def ner_models(self) -> Optional[Dict[str, Any]]:
-        """``ner_models`` (schema 6.3.29, top level) — the declared, pinned NER models,
-        with each genre override resolved at compile (``by_genre``), or ``None`` when
-        the artifact declares none. Parsed and refused by
-        :func:`kgspin_core.execution.ner_models.declaration_of`; an absent block is a
-        ``missing_block`` refusal at the first model use (no in-code default model)."""
+        """``ner_models`` — what the labels of the models a flow names mean for this bundle's types (``label_map``,
+        ``merge``, ``dependency_roles``), or ``None`` when the artifact says nothing. Parsed and refused by
+        :class:`kgspin_core.execution.ner_models.LabelReading`."""
+        from kgspin_core.flow.list_fields import ORIGINS_SUFFIX, REMOVED_SUFFIX
         raw = self._y.get("ner_models")
-        return dict(raw) if isinstance(raw, Mapping) else raw
-
-    @property
-    def gliner_label_aliases(self) -> Dict[str, List[str]]:
-        """``gliner_label_aliases`` — TYPE_ID -> zero-shot query label texts (v6.3.13).
-
-        Declared at the artifact top level by blueprint schema
-        v6.3.13 (TUNABLE): GLiNER is zero-shot, so the label TEXT is the whole
-        contract with the typer, while the type id is the world-graph join key
-        and never changes. An absent key is an empty map — the no-alias path,
-        byte-identical to every artifact compiled before the field existed.
-
-        Validated HERE, at load, for the same reason as every other read on this
-        class: a key naming a type the ontology does not declare can never
-        produce a marker, and would sit in the artifact looking like a lever.
-        Collision and shadowing (one text claimed by two types; a text equal to a
-        different type's id) are refused where the plan is built, in
-        ``execution/gliner_label_aliases.build_gliner_label_plan``.
-        """
-        raw = self._y["gliner_label_aliases"]
-        if raw is None:
-            return {}
         if not isinstance(raw, Mapping):
-            raise self._refuse(
-                f"gliner_label_aliases is {type(raw).__name__}",
-                "The field maps a declared TYPE_ID to a list of label texts.",
-                fix=self._FIX_ALIASES,
-            )
-        out: Dict[str, List[str]] = {}
-        for type_name, texts in raw.items():
-            if str(type_name) not in self._types:
-                raise self._refuse(
-                    f"gliner_label_aliases names {type_name!r}, which the "
-                    f"ontology does not declare",
-                    "An alias is mapped back to its TYPE_ID before any marker "
-                    "is cast; a type no ontology declares would never be read.",
-                    fix=self._FIX_ALIASES,
-                )
-            if isinstance(texts, str):
-                texts = [texts]
-            if not isinstance(texts, (list, tuple)) or not texts or \
-                    any(not str(t).strip() for t in texts):
-                raise self._refuse(
-                    f"gliner_label_aliases.{type_name} is {texts!r}",
-                    "Each declared type carries a non-empty list of non-empty "
-                    "label texts.",
-                    fix=self._FIX_ALIASES,
-                )
-            out[str(type_name)] = [str(t).strip() for t in texts]
-        return out
+            return raw
+        # the compiler's record of where each dependency role came from describes the list; no reader needs it
+        return {k: v for k, v in raw.items() if not str(k).endswith((ORIGINS_SUFFIX, REMOVED_SUFFIX))}
 
     @property
     def compound_formation(self) -> Optional[Dict[str, Any]]:
@@ -2095,51 +1951,17 @@ class NativeBundle:
         return block
 
     @property
-    def gliner_label_mode(self) -> str:
-        """``gliner_label_mode`` (schema 6.3.25, top level): ``legacy_union`` (the
-        default, and what an artifact that declares nothing reads) or
-        ``plain_set``.
+    @derived_view(source=("ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.model_label",))
+    def gliner_model_labels(self) -> Dict[str, str]:
+        """``{TYPE_ID: model_label}`` for every type that declares one. The name detector is asked in these words; a
+        type without one is not asked about.
 
-        ``legacy_union``: GLiNER is asked for the type ids, plus a second pass on
-        ``gliner_label_aliases`` when declared — today's behaviour, byte-identical.
-        ``plain_set``: GLiNER is asked ONCE for exactly the set of
-        ``ontology.<TYPE>.model_label`` (one per type) and every hit maps back to
-        its TYPE_ID — no bare ids, no second pass. Any other value is REFUSED.
+        REFUSED: a label on a sub-type of the reserved parent OTHER, two types sharing one label, and a label that
+        spells another type's id (a hit could not be mapped back to one type).
         """
-        raw = self._y["gliner_label_mode"]
-        if raw is None:
-            return GLINER_LABEL_MODE_DEFAULT
-        value = str(raw).strip()
-        if value not in GLINER_LABEL_MODES:
-            raise self._refuse(
-                f"gliner_label_mode is {raw!r}",
-                f"The schema's values are {list(GLINER_LABEL_MODES)} (6.3.25, closed).",
-                fix="Correct `gliner_label_mode` in the domain instance and recompile.")
-        return value
-
-    @property
-    @derived_view(source=("gliner_label_mode", "ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.model_label",
-                          "gliner_label_aliases"))
-    def gliner_model_labels(self) -> Optional[Dict[str, str]]:
-        """Under ``plain_set``: ``{TYPE_ID: model_label}`` for EVERY declared type;
-        ``None`` under ``legacy_union``.
-
-        REFUSED (contract §1: "never a silent fallback"): a type with no
-        ``model_label`` (named), two types sharing one label (a hit could not be
-        mapped back to one TYPE_ID), and ``gliner_label_aliases`` declared beside
-        ``plain_set`` (the mode runs no second pass, so the aliases would sit in
-        the artifact doing nothing).
-        """
-        if self.gliner_label_mode != "plain_set":
-            return None
-        fix = ("Declare `model_label` on every type (or set `gliner_label_mode: "
-               "legacy_union`) and recompile.")
-        # schema 6.3.29 §3: an OTHER sub-type is never a GLiNER label, so it declares
-        # no model_label (compile refuses one on it) and is outside this map
-        other = {str(t) for t in self._tiers.get(OTHER_PARENT, ())}
-        typed = [t for t in sorted(self._types) if str(t) not in other]
-        labelled_other = sorted(t for t in other if t in self._types
-                                and self.ontology[t].model_label is not None)
+        fix = "Correct `model_label` in the domain instance and recompile."
+        labels = {t: label for t in sorted(self._types) if (label := self.ontology[t].model_label) is not None}
+        labelled_other = sorted(set(labels) & {str(t) for t in self._tiers.get(OTHER_PARENT, ())})
         if labelled_other:
             raise self._refuse(
                 f"OTHER sub-type(s) {labelled_other} declare a model_label",
@@ -2147,14 +1969,6 @@ class NativeBundle:
                 "field, an ent/rel rule or the agentic path only — never by NER (schema "
                 "6.3.29 §3; compile refuses the same).",
                 fix="Remove the model_label from the OTHER sub-type(s) and recompile.")
-        missing = [t for t in typed if self.ontology[t].model_label is None]
-        if missing:
-            raise self._refuse(
-                f"gliner_label_mode is plain_set and type(s) {missing} declare no model_label",
-                "plain_set asks GLiNER for exactly one model_label per type; a type "
-                "without one would never be asked for (contract §1: runtime refusal, "
-                "never a silent fallback).", fix=fix)
-        labels = {t: self.ontology[t].model_label for t in typed}
         _refuse_shared_labels(self, labels, "ontology.<TYPE>.model_label", fix)
         ids = {t.casefold(): t for t in self._types}
         spelled = {t: lab for t, lab in labels.items()
@@ -2164,13 +1978,6 @@ class NativeBundle:
                 f"ontology.<TYPE>.model_label spells another type's id: {spelled}",
                 "A hit on that label would read as the other type's id (schema 6.3.25 "
                 "refuses the same at compile).", fix=fix)
-        if self.gliner_label_aliases:
-            raise self._refuse(
-                "gliner_label_mode is plain_set and gliner_label_aliases is declared",
-                "plain_set runs ONE pass on the model labels and no alias pass, so the "
-                "aliases would be a lever that does nothing.",
-                fix="Drop `gliner_label_aliases` (fold the wording into `model_label`) "
-                    "or use `legacy_union`, and recompile.")
         return labels
 
     @property
@@ -2192,11 +1999,9 @@ class NativeBundle:
     @property
     @derived_view(source=("relation_model",))
     def relation_model(self) -> Dict[str, Any]:
-        """``relation_model`` — the relation model the proposer runs, and its knobs (``tools/relation_model.py``).
-
-        Absent = the default backend (relex) with its default checkpoint and thresholds; each key's ``basis``
-        says whether the instance wrote it. REFUSED at load: an unknown backend, a key the backend does not read,
-        a threshold outside [0, 1], or a ``labels_per_pair`` that is not an integer >= 1.
+        """``relation_model`` — the knobs of the relation model a step names (``tools/relation_model.py``): the two
+        thresholds and the label count. REFUSED at load: a key the engine does not read (the model itself is one), a
+        threshold outside [0, 1], or a ``labels_per_pair`` that is not an integer >= 1.
         """
         from kgspin_core.tools.relation_model import RelationModelRefused, resolve
 
@@ -2205,9 +2010,30 @@ class NativeBundle:
         except RelationModelRefused as exc:
             raise self._refuse(
                 str(exc),
-                "The relation model and its knobs are read from `relation_model`; a value the engine cannot honour "
-                "would run a different model, or ignore the lever, without saying so.",
-                fix="Correct `relation_model` in the domain instance (or remove it for the default) and recompile.")
+                "The relation model's knobs are read from `relation_model`; a value the engine cannot honour would "
+                "ignore the lever without saying so.",
+                fix="Correct `relation_model` in the domain instance and recompile.")
+
+    @property
+    @derived_view(source=("relation_model", "relationships.<REL_NAME>.confidence_floor"))
+    def relation_score_cutoff(self) -> Optional[Tuple[float, str]]:
+        """``(cut-off, basis)``: the lowest relation-model score a step that weighs every relationship at once keeps, or
+        ``None`` where the bundle leaves it to the step's own ``pair_threshold``. In order:
+
+        1. ``relation_model.relation_threshold``, where it is a number.
+        2. Where it is null, the lowest ``relationships.<REL>.confidence_floor.model_proposal``: no relationship admits
+           a proposal scored below it. Only where every relationship has one: one judged on one summed floor has none.
+
+        ``basis`` says which, for the ledger.
+        """
+        declared = self.relation_model["relation_threshold"]
+        if declared is not None:
+            return declared, "relation_model.relation_threshold"
+        floors = {name: self.relationships[name].confidence_floor for name in sorted(self._y["relationships"])}
+        if any(cells is None for cells in floors.values()):
+            return None
+        at = min(floors, key=lambda name: (floors[name]["model_proposal"], name))
+        return floors[at]["model_proposal"], f"relationships.{at}.confidence_floor.model_proposal, the lowest declared"
 
     @property
     @derived_view(source=("relationships.<REL_NAME>.model_label",))
@@ -2310,27 +2136,6 @@ class NativeBundle:
                         "recompile.",
                 )
 
-    def _validate_self_reference_case(self) -> None:
-        """``protagonist.self_reference[].case: positional`` is REFUSED, by name.
-
-        ``positional`` means "case-insensitive at a sentence start, as written elsewhere", and every reader of a
-        self-reference searches running text (or a candidate surface) with no sentence position to apply it to. The
-        legal values are ``insensitive`` (the default) and ``sensitive`` (one simple rule, not
-        a runtime exception; the schema narrows to match).
-        """
-        offenders = [i for i, e in enumerate((self._y.get("protagonist") or {}).get("self_reference") or ())
-                     if isinstance(e, Mapping) and str(e.get("case") or "").strip().lower() == "positional"]
-        if offenders:
-            raise self._refuse(
-                f"protagonist.self_reference{offenders} declares case: positional — not a legal value for "
-                f"protagonist.self_reference[].case",
-                "A positional case rule needs the occurrence's sentence position, and no reader of a declared "
-                "self-reference has one: the phrase is searched in running text and in candidate surfaces. The "
-                "field's legal values are `insensitive` (the default) and `sensitive`.",
-                fix="Declare case: sensitive (the phrase only as written) or drop `case` (insensitive), and "
-                    "recompile.",
-            )
-
     def _validate_no_definitive_assert(self) -> None:
         """R1 — ``ontology.<T>.anchors[].assert.definitive`` is REFUSED at load.
 
@@ -2375,49 +2180,6 @@ class NativeBundle:
                     "declare its RELATIONSHIP use as an ordinary entry in "
                     "`relationships.<p>.cues.tokens` instead of a `trigger` "
                     "privilege, and recompile.",
-            )
-
-    def _validate_no_retired_evidence_family(self) -> None:
-        """D1 — ``evidence_weights.<T>.span_claim`` is REFUSED, naming its successor.
-
-        No artifact ever declared this cell, which is exactly why it has to
-        fail loud rather than be quietly ignored: the family it calibrated was
-        dead for the whole of the 2026-09-12 offers confirmation, 261 claimed
-        sentences typed nothing, and the ledger said so 261 times in a line
-        nobody was reading. An artifact that now declares the OLD name would
-        reproduce that silence one repo over — the author would have filled the
-        cell in and core would still refuse the prior.
-
-        REFUSED AT LOAD because it is a property of the artifact and of nothing
-        else, and because a load-time refusal is the one report that cannot be
-        mistaken for a document that happened to have nothing to say.
-        """
-        from kgspin_core.execution._seat_prior import (
-            RETIRED_SEAT_PRIOR_FAMILY, SEAT_PRIOR_FAMILY,
-        )
-
-        offenders = sorted(
-            str(type_name)
-            for type_name, cells in ((t, s.get("evidence_weights")) for t, s in self._types.items())
-            if isinstance(cells, Mapping)
-            and cells.get(RETIRED_SEAT_PRIOR_FAMILY) is not None
-        )
-        if offenders:
-            raise self._refuse(
-                f"evidence_weights declares the RETIRED family "
-                f"{RETIRED_SEAT_PRIOR_FAMILY!r} for {offenders} — renamed to "
-                f"{SEAT_PRIOR_FAMILY!r} (D1)",
-                "The seat prior was cue-path-only and no artifact ever "
-                "declared its weight, so it failed closed at every read site. "
-                "D1 made it general (a cue claim, an H-module proposal or a "
-                "declared anchor all cast it, on every flow) and renamed the "
-                "cell to say so. Core reads only the new name: an artifact "
-                "carrying the old one declares a weight for a family with no "
-                "producer, and would be silently priorless.",
-                fix=f"Rename each evidence_weights.<T>.{RETIRED_SEAT_PRIOR_FAMILY} "
-                    f"to evidence_weights.<T>.{SEAT_PRIOR_FAMILY} and recompile. "
-                    f"The family list a bootstrap must emit is core's checked-in "
-                    f"receipt docs/contracts/core-evidence-families.json.",
             )
 
     def _validate_cue_predicates_declare_no_bind(self) -> None:
@@ -2612,22 +2374,12 @@ class NativeBundle:
         The list expected-type vote's margin guard: a unit whose dominant type's
         expected share beats the runner-up by LESS than this casts nothing
         (``sibling_vote/below_min_margin``). Read from the compiled artifact's
-        top-level ``list_vote`` cell ``{value, lineage}``. An artifact compiled
-        below 6.3.42 carries no ``list_vote``; then the value is the schema's
-        ``bootstrap`` (0.4 at 6.3.42), generated into ``flow/_schema_defaults.py``
-        from the pinned schema (``LIST_VOTE_MIN_MARGIN``) — that generated row is
-        WHERE CORE HOLDS THE FALLBACK, never a constant here. ``basis`` names which
-        (and the cell's lineage), for every event that reads it.
+        top-level ``list_vote`` cell ``{value, lineage}``. ``basis`` names the
+        cell's lineage, for every event that reads it.
         REFUSED at load: a cell without a numeric ``value`` in [0, 1).
         """
-        from kgspin_core.flow import _schema_defaults as SD
 
-        block = self._y.get("list_vote")
-        if block is None or (isinstance(block, Mapping) and "min_margin" not in block):
-            return (float(SD.LIST_VOTE_MIN_MARGIN),
-                    f"schema bootstrap ({SD.LIST_VOTE_MIN_MARGIN_PATH}, {SD.SCHEMA} @ "
-                    f"{SD.SCHEMA_PIN}); the artifact carries none")
-        cell = block.get("min_margin") if isinstance(block, Mapping) else None
+        cell = self._y["list_vote"]["min_margin"]
         value = cell.get("value") if isinstance(cell, Mapping) else cell
         if isinstance(value, bool) or not isinstance(value, (int, float)) \
                 or not 0.0 <= float(value) < 1.0:
@@ -2637,8 +2389,7 @@ class NativeBundle:
                 "It is the margin by which a list unit's dominant expected type must beat "
                 "the runner-up before the unit votes. A margin of 1 or more can never be "
                 "met, and a non-number cannot be compared.",
-                fix="Correct list_vote.min_margin in the domain instance (or remove it to "
-                    "take the schema's bootstrap) and recompile.")
+                fix="Correct list_vote.min_margin in the domain instance and recompile.")
         lineage = cell.get("lineage") if isinstance(cell, Mapping) else None
         return (float(value), f"instance (list_vote.min_margin, lineage {lineage or 'unstated'})")
 
@@ -2748,79 +2499,72 @@ class NativeBundle:
                     raise self._refuse(str(exc), "A declared value its reader cannot use would stop the run.",
                                        fix="Correct it in the domain instance and recompile.") from None
 
-    def _validate_entries(self) -> None:
-        """Every anchor, keyword, stoplist and suppress entry against the anchor-object union
-        (``capabilities/adornments.validate_entry``), at load: a value its reader does not know would be read as the
-        default, and an unknown key as nothing."""
-        from kgspin_core.capabilities.adornments import AnchorEntryError, validate_entry
-        rows = [(f"ontology.{t}.{kind}", kind, getattr(self.ontology[t], kind) if kind != "keywords" else
-                 self.ontology[t]._spec().get(kind) or ())
-                for t in self._types for kind in ("anchors", "keywords", "stoplist")]
-        rows += [("ontology.suppress", "stoplist", self.ontology.suppress)]
-        rows += [(f"relationships.{r}.anchors", "anchors", self._rel_block(r).get("anchors") or ())
-                 for r in sorted(self._y["relationships"])]
-        for where, kind, entries in rows:
-            for i, entry in enumerate(entries):
-                try:
-                    if where == "ontology.suppress" and isinstance(entry, Mapping) and entry.get("match") == "last_word":
-                        raise AnchorEntryError("match: last_word says a name is not of ONE type; it is legal only on a "
-                                               "type's stoplist, and this list has no type")
-                    # `source` is provenance; `bind` and `assert` have their own readers
-                    validate_entry(kind, {k: v for k, v in entry.items() if k not in ("source", "bind", "assert")}
-                                   if isinstance(entry, Mapping) else entry)
-                except AnchorEntryError as exc:
-                    raise self._refuse(
-                        f"{where}[{i}]: {exc}",
-                        "An entry matches text the way its keys say; one that cannot be read would match another way.",
-                        fix=f"Correct {where}[{i}] in the domain instance and recompile.") from None
+    def _entries_of(self, type_name: str, kind: str) -> List[Dict[str, Any]]:
+        """One list of a type, each entry with what ``entry_matching`` writes for that kind of list; built once."""
+        key = (type_name, kind)
+        if key not in self._entries:
+            written = (self._types.get(type_name) or {}).get(kind)
+            self._entries[key] = (joined_stoplist(written, self.entry_matching["stoplist"]) if kind == "stoplist"
+                                  else joined(written or (), self.entry_matching[LIST_KIND[kind]]))
+        return self._entries[key]
 
-    def _validate_negation(self) -> None:
-        """Every negation entry is one its reader can use (``_type_negation.cue_tokens``), at load: a cue dropped
-        because it, its window or its position cannot be read would assert what the text denies."""
-        from kgspin_core.capabilities.adornments import USES, AnchorEntryError, effective_adornments
+    def _validate_entries(self) -> None:
+        """The ``entry_matching`` block and every entry of the token lists, at load: a key or a value no reader knows is
+        refused by name (``capabilities/adornments``), and so is a negation cue its reader cannot use
+        (``_type_negation.cue_tokens``): a cue dropped would assert what the text denies."""
         from kgspin_core.execution._type_negation import cue_tokens
-        rows = [(f"ontology.{t}.negation", self.ontology[t].negation) for t in self._types]
-        rows += [(f"relationships.{r}.negation", self._rel_block(r).get("negation") or ())
+        for t, spec in sorted(self._types.items()):
+            if not isinstance(spec.get("stoplist"), Mapping):
+                raise self._refuse(
+                    f"ontology.{t}.stoplist is {type(spec.get('stoplist')).__name__}, not a mapping of its groups",
+                    f"A stoplist is three lists: {', '.join(STOPLIST_GROUPS)}; the group says how much of a name the "
+                    "word must be.", fix="Write the three groups in the domain instance and recompile.")
+        rows = [(f"ontology.{t}.{kind}", LIST_KIND[kind], self._types[t].get(kind))
+                for t in self._types for kind in ("anchors", "keywords", "negation")]
+        rows += [(f"ontology.{t}.stoplist.{group}", "stoplist", self._types[t]["stoplist"][group])
+                 for t in self._types for group in STOPLIST_GROUPS]
+        rows += [("ontology.suppress", "suppress", self._y["ontology"]["suppress"])]
+        rows += [("protagonist.self_reference", "self_reference", self._y["protagonist"].get("self_reference"))]
+        rows += [(f"relationships.{r}.anchors", "relationship_anchors", self._rel_block(r).get("anchors"))
                  for r in sorted(self._y["relationships"])]
-        for where, entries in rows:
-            for i, entry in enumerate(entries):
-                try:
-                    effective = effective_adornments("negation", entry)
-                    unknown = sorted(set(effective) - {"tokens", "source", "use", *USES["negate"].admits})
-                    if unknown:
-                        raise ValueError(f"unknown key(s) {', '.join(unknown)}")
-                    cue_tokens([effective])
-                except (AnchorEntryError, ValueError) as exc:
-                    raise self._refuse(
-                        f"{where}[{i}]: {exc}",
-                        "A negation cue binds the anchor it stands beside; an entry that cannot be read would leave "
-                        "the negated statement asserted.",
-                        fix=f"Correct {where}[{i}] in the domain instance and recompile.") from None
+        try:
+            where = "entry_matching"
+            validate_entry_matching(self.entry_matching, last_word=any(
+                self._types[t]["stoplist"]["last_word"] for t in self._types))
+            for path, kind, entries in rows:
+                where = path
+                if not isinstance(entries, (list, tuple)):
+                    raise AnchorEntryError(f"it is {type(entries).__name__}, not a list of entries")
+                for i, entry in enumerate(entries):
+                    where = f"{path}[{i}]"
+                    validate_entry(kind, entry)
+                    if kind == "negation":
+                        cue_tokens(joined([entry], self.entry_matching["negation"]))
+        except ValueError as exc:
+            raise self._refuse(
+                f"{where}: {exc}",
+                "An entry matches text the way its keys, and the block for its kind of list, say; what cannot be read "
+                "would match another way.",
+                fix=f"Correct {where} in the domain instance and recompile.") from None
+
+    def _validate_assertion(self) -> None:
+        """``precision.assertion`` of every relationship is read once at load (``flow/_assertion``)."""
+        from kgspin_core.flow._assertion import policy_from_bundle
+        for name in sorted(self._y["relationships"]):
+            try:
+                policy_from_bundle(self, name)
+            except ValueError as exc:
+                raise self._refuse(str(exc), "What a sentence denies or only supposes is weighed by these settings.",
+                                   fix="Correct the setting in the domain instance and recompile.") from None
 
     def _validate_possessor_seat_declared(self) -> None:
         """``formation.possessor_seat``, at load (blueprint's compile refuses the same):
 
-        * ``seat_choice.possessive_seat``, on ``relationship_defaults.seat_choice`` or any relationship's block, is
-          retired: the seat sits beside the marker, ``formation.possessor_seat`` (a value there outside
-          ``subject | object`` is refused by ``RelationshipView.formation``);
-        * an armed ``formation.possessive_is_rel_marker`` with no ``formation.possessor_seat``: the marker says a
+        * an armed ``formation.possessive_is_rel_marker`` whose ``formation.possessor_seat`` is ``none``: the marker says a
           possessor takes a seat, and nothing says which;
         * an armed marker whose POSSESSOR SET is empty (``possessor_types``: the ``subject_coreference`` list, else
           the possessor seat's types): no type may possess."""
         from kgspin_core.execution._native_formation import formation_enabled, possessor_types
-        base = ((self._d.get("relationship_defaults") or {}).get("seat_choice") or {})
-        blocks = [("relationship_defaults.seat_choice", base)] + [
-            (f"relationships.{name}.seat_choice", self._rel_block(name).get("seat_choice") or {})
-            for name in sorted(self._y["relationships"])]
-        for where, blk in blocks:
-            if isinstance(blk, Mapping) and "possessive_seat" in blk:
-                raise self._refuse(
-                    f"{where}.possessive_seat is retired",
-                    "The seat a possessor takes is declared beside the possessive marker, "
-                    "relationships.<REL>.formation.possessor_seat (subject or object), and declaring it does not "
-                    "arm the weighted seat choice.",
-                    fix=f"Remove {where}.possessive_seat; declare relationships.<REL>.formation.possessor_seat "
-                        f"where the relationship reads a possessive, in the domain instance, and recompile.")
         for name in sorted(self._y["relationships"]):
             rel = self.relationships[name]
             rel.formation            # the closed vocabulary, the seat's value included
@@ -2830,7 +2574,7 @@ class NativeBundle:
             if seat is None:
                 raise self._refuse(
                     f"relationships.{name}.formation.possessive_is_rel_marker is true and "
-                    f"relationships.{name}.formation.possessor_seat is absent",
+                    f"relationships.{name}.formation.possessor_seat names no seat",
                     "An armed possessive marker says a possessor takes a seat of this relationship; "
                     "formation.possessor_seat says which (subject or object).",
                     fix=f"Declare relationships.{name}.formation.possessor_seat: subject or object, or set "
@@ -2980,32 +2724,6 @@ class NativeBundle:
                      "       artifact by hand."),
             ) from exc
 
-    def _validate_anchored_predicates_declare_signal_strength(self) -> None:
-        """An anchored predicate must declare ``signal_strength``. REFUSED at load.
-
-        An anchor edge's confidence IS the predicate's declared
-        ``signal_strength`` (bundle-declared confidence, no
-        fallback). The view read it with a 0.0 default, so an artifact that
-        omitted it loaded and every anchor edge on the predicate scored zero —
-        then any confidence floor refused them, naming the floor and never the
-        missing key. The scanner's own subscript read could not fire, because
-        the view always supplied the default. A predicate with no anchors has
-        no anchor edge to score, so it may omit the field.
-        """
-        for name in sorted(self._y["relationships"]):
-            block = self._rel_block(name)
-            if _tokens(block.get("anchors")) and block.get("signal_strength") is None:
-                raise self._refuse(
-                    f"relationships.{name}.signal_strength is not declared, and "
-                    f"{name!r} declares anchors",
-                    "An anchor edge carries the predicate's declared "
-                    "signal_strength as its confidence. With no value core would "
-                    "have scored every anchor edge 0.0 with nothing saying why "
-                    "(no fallback).",
-                    fix="Declare `signal_strength` on the predicate in the domain "
-                        "instance and recompile through kgspin-blueprint's "
-                        "generator. Core never edits a compiled artifact by hand.")
-
     # -- reachability of the declared anchors ----------
 
     def _validate_anchor_reachability(self) -> None:
@@ -3100,7 +2818,8 @@ class NativeBundle:
         artifact IS format 2 and carries a bad `excludes` entry would send them
         to the wrong place.
         """
-        ident = self._y["identity"]
+        # refused before the views are built, or no bundle at all
+        ident = (self._y if hasattr(self, "_y") else self._d).get("identity") or {}
         where = f"  read from: {self._source}\n" if self._source else ""
         return MalformedArtifact(
             f"MALFORMED COMPILED ARTIFACT — refusing to load, before the first document.\n"
@@ -3115,18 +2834,12 @@ class NativeBundle:
 
     def _read_lists(self) -> Any:
         """The bundle's list fields, read by the ONE reader (``flow/list_fields.read_declared_lists``), after the
-        bundle's schema check: the retired pack shape (``linguistic_packs`` / ``linguistic_pack``) or a schema below
-        6.3.47 is refused here, naming the key. Nothing is required at load."""
+        bundle's schema check: a schema below 6.3.47 is refused here."""
         from kgspin_core.flow.list_fields import (
-            MIN_SCHEMA, NEW_SHAPE_KEY, old_shape_key, read_declared_lists, schema_below_minimum)
+            MIN_SCHEMA, NEW_SHAPE_KEY, read_declared_lists, schema_below_minimum)
         minimum = ".".join(map(str, MIN_SCHEMA))
         fix = (f"Fix: recompile at bundle schema >= {minimum} (the list fields under "
                f"`{NEW_SHAPE_KEY}`); a historical replay runs on its own engine sha.")
-        old = old_shape_key(self._d)
-        if old is not None:
-            raise self._refuse(
-                f"compiled key `{old}` is the retired pack shape; this engine reads the list fields "
-                f"`{NEW_SHAPE_KEY}` only (schema >= {minimum})", fix=fix)
         if schema_below_minimum(self._d):
             raise self._refuse(
                 f"bundle_schema_version {self._d.get('bundle_schema_version')!r} is below {minimum}, the first "
@@ -3155,15 +2868,38 @@ if _LOADER_HANDLES != {row[0] for row in COMPILED_TO_YAML}:  # pragma: no cover
         "(flow/_compiled_shape.py) or implement the row.")
 
 #: Top-level keys whose compiled path IS their YAML path: carried verbatim.
-_VERBATIM = ("relationships", "protagonist", "sections", "gliner_label_aliases",
-             "agentic", "scenarios", "compound_formation", "gliner_label_mode")
+_VERBATIM = ("entry_matching", "relationships", "protagonist", "sections", "agentic", "scenarios", "compound_formation")
 
 #: schema 6.3.24 ``ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.surface_policy`` (closed)
 SURFACE_POLICIES = ("maker_retaining", "core", "whole")
 
-#: schema 6.3.25 top-level ``gliner_label_mode`` (closed); absent = the default
-GLINER_LABEL_MODES = ("legacy_union", "plain_set")
-GLINER_LABEL_MODE_DEFAULT = "legacy_union"
+#: The word that says "off" for a setting of a relationship whose readers take a seat or a number: written, so that a
+#: reader of the bundle sees the choice; read here once, so that every reader meets the plain answer "none".
+_OFF_WORDS = (
+    (("protagonist_role",), "none"), (("reading_order_first_seat",), "none"), (("formation", "possessor_seat"), "none"),
+    (("formation", "clause_licence_weight"), "refuse"), (("precision", "licensing_cue", "weight"), "refuse"),
+    (("seat_prior_seeding_floor", "subject"), "any"), (("seat_prior_seeding_floor", "object"), "any"),
+)
+
+
+def _with_precision(data: Mapping[str, Any]) -> Dict[str, Any]:
+    """Every relationship's settings with the precision settings it reads, from both levels."""
+    return {name: with_precision(data, name, spec) for name, spec in data["relationships"].items()}
+
+
+def _without_off_words(spec: Any) -> Any:
+    """One relationship's settings with each setting that says "off" removed; the artifact is not changed."""
+    for path, word in _OFF_WORDS:
+        spec = _drop(spec, path, word)
+    return spec
+
+
+def _drop(node: Any, path: Tuple[str, ...], word: str) -> Any:
+    if not isinstance(node, Mapping) or path[0] not in node:
+        return node
+    if len(path) > 1:
+        return {**node, path[0]: _drop(node[path[0]], path[1:], word)}
+    return {k: v for k, v in node.items() if k != path[0]} if node[path[0]] == word else node
 
 
 def _model_label(bundle: "NativeBundle", raw: Any, where: str) -> Optional[str]:
@@ -3242,6 +2978,9 @@ def _yaml_shape(compiled: Mapping[str, Any]) -> Dict[str, Any]:
     # the artifact has it, so an earlier artifact's shape (and its replay cut keys) is the shape it always had.
     if "relation_model" in compiled:
         shaped["relation_model"] = compiled["relation_model"]
+    # What every relationship reads unless its own block writes the key. Same rule: carried only when declared.
+    if "relationship_defaults" in compiled:
+        shaped["relationship_defaults"] = compiled["relationship_defaults"]
     # Schema 6.3.33: the null-hypothesis prior, carried
     # inside the compiler's verbatim `identity_resolution` block only when something is armed. ONLY
     # its two keys are lifted, so an artifact that carries other `identity_resolution` levers (6.3.19)

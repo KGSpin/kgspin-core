@@ -5,8 +5,9 @@ import copy
 import pytest
 
 from kgspin_core.execution._cue_claim import compile_cue_block
-from kgspin_core.flow.native_bundle import MalformedArtifact, NativeBundle
+from kgspin_core.flow.native_bundle import MalformedArtifact
 from tests.fixtures.unread_levers.synthetic import build_artifact
+from tests._starting_values import complete_bundle
 
 _TOKENS = [{"token": "sells", "weight": 1.0}]
 
@@ -26,11 +27,11 @@ def test_the_bundle_load_refuses_a_zero_threshold():
     artifact = copy.deepcopy(build_artifact())
     artifact["relationships"]["offers"]["cues"]["threshold"] = 0
     with pytest.raises(MalformedArtifact, match=r"relationships\.offers\.cues\.threshold"):
-        NativeBundle(artifact)
+        complete_bundle(artifact)
 
 
 def test_the_bundle_with_a_positive_threshold_loads():
-    NativeBundle(copy.deepcopy(build_artifact()))
+    complete_bundle(copy.deepcopy(build_artifact()))
 
 
 @pytest.mark.parametrize("threshold", [0, 0.0, -0.0, -0.5, -1])

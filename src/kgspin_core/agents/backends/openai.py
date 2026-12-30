@@ -20,6 +20,7 @@ from ._base import (
     _clean_json_markdown,
     _reassemble_prompt,
     register_backend,
+    required_model,
 )
 
 logger = logging.getLogger(__name__)
@@ -59,10 +60,9 @@ class OpenAIBackend(BaseModelBackend):
 
     Environment variables:
         OPENAI_API_KEY: API key for the OpenAI public cloud (default).
-        OPENAI_MODEL:   Optional. Model identifier. Default: ``gpt-4o-mini``.
 
     Constructor args:
-        model: Vendor-specific model id.
+        model: Vendor-specific model id (required).
         base_url: Optional override for OpenAI-compatible endpoints.
         api_key_env: Env-var name to read the API key from. Defaults to
             ``OPENAI_API_KEY``. Lets an alias keep its key out of the
@@ -85,7 +85,7 @@ class OpenAIBackend(BaseModelBackend):
 
     def __init__(
         self,
-        model: str = None,
+        model: str,
         base_url: str | None = None,
         api_key_env: str | None = None,
         timeout: float | None = None,
@@ -125,7 +125,7 @@ class OpenAIBackend(BaseModelBackend):
         self.api_key_env = key_var
         self.timeout = timeout
         self.provider_routing = provider_routing
-        self.model = model or os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+        self.model = required_model(model, "openai")
 
     def complete(
         self,

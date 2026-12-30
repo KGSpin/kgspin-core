@@ -1,0 +1,48 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brask Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    96,
+    113
+   ]
+  },
+  {
+   "name": "Quorral Corporation.",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    40,
+    60
+   ]
+  },
+  {
+   "name": "T.R. Quarle",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    61,
+    72
+   ],
+   "aliases": [
+    "Quorral Corporation. T.R. Quarle",
+    "Tobin Rell Quarle"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "T.R. Quarle",
+   "predicate": "holds_position_at",
+   "object": "Brask Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor"
+   ],
+   "support": 2
+  }
+ ]
+}

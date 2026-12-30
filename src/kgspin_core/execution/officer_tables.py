@@ -48,7 +48,7 @@ geometry is a table.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 from kgspin_core.execution.signature_blocks import (
     _SIG_BARE, LayoutLexicon, _name_shaped_line, _nonempty_lines, _officer_name_line,
@@ -66,7 +66,6 @@ __all__ = [
     "officer_table_regions",
     "officer_table_sentences",
     "shift_spans",
-    "title_tokens_from_types",
 ]
 
 #: The genre/layout SHAPE name this module recognises. Core owns the shape
@@ -131,32 +130,6 @@ class OfficerRow:
     def span(self) -> Tuple[int, int]:
         """The whole row, name cell through title cell."""
         return (self.name_line[0], self.title_line[1])
-
-
-def title_tokens_from_types(types: Mapping[str, Any]) -> FrozenSet[str]:
-    """Every token some type declares ``position: adjacent``, case-folded.
-
-    The layout-lexicon bridge, stated as a read rather than as a default: the
-    ``layout_normalization`` block that was meant to carry a layout lexicon is
-    unserved on v6.3, and ``ontology.<T>.anchors`` already carries the same
-    claim about the same words. An artifact declaring no ``adjacent`` entry
-    yields an empty set and every function below returns nothing.
-    """
-    out: set = set()
-    for spec in (types or {}).values():
-        if not isinstance(spec, Mapping):
-            continue
-        for entry in (spec.get("anchors") or ()):
-            if not isinstance(entry, Mapping):
-                continue
-            if str(entry.get("position", "")).strip().lower() != "adjacent":
-                continue
-            tokens = entry.get("tokens")
-            tokens = [tokens] if isinstance(tokens, str) else list(tokens or ())
-            for token in tokens:
-                if isinstance(token, str) and token.strip():
-                    out.add(token.strip().lower())
-    return frozenset(out)
 
 
 def _title_cell(line: str, tokens: FrozenSet[str]) -> str:

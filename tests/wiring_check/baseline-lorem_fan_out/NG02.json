@@ -20,5 +20,26 @@
    ]
   }
  ],
- "relationships": []
+ "relationships": [
+  {
+   "subject": "Quintar Corporation",
+   "predicate": "competes_with",
+   "object": "Tessaly Corporation",
+   "confidence": 0.989,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "past",
+     "raw": "no longer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
 }

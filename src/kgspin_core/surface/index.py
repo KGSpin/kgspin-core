@@ -1,7 +1,7 @@
 """SurfaceIndex: one token-aligned index per document, in document coordinates.
 
-Built once per document from the layout document (``preprocess_layout`` output) and the parser, only when
-the flow runs ``surface: v2``. Every token's ``(start, end)`` indexes the RAW layout text,
+Built once per document from the layout document (``preprocess_layout`` output) and the parser.
+Every token's ``(start, end)`` indexes the RAW layout text,
 which is never normalised in place; folds apply to derived strings (:mod:`folds`).
 
 **Sub-token splitting**. The parser's tokens are refined so that every boundary a span or
@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from kgspin_core.surface.folds import FoldSet, abbreviations, fold
+from kgspin_core.surface.parser_facts import active
 
 
 class BoundaryClass(str, enum.Enum):
@@ -161,7 +162,6 @@ class SurfaceIndex:
 
 
 _BRACKETS = "()[]{}\"'“”‘"
-_CLITIC = re.compile(r"(?<=\w)(['’][sS])$")
 _HYPHEN = re.compile(r"(?<=\w)-(?=\w)")
 
 
@@ -181,10 +181,10 @@ def _split(tok: str, abbrev: frozenset) -> List[Tuple[int, int, Optional[str]]]:
         trail.insert(0, (b - 1, b, "bracket"))
         b -= 1
     clitic: List[Tuple[int, int, Optional[str]]] = []
-    m = _CLITIC.search(tok[a:b])
-    if m and b - a > 2:
-        clitic = [(a + m.start(1), b, "clitic")]
-        b = a + m.start(1)
+    m = active(reader="surface.index").clitic_written.search(tok[a:b])
+    if m and m.end() == b - a and m.start() > 0:
+        clitic = [(a + m.start(), b, "clitic")]
+        b = a + m.start()
     core: List[Tuple[int, int, Optional[str]]] = []
     hyphens = list(_HYPHEN.finditer(tok[a:b]))
     if hyphens:

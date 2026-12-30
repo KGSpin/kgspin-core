@@ -2,7 +2,7 @@
  "format": "kgspin-wiring-graph/1",
  "entities": [
   {
-   "name": "Larkspan Corporation",
+   "name": "LARKSPAN CORPORATION",
    "type": "COMPANY",
    "confidence": null,
    "span": [
@@ -11,7 +11,7 @@
    ]
   },
   {
-   "name": "Orvik Corporation",
+   "name": "ORVIK CORPORATION",
    "type": "COMPANY",
    "confidence": null,
    "span": [
@@ -22,9 +22,9 @@
  ],
  "relationships": [
   {
-   "subject": "Orvik Corporation",
+   "subject": "ORVIK CORPORATION",
    "predicate": "is_subsidiary_of",
-   "object": "Larkspan Corporation",
+   "object": "LARKSPAN CORPORATION",
    "confidence": 0.9757,
    "sources": [
     "model_proposal"

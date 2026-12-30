@@ -162,9 +162,8 @@ def layout_lexicon_from_bundle(bundle: Any,
 
     The legacy ``layout_normalization`` block no v6.3 artifact serves is gone:
 
-      * ``title_tokens`` are the artifact's own ``position: adjacent`` anchor
-        tokens (``officer_tables.title_tokens_from_types``),
-        passed in by the caller that already holds the type vocabulary;
+      * ``title_tokens`` are the language pack's ``office_titles``, passed in by
+        the caller;
       * ``legal_forms`` is ``identity.linguistic_pack.legal_forms``. FROM T11 it
         is the compiled ``corporate_legal_forms`` block, parsed at load, and the loader refuses a
         bundle without it, so there is no absent arm. UNTIL T11 it is the TRANSITIONAL legacy
@@ -319,55 +318,23 @@ def _mixedcase_duplicate_from_following(
 # hyphenated surnames survive.
 _DASH_SPLIT = re.compile(r"\s+[—–-]\s+|[—–]")
 
-# Self-reference object: resolved to the filer by the runtime coref map. NOT a
-# document-specific literal.
-#: The referent a synthetic clause names, when the caller supplies none.
-#:
-#: SUPERSEDED AS A DEFAULT (clause 4a): it
-#: is a HARD-CODED REFERENT inside a sentence the engine writes into a
-#: document, and "the Company" is one domain's word for its filer. The
-#: discovery path now passes :func:`referent_from_bundle`'s answer, read from
-#: the artifact. This literal survives ONLY as the fallback for the fan-out
-#: read-site, which calls `normalize_signature_blocks` with no referent and
-#: must stay byte-compatible until it is migrated.
-_SELF_REF = "the Company"
-
-
 def referent_from_bundle(bundle: Any, main_entity: str = "") -> Tuple[str, str]:
     """What a synthetic clause should CALL the registrant. ``(text, source)``.
 
-    Clause 4a: *"take it from the artifact (first
-    declared self_reference head-noun token, rendered with the article, else
-    the protagonist surface)"*.
+    The first declared ``protagonist.self_reference`` token, in the order the bundle writes them, rendered with a
+    capital on its last word ("the company" renders "the Company"); a ``case: sensitive`` token is written exactly as
+    declared. A self-reference list mixes descriptors ("the company") with pronouns ("we"), and "X holds a position at
+    we" is no sentence: where the protagonist's declared type stoplists some of the tokens, those are the descriptors
+    and the first of them is taken.
 
-    HOW "RENDERED WITH THE ARTICLE" IS DECIDED WITHOUT CORE OWNING AN ARTICLE.
-    The domain has already written the rendered form down wherever it carries
-    one: the preference is the declared self-reference token with the MOST
-    WORDS, so an artifact carrying ``the company`` renders "the Company" and
-    one carrying only ``company`` renders "Company" — and the second case SAYS
-    so through the returned source, rather than core supplying the missing
-    article from a list it may not hold.
-
-    WHICH TOKENS ARE ELIGIBLE. A self-reference list mixes head-noun
-    descriptors (``the company``) with pronouns and possessives (``we``,
-    ``our``), and "X holds a position at we" is not a sentence. Separating them
-    needs no word class: the artifact ALREADY names its descriptors a second
-    time, in the protagonist type's own stoplist — that is the domain saying
-    "this surface is the registrant's generic descriptor, not an entity". A
-    token named in both places is a descriptor. When the two lists share
-    nothing, every declared token is eligible and the most-words rule decides.
-
-    Falls back to the protagonist surface, and then to the module literal, each
-    reported through ``source`` so a reader can tell which arm answered.
+    With no self-reference declared, the run's main entity. With neither, ``("", ...)``: there is nobody to name and
+    the caller writes no clause.
     """
     declared = [str(t).strip() for t in (bundle.protagonist.self_reference or ())
                 if str(t).strip()]
     if declared:
         stopped = _stoplisted_surfaces(bundle)
-        eligible = [t for t in declared if t.lower() in stopped] or declared
-        # Most words first, then alphabetical, so the choice is deterministic
-        # across two loads of the same artifact.
-        choice = sorted(eligible, key=lambda t: (-len(t.split()), t))[0]
+        choice = next((t for t in declared if t.lower() in stopped), declared[0])
         words = choice.split()
         rendered = " ".join(words[:-1] + [words[-1][:1].upper() + words[-1][1:]])
         if choice in {str(t).strip() for t in (getattr(bundle.protagonist, "self_reference_sensitive", ()) or ())}:
@@ -377,7 +344,7 @@ def referent_from_bundle(bundle: Any, main_entity: str = "") -> Tuple[str, str]:
                              "declares no article-led form)"))
     if str(main_entity).strip():
         return str(main_entity).strip(), "main_entity"
-    return _SELF_REF, "engine default (no artifact token, no main_entity)"
+    return "", "none declared"
 
 
 def _stoplisted_surfaces(bundle: Any) -> frozenset:
@@ -388,8 +355,7 @@ def _stoplisted_surfaces(bundle: Any) -> frozenset:
     `NativeBundle` has both and a default here could only ever hide a caller
     handing this seam something that is not a compiled v6.3 artifact. What is
     genuinely optional is whether the artifact stoplists anything, and an empty
-    answer sends :func:`referent_from_bundle` to "every declared token is
-    eligible".
+    answer sends :func:`referent_from_bundle` to the first declared token.
     """
     declaration = bundle.protagonist.declaration or {}
     # SUBTYPE first: it is what the artifact DECLARED (`declaration_type`),
@@ -434,16 +400,17 @@ def _signatory_name(captured: str) -> str:
     return name
 
 
-def extract_signature_sentences(text: str, lexicon: LayoutLexicon = _EMPTY_LEXICON,
-                                referent: str = _SELF_REF) -> List[Tuple[int, str]]:
-    """Find signature blocks in ``text``; return ``(char_offset, sentence)``.
+def extract_signature_sentences(text: str, lexicon: LayoutLexicon = _EMPTY_LEXICON, *,
+                                referent: str) -> List[Tuple[int, str]]:
+    """Find signature blocks in ``text``; return ``(char_offset, sentence)``. An empty ``referent`` names nobody, and
+    no sentence is written.
 
     ``char_offset`` is the end of the matched signature line (so the synthetic
     sentence is inserted immediately after the block, preserving document flow
     for the fan-out window). Empty list when no ``/s/`` markers are present.
     """
     return [(end, f"{name} holds a position at {referent}.")
-            for end, name in signatories(text, lexicon)]
+            for end, name in signatories(text, lexicon)] if referent else []
 
 
 def signatories(text: str, lexicon: LayoutLexicon = _EMPTY_LEXICON) -> List[Tuple[int, str]]:
@@ -524,8 +491,8 @@ def _apply_insertions(
     return text, ranges
 
 
-def normalize_signature_blocks(text: str, lexicon: LayoutLexicon = _EMPTY_LEXICON,
-                               referent: str = _SELF_REF) -> Tuple[str, List[Tuple[int, int]]]:
+def normalize_signature_blocks(text: str, lexicon: LayoutLexicon = _EMPTY_LEXICON, *,
+                               referent: str) -> Tuple[str, List[Tuple[int, int]]]:
     """Insert a synthetic ``holds_position_at`` clause after each signature block.
 
     Returns ``(enriched_text, sig_char_ranges)`` where each range is the
@@ -534,7 +501,7 @@ def normalize_signature_blocks(text: str, lexicon: LayoutLexicon = _EMPTY_LEXICO
     ``/s/`` marker shapes only — see ``normalize_layout_blocks`` for the
     umbrella the discovery routing seam consumes.
     """
-    return _apply_insertions(text, extract_signature_sentences(text, lexicon, referent))
+    return _apply_insertions(text, extract_signature_sentences(text, lexicon, referent=referent))
 
 
 # ---------------------------------------------------------------------------

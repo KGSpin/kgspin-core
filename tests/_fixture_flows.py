@@ -4,19 +4,15 @@
 (``manifest.json`` there records what each file was derived from and its digest).
 Those flows name every surface sieve the production artifact serves. A test that pairs one with an
 ``_ArtifactDouble`` / ``NativeBundleDouble`` pairs it with an artifact whose linguistic pack carries
-only the blocks the double was given — usually none — and since that change warn bridge ended
-(``executor.UNSERVED_POLICY_SUNSET``, 2026-09-24T00:00Z) that pairing refuses at ``clean_candidates``
-with ``UnservedPolicy``. Before the sunset the engine dropped the unserved sieve from the run's
-roster and ran on. This module makes the SAME drop, in the fixture, where a reader can see it:
+only the blocks the double was given — usually none — and that pairing refuses at ``clean_candidates``
+with ``UnservedPolicy``. This module drops the unserved sieves in the fixture, where a reader can see it:
 
     FIXTURES = served_fixture_dir()                  # the double carries no pack block
     FIXTURES = served_fixture_dir(("function_words",))  # a double that carries one
 
 A sieve is dropped iff ``capabilities/sieves.py`` declares it needs a pack block the double does
-not carry — nothing else changes, so every fixture's output is the output it had under the bridge
-(0 moved objects, by construction). The
-copies' keys and values are never edited. A test that executes a vendored flow comes through here, so the next
-sunset cannot strand a fixture the way this one did.
+not carry — nothing else changes. The
+copies' keys and values are never edited. A test that executes a vendored flow comes through here.
 """
 
 from __future__ import annotations

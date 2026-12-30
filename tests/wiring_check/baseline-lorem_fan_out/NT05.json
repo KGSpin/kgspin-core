@@ -1,0 +1,148 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Mirel Cadwin",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    86,
+    98
+   ]
+  },
+  {
+   "name": "Orla Vennick",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    39,
+    51
+   ]
+  },
+  {
+   "name": "Pell Strandor",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    62,
+    75
+   ]
+  },
+  {
+   "name": "Quorral Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Mirel Cadwin",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "is",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "Chairman",
+     "raw": "Chairman",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Orla Vennick",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "is",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Pell Strandor",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "is",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "Chairman",
+     "raw": "Chairman",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Quorral Corporation",
+   "predicate": "bound_leader",
+   "object": "Mirel Cadwin",
+   "confidence": 0.7796,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Quorral Corporation",
+   "predicate": "bound_leader",
+   "object": "Orla Vennick",
+   "confidence": 0.7216,
+   "sources": [
+    "bind",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Quorral Corporation",
+   "predicate": "bound_leader",
+   "object": "Pell Strandor",
+   "confidence": 0.7162,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Darvale Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    24,
+    43
+   ]
+  },
+  {
+   "name": "Lorne Baskett",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    54,
+    67
+   ]
+  },
+  {
+   "name": "Wenna Strake",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    12
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Darvale Corporation",
+   "predicate": "bound_leader",
+   "object": "Lorne Baskett",
+   "confidence": 0.3,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Darvale Corporation",
+   "predicate": "bound_person",
+   "object": "Lorne Baskett",
+   "confidence": 0.6974,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Lorne Baskett",
+   "predicate": "holds_position_at",
+   "object": "Darvale Corporation",
+   "confidence": 0.9648,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "when",
+     "raw": "May",
+     "status": "unparsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

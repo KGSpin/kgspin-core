@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.flow import spine_bindings as sb
-from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from kgspin_core.flow.state import FlowState
 
 from tests.unit.test_self_ref_key_20261116 import _obj, _run
@@ -37,7 +37,7 @@ def test_every_later_alias_arm_honours_the_p04_refusal():
     bare = _obj("b", "ACME", **REFUSED)
     for o in (full, bare):
         st.register(o)
-    step = CompiledStep(8, CAPABILITIES["register_doc_aliases"], (), {})
+    step = compiled_step(8, CAPABILITIES["register_doc_aliases"], (), {})
     aliases: list = []
     assert sb._register_alias(st, step, full, bare, "acme", "head", aliases) == 0
     assert aliases == [] and "resolves_to" not in bare.attributes

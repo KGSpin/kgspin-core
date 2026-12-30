@@ -16,6 +16,7 @@ from ._base import (
     BaseModelBackend,
     _reassemble_prompt,
     register_backend,
+    required_model,
 )
 
 logger = logging.getLogger(__name__)
@@ -51,19 +52,18 @@ class OllamaBackend(BaseModelBackend):
     Environment variables:
         OLLAMA_BASE_URL: Base URL of the Ollama server.
                          Default: ``http://localhost:11434``
-        OLLAMA_MODEL:    Model tag to use. Default: ``qwen2.5:32b``
 
     Prerequisites: install Ollama (https://ollama.com/) and pull the model
-    you intend to use, e.g. ``ollama pull qwen2.5:32b``, then ``ollama serve``.
+    you intend to use, e.g. ``ollama pull <model>``, then ``ollama serve``.
     ``__init__`` performs a connectivity probe and logs a warning if the
     server is unreachable or the requested model is not present.
     """
 
-    def __init__(self, model: str = None, base_url: str = None):
+    def __init__(self, model: str, base_url: str = None):
         self.base_url = base_url or os.getenv(
             "OLLAMA_BASE_URL", "http://localhost:11434"
         )
-        self.model = model or os.getenv("OLLAMA_MODEL", "qwen2.5:32b")
+        self.model = required_model(model, "ollama")
         self._test_connection()
 
     def _test_connection(self):
@@ -79,21 +79,11 @@ class OllamaBackend(BaseModelBackend):
                 logger.info(f"Ollama connected: {self.base_url}, model: {self.model}")
                 return
 
-            # Try partial match
-            model_base = self.model.split(":")[0]
-            matching = [m for m in available_models if model_base in m]
-            if matching:
-                old_model = self.model
-                self.model = matching[0]
-                logger.warning(
-                    f"Model '{old_model}' not found, using '{self.model}' instead"
-                )
-            else:
-                logger.warning(
-                    f"Model '{self.model}' not found in Ollama. "
-                    f"Available: {available_models}. "
-                    f"Run: ollama pull {self.model}"
-                )
+            logger.warning(
+                f"Model '{self.model}' not found in Ollama. "
+                f"Available: {available_models}. "
+                f"Run: ollama pull {self.model}"
+            )
 
         except requests.exceptions.RequestException as e:
             logger.warning(

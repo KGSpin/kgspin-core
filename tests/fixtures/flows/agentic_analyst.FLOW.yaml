@@ -4,29 +4,40 @@ identity:
   name: agentic_analyst
   display_name: Agentic (analyst)
   description: "Staged LLM extraction: entity pass, then relationship pass."
-  version: "6.3.1"     # 6.3.0 -> 6.3.1: admit.span_completion_fn: identity
+  version: "6.3.2"     # 6.3.0 -> 6.3.1: admit.span_completion_fn: identity
   pipeline_schema_version: "6.3"
   engine_release: core_extractor_2026.09.1
 
 dependencies:
   linguistic_pack: linguistic/en@6
+  syntax_model: en_core_web_sm@3.8.0
+  model_archives:
+    en_core_web_sm@3.8.0:
+      url: https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+      sha256: 1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85
 
 flow:
   - step: preprocess_layout
+    signature_blocks: 'off'
   - step: chunk_text
     max_chars: 12000
     overlap: 400
+    boundary_rule: content_defined
+    min_chars: 2000
   - step: agentic_extract
     template: entity_pass
+    task: extract
   - step: agentic_extract
     template: relationship_pass
+    task: extract
   - step: enforce_schema
   - step: admit
     graduation: {min_rel_support: 1}
     # the bundle arms span completion per type (ontology.<T>.span_completion, untouched); the PIPELINE chooses the
     # completion FUNCTION. An agentic flow keeps the model-located span as final (`identity`): `extend` widened a model-
-    # located COMPANY over a product name the model never emitted. Deterministic flows keep the default `extend`.
+    # located COMPANY over a product name the model never emitted. Deterministic flows write `extend`.
     span_completion_fn: identity
+    entity_scope: all_typed
   - step: suppressed_entity_registry
 
 decorators:

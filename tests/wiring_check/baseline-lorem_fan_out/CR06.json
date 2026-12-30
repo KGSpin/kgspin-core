@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Basalt Kestrine Engine",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    47,
+    69
+   ]
+  }
+ ],
+ "relationships": []
+}

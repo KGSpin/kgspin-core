@@ -16,8 +16,11 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def test_a_run_with_no_bundle_service_observes_without_asking_for_the_bundle(monkeypatch):
-    from kgspin_core.flow.compiler import compile_flow_file
+    import yaml
+
+    from kgspin_core.flow.compiler import compile_flow
     from kgspin_core.flow.executor import Executor
+    from tests._ner_models_double import models
     from tests.flow._reference_bindings import CORPUS, ontology, reference_bindings, services
 
     def _no_bundle(ctx):
@@ -28,7 +31,10 @@ def test_a_run_with_no_bundle_service_observes_without_asking_for_the_bundle(mon
     monkeypatch.setattr(sb, "_bundle", _no_bundle)
     monkeypatch.setattr(sb, "_cast_label_votes", lambda *a, **k: cast.append(a) or real(*a, **k))
     assert "bundle" not in services()
-    flow = compile_flow_file(REPO / "tests" / "fixtures" / "flows" / "discovery_rapid.FLOW.yaml")
+    # a detector whose labels only a bundle can read is not named here: this run has no bundle
+    raw = yaml.safe_load((REPO / "tests" / "fixtures" / "flows" / "discovery_rapid.FLOW.yaml").read_text(encoding="utf-8"))
+    next(s for s in raw["flow"] if s["step"] == "detect_entities")["models"] = models("gliner")
+    flow = compile_flow(raw)
     state = Executor(reference_bindings()).run(flow, CORPUS, ontology=ontology(), services=services())
     assert state is not None
     assert cast == [], "no bundle service: no vote is cast"

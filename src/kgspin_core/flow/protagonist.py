@@ -72,7 +72,6 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from kgspin_core.algebra import MarkerArray, TypedObject
-from kgspin_core.flow import _schema_defaults as _SD
 
 #: The run services this module reads. ``main_entity`` is spine_bindings.MAIN_ENTITY.
 MAIN_ENTITY = "main_entity"
@@ -130,21 +129,12 @@ SELF_REFERENCE_IDENTITY_ON_WIRE = "self_reference_identity_on_wire"
 
 #: The minimum length, in characters of the NORMALIZED name, of a declared name
 #: the text search looks for. READ FROM THE INSTANCE since schema 6.3.27
-#: (`protagonist.declared_name_min_chars`, BOOTSTRAP_ONLY) by
-#: `ProtagonistView.declared_name_min_chars`, whose fallback is the schema's
-#: `bootstrap:` value, generated into `flow/_schema_defaults.py` from the pinned
-#: schema. These two name that fallback (the value and its ledger basis). 2 is
-#: the structural floor: a one-character "name" is an initial or a list marker,
+#: (`protagonist.declared_name_min_chars`) by
+#: `ProtagonistView.declared_name_min_chars`. A one-character "name" is an initial or a list marker,
 #: never a name the text can be searched for.
-DECLARED_NAME_MIN_CHARS = _SD.PROTAGONIST_DECLARED_NAME_MIN_CHARS
-DECLARED_NAME_MIN_CHARS_BASIS = (
-    f"schema bootstrap ({_SD.PROTAGONIST_DECLARED_NAME_MIN_CHARS_PATH}, "
-    f"{_SD.SCHEMA} @ {_SD.SCHEMA_PIN}); the instance declares none")
-
-
 def declared_name_min_chars(bundle: Any) -> Tuple[int, str]:
     """``(floor, basis)`` for the declared-name text search: the instance's
-    ``protagonist.declared_name_min_chars``, else the schema's ``bootstrap:``."""
+    ``protagonist.declared_name_min_chars``."""
     return bundle.protagonist.declared_name_min_chars
 
 
@@ -417,20 +407,17 @@ def born_candidate(occurrences: Sequence[Occurrence], section_id: str) -> TypedO
 
     It carries NO marker: the source is a birth, not a typing vote. Its surface
     is the first occurrence written exactly as declared, else the first
-    occurrence (the all-caps rule applies, as at every birth); every written
-    form is kept.
+    occurrence, as written; every written form is kept.
     """
     sb = _sb()
     spans = sorted({(o.start, o.end) for o in occurrences})
     forms = sorted({o.surface for o in occurrences})
     ordered = sorted(occurrences, key=lambda o: o.start)
     first = next((o for o in ordered if o.surface == o.name), ordered[0])
-    surface, aliases = sb._canonical_surface(first.surface, forms)
+    surface = first.surface
     attrs: Dict[str, Any] = {"surface": surface, "span": spans[0], "section_id": section_id,
                              "mentions": len(spans), "all_spans": spans,
                              "born_by": PROTAGONIST_DECLARATION}
-    if aliases:
-        attrs["aliases"] = aliases
     if len(forms) > 1:
         attrs["written_forms"] = forms
     return TypedObject(object_id=f"{section_id}:{sb._normalize(surface)}",

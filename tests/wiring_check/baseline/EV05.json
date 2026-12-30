@@ -47,7 +47,16 @@
    "sources": [
     "model_proposal"
    ],
-   "support": 1
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "past",
+     "raw": "discontinued",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
   },
   {
    "subject": "Orvik Corporation",
@@ -78,7 +87,16 @@
     "cue_claim"
    ],
    "support": 1,
-   "formation": "type_signature"
+   "formation": "type_signature",
+   "fields": [
+    {
+     "field": "tense",
+     "value": "past",
+     "raw": "discontinued",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
   },
   {
    "subject": "Pellam Corporation",
@@ -89,7 +107,16 @@
     "cue_claim"
    ],
    "support": 1,
-   "formation": "type_signature"
+   "formation": "type_signature",
+   "fields": [
+    {
+     "field": "tense",
+     "value": "past",
+     "raw": "discontinued",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
   }
  ]
 }

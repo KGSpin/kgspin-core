@@ -68,15 +68,16 @@ def declared_patterns(bundle: Mapping[str, Any]) -> List[Tuple[str, str]]:
     """``(pattern_id, text)`` for every declared pattern, the id naming its bundle source."""
     out: List[Tuple[str, str]] = []
     for rel, spec in sorted((bundle.get("relationships") or {}).items()):
-        for block in ("anchors", "negation"):
-            for k, entry in enumerate(spec.get(block) or ()):
-                out += [(f"relationships.{rel}.{block}[{k}]", t) for t in _entries([entry])]
+        for k, entry in enumerate(spec.get("anchors") or ()):
+            out += [(f"relationships.{rel}.anchors[{k}]", t) for t in _entries([entry])]
     lists = ((bundle.get("ontology") or {}).get("effective_lists") or {})
     for typ, spec in sorted(lists.items()):
         if not isinstance(spec, Mapping):
             continue
-        for block in ("keywords", "stoplist", "negation"):
-            for k, entry in enumerate(spec.get(block) or ()):
+        lists_of = {"keywords": spec.get("keywords"), "negation": spec.get("negation"),
+                    **{f"stoplist.{group}": rows for group, rows in (spec.get("stoplist") or {}).items()}}
+        for block, entries in lists_of.items():
+            for k, entry in enumerate(entries or ()):
                 out += [(f"ontology.{typ}.{block}[{k}]", t) for t in _entries([entry])]
     for k, entry in enumerate(((bundle.get("protagonist") or {}).get("self_reference")) or ()):
         out += [(f"protagonist.self_reference[{k}]", t) for t in _entries([entry])]

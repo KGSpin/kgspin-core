@@ -15,9 +15,11 @@ let a stoplisted word through to the pool, to qualify an anchor / keyword match,
 from __future__ import annotations
 
 import bisect
+import re
 from typing import Any, Collection, Iterable, Mapping, Optional, Sequence, Tuple
 
-__all__ = ["CAPITALISED", "LOWERCASE", "UNINFORMATIVE", "SentenceIndex", "classify", "any_capitalised"]
+__all__ = ["CAPITALISED", "LOWERCASE", "UNINFORMATIVE", "SentenceIndex", "classify", "any_capitalised",
+           "opening_words"]
 
 CAPITALISED = "capitalised"
 LOWERCASE = "lowercase"
@@ -26,6 +28,7 @@ UNINFORMATIVE = "uninformative"
 #: a line of at most this many words with every content word capitalised is a Title-Case line (a headline, a
 #: heading, a table header) -- capitalisation there is the line's style, not a name
 _TITLE_LINE_MAX_WORDS = 14
+_WORD = re.compile(r"[^\W_]+")
 
 
 class SentenceIndex:
@@ -79,27 +82,33 @@ def classify(text: str, index: SentenceIndex, start: int, end: int,
     return CAPITALISED if text[first].isupper() else LOWERCASE
 
 
-def _preceded_by(text: str, start: int, words: Collection[str]) -> bool:
-    before = text[max(0, start - 40):start].rstrip()
-    if not before:
-        return False
-    last = before.split()[-1].strip("\"'(").casefold() if before.split() else ""
-    return last in words
+def opening_words(text: str, index: SentenceIndex, spans: Sequence[Sequence[int]], *,
+                  function_words: Collection[str] = ()) -> Tuple[str, ...]:
+    """The first word of each written occurrence that is its sentence's first word and is capitalised, as written: its
+    first run of letters and digits ("Orbit" of "Orbit's"). An occurrence on a Title-Case line says nothing, there as
+    elsewhere."""
+    out = []
+    for sp in spans or ():
+        a, b = int(sp[0]), int(sp[1])
+        sent = index.at(a)
+        if sent is None or any(c.isalnum() for c in text[sent[0]:a]) or _title_line(text[slice(*_line(text, a))],
+                                                                                   function_words):
+            continue
+        word = _WORD.search(text, a, b)
+        if word is not None and word[0][0].isupper():
+            out.append(word[0])
+    return tuple(out)
 
 
 def any_capitalised(text: str, index: SentenceIndex, spans: Sequence[Sequence[int]], *,
-                    function_words: Collection[str] = (), determiners: Optional[Collection[str]] = None,
-                    token: Optional[str] = None) -> bool:
+                    function_words: Collection[str] = (), token: Optional[str] = None) -> bool:
     """Does ANY written occurrence count as a capitalised mid-sentence one?
 
-    ``determiners`` given (``zero_determiner: true``): an occurrence counts only when none of those words stands
-    right before it. ``token`` given (an anchor / keyword entry): the matched token, inside the occurrence, must
+    ``token`` given (an anchor / keyword entry): the matched token, inside the occurrence, must
     itself be written capitalised (and the occurrence must be mid-sentence)."""
     for sp in spans or ():
         a, b = int(sp[0]), int(sp[1])
         if classify(text, index, a, b, function_words) == UNINFORMATIVE:
-            continue
-        if determiners is not None and _preceded_by(text, a, determiners):
             continue
         if token:
             seg = text[a:b]

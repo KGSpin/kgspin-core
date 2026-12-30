@@ -1,7 +1,7 @@
 """Model-NER entity discovery: every DECLARED ``ner`` model, in process.
 
 The module singleton (a hardcoded model
-load that logged a warning and returned no hits when it failed) is gone. The models are the artifact's declared, pinned ``ner`` set,
+load that logged a warning and returned no hits when it failed) is gone. The models are the ones the step names, pinned,
 loaded by :mod:`kgspin_core.execution.ner_models`; a failed load raises.
 """
 
@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 SPAN_MERGE_RULES = NER_SPAN_MERGE_RULES
 DEFAULT_SPAN_MERGE = "exact_or_containment_longest"
 
-#: The dropped-label vote (per pair): while a sink is bound, every label a declared `ner` model puts
+#: The dropped-label vote (per pair): while a sink is bound, every label a named model puts
 #: on a text — MAPPED or DROPPED — is appended to it as ``{text_index, start, end, text, label, model, target}``
 #: (``target`` = the label's declared parent, or ``drop``), offsets relative to that text. Read by the producers
 #: that carry the spans to the label votes (`spine_bindings._cast_label_votes`). Unbound (every run that declares
@@ -146,9 +146,9 @@ def _spacy_extract_batch(
     """:func:`_spacy_extract_entities` over many texts, one hit list per text.
 
     Every ``ner`` model of the run's
-    EFFECTIVE set (:mod:`kgspin_core.execution.ner_models`, bound once per run)
+    named set (:mod:`kgspin_core.execution.ner_models`, bound for each step)
     is called in process, the same way: a model label reaches a PARENT through
-    that model's declared ``label_map`` (``drop`` = dropped), and the parent
+    the bundle's ``label_map`` (``drop`` = dropped), and the parent
     reaches its type(s) through ``label_map`` here (the projection, keyed by
     parent). With one model the hits are exactly the ones it always produced;
     with several, overlapping hits of different models are GROUPED by
@@ -203,6 +203,9 @@ def _hit(entry: Any, ent: Any, label_map: Mapping[str, Any], multi: bool,
     """One model entity as a hit, or None (its label dropped or unprojected). ``written``: the entity as the text
     writes it (the model reads one form of an apostrophe)."""
     parent = entry.parent_of(ent.label_)
+    if ent.label_ not in entry.label_map:
+        from kgspin_core.provenance.models_ran import note_unmapped_label
+        note_unmapped_label(entry.ref, ent.label_)
     _sink = _LABEL_SINK.get()
     if _sink is not None:
         _sink.append({"text_index": text_index, "start": int(ent.start_char), "end": int(ent.end_char),
@@ -226,7 +229,7 @@ def _hit(entry: Any, ent: Any, label_map: Mapping[str, Any], multi: bool,
                 reason_message=(
                     f"spaCy label '{ent.label_}' not declared in bundle.ontology.label_projection"
                     if parent is not None or ent.label_ not in entry.label_map else
-                    f"model label '{ent.label_}' dropped by {entry.name}'s declared label_map"),
+                    f"model label '{ent.label_}' of {entry.ref} dropped by the bundle's label_map"),
                 char_offset=[ent.start_char, ent.end_char],
                 extra={"offset_basis": "sentence", **model_extra},
             )
@@ -240,8 +243,7 @@ def _hit(entry: Any, ent: Any, label_map: Mapping[str, Any], multi: bool,
             [{"surface": written, "span": [int(ent.start_char), int(ent.end_char)],
               "span_basis": "sentence", "text_index": text_index, "label": ent.label_,
               "model": entry.name,
-              "rule": ("ontology.label_projection" if parent is not None or ent.label_ not in entry.label_map
-                       else f"ner_models.{entry.name}.label_map"),
+              "rule": ("ontology.label_projection" if parent is not None else "ner_models.label_map"),
               "reason_code": "spacy_label_unmapped"}])
         return None
     if _diag_on():

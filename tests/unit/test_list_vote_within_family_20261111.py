@@ -16,7 +16,7 @@ from kgspin_core.capabilities.contracts import ObservationPolicy
 from kgspin_core.execution._list_unit import (
     SIBLING_BELOW_MIN_MARGIN, TYPE_SOURCE_EXPECTED_VALUE, list_expected_type,
 )
-from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from kgspin_core.flow.spine_bindings import _index_list_units, _ListVote
 from kgspin_core.flow.state import FlowState
 
@@ -91,8 +91,8 @@ def _run(objs, parent_of):
     sents = _sentences(TEXT)
     st.put("layout_document", [{"text": TEXT, "sentences": sents}])
     in_sentence = {0: sorted((o.attributes["span"][0], o) for o in objs)}
-    step = CompiledStep(0, CAPABILITIES["discover_relationship_candidates"], (), {})
-    lv = _ListVote(_bundle(), ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5),
+    step = compiled_step(0, CAPABILITIES["discover_relationship_candidates"], (), {})
+    lv = _ListVote(_bundle(), ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1),
                    Calibrator(CAL), parent_of=parent_of)
     votes = _index_list_units(st, step, _bundle(), sentences=sents, in_sentence=in_sentence,
                               canonical={o.object_id: o for o in objs}, layout={"text": TEXT}, bound_units=[],

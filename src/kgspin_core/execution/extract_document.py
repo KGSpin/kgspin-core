@@ -5,8 +5,7 @@ typed graph exactly as core admitted it, read off the finished run's ``FlowState
 rules it implements:
 
 * **Entity id = core's identity key** (D1): ``<top-level type>|<identity fold>|<key>``. The key is the
-  run's own identity rule (the spine's ``_normalize``, under the flow's declared ``surface_identity_fold``,
-  ``exact`` or ``norm``), and the type is the top of the declared two-level hierarchy, so the same name in
+  run's own identity rule (the spine's ``_normalize``), and the type is the top of the declared two-level hierarchy, so the same name in
   two documents is one node in world. Several admitted objects of one document that share a key are one
   entity. Their per-document object ids stay beside it, as ``metadata["mention_ids"]``.
 * **Relationship id = the fact id** (D2): ``sha256_hex([subject key, predicate, object key])``. The
@@ -49,12 +48,15 @@ from kgspin_interface.source_links import LinkDecision
 from kgspin_core.execution._agentic_helpers import EVIDENCE_VALIDATION_KEY
 from kgspin_core.execution.store_chunk_map import store_chunk_map
 from kgspin_core.surface import dispatch
-from kgspin_core.surface.folds import FoldSet
 
 __all__ = ["entity_identity", "extract_document", "fact_id", "run_triple"]
 
 _REASONS = frozenset(("located", "quote_not_found", "surface_missing", "position_out_of_bounds",
                       "no_evidence_returned", "ambiguous", "digest_mismatch"))
+
+
+#: The fold segment of an entity id: names are keyed as written.
+IDENTITY_FOLD = "exact"
 
 
 def entity_identity(top_type: str, fold: str, key: str) -> str:
@@ -77,13 +79,6 @@ def run_triple(header: Mapping[str, Any]) -> ProvenanceTriple:
         engine = PROVENANCE_DIST_PREFIX + engine.removeprefix("kgspin-core==")
     return ProvenanceTriple(code_sha=engine, bundle_version=header["bundle_digest"],
                             pipeline_version=header["flow_id"])
-
-
-def _identity_fold(flow: Any) -> str:
-    if getattr(flow, "surface", "v2") != "v2":
-        return "exact"
-    fold = FoldSet(tuple(getattr(flow, "surface_identity_fold", ("exact",))))
-    return "norm" if fold.identity_keys_active else "exact"
 
 
 def _type_of(obj: Any) -> str:
@@ -164,7 +159,9 @@ def _evidence(row: Mapping[str, Any], doc_id: str, text: str, digest: str) -> Ev
         cue_span=_span(row.get("cue_span"), limit))
 
 
-def _entities(objects: Sequence[Any], keys: Mapping[str, str]) -> Tuple[Entity, ...]:
+def _entities(objects: Sequence[Any], keys: Mapping[str, str],
+              aliases: Mapping[str, Sequence[str]]) -> Tuple[Entity, ...]:
+    from kgspin_core.flow.document_names import name_of
     by_key: Dict[str, List[Any]] = {}
     for obj in objects:
         by_key.setdefault(keys[obj.object_id], []).append(obj)
@@ -174,11 +171,17 @@ def _entities(objects: Sequence[Any], keys: Mapping[str, str]) -> Tuple[Entity, 
         lead = group[0]
         attrs = lead.attributes
         metadata: Dict[str, object] = {"mention_ids": sorted(o.object_id for o in group)}
+        name = name_of(lead) or key
+        if name != str(attrs.get("surface") or key):
+            metadata["written_surface"] = str(attrs["surface"])     # the name was put together from the slots
+        others = sorted({a for o in group for a in aliases.get(o.object_id, ())} - {name})
+        if others:
+            metadata["aliases"] = others
         types = sorted({_type_of(o) for o in group})
         if len(types) > 1:
             metadata["types"] = types
         out.append(Entity(entity_id=key, entity_type=_type_of(lead),
-                          name=str(attrs.get("surface") or key), metadata=metadata,
+                          name=name, metadata=metadata,
                           rule_provenance=_rule_provenance(attrs.get("rule_provenance"))))
     return tuple(out)
 
@@ -217,15 +220,14 @@ def _fields_of(row: Mapping[str, Any]) -> Dict[str, Any]:
 
 
 def extract_document(state: Any, *, doc_id: str, text: str, triple: Optional[ProvenanceTriple],
-                     flow: Any, bundle: Any, max_chars: Optional[int] = None,
+                     bundle: Any, max_chars: Optional[int] = None,
                      bindings: Optional[Mapping[str, BindingRecord]] = None,
                      master_version: Optional[str] = None,
                      document_time: Optional[str] = None) -> ExtractDocument:
     """The :class:`~kgspin_interface.ingest.ExtractDocument` of one finished run.
 
     ``state`` is the run's ``FlowState``; ``text`` the prepared input text the run read (every span
-    indexes it); ``flow`` the compiled flow and ``bundle`` the bundle the run used (they decide the
-    identity rule); ``max_chars`` the store chunker's window (``None`` = no chunk map). ``bindings`` are master-binding records
+    indexes it); ``bundle`` the bundle the run used; ``max_chars`` the store chunker's window (``None`` = no chunk map). ``bindings`` are master-binding records
     keyed by this writer's entity id, passed through. A relationship endpoint that names no admitted
     entity raises: the contract cannot hold such an edge, and dropping it would not be "as extracted".
 
@@ -236,14 +238,14 @@ def extract_document(state: Any, *, doc_id: str, text: str, triple: Optional[Pro
     ``document_time``: the document's own date (ISO 8601) when the caller knows it, written on every fact; ``None``
     leaves the field absent, as before.
     """
+    from kgspin_core.flow.document_names import aliases_of, name_of
     from kgspin_core.flow.spine_bindings import _normalize
 
-    fold = _identity_fold(flow)
     eligibility = state.get("children_by_parent")[0] if state.get("children_by_parent") else None
     objects = list(state.get("admitted_entity"))
-    with dispatch.bind(flow, {"bundle": bundle}):
-        keys = {o.object_id: entity_identity(_top_type(_type_of(o), eligibility), fold,
-                                             _normalize(str(o.attributes.get("surface") or "")))
+    with dispatch.bind({"bundle": bundle}):
+        keys = {o.object_id: entity_identity(_top_type(_type_of(o), eligibility), IDENTITY_FOLD,
+                                             _normalize(name_of(o)))
                 for o in objects}
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -285,6 +287,6 @@ def extract_document(state: Any, *, doc_id: str, text: str, triple: Optional[Pro
     return ExtractDocument(
         schema_version=INGEST_CONTRACT_VERSION, doc_id=doc_id, provenance_triple=triple,
         text=text, chunk_map=None if max_chars is None else _chunk_map(text, bundle, max_chars),
-        entities=_entities(objects, keys), relationships=tuple(relationships),
+        entities=_entities(objects, keys, aliases_of(state.get("entity_candidate"))), relationships=tuple(relationships),
         decisions=decisions, bindings=dict(bindings or {}),
         **({"master_version": master_version} if master_version else {}))

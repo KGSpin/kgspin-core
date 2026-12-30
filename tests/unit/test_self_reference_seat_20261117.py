@@ -24,7 +24,7 @@ def _spec(**over):
 
 def test_the_signal_and_its_seat_declaration_are_gone():
     assert "self_reference" not in SC.SIGNALS and "self_reference" not in SC.GRAMMAR
-    with pytest.raises(ValueError, match="self_reference_seat: retired"):
+    with pytest.raises(ValueError, match="self_reference_seat: not a seat-choice key"):
         _spec(self_reference_seat="either")
     with pytest.raises(ValueError, match="not a seat signal"):
         SC.seat_spec({"relationship_defaults": {"seat_choice": {"weights": {"self_reference": {"value": 1.0}}}}}, "p")
@@ -49,7 +49,7 @@ def test_a_self_reference_mention_is_an_ordinary_candidate_with_the_flag_only():
 
 
 def test_the_flag_is_recorded_on_the_pair_and_casts_nothing():
-    spec = SC.seat_spec({"relationship_defaults": {"seat_choice": {"weights": {"role": {"value": 1.0}}}}}, "p")
+    spec = SC.SeatSpec(weights={**dict.fromkeys(SC.SIGNALS, 0.0), "role": 1.0})
     s = SC.SeatCandidate("k:filer", None, 0, 2)
     s.both("role", SC.SUBJECT)
     s.self_reference = {"token": "we", "start": 0, "end": 2}

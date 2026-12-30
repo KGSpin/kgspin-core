@@ -8,11 +8,11 @@ from kgspin_core.algebra.objects import TypedObject
 from kgspin_core.algebra.observation import observe
 from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.capabilities.contracts import ObservationPolicy
-from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from kgspin_core.flow.spine_bindings import _seat_endpoints
 from kgspin_core.flow.state import FlowState
 
-POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 WEIGHTS = {"COMPANY": {"gliner": 1.0, "spacy": 1.0, "seat_prior": 0.5}}
 SEATS = {"subject_types": ["COMPANY"], "object_types": ["COMPANY"], "symmetric": False, "protagonist_role": None}
 
@@ -28,7 +28,7 @@ def _cand(name: str, pos: int, mass: float) -> TypedObject:
 
 def _seat(cands, anchor_at):
     state = FlowState()
-    step = CompiledStep(0, CAPABILITIES["bind_relationships"], (), {})
+    step = compiled_step(0, CAPABILITIES["bind_relationships"], (), {})
     hit = SimpleNamespace(predicate="merged_with", sentence_index=0)
     scope = [(o.attributes["all_spans"][0][0], o) for o in cands]
     pair = _seat_endpoints(state, step, hit, scope, anchor_at, SEATS, None, {o.object_id: o for o in cands},

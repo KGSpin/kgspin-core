@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Dorl Sax Case",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    19,
+    32
+   ]
+  }
+ ],
+ "relationships": []
+}

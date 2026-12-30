@@ -25,6 +25,8 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from kgspin_core.capabilities.model_ref import ModelRef
+from kgspin_core.provenance import models_ran
 from kgspin_core.surface.parser_facts import as_read
 
 logger = logging.getLogger(__name__)
@@ -83,16 +85,14 @@ def _surface_spans(text: str, surface: str) -> List[Tuple[int, int]]:
 class RelexTool:
     """A GLiNER relex checkpoint as the engine's relation model (lazy-loaded)."""
 
-    def __init__(self, model_name: str, revision: Optional[str] = None, *, entity_threshold: float = 0.3,
-                 relation_threshold: Optional[float] = None, labels_per_pair: Optional[int] = None,
+    def __init__(self, model_name: str, revision: str, *, entity_threshold: float,
+                 relation_threshold: Optional[float] = None,
                  entity_labels: Sequence[str] = (), device: Optional[str] = None):
         self.model_name = model_name
         self.revision = revision
         self.entity_threshold = float(entity_threshold)
-        #: ``None`` = the threshold the caller passes (the step's knob)
+        #: ``None`` = the threshold the caller passes
         self.relation_threshold = None if relation_threshold is None else float(relation_threshold)
-        #: ``None`` = the caller's ``top_k`` (the GLiREL contract: 1 per pair, 3 under per_anchor_predicate)
-        self.labels_per_pair = None if labels_per_pair is None else int(labels_per_pair)
         self.entity_labels = tuple(entity_labels)
         self.device = device
         self._model = None
@@ -145,14 +145,14 @@ class RelexTool:
         return seen
 
     def predict_relations_batch(self, windows: List[Dict[str, Any]], relation_labels: List[str],
-                                threshold: float = 0.3, top_k: int = 1) -> List[List[Dict[str, Any]]]:
+                                threshold: float, top_k: int) -> List[List[Dict[str, Any]]]:
         """One result list per window, aligned 1:1, in the GLiREL tool's record shape."""
         if not windows or not relation_labels:
             return []
         from kgspin_core.surface.refusal import record_suppression
 
         rel_threshold = self.relation_threshold if self.relation_threshold is not None else float(threshold)
-        per_pair = self.labels_per_pair if self.labels_per_pair is not None else int(top_k)
+        per_pair = int(top_k)
         record_suppression(
             "relation_model_score_threshold",
             "the relex relation model withholds entity spans under its entity threshold and relations under its "
@@ -203,6 +203,8 @@ class RelexTool:
                                          relations=list(relation_labels),
                                          threshold=self.entity_threshold, relation_threshold=rel_threshold,
                                          input_spans=[spans], return_relations=True, flat_ner=False)
+            models_ran.note(models_ran.RELATION_MODEL, ModelRef(self.model_name, self.revision), library="gliner",
+                            device=self.effective_backend)
             detected = {(int(x.get("start")), int(x.get("end"))) for x in (ents[0] if ents else ())}
             for (a, b), e in owner.items():
                 if (a, b) not in detected:
@@ -252,15 +254,15 @@ class RelexTool:
 _RELEX_TOOLS: Dict[Tuple[Any, ...], RelexTool] = {}
 
 
-def get_relex_tool(model_name: str, revision: Optional[str] = None, *, entity_threshold: float = 0.3,
-                   relation_threshold: Optional[float] = None, labels_per_pair: Optional[int] = None,
+def get_relex_tool(model_name: str, revision: str, *, entity_threshold: float,
+                   relation_threshold: Optional[float] = None,
                    entity_labels: Sequence[str] = ()) -> RelexTool:
     """The process-wide relex tool for one configuration. The loaded model is shared across configurations of the
     same checkpoint (a threshold sweep never reloads it)."""
-    key = (model_name, revision, float(entity_threshold), relation_threshold, labels_per_pair, tuple(entity_labels))
+    key = (model_name, revision, float(entity_threshold), relation_threshold, tuple(entity_labels))
     if key not in _RELEX_TOOLS:
         tool = RelexTool(model_name, revision, entity_threshold=entity_threshold,
-                         relation_threshold=relation_threshold, labels_per_pair=labels_per_pair,
+                         relation_threshold=relation_threshold,
                          entity_labels=entity_labels)
         same = next((t for (m, r, *_), t in _RELEX_TOOLS.items() if (m, r) == (model_name, revision)
                      and t._model is not None), None)

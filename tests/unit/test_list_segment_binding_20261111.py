@@ -19,8 +19,8 @@ from kgspin_core.algebra.markers import Derivation, EvidenceMarker, MarkerArray
 from kgspin_core.algebra.objects import TypedObject
 from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.capabilities.contracts import ObservationPolicy
-from kgspin_core.flow import _schema_defaults as SD
-from kgspin_core.flow.compiler import CompiledStep
+from tests._starting_values import value
+from tests._step import compiled_step
 from kgspin_core.flow.spine_bindings import (
     LIST_SEGMENT_BOUND_TO_CANDIDATE, _index_list_units, _ListVote, _normalize,
 )
@@ -45,7 +45,7 @@ def _bundle():
         # the readers read `bundle.lists`; the fields this test does not supply are declared empty
         lists=ListFieldsView.of({"list_delimiters": CONNECTORS, "corporate_legal_forms": LegalForms.none(),
                                  "abbreviations": [], "honorifics": [], "office_titles": []}),
-        ontology=_Ontology(), list_vote_min_margin=(SD.LIST_VOTE_MIN_MARGIN, "schema bootstrap (test)"))
+        ontology=_Ontology(), list_vote_min_margin=(value("list_vote/min_margin")["value"], "bootstrap"))
 
 
 def _sentences(text):
@@ -79,8 +79,8 @@ def _run(text, objs, *, module="discover"):
             in_sentence.setdefault(s_["index"], []).append((a, o))
     canonical = {o.object_id: o for o in objs}
     cap = "discover_relationship_candidates" if module == "discover" else "extract_relationships_trigger"
-    step = CompiledStep(0, CAPABILITIES[cap], (), {})
-    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+    step = compiled_step(0, CAPABILITIES[cap], (), {})
+    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
     lv = _ListVote(_bundle(), policy, Calibrator({"CORPORATE_LEADER": {"spacy": 0.7, "sibling": 0.5}}))
     votes = _index_list_units(st, step, _bundle(), sentences=sents, in_sentence=in_sentence, canonical=canonical,
                               layout={"text": text}, bound_units=[], module=module, list_vote=lv)
@@ -193,8 +193,8 @@ def _run_born(text, objs, born, monkeypatch, titles=frozenset()):
     st.put("layout_document", [{"text": text, "sentences": sents}])
     in_sentence = {0: sorted((o.attributes["span"][0], o) for o in objs)}   # the detectors' spans only
     canonical = {o.object_id: o for o in objs + born}
-    step = CompiledStep(0, CAPABILITIES["discover_relationship_candidates"], (), {})
-    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+    step = compiled_step(0, CAPABILITIES["discover_relationship_candidates"], (), {})
+    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
     lv = _ListVote(_bundle(), policy, Calibrator({"CORPORATE_LEADER": {"spacy": 0.7, "sibling": 0.5}}))
     votes = _index_list_units(st, step, _bundle(), sentences=sents, in_sentence=in_sentence, canonical=canonical,
                               layout={"text": text}, bound_units=[], module="discover", list_vote=lv)

@@ -63,6 +63,8 @@ from kgspin_core.capabilities.vocabularies import (
     THRESHOLD_NAMES,
 )
 from kgspin_core.flow import placeholders as ph
+from kgspin_core.capabilities.evidence_families import ONE_MODEL_DETECTORS, PACKAGED_DETECTORS
+from kgspin_core.capabilities.model_ref import ModelRefRefused, parse_archives, parse_model_ref, step_models
 from kgspin_core.capabilities.uri import UriError, parse_uri
 
 __all__ = [
@@ -95,11 +97,6 @@ _TOP_LEVEL_KEYS = frozenset(
         "decorators",
         "prompts",
         "thresholds",
-        # The surface engine and its identity fold (defaults v2 / exact; v2 since the flip). `surface_fold` stays a
-        # KNOWN key only so that `_compile_surface` can refuse it with the migration message (retired, c33/c35).
-        "surface",
-        "surface_identity_fold",
-        "surface_fold",
     }
 )
 
@@ -143,6 +140,11 @@ class CompiledStep:
         return self.capability.name
 
     @property
+    def detectors(self) -> Tuple[str, ...]:
+        """The detectors this step runs: the families it names models for, in the file's order."""
+        return tuple((self.knobs.get("models") or {}))
+
+    @property
     def label(self) -> str:
         """How this step is named in an error: position disambiguates repeats."""
         return f"flow[{self.index}] {self.capability.name}"
@@ -181,10 +183,6 @@ class CompiledFlow:
     threshold_hierarchy: Tuple[str, ...]
     warnings: Tuple[str, ...] = ()
     source: Optional[Path] = None
-    #: ``v2`` (default since the flip) or ``v1``; and the IDENTITY fold (``exact`` default, or ``exact, norm``). Cue
-    #: folds are per predicate, in the bundle (``relationships.<P>.cue_fold``), never on the flow.
-    surface: str = "v2"
-    surface_identity_fold: Tuple[str, ...] = ("exact",)
 
     def tags(self) -> Tuple[str, ...]:
         seen: dict = {}
@@ -206,7 +204,7 @@ class CompiledFlow:
             for knob_name, spec in step.capability.knobs.items():
                 if spec.type is not KnobType.LIST_OF_URI:
                     continue
-                value = step.knobs.get(knob_name, spec.default if spec.has_default else ())
+                value = step.knobs.get(knob_name)
                 refs.extend(value or ())
         seen: dict = {}
         for ref in refs:
@@ -248,8 +246,6 @@ def compile_flow(raw: Any, *, source: Optional[Path] = None) -> CompiledFlow:
 
     dependencies = _compile_dependencies(raw.get("dependencies"), where)
     scoring_scope = _compile_scoring_scope(raw.get("scoring_scope"), where)
-    surface, surface_identity_fold = _compile_surface(raw.get("surface"), raw.get("surface_identity_fold"), where,
-                                                      retired_fold=raw.get("surface_fold"))
     prompts = _compile_prompts(raw.get("prompts"), where,
                                experiment=ph.is_experiment_flow_path(source))
     threshold_hierarchy = _compile_thresholds(raw.get("thresholds"), where)
@@ -262,6 +258,7 @@ def compile_flow(raw: Any, *, source: Optional[Path] = None) -> CompiledFlow:
     _check_prompts_are_agentic_only(steps, prompts, where)
     _check_threshold_parents(steps, threshold_hierarchy, where)
     _check_refs_are_grammatical(steps, where)
+    _check_local_models(steps, dependencies, where)
 
     flow = CompiledFlow(
         name=name,
@@ -274,8 +271,6 @@ def compile_flow(raw: Any, *, source: Optional[Path] = None) -> CompiledFlow:
         threshold_hierarchy=threshold_hierarchy,
         warnings=tuple(warnings),
         source=source,
-        surface=surface,
-        surface_identity_fold=surface_identity_fold,
     )
     decorators = _compile_decorators(raw.get("decorators"), flow, where)
     return CompiledFlow(
@@ -289,8 +284,6 @@ def compile_flow(raw: Any, *, source: Optional[Path] = None) -> CompiledFlow:
         threshold_hierarchy=flow.threshold_hierarchy,
         warnings=flow.warnings,
         source=flow.source,
-        surface=flow.surface,
-        surface_identity_fold=flow.surface_identity_fold,
     )
 
 
@@ -320,16 +313,21 @@ def _compile_identity(
     return dict(identity)
 
 
+#: What a run needs that no single step owns: the pinned linguistic pack; ``syntax_model``, the parser every step
+#: shares; ``model_archives``, the address and sha256 of each model above or below that is installed as a package.
+_DEPENDENCIES = ("linguistic_pack", "syntax_model", "model_archives")
+
+
 def _compile_dependencies(dependencies: Any, where: str) -> Mapping[str, Any]:
     if dependencies is None:
         return {}
     if not isinstance(dependencies, Mapping):
         raise FlowCompileError(f"{where}: dependencies: must be a mapping")
-    unknown = sorted(set(dependencies) - {"linguistic_pack"})
+    unknown = sorted(set(dependencies) - set(_DEPENDENCIES))
     if unknown:
         raise FlowCompileError(
             f"{where}: unknown dependencies keys {unknown}; the schema declares "
-            f"['linguistic_pack']"
+            f"{list(_DEPENDENCIES)}"
         )
     pack = dependencies.get("linguistic_pack")
     if pack is not None and (not isinstance(pack, str) or "@" not in pack):
@@ -339,38 +337,16 @@ def _compile_dependencies(dependencies: Any, where: str) -> Mapping[str, Any]:
             f"a version cannot be pinned, and 'dependents pin a pack VERSION' "
             f"is what stops a pack release from silently moving a compiled bundle."
         )
-    return dict(dependencies)
-
-
-#: The surface engines a flow may select.
-SURFACE_ENGINES = ("v1", "v2")
-
-
-def _compile_surface(value: Any, fold: Any, where: str, retired_fold: Any = None) -> Tuple[str, Tuple[str, ...]]:
-    """``surface`` (default ``v2``, the flip) and ``surface_identity_fold`` (default ``exact``; ``exact`` or ``norm``). An
-    identity fold declared under ``surface: v1`` is refused: v1 keys identities literally and would silently ignore
-    it. ``surface_fold`` is RETIRED (fold split): it set identity and cue folding at once, and
-    no flow field can carry the per-predicate half, so it is refused, never aliased."""
-    from kgspin_core.surface.folds import IDENTITY_FOLDS, FoldSet
-
-    if retired_fold is not None:
-        raise FlowCompileError(
-            f"{where}: surface_fold is retired. Use surface_identity_fold (flow; exact | norm) for which mentions "
-            f"merge, and relationships.<P>.cue_fold (bundle, per predicate) for cue matching")
-    surface = "v2" if value is None else str(value).strip().lower()
-    if surface not in SURFACE_ENGINES:
-        raise FlowCompileError(f"{where}: surface {value!r} is not in {list(SURFACE_ENGINES)}")
     try:
-        kinds = FoldSet.parse(fold, "surface_identity_fold").kinds
-    except ValueError as exc:
-        raise FlowCompileError(f"{where}: {exc}") from None
-    if any(k not in IDENTITY_FOLDS for k in kinds):
-        raise FlowCompileError(f"{where}: surface_identity_fold {fold!r}: an identity key may fold only by "
-                               f"{list(IDENTITY_FOLDS)}")
-    if surface == "v1" and kinds != ("exact",):
-        raise FlowCompileError(f"{where}: surface_identity_fold {fold!r} is declared but surface is v1, which "
-                               f"keys identities literally; declare surface: v2 or drop surface_identity_fold")
-    return surface, kinds
+        if "syntax_model" in dependencies:
+            parse_model_ref(dependencies["syntax_model"])
+    except ModelRefRefused as exc:
+        raise FlowCompileError(f"{where}: dependencies.syntax_model: {exc}") from None
+    try:
+        parse_archives(dependencies.get("model_archives"))
+    except ModelRefRefused as exc:
+        raise FlowCompileError(f"{where}: dependencies.model_archives: {exc}") from None
+    return dict(dependencies)
 
 
 def _compile_scoring_scope(value: Any, where: str) -> Optional[str]:
@@ -684,13 +660,11 @@ def _compile_knobs(
         knobs[key] = _check_knob_value(spec, value, at)
 
     for spec in capability.knobs.values():
-        if spec.required and spec.name not in knobs:
+        if spec.name not in knobs and (spec.required or spec.required_with in knobs):
             raise FlowCompileError(
                 f"{at}: required knob {spec.name!r} is not declared.  "
                 f"{spec.description}"
             )
-        if spec.name not in knobs and spec.has_default:
-            knobs[spec.name] = spec.default
     return knobs
 
 
@@ -797,6 +771,24 @@ def _check_knob_value(spec, value: Any, at: str) -> Any:
     elif kind is KnobType.MAP:
         if not isinstance(value, Mapping):
             raise FlowCompileError(f"{at}: knob {spec.name} must be a mapping")
+    elif kind is KnobType.MODEL:
+        _check_model(value, f"{at}: knob {spec.name}")
+    elif kind is KnobType.MODELS_BY_FAMILY:
+        if not isinstance(value, Mapping) or not (value or spec.may_be_empty):
+            raise FlowCompileError(f"{at}: knob {spec.name}: no model. It is a map from detector "
+                                   f"({', '.join(spec.members)}) to a list of models, got {value!r}")
+        for family, models in value.items():
+            here = f"{at}: knob {spec.name}.{family}"
+            if family not in spec.members:
+                raise FlowCompileError(f"{here}: {family!r} is not in {list(spec.members)}")
+            if not isinstance(models, (list, tuple)) or not models:
+                raise FlowCompileError(f"{here}: no model; expected a list of name@revision, got {models!r}")
+            for model in models:
+                _check_model(model, here)
+            if len(set(models)) != len(models):
+                raise FlowCompileError(f"{here}: a model is named twice: {list(models)}")
+            if family in ONE_MODEL_DETECTORS and len(models) > 1:
+                raise FlowCompileError(f"{here}: names {len(models)} models, and this detector runs one per step")
 
     if spec.minimum is not None and isinstance(value, (int, float)) and not isinstance(value, bool):
         if value < spec.minimum:
@@ -811,6 +803,13 @@ def _check_knob_value(spec, value: Any, at: str) -> Any:
                 f"{spec.maximum}"
             )
     return value
+
+
+def _check_model(value: Any, at: str) -> None:
+    try:
+        parse_model_ref(value)
+    except ModelRefRefused as exc:
+        raise FlowCompileError(f"{at}: {exc}") from None
 
 
 def _wrap(validator, payload, *, where: str):
@@ -915,6 +914,31 @@ def _check_flow_fields(
                 )
 
 
+def _check_local_models(steps: Sequence[CompiledStep], dependencies: Mapping[str, Any], where: str) -> None:
+    """The parser is named where a step may read the parse, and every packaged model has its archive."""
+    reader = next((s for s in steps if s.capability.reads_syntax), None)
+    if reader is not None and "syntax_model" not in dependencies:
+        raise FlowCompileError(
+            f"{where}: {reader.label}: no parser. This step reads the sentence parse and the flow names no "
+            f"dependencies.syntax_model (name@version); the engine has none of its own.")
+    packaged: Dict[str, str] = {}
+    if "syntax_model" in dependencies:
+        packaged[parse_model_ref(dependencies["syntax_model"]).ref] = "dependencies.syntax_model"
+    for step in steps:
+        for family, models in step_models(step).items():
+            if family in PACKAGED_DETECTORS:
+                for model in models:
+                    packaged.setdefault(model.ref, f"{step.label}: models.{family}")
+    archives = parse_archives(dependencies.get("model_archives"))
+    for ref, at in packaged.items():
+        if ref not in archives:
+            raise FlowCompileError(f"{where}: {at} names {ref} and dependencies.model_archives has no entry for it: "
+                                   f"write the url and sha256 of its archive there.")
+    unused = sorted(set(archives) - set(packaged))
+    if unused:
+        raise FlowCompileError(f"{where}: dependencies.model_archives lists {unused}, which nothing in the flow names.")
+
+
 def _check_template_ref(template: Any, entry: Mapping[str, Any], at: str,
                         prompts: Mapping[str, CompiledTemplate]) -> None:
     """A template referenced BY ID must exist in the shared template library,
@@ -930,7 +954,7 @@ def _check_template_ref(template: Any, entry: Mapping[str, Any], at: str,
             f"{at}: template {template!r} is not declared in prompts: "
             f"(declared: {sorted(prompts)}) and is not a shared prompt template ({exc})"
         ) from None
-    task = entry.get("task", "extract")
+    task = entry["task"]
     try:
         effective_toggles(tpl, task, entry.get("toggles") or {}, profile=entry.get("profile") or None)
     except PromptRefused as exc:
@@ -964,7 +988,7 @@ def _check_consensus(entry: Mapping[str, Any], at: str,
                                f"{prompts[template].region!r}; the shots drive an EXTRACTION template.")
     ref = TRANSITION_TEMPLATE if inline else template
     for gi, group in enumerate(cfg.groups):
-        shaped = {"task": entry.get("task", "extract"), "toggles": dict(group.toggles),
+        shaped = {"task": entry.get("task"), "toggles": dict(group.toggles),
                   "profile": group.profile}
         _check_template_ref(ref, shaped, f"{at} consensus.shot_groups[{gi}]", prompts)
     if cfg.judge.enabled:
@@ -1014,11 +1038,7 @@ def _check_threshold_parents(
 ) -> None:
     """Every step-level ``*_floor``/``*_threshold`` knob names a parent (schema).
 
-    The first step-local threshold landed 2026-09-01 (the L-module's
-    ``nli_rescore_threshold``, Phase B). It carries a registry default, and the
-    rule binds what the FILE chose, not what the compiler filled in: the eight
-    ratified flows write no value and declare no ``thresholds:`` block, and they
-    must keep compiling. A flow that CHOOSES a value names its parent here.
+    A flow writes every number its steps read, so a step that has one is named here.
     """
     for step in steps:
         for knob_name in step.declared_knobs:

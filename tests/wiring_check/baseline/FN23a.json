@@ -48,7 +48,16 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 2
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "include",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
   },
   {
    "subject": "Quintar Corporation",
@@ -58,7 +67,16 @@
    "sources": [
     "model_proposal"
    ],
-   "support": 1
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "include",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
   },
   {
    "subject": "SpinCo",
@@ -68,7 +86,16 @@
    "sources": [
     "model_proposal"
    ],
-   "support": 1
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "include",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
   }
  ]
 }

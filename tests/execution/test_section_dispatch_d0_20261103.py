@@ -16,8 +16,9 @@ import pytest
 from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.execution._section_dispatch import (
     SectionDispatchError, classify_lines, plan_of)
-from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from kgspin_core.flow.executor import ExecutionError
+from kgspin_core.flow.list_fields import ListFieldsView
 from kgspin_core.flow.spine_bindings import _stamp_sections
 from kgspin_core.flow.state import FlowState
 
@@ -71,8 +72,8 @@ def _sentences():
 
 def _stamp(genre):
     st, sentences = FlowState(), _sentences()
-    ctx = SimpleNamespace(services={"genre": genre, "bundle": SimpleNamespace(sections={})})
-    step = CompiledStep(0, CAPABILITIES["preprocess_layout"], (), {})
+    ctx = SimpleNamespace(services={"genre": genre, "bundle": SimpleNamespace(sections={}, lists=ListFieldsView.of({}))})
+    step = compiled_step(0, CAPABILITIES["preprocess_layout"], (), {})
     import kgspin_core.flow.spine_bindings as sb
     keep = sb._bundle
     sb._bundle = lambda c: c.services["bundle"]

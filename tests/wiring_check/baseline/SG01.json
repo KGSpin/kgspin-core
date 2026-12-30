@@ -1,0 +1,24 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    66,
+    83
+   ]
+  },
+  {
+   "name": "Talbrin Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  }
+ ],
+ "relationships": []
+}

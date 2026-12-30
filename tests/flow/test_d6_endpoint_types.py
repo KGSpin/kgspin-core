@@ -24,6 +24,7 @@ from kgspin_core.flow.compiler import compile_flow_file
 from kgspin_core.flow.executor import Executor
 from kgspin_core.flow.spine_bindings import SPINE_BINDINGS, _normalize
 
+from tests._adr110 import legal_block
 from tests._fixture_flows import served_fixture_dir
 
 #: the vendored flows AS SERVED by this file's artifact double (no pack block): the
@@ -56,21 +57,23 @@ class _Bundle(_ArtifactDouble):
 
     MAIN_ENTITY = "Acme Holdings Inc."
     PROTAGONIST: Dict[str, Any] = {"self_reference": ["the company", "the registrant"]}
+    VOCABULARY = {"corporate_legal_forms": legal_block("Incorporated", "Inc.", "Corporation", "Corp")}
 
     ONTOLOGY: Dict[str, Dict[str, Any]] = {
         "COMPANY": {
+            "model_label": "COMPANY",
             "keywords": [],
-            "anchors": [{"tokens": ["Inc.", "Corporation"], "match": "word_boundary"}],
-            "stoplist": [], "negation": [],
+            "anchors": [{"tokens": ["Inc.", "Corporation"]}],
+            "stoplist": {}, "negation": [],
         },
         "CORPORATE_LEADER": {
+            "model_label": "CORPORATE_LEADER",
             # Two families, deliberately: the observation's quorum needs more
             # than one, so a type carried by the anchor family alone abstains to
             # UNKNOWN and never reaches a seat.
             "keywords": ["chief executive officer"],
-            "anchors": [{"tokens": ["Chief Executive Officer", "Chief Financial Officer"],
-                         "match": "word_boundary"}],
-            "stoplist": [], "negation": [],
+            "anchors": [{"tokens": ["Chief Executive Officer", "Chief Financial Officer"]}],
+            "stoplist": {}, "negation": [],
         },
     }
     RELATIONSHIPS: Dict[str, Dict[str, Any]] = {
@@ -298,17 +301,17 @@ def test_strip_sets_are_read_from_the_bundles_own_adornments():
     the compiled artifact's anchor entries."""
     from kgspin_core.flow.spine_bindings import _strip_sets
 
-    bundle = native_bundle(ontology={"COMPANY": {"keywords": [], "stoplist": [], "negation": [],
+    bundle = native_bundle(ontology={"COMPANY": {"keywords": [], "stoplist": {}, "negation": [],
                                                  "anchors": [
             {"tokens": ["Incorporated", "Corp."], "position": "trailing",
              "surface": "strip"},
             {"tokens": ["™"], "position": "leading", "surface": "strip"},
-            {"tokens": ["Holdings"], "position": "trailing", "surface": "keep"},
+            {"tokens": ["Holdings"], "position": "trailing"},
         ]}})
 
     lead, trail = _strip_sets(bundle)
     assert "incorporated" in trail and "corp" in trail
-    assert "holdings" not in trail, "a 'keep' adornment must not strip"
+    assert "holdings" not in trail, "an entry that does not say `strip` strips nothing"
     assert lead == frozenset({"™"}) - {""} or "holdings" not in lead
 
 
@@ -355,12 +358,13 @@ def test_a_legal_suffix_merges_through_doc_alias_resolution():
         MAIN_ENTITY = "Acme Holdings Incorporated"
         ONTOLOGY = {
             "COMPANY": {
+                "document_name_matching": {"key_steps": ["strip_legal_suffix", "fold_case"], "naming": "longest_form"},
                 "keywords": ["acme"],
                 "anchors": [
                     {"tokens": ["Incorporated", "Inc."], "position": "trailing",
                      "surface": "strip"},
                 ],
-                "stoplist": [], "negation": [],
+                "stoplist": {}, "negation": [],
             },
         }
 
@@ -384,13 +388,13 @@ def test_a_legal_suffix_merges_through_doc_alias_resolution():
     assert short.attributes.get("resolves_to") == full.object_id, (
         "the stripped short form did not resolve to the full form"
     )
-    assert short.attributes.get("resolved_by") == "doc_alias:legal_suffix"
+    assert short.attributes.get("resolved_by") == "doc_alias:fold_case"
     from kgspin_core.flow.spine_bindings import identity_of
     assert identity_of(short) == identity_of(full), "one identity, not two"
     reg = [e for e in _events(state, "doc_alias_registration")
            if e["outcome"] == "registered"
-           and e["inputs"].get("alias_kind") == "legal_suffix"]
-    assert reg, "no legal_suffix alias registration was recorded"
+           and e["inputs"].get("alias_kind") == "fold_case"]
+    assert reg, "no alias registration was recorded"
 
 
 def test_an_unattested_stripped_form_registers_nothing():
@@ -410,7 +414,7 @@ def test_an_unattested_stripped_form_registers_nothing():
             "COMPANY": {"keywords": ["acme"],
                         "anchors": [{"tokens": ["Incorporated"],
                                      "position": "trailing", "surface": "strip"}],
-                        "stoplist": [], "negation": []}}
+                        "stoplist": {}, "negation": []}}
 
     flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
@@ -451,10 +455,12 @@ def test_suffix_variants_of_one_name_converge_on_one_referent():
     class _B(_Bundle):
         MAIN_ENTITY = "NVIDIA Corporation"
         ONTOLOGY = {
-            "COMPANY": {"keywords": ["nvidia"],
+            "COMPANY": {"document_name_matching": {"key_steps": ["strip_legal_suffix", "fold_case"],
+                                                   "naming": "longest_form"},
+                        "keywords": ["nvidia"],
                         "anchors": [{"tokens": ["Corporation", "Corp"],
                                      "position": "trailing", "surface": "strip"}],
-                        "stoplist": [], "negation": []}}
+                        "stoplist": {}, "negation": []}}
 
     flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
@@ -481,7 +487,7 @@ def test_suffix_variants_of_one_name_converge_on_one_referent():
     assert identity_of(full) == full.object_id, (
         "the registrant's own surface was resolved away onto a variant"
     )
-    assert variant.attributes.get("resolved_by") == "doc_alias:legal_suffix_variant"
+    assert variant.attributes.get("resolved_by") == "doc_alias:strip_legal_suffix"
 
 
 def test_resolved_mentions_pool_their_evidence_onto_the_referent():
@@ -501,10 +507,12 @@ def test_resolved_mentions_pool_their_evidence_onto_the_referent():
     class _B(_Bundle):
         MAIN_ENTITY = "NVIDIA Corporation"
         ONTOLOGY = {
-            "COMPANY": {"keywords": ["nvidia"],
+            "COMPANY": {"document_name_matching": {"key_steps": ["strip_legal_suffix", "fold_case"],
+                                                   "naming": "longest_form"},
+                        "keywords": ["nvidia"],
                         "anchors": [{"tokens": ["Corporation", "Corp"],
                                      "position": "trailing", "surface": "strip"}],
-                        "stoplist": [], "negation": []}}
+                        "stoplist": {}, "negation": []}}
 
     flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
@@ -530,25 +538,6 @@ def test_resolved_mentions_pool_their_evidence_onto_the_referent():
     assert canonical.verdict is not None
 
 
-def test_the_head_arm_carries_the_same_guards_as_the_suffix_arm():
-    """`'Advancing' established by 'Advancing the NVIDIA'` was the same
-    first-come defect. The fixed class must not survive in a sibling arm."""
-    state = _run()
-    refused = [e for e in _events(state, "doc_alias_registration")
-               if e["outcome"] == "refused" and e["inputs"].get("alias_kind") == "head"]
-    registered = [e for e in _events(state, "doc_alias_registration")
-                  if e["outcome"] == "registered"
-                  and e["inputs"].get("alias_kind") in ("head", "head_variant")]
-    # every head registration must name a head attested as its own candidate
-    for e in registered:
-        if e["inputs"].get("alias_kind") != "head":
-            continue
-        assert _obj(state, e["inputs"]["alias"]) is not None, (
-            f"registered head {e['inputs']['alias']!r} that is not attested"
-        )
-    assert refused or registered, "the head arm did not run at all"
-
-
 def test_sharing_a_head_is_not_being_the_same_entity():
     """Head-group convergence is WRONG, and this is why it was reverted.
 
@@ -568,13 +557,12 @@ def test_sharing_a_head_is_not_being_the_same_entity():
 
     class _B(_Bundle):
         ONTOLOGY = {
-            "COMPANY": {"keywords": [], "stoplist": [], "negation": [],
+            "COMPANY": {"keywords": [], "stoplist": {}, "negation": [],
                         "anchors": [{"tokens": ["Inc."], "position": "trailing",
                                      "surface": "strip"}]},
             "CORPORATE_LEADER": {"keywords": ["executive vice president"],
-                                 "anchors": [{"tokens": ["Executive Vice President"],
-                                              "match": "word_boundary"}],
-                                 "stoplist": [], "negation": []},
+                                 "anchors": [{"tokens": ["Executive Vice President"]}],
+                                 "stoplist": {}, "negation": []},
         }
 
     flow = compile_flow_file(FIXTURES / "fan_out_balanced.FLOW.yaml")

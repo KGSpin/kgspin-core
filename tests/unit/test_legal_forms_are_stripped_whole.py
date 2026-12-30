@@ -12,16 +12,14 @@ FORMS = frozenset({"inc", "corp", "corporation", "llc", "limited liability compa
 LEAD = frozenset({"the"})
 
 
-@pytest.mark.parametrize("name, bare, residue", [
-    ("Orvane Limited Liability Company", "orvane", ("limited", "liability", "company")),
-    ("Orvane S. de R.L.", "orvane", None), ("Orvane Sp. z o.o.", "orvane", None),
-    ("Orvane, S.A. de C.V.", "orvane", None), ("The Orvane Corp", "orvane", ("the", "corp")),
-    ("Orvane Pty Ltd", "orvane", ("pty", "ltd")), ("Orvane Works", "orvane works", ()),
-    ("Liability Company", "liability company", ())])
-def test_the_whole_form_is_stripped(name, bare, residue):
+@pytest.mark.parametrize("name, bare", [
+    ("Orvane Limited Liability Company", "orvane"),
+    ("Orvane S. de R.L.", "orvane"), ("Orvane Sp. z o.o.", "orvane"),
+    ("Orvane, S.A. de C.V.", "orvane"), ("The Orvane Corp", "orvane"),
+    ("Orvane Pty Ltd", "orvane"), ("Orvane Works", "orvane works"),
+    ("Liability Company", "liability company")])
+def test_the_whole_form_is_stripped(name, bare):
     assert sb._stripped_form(name, LEAD, FORMS) == bare
-    if residue is not None:
-        assert sb._stripped_residue(name, LEAD, FORMS) == residue
 
 
 def test_a_name_that_is_nothing_but_a_form_is_left_whole():

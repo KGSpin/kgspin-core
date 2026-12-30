@@ -26,17 +26,16 @@ These are known and documented, not fixed, in this release.
 
 ## Models
 
-- **Downloaded weights are not hash-checked, and some are not pinned to a revision.** GLiNER's default model, the
-  default relation model and the default NLI cross-encoder are loaded at a pinned revision but not hash-checked. MiniLM
-  and `microsoft/deberta-v3-base` (the encoder GLiNER's default model reads its configuration and tokenizer from) are
-  fetched from Hugging Face by name, with no pinned revision and no hash check. Only the spaCy pipeline is pinned by
-  hash. Pre-download reviewed snapshots and run offline if you need a fixed model.
-- **GLiNER's model and revision are defaults in code.** They are set in `tools/model_loading.py`
-  (`GLINER_DEFAULT_MODEL`, `GLINER_DEFAULT_REVISION`); no bundle field names them, so a bundle cannot choose another
-  GLiNER model or revision. The relation model's defaults are also in code (`tools/relation_model.py`); a bundle can
-  override them in its `relation_model` block, and a model other than the default must name its `revision` (or
-  `revision: null`). A machine whose model cache holds another commit of
-  `urchade/gliner_medium-v2.1` cannot load GLiNER offline until the pinned revision is fetched.
+- **Downloaded weights are not hash-checked, and one file set is not pinned.** The shipped flows name GLiNER and the
+  relation model at a commit; what is downloaded is not hash-checked. `microsoft/deberta-v3-base`, the encoder GLiNER's
+  checkpoint reads its configuration and tokenizer from, is fetched by name with no pinned revision; the output records
+  the commit that was read. Only the spaCy pipeline is pinned by hash. Pre-download reviewed snapshots and run offline
+  if you need a fixed model.
+- **A flow may name a moving revision.** `name@main` is accepted; the output then records the commit that was loaded, and
+  two runs of one flow may differ. No shipped flow does this.
+- **A rapid flow asks no model about a seat nothing typed.** The balanced and deep flows ask GLiNER there, at three
+  relationship steps. The rapid flows write `models: {}` on those steps, so they name and load no detector but spaCy, and
+  a name that only GLiNER would have typed for its seat stays untyped.
 - **Byte-identical output needs the same CPU model.** The graph is reproducible: the same document, flow,
   bundle, genre and engine commit give the same admitted entities and relationships. For the flows that run neural
   models (`discovery_deep`, `fan_out_deep` and `fan_out_balanced`, which run GLiNER or the relation model), a different CPU model can change the last
@@ -75,8 +74,42 @@ These are known and documented, not fixed, in this release.
   `execution/_native_precision.py`), so "2019–2021" (en dash) and "10:30" are each cut in two; the ASCII hyphen is not
   a boundary, so "2019-2021" is not cut. With the clause window armed, a licensing cue or an endpoint on the other
   side of such a character is in another clause: the edge is not licensed by that cue, and two endpoints split by it
-  are refused as cross-clause. While `safety.never_cross_sentence_boundary` is on (the default), span completion does
-  not extend a name across one.
+  are refused as cross-clause. Span completion does not extend a name across one.
+- **Matching names inside a document has limits.** Two spellings of a name are one entity only where the type's
+  `document_name_matching` says so. It compares words, and knows nothing about the people. Where it lists `ordered_tokens` and
+  `lone_token`:
+  - *A parent and a child can become one.* "Noel Halvar" stands inside "Jean Noel Halvar", so the two are joined, whoever
+    they are.
+  - *Two people with one name are one entity.* Nothing in the text is read to tell one "Orla Vennick" from another.
+  - *The shown name can be one nobody wrote.* With `naming: fullest_tokens`, "J. Adam Marrow" and "John Marrow" give "John
+    Adam Marrow". Every written form stays an alias, and the output row says `written_surface`. Where the initial stood for
+    another word, the shown name is wrong.
+  - *Some orders and shapes of names are lightly tested*: two family names, particles ("de", "van", "von", "bin"), and names
+    written family name first. "Vennick Orla" and "Orla Vennick" are two entities. A family name of two words written alone
+    ("van Marrow") is matched like any name of two words.
+  - *A word alone joins its only carrier, even where another person is meant.* In "Orla Vennick is director. Her cousin
+    Vennick is secretary", both are Orla Vennick. "Ms. Vennick" and "Dr. Vennick" both join the one longer name that
+    carries the word.
+  - *A word alone with two carriers stays an entity of its own*, often with little evidence. The same goes for a shorter name
+    that fits two longer ones.
+  - *A longer name need not be a person's.* A candidate no detector voted for can join one that has a vote; a longer reading
+    of a badly cut span can then become the shown name.
+  - *A name that holds a list word (`list_delimiters`: "and", "or") takes no shorter form without that word.* "Osmund and
+    Lisette Moyle", one opera, stays whole, and "Lisette Moyle" or "Moyle" beside it is a second name: the words alone do
+    not say whether "and" stands inside one name or between two.
+  - *Two people joined by "and" may leave only the second.* Where no detector votes for the whole of "Boris Tannek and Anna
+    Lorre", `fan_out_deep` keeps "Anna Lorre", and "Boris Tannek" only where the text also writes him alone.
+- **What a sentence denies or only supposes is read from its parse and a short word list.** With `precision.assertion` enabled:
+  - *A question is read as a statement.* "Did Orvik acquire Harvell?" gives the acquisition.
+  - *A condition with no listed word is not seen*: "agreed to acquire Harvell, subject to approval" is a planned
+    acquisition, and nothing says it hangs on the approval. A verb that denies and is not listed ("refused to") denies nothing.
+  - *Two denials are one denial unless both are listed*: "it is not untrue that Orvik acquired Harvell" and "never stopped
+    offering" lose the fact. So does "had not acquired Harvell until May", which says that it did.
+  - *An exclusion behind a colon is not read* ("These are competitors: A, B but not C"): the parser gives the words there
+    no clause to hang on.
+  - *A sentence the parser takes apart wrongly is read wrongly*, as in "The sale announced last year did not occur".
+  - *Tables, headings and lists are not asked.* A marker in a header says nothing of the rows or the list below it.
+  - *A plan told by a participle under a noun has no tense*: "agreed to a transaction acquiring Harvell" is kept, unmarked.
 - **Self-reference keys keep letters and digits only.** The key the `self_reference_key` setting of
   `register_doc_aliases` compares is lower-cased letters and digits, so "U.S.", "US" and "us" all have the key `us`:
   on a bundle that declares the pronoun "us" as a self-reference word, a candidate written "U.S." can resolve onto
@@ -117,8 +150,8 @@ These are known and documented, not fixed, in this release.
 
 - **Experimental.** `agentic_flash` and `agentic_analyst` call an LLM and type entities by the model's own claim; they
   are experimental, and their output depends on the provider, model and upstream you configure.
-- **`agentic_flash` shows examples only when the bundle declares them.** The twowiki example bundles shipped in
-  kgspin-blueprint declare none, so on them the prompt has no examples section (the run's ledger says so), and the
+- **`agentic_flash` shows examples only when the bundle declares them.** The twowiki example bundle shipped in
+  kgspin-blueprint declares none, so on it the prompt has no examples section (the run's ledger says so), and the
   model sees the type and relationship definitions only.
 - **The declared subject is seated by its declared names and their fuller forms only.**
   - A fuller form binds only when every added word is capitalised or declared decoration ("Example Widgets sensors" is

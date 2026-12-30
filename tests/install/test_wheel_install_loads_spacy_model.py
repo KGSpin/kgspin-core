@@ -37,9 +37,7 @@ import json, sys
 from kgspin_core.execution import ner_models as nm
 p = json.loads(sys.argv[1])
 entry = nm.NerModelEntry(name=p["name"], version=p["version"], artifact_sha256=p["sha256"],
-                         artifact_url=p["url"], language="en", roles=("syntax", "ner"), load_overrides={},
-                         overrides_sha256=nm.canonical_overrides_sha256({}), license="MIT",
-                         attribution_notice="", label_set=(), label_map={})
+                         artifact_url=p["url"], roles=("syntax", "ner"))
 out = {"engine": nm.__file__}
 try:
     if sys.argv[2] == "fetch":

@@ -4,6 +4,29 @@
 
 ### Added
 
+- **How a list's words are compared with the text is read from the bundle's `entry_matching` block**, one required line for
+  each kind of token list (`type_anchors`, `keywords`, `stoplist`, `suppress`, `self_reference`, `negation`). The engine no
+  longer fills in a `match`, a `case` or a negation cue's `position` that an entry leaves out: a bundle without a line is refused
+  at load, by name, and so is an entry that writes one of these itself or any key its reader does not use. A type's
+  stoplist is three lists, `whole_surface`, `compositional` and `last_word`; `case: sensitive` holds for all three, where
+  only the last read it. A relationship's anchor writes `tokens` and `bind` and nothing else. An entry with `surface: strip`
+  writes the side it is taken from, and `birth_max_tokens` may stand beside `birth: false`. Compiled bundles have `artifact_format` 5; an older one is refused and must be
+  recompiled.
+- **What a sentence says of its own statement is read from the parse.** A sentence that denies a relationship ("did not
+  acquire", "failed to acquire", "it is not true that ...") or only supposes it ("may acquire", "is considering") speaks
+  against the readings of that statement, and of no other: not a second statement of the sentence, not the next sentence,
+  not the list behind it. In "competes with H and P, but not C" only C is denied. What each costs a reading is written:
+  `precision.assertion` with `denial_weight` and `speculation_weight` (1 leaves no fact, 0 costs nothing), the two word
+  lists, and the two reaches along the parse, `marker_links` and `statement_links`. It replaces
+  `relationships.<REL>.negation`, a list with a window of tokens, which a bundle may no longer write. The ledger's events
+  are of the new mechanism `assertion`, with the reasons `statement_denied` and `statement_supposed`. An agentic flow does
+  not parse and asks nothing, and its validator no longer looks for a cue word before an anchor.
+- **A fact that is over or still to come is kept, and its `tense` says so.** The tense reader also takes a past marker that is
+  the verb above the statement ("ceased to compete"), an infinitive that a verb or noun takes ("plans to acquire", "an
+  agreement to acquire": future), and an `end_markers` word on a past verb ("until the merger"). The verb of another
+  clause no longer marks ("A sells X, while B discontinued Y" leaves A and X in the present). The relationship-field data must
+  hold four more lists: `end_markers`, `infinitive_markers`, `realised_infinitives` and `infinitive_morphology`.
+- **What a contrast costs a reading is written**, `precision.licensing_cue.contrast_weight`. It was 1 in the code.
 - **A type's stoplist can refuse a name by its last word.** An entry with `match: last_word` (bundle schema 6.3.54)
   refuses its type to a name that ends in one of its words, whatever voted for it: with `badge` on a product type,
   "Class D Badge" is no product. A name that holds the word elsewhere ("Badge Ledger Pro") is not touched, and the refused
@@ -54,8 +77,190 @@
   one without it. The field is for a consumer of the extracts, which reads it from the compiled bundle; no extraction
   step reads it and the engine does not change.
 
+- **An entity lists its other spellings.** An admitted entity in the output carries `aliases`: every other form the
+  document writes it in, where its type's record joined them (below). The extract document has them in the entity's
+  `metadata.aliases`. An entity nothing was joined to has no such key.
+
 ### Changed
 
+- **A relationship step may be told to ask no model.** `claim_spans`, `discover_relationship_candidates` and
+  `extract_relationships_trigger` take `models: {}`: the step asks no detector about the names in its seats. A step that
+  leaves `models` out is refused as before, and so is an empty map on a step whose work is detection. A flow written this
+  way needs no GLiNER in the model cache, at load or later.
+- **A relationship's precision settings are read at two levels.** `relationship_defaults.precision` holds them once for
+  every relationship, and `relationships.<REL>.precision` holds the keys in which one differs; a list there replaces
+  the shared list. The engine lays one over the other when it loads the bundle, in one place
+  (`capabilities/relationship_precision`), and fills nothing in: a key written at neither level is refused, by the names of
+  the relationship and the key. The word list of the generic-word sieve and the patterns of the citation sieve are now
+  among the settings that must be written where the sieve is on. The ledger's `bundle_key` names the level the
+  value stands at, and a replay sees a change of the shared block.
+- **An entry of the citation sieve's `reject_pattern` is a pattern record** (`{key, pattern, meaning, enabled}`), as in
+  every other pattern list. A bare string is refused, and an entry with `enabled: false` matches nothing.
+- **A compound name has three readings, and evidence chooses between them.** "<Maker> <Product>" may be one name or two.
+  The whole, the lead and the remainder are all raised where the name is born, as one linked group, on every flow. The
+  choice is made once, at the collapse, before any relationship votes: the lead and the remainder stand as two names only
+  when each clears its own type's `confidence_floor` on its own evidence and a declared relationship joins their two
+  types. Otherwise the whole stands and nothing is cut. The remainder's type then says how the split is written
+  (`surface_policy`): `maker_retaining` keeps the maker in the product's name, `core` takes it off, `whole` cuts nothing.
+  - A vote cast on the whole name counts for the remainder, in full, where it is for the remainder's type: "<Maker>
+    <Product>" read as a product says that "<Product>" is one. It never counts for the lead, which needs evidence of its
+    own. A detector still has one vote for a type, so its vote on the whole does not add to its vote on the remainder. Where
+    the remainder's own evidence already settles its type, the whole's votes for another type change nothing.
+  - A master-data vote on a cut name counts only when enough other evidence families vote for its type. The flow says how
+    many, in `observe_type.policy.cut_name_master_min_families`, beside `quorum_min_families`; a flow without it is
+    refused by name.
+  - `ontology.<TYPE>.surface_policy` must be written; a bundle without it is refused by name.
+  - Before, a flow split a compound where it was born, on a list of proofs, and the fan-out flows on a master record
+    alone. Those rules are gone. So are a compound's vote owner and the ledger class `compound_to_lead`.
+  - In a list of rivals written "<Maker> <Product>, <Maker> <Product> and <Maker> <Product>", the makers take the seats of
+    a relationship between companies, so the rivals are the makers, and each maker is joined to its own product.
+  - Where the detectors read the two names and nothing longer, and the split stands, a maker beside its product still
+    opens the attributive construction, so the offer is stated without `compound_formation`.
+  - Ledger: `mention_cluster`, reason codes `name_readings_raised`, `name_readings_split` and `name_readings_whole`; the
+    last says for each pair why it does not stand. The state export carries the votes a part drew (`part_votes`).
+- **Spellings of one name are joined only where the bundle says so.** `ontology.<PARENT>.<TYPE>.document_name_matching`
+  (bundle schema 6.3.55) lists the key steps by which two spellings of a type's names are one entity inside a document, and
+  the rule that names the merged entity; `document_name_matching_by_genre` replaces it for a genre. **A type without the
+  record merges nothing**: "J. Doe" and "Jane Doe" are two entities. The engine used to join legal forms, articles, terms the
+  document defines, people's titles, family names and initials, on every type, unasked. A record that is not one of the schema's shapes
+  is refused at load. What else changed with it:
+  - **A shorter name joins a longer one in passes, safest first**, each a step the record lists. After the spelling steps,
+    names with the same words are one (`fold_accents` ignores accents, `split_initials` parts "T.R."). `ordered_tokens`: an
+    entity keeps the fullest word seen at each place of its name, and a shorter name joins the one entity whose words hold all
+    of its own in the same order, an initial standing for a word. The record writes how many words must match
+    (`min_matched_tokens`) and how many of them whole (`min_full_words`); the engine has no value for either. `lone_token`:
+    a word alone joins the one name in the document that carries it, at any place. No step is tied to a type, and none reads
+    which word is the family name.
+  - A conflict joins nothing. A name that fits two entities joins neither ("O. Vennick" beside "Orla Vennick" and "Osric
+    Vennick"), nor do two names that would put different words in one place. The ledger says which.
+  - Neither pass joins a name to a longer one that writes a list word (`vocabulary.list_delimiters`) the shorter does not:
+    "Anna Lorre" is no short form of "Boris Tannek and Anna Lorre", which had taken her votes and her relationships. A name
+    that holds such a word ("Osmund and Lisette") stays whole. Ledger: `name_across_list_word`.
+  - A closing generation word (`vocabulary.generation_suffixes`: "Jr.", "III") must be the same on both sides, and a word
+    alone that has one joins nobody.
+  - `naming: fullest_tokens` names the entity by those fullest words, which may be a name the text writes nowhere. Its row
+    then carries `written_surface`, and every written form is an alias. The wiring check finds such an entity by its aliases.
+  - **A merged entity keeps, for each detector and type, the strongest vote among its spellings**, on every type, and never their sum. It
+    kept the vote on the spelling that names it, so with `first_mention` or `most_frequent` naming an entity could fall
+    below its type's floor. The weaker vote stays in the marker array, retracted, with the reason.
+  - A given name that some language uses as a title ("Don") is no title: only the pack's `name_titles` are set aside. "Don
+    Vennick" was joined to "Betty Vennick".
+  - The declared main entity always keeps its name; it could become a variant of another. A person who is the main entity no
+    longer stands in the way of a word of her own name.
+  - A degree and any other word after a name are part of it.
+  - The engine no longer scores which spelling is best, and no longer asks master data. The bundle's `naming` rule names
+    the entity: `longest_form`, `first_mention`, `most_frequent` or `fullest_tokens`. Inside one written place that several detectors read
+    differently, the longest name-shaped reading stands.
+  - The flow setting `surface_identity_fold` is gone; a flow that writes it is refused.
+    `extract_document()` takes no `flow`, which it read for that setting alone.
+- **The shape of a person's name is the language pack's.** The test that refuses a word like "employees" on a person's seat
+  reads `person_name_patterns`; a bundle with none, or an empty list, has no such test. Initials are `initial_patterns`,
+  and which word is the family name is `family_name_position`, read where a title beside a name needs evidence that it is one. They were code, for English.
+- The parser labels of a coordinating word and of punctuation are read from `dependency_roles` (`coordinator`,
+  `punctuation`).
+- **The flow names every model; the engine names none.** `dependencies.syntax_model` names the parser, `models` on
+  `detect_entities`, `evidence_model_ner`, `claim_spans`, `discover_relationship_candidates` and
+  `extract_relationships_trigger` names the entity models, and `model` on `extract_relationships_hmodule` and
+  `enrich_relation_model` the relation model, each as `name@revision`; `dependencies.model_archives` gives the address and
+  hash of a model installed as a package. A step that lacks its model is refused at load, naming it. Gone: the knobs
+  `components` and `nli_verify` (an optional `nli_model` takes the second's place), the built-in GLiNER, relation, NLI
+  and embedding checkpoints, a bundle's `ner_models.models` and `relation_model.backend`, `.model` and `.revision`, and a
+  genre's `ner_models_override`. The shipped flows name the models they ran before, so what they extract is unchanged.
+- **An agentic run names its provider and model.** `--provider` and `--model` are required; a run without them is
+  refused before it starts. No provider is picked because its key is set, and no model comes from an environment
+  variable or from the engine. A replay takes both from the saved replies and asks for them if the file names none.
+- **The output says which models ran.** `provenance.models_ran` has one record per model and step: the revision named and
+  the one loaded, the files it reads from another repository, the library, the device, and the labels it gave that the
+  bundle does not map. An LLM's record keeps what was asked apart from what answered. `provenance.model_differences`
+  compares them with the bundle's `tuned_with` record, when it has one; the ledger and one printed line say the same.
+  A difference never stops a run or changes its exit status. It replaces
+  `provenance.ner_models`, the ledger header's `ner_models` digest and the output's `inference_backend`.
+- **One surface engine.** The `surface` flow setting (`v1` or `v2`) and the first engine behind it are gone; every flow
+  runs what `v2` ran. A flow file that still writes `surface` is refused as an unknown key. Code that calls the span
+  completion outside a run must bind one first.
+- **The engine runs what the bundle, the flow and the language pack declare, and nothing where they declare nothing.** A
+  mechanism that is not declared is off, a name stands as written, and a tie has no winner. A bundle that relied on one
+  of these must now declare it:
+  - `relationships.<REL>.formation.acquirer_clause_licence`, `possessor_parent` and `structural_token_endpoint`: off.
+    While no relationship wrote one of them, the engine turned it on by the shape of the relationship's seats.
+  - `relationships.<REL>.reading_order_first_seat`: two names on one side of the cue, of one type, form no edge. The first
+    was taken as the subject.
+  - `subject_types` and `object_types` both left out: no edge. The nearest names were taken, of any type.
+  - `ontology.<PARENT>.<TYPE>.evidence_weights.spacy.subtype_prior`, declared by no type of the parent: the parser's label
+    casts no vote, and the run says which labels it dropped. An only child, or the child named like its parent, took it all.
+  - `seat_choice.list_member_seat`: a list member's vote is not cast. It was cast for the object.
+  - A flow's `signature_blocks`: off. A genre that names a signature page turned it on. A rendered clause names the first
+    declared self-reference in written order, else the document's main entity; with neither none is written.
+  - `vocabulary.office_titles`: no title words. The words of every type's adjacent anchors were taken.
+  - `vocabulary.definite_determiners`: a self-reference stands only as declared. The function words were taken.
+  - An anchor's `position`: a delimiter that states none does not end a name.
+  - A flow's `endpoint_types_as`: `mass`. The step read `filter` where the flow named a window only.
+- **A name in capitals keeps its capitals.** "ORVIK CORPORATION" was rewritten as "Orvik Corporation".
+- **Two types with the same evidence settle neither.** The alphabet chose between two specific types of one parent.
+- **The entailment check asks with the relationship's `model_label`.** It asked with the first anchor word, or the
+  relationship's name. A relationship with no `model_label` is not checked, and the run says so.
+- **Parser labels, clause punctuation and possessive endings are read from the language pack** in every step that seats a
+  name. Some steps held their own.
+- **Removed:** the old spelling of an anchor's strength (`confidence`), the pack keys of older bundles, the three
+  trigger-step settings that moved to the relationship, the date before which an unserved sieve only warned, and the
+  version `6.3.1` assumed for a bundle that states no `domain_version`.
+- **Every setting the engine reads is written, in the bundle or in the flow.** The engine holds no value to use in place of a
+  missing one. A compiled bundle that leaves one out (schema 6.3.55 marks them) is refused at load, and the message names
+  each by its path; so is a flow whose step leaves one out. The table of the bundle's settings is
+  `capabilities/required_settings.py`, the schema's own rows; a step's are in the capability registry. To write what is missing, run
+  kgspin-blueprint's `python -m scripts.compiler.fill` on the bundle source or the flow, then compile. A value that is
+  present is obeyed. A list is a setting too: `[]` may be written, and a missing list is refused. Three numbers left the
+  code with this: a negation entry's `window`, an anchor's `birth_max_tokens` beside `birth: true`, and
+  `ontology.<TYPE>.span_completion_max_extension_tokens`. A mechanism is written off with `false`, `off`, `none`, `any` (a seeding floor) or `refuse` (a lost licence).
+- **What says that a common word is a name on record is the bundle's.** `identity_resolution.null_prior` writes
+  `signal_weights`, what each of the four signals of the text counts, and `midpoint`, which decides an even case. Both were numbers
+  in the code (1 each, and 0.5). An armed record that leaves one out is refused by name. The ledger's event carries them.
+- **A capital votes at the weight the bundle writes.** `evidence_weights.<TYPE>.capitalization` is a required setting, where a
+  bundle that left it out had no such vote and was not told. A new family, `sentence_opening`, does the same for a capital
+  that opens a sentence on a word that is no ordinary word: the ordinary-word lexicon and the pack's function words say
+  which are. At 0 neither casts a vote. A bundle that weighs `sentence_opening` above 0 and runs without the lexicon is refused.
+- **A key nothing declares is refused at load**, by its path, in a compiled bundle as in a source. The table is
+  `capabilities/declared_keys.py`, the schema's own keys. It used to be carried and never read.
+- **Span completion has two settings**: on or off, and how many tokens it may add. The map of further keys that the code
+  read and no schema declared is gone: four that could hold one value only (`never_cross_enumeration_comma`,
+  `never_cross_sentence_boundary`, `strip_terminal_period`, `non_terminal_abbreviations`), and five no bundle could set
+  (`corporate_designators`, `organizational_suffixes`, `stop_before_types`, `reject_trailing_punctuation`,
+  `reject_unbalanced_brackets`). What a completion takes is `vocabulary.corporate_legal_forms`, as before.
+- **A detector's text encoder is part of the comparison with the tuned record.** `provenance.model_differences` compares
+  the models a model reads (`reads`), not only its own name and revision.
+- **The agentic check of a relationship reads each negation entry's own window and side.** It read the words and used 3
+  tokens before the anchor for all of them.
+- **Field coverage is measured.** A field counts as covered only by a passage whose graph moves when the field's value is
+  changed (`python -m kgspin_core.wiring_check responses` measures it, `tests/wiring_check/field-responses.json` records
+  it). A key the engine reads and the schema does not declare fails the check. The fields not yet proven stand by name in
+  `tests/wiring_check/field-debt.json`, whose count may only fall.
+- **Each flow writes the five engine behaviours** on the steps that host them: `span_attributed_votes`,
+  `seat_prior_on_bound_anchor`, `dependency_first`, `mention_index` and `project_mentions`. They had defaults in the code.
+  The shipped flows write the value that was in force. `enrich_relation_model` has a setting `pair_threshold` for a
+  bundle whose `relation_threshold` is null and whose relationships are on a summed floor (0.3 to start from, the number in force).
+- **The name detector is asked in each type's `model_label`, and in nothing else.** The mode that asked for type ids,
+  with its aliases (`gliner_label_mode`, `gliner_label_aliases`), is gone; a type with no `model_label` is not asked about.
+  A bundle that carries either key is refused at load.
+- **Numbers the engine held are the bundle's.** Each is now read from, or calculated from, a field the bundle already has:
+  - The fan-out flows' relation-model step kept proposals scored 0.3 or more, whatever the bundle said. It now keeps
+    `relation_model.relation_threshold`; where that is null, the lowest `confidence_floor.model_proposal` of the
+    bundle's relationships; and where a relationship has no such floor (it is judged on a summed one,
+    `confidence_floor.mass`), the step's own `pair_threshold`. The run's record says which of the three it was.
+  - A reading formed on a declared word or a construction is judged at the relationship's `signal_strength` on either
+    kind of floor. An officer table's row carries it too: it had no confidence, which a floor per source read as 0 and a
+    summed floor as 1.
+  - In an agentic flow the model's type claim weighs its confidence (1.0 where it gave none) times
+    `evidence_weights.<T>.agentic`, and the declared main entity weighs `evidence_weights.<T>.master_data`. Neither
+    weight was read.
+  - `promote_types_from_relationships` casts a `seat_prior` vote at the bundle's weight (it was half an `anchor` vote).
+- **A name of the parent type competes for a seat that is typed by its role.** With `formation.object_typing_by_role`
+  (or `subject_typing_by_role`) enabled, an unsettled name whose own evidence names the PARENT of the seat's type
+  (`ontology.children_by_parent`: a person, where the seat asks for a leader) is a candidate for the seat, when the
+  other seat has a candidate too, and takes the relationship's vote before the types settle. Until now only a name that
+  already carried the seat's own type did. Names compete by the weight of their own evidence, the nearest of equals
+  first. A name that settles any type, or shows another sub-type of the same parent, takes no vote. What a vote settles
+  does not change: alone it says no more than its declared weight against the type's floor. To let a detector's reading
+  of the parent count for a sub-type as well, declare `evidence_weights.spacy.subtype_prior`.
 - **A contradictor lowers the readings it speaks of, and no other.** A word in `relationships.<REL>.contradictors`
   lowered every reading of its sentence, so a true edge beside a false one was lost with it. It now counts against a
   reading where the parse puts it among the words that join the reading's names, or hangs it on one of them. It does not
@@ -112,8 +317,6 @@
 - **A contradictor and a sentence distance lower the readings they reach.** The contradictor is looked for in the
   sentences a reading's support stands in, and the distance is that reading's own. The edge keeps the confidence that
   was read; the lowered number is the record's `worth`.
-- An edge that states no confidence because its relationship declares no `signal_strength` stands on a floor of 0 only
-  when a construction formed it, as an anchor's does.
 - `relationship_sources.kind_of` and `KIND_OF_SOURCE` are removed; `is_proposal` says whether a model or an LLM asserted
   the edge. The ledger's `shadow_worth` record is gone: admission applies what it described.
 - **The main entity fills only a seat the text leaves empty; it never turns a pair.** Where a relationship's two seats
@@ -192,9 +395,8 @@
   possessive and another begins after it ("Orvik Corporation's President Vera Lisk"). A bare legal form is no name, so
   "Marrick's Corporation" is one. The run's declared main entity is one name wherever a run writes it. The same rule
   cuts a run joining two names by a list connector. Each name joins the candidate of its identity or is born past the
-  birth gate discovery's detections pass, with its keyword evidence. A compound the maker split recorded goes on with
-  the product's name under its declared `surface_policy`, and a kept maker's name that owns a possessive ("Marrick's")
-  is not cut at it; an embedded-master host stays whole. Ledger: `evidence_model_ner` / `model_detection`, reason code
+  birth gate discovery's detections pass, with its keyword evidence. A master-data name that owns a possessive
+  ("Marrick's") is not cut at it; an embedded-master host stays whole. Ledger: `evidence_model_ner` / `model_detection`, reason code
   `run_split_at_named_parts`.
 - **A possessive inside a name may follow an abbreviation's period, on every flow** ("Pellen Inc.'s Quenby Suite",
   "Pellen S.A.'s Quenby Suite"), and may be the apostrophe alone after the clitic's own letter ("Brisk Holdings'
@@ -346,6 +548,39 @@
 
 ### Fixed
 
+- **A person beside a title keeps its relationships on a flow with no name detector.** "Chairman <Name>'s <Company>": a
+  name beside a title that the name detector (GLiNER) did not name is taken for a piece of the title
+  (`structural_token_title_fragment`) and its edges are refused. The rule now runs only where the flow runs that
+  detector; `discovery_rapid`, `discovery_balanced` and `fan_out_rapid` do not, and refused such a person every time.
+- **A type's `surface_policy` decides what comes off its names, on every flow, and the engine has no value of its own.**
+  Only `core` takes a title off; what the setting does to a compound name is said above.
+  Before, the discovery flows split a compound and took a title off as if `core` were declared, and took a title off
+  under every value.
+- **`surface_policy: core` is read on the fan-out flows for a person's title.** "Chairman <Given> <Surname>" and
+  "Dr. <Given> <Surname>" are named "<Given> <Surname>", as on the discovery flows. The written form is an alias, the
+  title an attribute (`role_title`, `honorific`) and a vote, and a model's reading of the written form counts for the
+  name. A name written with and without its title is one entity. One word behind a title keeps the title.
+- **A title seats the name it is written with on the fan-out flows.** In "Chairman <Name>, President <Name> and Director
+  <Name>" beside one company, each title is a trigger of the position. Where the two seats want different types, every
+  trigger took the heaviest name of the sentence, and of equals the first, so one name held all three positions and the
+  others none. A trigger that is part of a name's written form (`titled_forms`) now seats that name.
+- **The language pack decides whether a title taken off a name votes as an anchor.** A title declared
+  `position: adjacent` cast its anchor vote as it came off the name, even where the pack asks for name evidence
+  (`office_titles_adjacency_requires`) and the anchor step refused it. Only the anchor step casts that vote now. The
+  title's keyword vote stays, and so does the vote of an honorific, which is not read beside a name.
+- **On a flow with no name detector, spaCy's person reading is name evidence for a title.** Where the pack asks for name
+  evidence before an office title types the name beside it (`office_titles_adjacency_requires`), only the name detector's
+  (GLiNER's) reading counted, so on `discovery_rapid`, `discovery_balanced` and `fan_out_rapid` a title could type
+  nobody but a surname or name cell the layout vouched for: "<Company> is led by President <Name>." gave no leader. There a
+  name that spaCy reads as a person now counts, and so does a later mention by surname. The cost: a phrase spaCy wrongly reads
+  as a person beside a title word becomes a leader. Flows that run the detector read as before.
+- **A common word that the text itself types keeps its master record.** The null prior (`identity_resolution.null_prior`)
+  asks whether the name is already read as the record's type. It asked for a settled type, and nothing has settled when
+  master data is read, so the answer was always "no". It now reads the name's own evidence against the type's
+  `confidence_floor`.
+- **The ledger no longer says two things that did not happen.** `cue_window_tokens` is named as read only where the
+  licensing window was consulted (not where the parse read the contrast), and an object seated by its role with no vote
+  cast on it is no longer said to receive evidence.
 - **A name written with a comma before its legal form is one name on the fan-out flows** ("Tarnoq Systems, Inc."). A
   capitals run ended at every comma, so the name lost its legal form, its type evidence and most of its relationships,
   and the form could open a name of its own ("Inc. and Pravik Corporation"). A run now crosses a comma when what follows
@@ -670,8 +905,7 @@ is merged to `main`. It depends on the `experimental` branch of kgspin-interface
   a `kgspin` command only copied its values into environment variables whose readers have the same defaults. `kgspin`
   commands no longer create or read the file, and `kgspin config show` has no `config_file` row. These environment
   variables work as before when you set them, and no longer print a deprecation note: `KGSPIN_PLUGIN_CACHE_DIR`,
-  `KGEN_LLM_BACKEND`, each provider's model variable (`ANTHROPIC_MODEL`, `GEMINI_MODEL`, `MISTRAL_MODEL`,
-  `NEXA_MODEL`, `OLLAMA_MODEL`, `OPENAI_MODEL`), `OLLAMA_BASE_URL` and `NEXA_BASE_URL`. `KGSPIN_PRIMARY_BACKEND`,
+  `OLLAMA_BASE_URL` and `NEXA_BASE_URL`. `KGSPIN_PRIMARY_BACKEND`,
   `KGSPIN_FALLBACK_BACKEND` and `KGSPIN_FAST_BACKEND` are removed with the module that read them
   (`kgspin_core.agents.fleet_aliases`), because nothing called that module. Also removed: the `KGSPIN_ENV=prod`
   warning about default models, `default_models_from_settings`, the uncalled helpers of `kgspin_core.config`

@@ -1,0 +1,94 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    18
+   ]
+  },
+  {
+   "name": "Ruvo Talbrin",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    26,
+    38
+   ]
+  },
+  {
+   "name": "Talbrin",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    71,
+    78
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvane Corporation",
+   "predicate": "bound_offering",
+   "object": "Ruvo Talbrin",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "bind"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Orvane Corporation",
+   "predicate": "bound_offering",
+   "object": "Talbrin",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "bind"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Orvane Corporation",
+   "predicate": "offers",
+   "object": "Ruvo Talbrin",
+   "confidence": 0.8763,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "offers",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Orvane Corporation",
+   "predicate": "offers",
+   "object": "Talbrin",
+   "confidence": 0.9186,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "offers",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

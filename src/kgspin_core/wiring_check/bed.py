@@ -7,7 +7,7 @@ Layout (``<blueprint>/references/beds/lorem/``)::
     bundle/lorem.compiled.json           its compiled form, the bytes the runner loads
     flow/lorem_deep.FLOW.yaml            the flow every passage runs on, unless it names a flow variant
     flow/variants/<name>.FLOW.yaml       EXPERIMENTAL: another flow a passage may run on (``flow_variant``)
-    genre/lorem.GENRE.yaml               the passages' document form
+    genre/lorem.GENRE.yaml               the passages' document form, unless a passage names a genre of record
     master-data.json                     the made-up master-data records the passages name
     manifest.json                        every bundle field -> the passages that exercise it (the compiler reads it)
     passages/<id>/passage.txt            the passage
@@ -68,6 +68,9 @@ class Passage:
     #: EXPERIMENTAL: a flow variant this passage runs on (``flow/variants/<name>.FLOW.yaml``), for a mechanism the
     #: bed's flow does not reach (a fan-out step); ``None``: the bed's flow
     flow_variant: Optional[str] = None
+    #: EXPERIMENTAL: the id of a genre of record (``references/genres/<id>.GENRE.yaml``) this passage runs as, for a
+    #: setting a bundle writes per genre; ``None``: the bed's own genre
+    genre: Optional[str] = None
     #: EXPERIMENTAL: the readings this passage is there to show, each on one flow: ``{flow, subject, predicate, object,
     #: reason}``, a relationship of that flow's output and the reason one of its ``formations`` records must carry
     readings: Tuple[Dict[str, str], ...] = ()
@@ -114,6 +117,15 @@ class LoremBed:
             raise BedError(f"no lorem flow variant {name!r} ({path.relative_to(self.blueprint_root)})")
         return path
 
+    def genre_file(self, name: Optional[str]) -> Path:
+        """The genre file a passage runs with: the bed's, or the genre of record it names."""
+        if not name:
+            return self.genre
+        path = self.blueprint_root / "references" / "genres" / f"{name}{GENRE_SUFFIX}"
+        if not path.is_file():
+            raise BedError(f"no genre of record {name!r} ({path.relative_to(self.blueprint_root)})")
+        return path
+
     def digests(self) -> Dict[str, str]:
         """sha256 of every input file the runner reads, by bed-relative path (the report's provenance)."""
         out = {}
@@ -121,6 +133,9 @@ class LoremBed:
         flows = sorted({self.flow_variant(p.flow_variant) for p in self.passages if p.flow_variant})
         for p in (self.compiled, *variants, self.flow, *flows, self.genre, self.master_data):
             out[p.relative_to(self.root).as_posix()] = sha256_file(p)
+        for name in sorted({p.genre for p in self.passages if p.genre}):
+            p = self.genre_file(name)
+            out[p.relative_to(self.blueprint_root).as_posix()] = sha256_file(p)
         return out
 
 
@@ -217,7 +232,7 @@ def load_passage(pdir: Path) -> Passage:
                    ideal=ideal, main_entity=meta.get("main_entity") or None,
                    bundle_variant=meta.get("bundle_variant") or None,
                    document_date=meta.get("document_date") or None,
-                   flow_variant=meta.get("flow_variant") or None, readings=check_readings(pid, meta.get("readings")))
+                   flow_variant=meta.get("flow_variant") or None, genre=meta.get("genre") or None, readings=check_readings(pid, meta.get("readings")))
 
 
 def load_bed(blueprint_root: Path | str) -> LoremBed:
@@ -247,6 +262,7 @@ def load_bed(blueprint_root: Path | str) -> LoremBed:
             bed.variant(p.bundle_variant)   # a passage naming a variant the bed does not ship is a bed error
         if p.flow_variant:
             bed.flow_variant(p.flow_variant)
+        bed.genre_file(p.genre)
     here = {p.id for p in passages}
     absent = sorted({pid for pids in manifest_passages(bed.manifest).values() for pid in pids} - here)
     if absent:              # a field would count as exercised by a passage that is not there

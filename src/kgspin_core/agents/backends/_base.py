@@ -29,6 +29,13 @@ logger = logging.getLogger(__name__)
 _BACKEND_REGISTRY: Dict[str, Type["ModelBackend"]] = {}
 
 
+def required_model(model: Optional[str], backend: str) -> str:
+    """``model``, or a ValueError: a backend has no model of its own and reads none from the environment."""
+    if not model:
+        raise ValueError(f"the {backend} backend needs a model name; it has no default")
+    return model
+
+
 def register_backend(name: str):
     """Decorator that registers a backend class under ``name``.
 

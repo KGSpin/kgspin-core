@@ -47,14 +47,15 @@ CUE_ALLOWED = {
 }
 
 STRIP_SELECTIONS = {
+    ("capabilities/adornments.py", 'if out.get("surface") == "strip" and position not in'),    # an entry's own check
+    ("compile/includes.py", 'if surface == "strip":'),         # refusal (k), at compile: a cue word strips nothing
+    ("flow/list_fields.py", 'surface == "strip":'),            # refusal (k), at load
     ("execution/_seat_surface.py", "stripping = ("),            # S2 seat lexicon: legal/cue sources skipped
     ("flow/spine_bindings.py", 'if str(entry.get("surface", "")).lower() != "strip":'),  # _strip_anchor_tokens
     ("flow/spine_bindings.py", "or str(eff.get(\"surface\", \"\")).lower() != \"strip\":"),  # delimiter marks: _mark_leaves_born_name (i8)
     ("flow/spine_bindings.py", "reads_pre_strip = "),          # which surface an anchor is matched against
     ("flow/spine_bindings.py", "and str(entry.get(\"surface\", \"\")).lower() == \"strip\""),  # ledger key types
 }
-#: refusal (k) (`flow/list_fields.check_anchors`; the pack-shape loader went with the shape, P3) tests `surface in ("strip", "replace")`, a membership test the pattern
-#: above does not match; it is pinned by the loader's own unit tests (one per surface value).
 
 
 def _files():
@@ -79,12 +80,11 @@ READER_CALLS = {
     ("execution/signature_blocks.py", "layout_lexicon_from_bundle"): {"require", "corporate_legal_forms"},              # R1
     ("execution/signature_blocks.py", "_person_name_line"): {"designation_at_end"},                # R2
     ("surface/folds.py", "abbreviations"): {"legal_forms_of", "spellings"},                         # R3
-    ("surface/folds.py", "identity_key"): {"legal_forms_of", "designation_at_end"},                 # R4
     ("surface/cuts.py", "suffix_forms"): {"legal_forms_of"},                                        # R5
     ("surface/cuts.py", "after_suffix"): {"is_form"},
     ("surface/cuts.py", "removed_cut"): {"is_form"},
     ("surface/dispatch.py", "_pack_of"): {"surface_pack"},                                           # R6
-    ("execution/_span_completion.py", "policy_from_bundle"): {"require", "corporate_legal_forms", "keys"},               # R7 (E1 key)
+    ("execution/_span_completion.py", "policy_from_bundle"): {"require", "corporate_legal_forms"},               # R7 (E1 key)
     ("flow/spine_bindings.py", "_abbreviation_words"): {"_LEGAL_BLOCK", "spellings"},                # R8
     ("flow/spine_bindings.py", "_list_abbreviations"): {"_LEGAL_BLOCK", "spellings"},                # R9
     ("flow/spine_bindings.py", "_list_maker_gate"): {"_LEGAL_BLOCK", "spellings"},                   # R10

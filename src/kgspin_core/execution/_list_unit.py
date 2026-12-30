@@ -33,10 +33,7 @@ THE MECHANISM, IN TWO VOTES
    observation, not this module, decides — and the per-member finding
    ``list_member_typed_against_list`` records it.
 
-The weight is the artifact's: ``evidence_weights.<T>.sibling``. An artifact that
-declares none runs on ONE neutral scalar (:data:`SIBLING_NEUTRAL_WEIGHT`, the
-same for every type, declared on the family in ``capabilities/evidence_families``)
-— core branches on no type.
+The weight is the artifact's: ``evidence_weights.<T>.sibling``. Core branches on no type.
 
 WHAT A LIST IS (orthography only)
 ---------------------------------

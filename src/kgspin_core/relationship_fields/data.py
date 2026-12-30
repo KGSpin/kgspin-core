@@ -39,7 +39,8 @@ REQUIRED_LISTS: Mapping[str, str] = {
     "amount_limits_after": "words", "amount_rates": "words", "payment_verbs": "words", "membership_participles": "words",
     "alternative_conjunctions": "words",
     "future_auxiliaries": "words", "perfect_auxiliaries": "words", "past_markers": "words",
-    "tense_morphology": "map", "finite_morphology": "map",
+    "end_markers": "words", "infinitive_markers": "words", "realised_infinitives": "words",
+    "tense_morphology": "map", "finite_morphology": "map", "infinitive_morphology": "map",
     "version_forms": "pattern",
 }
 

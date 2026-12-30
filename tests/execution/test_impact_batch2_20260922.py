@@ -186,7 +186,7 @@ def test_cueless_recogniser_finds_colon_and_comma_lists():
 
 def test_a_mass_only_sibling_vote_adds_mass_but_is_not_an_agreeing_family():
     weights = {"PERSON": {"spacy": 0.35, "sibling": 0.5}}
-    policy = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+    policy = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 
     def run(counts):
         arr = MarkerArray()

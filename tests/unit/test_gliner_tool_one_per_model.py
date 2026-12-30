@@ -13,14 +13,12 @@ import pytest
 
 import kgspin_core.tools.gliner_tool as gt
 from kgspin_core.tools import model_loading as ml
-from kgspin_core.tools.model_loading import GLINER_DEFAULT_MODEL, GLINER_DEFAULT_REVISION
 
 
 @pytest.fixture(autouse=True)
 def _no_tools_yet(monkeypatch):
     """Each test starts with no tool built, on the default backend, and the process's tools are restored afterwards."""
     monkeypatch.setattr(gt, "_GLINER_TOOLS", {}, raising=False)
-    monkeypatch.setattr(gt, "_gliner_tool", None)
     monkeypatch.delenv(gt.BACKEND_ENV, raising=False)
     ml.reset_load_state()
     yield
@@ -28,11 +26,11 @@ def _no_tools_yet(monkeypatch):
 
 
 def test_a_second_model_gets_its_own_tool():
-    first = gt.get_gliner_tool(model_name="acme/first")
-    second = gt.get_gliner_tool(model_name="acme/second")
+    first = gt.get_gliner_tool(model_name="acme/first", revision="r1")
+    second = gt.get_gliner_tool(model_name="acme/second", revision="r1")
     assert first.model_name == "acme/first"
     assert second.model_name == "acme/second"
-    assert gt.get_gliner_tool(model_name="acme/first") is first
+    assert gt.get_gliner_tool(model_name="acme/first", revision="r1") is first
 
 
 def test_a_second_revision_gets_its_own_tool():
@@ -43,57 +41,57 @@ def test_a_second_revision_gets_its_own_tool():
 
 
 def test_a_second_device_gets_its_own_tool():
-    cpu = gt.get_gliner_tool(model_name="acme/first", device="cpu")
-    other = gt.get_gliner_tool(model_name="acme/first", device="mps")
+    cpu = gt.get_gliner_tool(model_name="acme/first", revision="r1", device="cpu")
+    other = gt.get_gliner_tool(model_name="acme/first", revision="r1", device="mps")
     assert (cpu.device, other.device) == ("cpu", "mps")
 
 
 def test_no_device_on_the_cpu_backend_is_the_cpu_tool():
     """On ``torch-cpu`` a tool given no device runs on the CPU, so None and "cpu" are one tool."""
-    unset = gt.get_gliner_tool(model_name="acme/first")
-    assert gt.get_gliner_tool(model_name="acme/first", device="cpu") is unset
+    unset = gt.get_gliner_tool(model_name="acme/first", revision="r1")
+    assert gt.get_gliner_tool(model_name="acme/first", revision="r1", device="cpu") is unset
     assert unset.device == "cpu"
 
 
 def test_no_device_on_the_mps_backend_stays_its_own_tool(monkeypatch):
     """On ``torch-mps``, no device means "MPS when available"; that is not the same request as "cpu" or "mps"."""
     monkeypatch.setenv(gt.BACKEND_ENV, "torch-mps")
-    unset = gt.get_gliner_tool(model_name="acme/first")
+    unset = gt.get_gliner_tool(model_name="acme/first", revision="r1")
     assert unset.device is None
-    assert gt.get_gliner_tool(model_name="acme/first", device="cpu") is not unset
-    assert gt.get_gliner_tool(model_name="acme/first", device="mps") is not unset
+    assert gt.get_gliner_tool(model_name="acme/first", revision="r1", device="cpu") is not unset
+    assert gt.get_gliner_tool(model_name="acme/first", revision="r1", device="mps") is not unset
 
 
-def test_the_default_request_is_the_default_model_at_its_pinned_revision():
-    tool = gt.get_gliner_tool()
-    assert (tool.model_name, tool.revision, tool.device) == (GLINER_DEFAULT_MODEL, GLINER_DEFAULT_REVISION, "cpu")
-    assert gt.get_gliner_tool(model_name=GLINER_DEFAULT_MODEL, revision=GLINER_DEFAULT_REVISION) is tool
-    assert gt.get_gliner_tool(revision="") is tool
+def test_a_model_and_a_revision_must_be_named():
+    with pytest.raises(TypeError):
+        gt.get_gliner_tool()
+    with pytest.raises(TypeError):
+        gt.get_gliner_tool("acme/first")
 
 
-def test_a_model_asked_for_first_does_not_become_the_default_tool():
-    """The order the suite once depended on: a backend built with another model id ran first, and every later
-    default request (extraction, the placement check) got that model."""
-    gt.get_gliner_tool(model_name="ignored")
-    default = gt.get_gliner_tool()
-    assert default.model_name == GLINER_DEFAULT_MODEL
-    assert gt._gliner_tool is default
-
-
-def test_the_placement_check_reads_the_default_tool_only():
-    gt.get_gliner_tool(model_name="acme/first")
-    assert gt._gliner_tool is None
-    default = gt.get_gliner_tool()
-    gt.get_gliner_tool(model_name="acme/second")
-    assert gt._gliner_tool is default
+def test_the_placement_check_reads_the_tool_of_the_model_the_step_names():
+    """Another model's tool, placed or not, says nothing about the named one."""
+    from kgspin_core.execution.detector_placement import detector_backend
+    from kgspin_core.provenance.models_ran import stepping
+    other = gt.get_gliner_tool("acme/other", "r1")
+    other.effective_backend = "torch-cpu"
+    step = types.SimpleNamespace(label="detect_entities", knobs={"models": {"gliner": ["acme/first@r1"]}})
+    with stepping(step):
+        backend, why = detector_backend("gliner")
+        assert backend is None and "no tool was constructed for acme/first@r1" in why
+        named = gt.get_gliner_tool("acme/first", "r1")
+        assert detector_backend("gliner")[0] is None, "built, and not placed yet"
+        named.effective_backend = "torch-cpu"
+        assert detector_backend("gliner") == ("torch-cpu", "")
+    assert gt.resident_tool("acme/first", "r1") is named and gt.resident_tool("acme/first", "r2") is None
 
 
 def test_callers_asking_at_once_for_one_model_get_one_tool(monkeypatch):
     built = []
 
     class SlowTool:
-        def __init__(self, **kw):
-            built.append(kw)
+        def __init__(self, *named, **kw):
+            built.append((named, kw))
             time.sleep(0.05)    # widens the window between "not there yet" and "stored"
 
     monkeypatch.setattr(gt, "GLiNERTool", SlowTool)
@@ -103,7 +101,7 @@ def test_callers_asking_at_once_for_one_model_get_one_tool(monkeypatch):
 
     def ask(i):
         start.wait()
-        got[i] = gt.get_gliner_tool(model_name="acme/first")
+        got[i] = gt.get_gliner_tool(model_name="acme/first", revision="r1")
 
     threads = [threading.Thread(target=ask, args=(i,)) for i in range(callers)]
     for t in threads:

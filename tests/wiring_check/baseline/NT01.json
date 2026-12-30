@@ -1,0 +1,47 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Dana Quillon",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    9,
+    21
+   ]
+  },
+  {
+   "name": "Quintar Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    24,
+    43
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Dana Quillon",
+   "predicate": "advises",
+   "object": "Quintar Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "construction"
+   ],
+   "support": 1,
+   "formation": "possessive_fixed_point"
+  },
+  {
+   "subject": "Quintar Corporation",
+   "predicate": "bound_leader",
+   "object": "Dana Quillon",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  }
+ ]
+}

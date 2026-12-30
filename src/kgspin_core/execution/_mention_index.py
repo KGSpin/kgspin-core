@@ -21,7 +21,9 @@ THE RULE (layer 1, this module):
   domain-agnostic);
 * a mention that SPANS SEVERAL MENTIONS (it strictly contains two or more
   pairwise-disjoint other mentions — "<A> and <B>" read as one span) is a span
-  over several things, not a boundary variant of one, and joins no cluster.
+  over several things, not a boundary variant of one, and joins no cluster. A
+  compound name whose own lead and remainder are the mentions inside it is not
+  one (``linked``, ``execution/_name_readings``).
 
 WHAT OVERLAP DOES NOT DO (layer 2, ``identity_resolution``): two DISJOINT
 mentions are never merged here, whatever their strings. That two disjoint
@@ -79,6 +81,10 @@ class Mention:
         return self.start <= other.start and other.end <= self.end and self.span != other.span
 
 
+#: ``(a mention, the spans inside it) -> are those its own lead and remainder?``
+Linked = Callable[[Mention, Sequence[Tuple[int, int]]], bool]
+
+
 @dataclass(frozen=True)
 class Cluster:
     """A connected component of overlapping mentions — one object."""
@@ -106,7 +112,9 @@ class MentionIndex:
     ``O(log n + k)`` for the short spans names are.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, linked: Optional[Linked] = None) -> None:
+        #: are the spans inside a mention its own two parts? (``execution/_name_readings.parts_written``)
+        self.linked = linked
         self._items: List[Mention] = []
         self._keys: List[Tuple[int, int, int]] = []
         self._max_len = 0
@@ -159,7 +167,7 @@ class MentionIndex:
         singleton cluster so the caller still sees it.
         """
         pool = [m for m in self._items if m.producer != INVENTORY and (where is None or where(m))]
-        several = spans_several(pool)
+        several = spans_several(pool, self.linked)
         out: List[Cluster] = []
         cur: List[Mention] = []
         cur_end = -1
@@ -187,12 +195,13 @@ def _text_of(m: Mention) -> Optional[str]:
     return " ".join(str(t).casefold().split()) if t is not None else None
 
 
-def spans_several(mentions: Sequence[Mention]) -> set:
+def spans_several(mentions: Sequence[Mention], linked: Optional[Linked] = None) -> set:
     """``seq`` of every mention that strictly contains two or more pairwise-
     disjoint OTHER mentions of DIFFERENT names — a span over several things.
 
     Two disjoint inner mentions of ONE name ("Johnson & Johnson" over two
-    "Johnson") are a name built from a repeated word, not a list (freeze 6)."""
+    "Johnson") are a name built from a repeated word, not a list (freeze 6). Nor is a mention whose own lead and
+    remainder are both among them (``linked``): those are readings of one written name."""
     out = set()
     for m in mentions:
         if m.meta.get(CLAIMED_RUN):
@@ -207,7 +216,7 @@ def spans_several(mentions: Sequence[Mention]) -> set:
                 picked.append(o)
                 last_end = o.end
         names = {_text_of(o) or f"#{o.seq}" for o in picked}
-        if len(picked) >= 2 and len(names) >= 2:
+        if len(picked) >= 2 and len(names) >= 2 and not (linked and linked(m, [o.span for o in inner])):
             out.add(m.seq)
     return out
 

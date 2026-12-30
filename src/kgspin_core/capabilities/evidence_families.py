@@ -45,13 +45,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping
 
+
 __all__ = [
     "EVIDENCE_FAMILIES",
     "WEIGHT_ONLY_FAMILIES",
     "DETECTOR_FAMILIES",
     "FamilySpec",
-    "SIBLING_NEUTRAL_WEIGHT",
-    "LABEL_VOTE_NEUTRAL_WEIGHT",
     "MODEL_LABEL_DROP_KEY",
     "MODEL_LABEL_DROP",
     "SIGN_AGAINST",
@@ -67,8 +66,8 @@ __all__ = [
 #: SIGN — every marker family but the ``SIGN_AGAINST`` one is POSITIVE by construction: ``raw_score`` is
 #: range-checked into [0, 1] by ``EvidenceMarker.__post_init__``, so no family
 #: can vote AGAINST a type with a marker.  ``anchor`` also drives VETOES, but it
-#: does so through the suppression channel (``ontology.suppress`` /
-#: ``use: suppress``, which appends to a suppressions list, not to
+#: does so through the suppression channel (``ontology.suppress``,
+#: which appends to a suppressions list, not to
 #: ``markers``) — a distinction the receipt has to carry, because a validator
 #: that read "anchor is negative" would look for a weight cell that means
 #: nothing.
@@ -114,32 +113,20 @@ class FamilySpec:
     #: ``emitted_on_flows`` from these against the flows of record, so "which
     #: flows can emit this family" is computed, never typed.
     emitted_by_steps: tuple = ()
-    #: The ONE neutral scalar core applies when an artifact declares no cell for
-    #: this family (identical for every type — core branches on no type). ``None``
-    #: for every family but ``sibling``: an absent cell is otherwise a refusal.
-    default_weight: object = None
     #: A KEYED cell: ``evidence_weights.<T>.<family>`` is a mapping ``{<key>: weight}`` — one
     #: row per (key x type) — and each marker names its key in ``derivation.detail[cell_key]``; the calibrator reads
     #: that key's row. ``None`` for every family but ``model_label_drop`` (keyed by the dropped model label).
     cell_key: object = None
     #: DECLARED-ONLY (schema `evidence_family_defaults.<family>.scope: declared_only`): the family
     #: votes only for a type whose artifact DECLARES its cell, and an absent cell is no vote - never a refusal. So the
-    #: bootstrap emits no cell for it and a compile never requires one (`bootstrap_family_ids`). ``capitalization``
-    #: and ``model_label_drop``.
+    #: bootstrap emits no cell for it and a compile never requires one (`bootstrap_family_ids`). ``model_label_drop``.
     declared_only: bool = False
 
-#: The AGAINST family's core default: ``0.0``, so an artifact that declares no row reads exactly today. Its producer
-#: also casts nothing for a (label, type) pair whose row is absent or 0 (weight 0 = no marker at all).
-LABEL_VOTE_NEUTRAL_WEIGHT = 0.0
 #: the dropped-label family: one row per (dropped model label x engine type), ``evidence_weights.<T>.model_label_drop.<LABEL>``
 MODEL_LABEL_DROP = "model_label_drop"
 #: the key a ``model_label_drop`` marker names its row by
 MODEL_LABEL_DROP_KEY = "label"
 
-#: ``sibling``'s neutral default: the bootstrap's own
-#: scalar for a structural prior, applied to every type identically until the
-#: artifact declares ``evidence_weights.<T>.sibling``.
-SIBLING_NEUTRAL_WEIGHT = 0.5
 
 #: family id -> its spec.  Order is the MODEL s4 order, preserved so the
 #: registry reads as the same list rather than a re-sorted one.
@@ -162,21 +149,20 @@ EVIDENCE_FAMILIES: Mapping[str, FamilySpec] = {
         emitted_by_steps=("evidence_model_ner", "detect_entities", "claim_spans"),
     ),
     "keyword": FamilySpec(
-        description="Keyword-walk capture evidence (anchor object: use: capture).",
+        description="Keyword-walk capture evidence (a type's `keywords`).",
         scored=False,
         read_site="kgspin_core/flow/spine_bindings.py::evidence_keywords",
         emitted_by_steps=("evidence_keywords",),
     ),
     "anchor": FamilySpec(
         description=(
-            "Anchor assertions and vetoes (anchor object: use: assert / "
-            "suppress)."
+            "Anchor assertions and vetoes (a type's `anchors`; "
+            "`ontology.suppress`)."
         ),
         scored=False,
         read_site="kgspin_core/flow/spine_bindings.py::evidence_anchors",
         sign=SIGN_POSITIVE_WITH_VETO,
-        emitted_by_steps=("evidence_anchors", "bind_relationships", "claim_spans",
-                          "promote_types_from_relationships"),
+        emitted_by_steps=("evidence_anchors", "bind_relationships", "claim_spans"),
     ),
     "master_data": FamilySpec(
         description=(
@@ -250,7 +236,7 @@ EVIDENCE_FAMILIES: Mapping[str, FamilySpec] = {
         read_site="kgspin_core/execution/_seat_prior.py::seat_prior_markers",
         emitted_by_steps=("bind_relationships", "claim_spans", "enrich_relation_model",
                           "extract_relationships_hmodule",
-                          "extract_relationships_trigger"),
+                          "extract_relationships_trigger", "promote_types_from_relationships"),
     ),
     "sibling": FamilySpec(
         description=(
@@ -262,8 +248,7 @@ EVIDENCE_FAMILIES: Mapping[str, FamilySpec] = {
             "and the argmax — when it passes `minimum_members` and "
             "`list_vote.min_margin` — is voted on EVERY member, raw score = the "
             "member's leave-one-out expected share. The weight is "
-            "`evidence_weights.<T>.sibling`; an artifact declaring none runs on ONE "
-            "neutral scalar, the same for every type.\n\n"
+            "`evidence_weights.<T>.sibling`.\n\n"
             "IT IS ITS OWN FAMILY BECAUSE QUORUM COUNTS FAMILIES: the list is an "
             "observer independent of the models (which read each member alone), "
             "of `seat_prior` (which says what the relationship expects, not what "
@@ -275,12 +260,11 @@ EVIDENCE_FAMILIES: Mapping[str, FamilySpec] = {
         read_site="kgspin_core/execution/_list_unit.py::sibling_markers",
         # The unbound list vote also runs at the end of the fan-out binder.
         emitted_by_steps=("bind_relationships", "extract_relationships_trigger"),
-        default_weight=SIBLING_NEUTRAL_WEIGHT,
     ),
     MODEL_LABEL_DROP: FamilySpec(
         description=(
             "A DROPPED MODEL LABEL IS A VOTE AGAINST THE CANDIDATE, PER PAIR. "
-            "A declared `ner` model's label that the artifact's `ner_models.<model>.label_map` maps "
+            "A detector's label that the artifact's `ner_models.label_map` maps "
             "to `drop` (a statute, a place, a date, a number, a work of art, ...), written on the SAME span as one of "
             "a candidate's recorded mentions (exact, or the same name-core span under the declared decorations), "
             "casts ONE vote AGAINST each type T in the candidate's pool whose row "
@@ -289,13 +273,12 @@ EVIDENCE_FAMILIES: Mapping[str, FamilySpec] = {
             "holding the name and more, casts nothing. The vote creates and removes no candidate; it lowers T's "
             "pooled and agreeing mass by the row's weight and the collapse decides. It is cast AT the collapse "
             "(`observe_type`), after every seat decision, and the seat steps after it never read it, so it costs "
-            "exactly its weight. Absent row = 0 = today."
+            "exactly its weight. A pair with no row casts nothing."
         ),
         scored=False,
         read_site="kgspin_core/flow/spine_bindings.py::_cast_label_votes",
         sign=SIGN_AGAINST,
         emitted_by_steps=("observe_type",),
-        default_weight=LABEL_VOTE_NEUTRAL_WEIGHT,
         cell_key=MODEL_LABEL_DROP_KEY,
         declared_only=True,
     ),
@@ -304,14 +287,25 @@ EVIDENCE_FAMILIES: Mapping[str, FamilySpec] = {
             "MID-SENTENCE CAPITALISATION as a "
             "corroborating signal. A candidate a model (spaCy / GLiNER) proposed, written capitalised mid-sentence "
             "(never a sentence's or a line's first word, never a Title-Case line), gets one vote toward each type "
-            "the model proposed. The weight is `evidence_weights.<T>.capitalization`; a type declaring none gets "
-            "no vote (no core default): undeclared is the bootstrap, and it changes nothing. A signal, never a "
-            "birth: it votes only on a candidate a model already proposed."
+            "the model proposed. The weight is `evidence_weights.<T>.capitalization`, written for every type; at 0 "
+            "no vote is cast. A signal, never a birth: it votes only on a candidate a model already proposed."
         ),
         scored=False,
         read_site="kgspin_core/flow/spine_bindings.py::_capitalisation_votes",
         emitted_by_steps=("evidence_anchors",),
-        declared_only=True,
+    ),
+    "sentence_opening": FamilySpec(
+        description=(
+            "A SENTENCE-OPENING CAPITAL ON A WORD THAT IS NO ORDINARY WORD. A sentence's first word is capitalised "
+            "whatever it is, so there the capital alone says nothing; a word that is neither in the run's "
+            "ordinary-word lexicon nor a function word of the language is a name all the same. A candidate a model "
+            "(spaCy / GLiNER) proposed that opens a sentence on such a word (never on a Title-Case line) gets one vote "
+            "toward each type the model proposed. The weight is `evidence_weights.<T>.sentence_opening`, written for "
+            "every type; at 0 no vote is cast. A signal, never a birth."
+        ),
+        scored=False,
+        read_site="kgspin_core/flow/spine_bindings.py::_capitalisation_votes",
+        emitted_by_steps=("evidence_anchors",),
     ),
     "embedded_master": FamilySpec(
         description=(
@@ -341,16 +335,16 @@ EVIDENCE_FAMILIES: Mapping[str, FamilySpec] = {
         description=(
             "The agentic family's model claim: ONE settled "
             "typing claim per candidate from source_id=agentic, raw_score = the "
-            "model's confidence when it gives one, else 1.0 marked uncalibrated in "
-            "the derivation. enforce_schema keeps it inside the ontology; no typing "
-            "machinery runs beyond that."
+            "model's confidence when it gives one, else 1.0 marked so in the "
+            "derivation, weighed at `evidence_weights.<T>.agentic`. enforce_schema keeps "
+            "it inside the ontology; no observation runs beyond that."
         ),
         scored=True,
         read_site="kgspin_core/flow/agentic_bindings.py::agentic_extract",
         # NOT a sensitivity surface. The agentic
-        # flows run `agentic_extract` -> `enforce_schema` with no `observe_type`,
-        # so no calibrator ever multiplies this cell; it stays a marker family
-        # (the marker is real) and leaves the tunable set.
+        # flows run `agentic_extract` -> `enforce_schema` with no `observe_type`:
+        # `enforce_schema` weighs the one claim, and nothing pools it. It stays a
+        # marker family and leaves the tunable set.
         surface="AGENTIC",
         emitted_by_steps=("agentic_extract", "enforce_schema"),
     ),
@@ -408,30 +402,25 @@ BOOTSTRAP_SURFACES: tuple = ("TUNABLE", "FORMATION_CONFIDENCE")
 
 def bootstrap_family_ids() -> tuple:
     """The families a bootstrap MUST emit a live weight for — every family whose
-    surface is not ``AGENTIC`` AND that carries no
-    core ``default_weight``.
-
-    An ABSENT-SAFE
-    family is never a bootstrap requirement. ``sibling`` reads
-    ``SIBLING_NEUTRAL_WEIGHT`` when its cell is absent, so requiring the cell
-    would refuse every landed instance for omitting what core's own field spec
-    calls safe to omit. It stays in the family vocabulary (the export's
-    ``families``); it leaves this set only."""
+    surface is not ``AGENTIC``, but a DECLARED-ONLY one (an absent cell is no vote: the schema's
+    ``scope: declared_only``)."""
     specs = {**EVIDENCE_FAMILIES, **WEIGHT_ONLY_FAMILIES}
-    # A DECLARED-ONLY family (absent cell = no vote) is never a bootstrap requirement either - the
-    # same rule as an absent-safe default, from the schema's `scope: declared_only`
     return tuple(sorted(n for n, s in specs.items()
                         if s.surface in BOOTSTRAP_SURFACES
-                        and getattr(s, "default_weight", None) is None
                         and not getattr(s, "declared_only", False)))
 
 
-#: The subset legal in a ``components:`` list on a DETECTION step.  Read off the
-#: ratified flows: detect_entities and evidence_model_ner both take
-#: ``[spacy]`` or ``[spacy, gliner]`` and nothing else.  The other four families
+#: The families legal in a detection step's ``models:`` map: detect_entities and
+#: evidence_model_ner both take ``spacy``, or ``spacy`` and ``gliner``, and nothing else.  The other four families
 #: are emitted by their own dedicated steps (evidence_keywords, evidence_anchors,
-#: identity_snap), so naming one as a component would declare a producer twice.
+#: identity_snap), so naming one there would declare a producer twice.
 DETECTOR_FAMILIES: tuple = ("spacy", "gliner")
+
+#: The detectors a step runs with one model at a time. The others take a list, whose votes the bundle's
+#: ``ner_models.merge`` arbitrates.
+ONE_MODEL_DETECTORS: tuple = ("gliner",)
+#: The detectors whose models are installed as packages: each needs its archive's address and hash beside its name.
+PACKAGED_DETECTORS: tuple = ("spacy",)
 
 
 def is_family(family_id: str) -> bool:

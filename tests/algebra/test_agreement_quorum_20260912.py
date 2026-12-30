@@ -38,7 +38,7 @@ from kgspin_core.capabilities.contracts import ObservationPolicy
 #: What blueprint sets in v6.3.12: `quorum_min_families: 1`.  The count is now a
 #: floor on BREADTH and the mass test is what decides; a 1 makes that explicit
 #: rather than leaving a second gate half-armed.
-POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 
 #: The artifact of record's own per-type floors — `ontology.<T>.confidence_floor`
 #: is 0.5 for all four types in financial-v6.3.11 (59ed234b).  Core holds none of
@@ -215,7 +215,7 @@ def test_the_count_half_still_binds_where_the_artifact_asks_for_breadth():
     quietly unreachable — a gate nobody can arm is a gate that has been removed
     without anyone saying so.
     """
-    strict = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+    strict = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
     verdict = observe(_ipad_array(), strict, Calibrator(WEIGHTS),
                       object_id="default:ipad", type_confidence_floor=FLOORS)
     gate = _quorum(verdict)

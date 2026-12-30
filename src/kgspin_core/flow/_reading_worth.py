@@ -5,14 +5,13 @@ what that reading itself read:
 
 ``worth = max(0, weight x confidence - what speaks against it)``
 
-The weight is the producer's own on a summed floor and 1 on a floor per source. Five things can speak against a reading.
-One takes it to 0:
+The weight is the producer's own on a summed floor and 1 on a floor per source. Seven things can speak against a reading,
+each at a weight the bundle declares:
 
+* ``denial``, ``speculation``: the sentence says that the reading is not so ("did not acquire", "failed to acquire"), or
+  only that it might be ("may acquire") (:mod:`._assertion`). Asked of every reading.
 * ``contrast``: the reading stands across a contrast ("rather than", "instead of"), its parts partly among the words
   the phrase introduces and partly not (:mod:`._contrast`). Asked of every reading.
-
-The others count at a weight the bundle declares:
-
 * ``licensing_cue``: a declared trigger word formed the reading and does not license it: the word and both endpoints do
   not stand in one clause (:func:`licence`). In a flow with no parse, where no contrast can be read, a contrast phrase
   right before the word costs it the licence too. A reading no trigger word
@@ -33,6 +32,7 @@ from __future__ import annotations
 
 from typing import Any, Collection, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
+from kgspin_core.flow import _assertion as _AS
 from kgspin_core.flow import _contradictors as _CD
 from kgspin_core.flow import _contrast as _CT
 from kgspin_core.flow import _formations as _FM
@@ -41,12 +41,13 @@ from kgspin_core.flow import _rel_producers as _RP
 #: The elements a declared trigger word forms; only these have a licence to lose.
 TRIGGER_ELEMENTS = frozenset({_FM.ANCHOR_TOKEN, _FM.CUE_TOKENS, _FM.LIST_HEADER})
 
+DENIAL, SPECULATION = _AS.DENIAL, _AS.SPECULATION
 CONTRAST = "contrast"
 LICENSING = "licensing_cue"
 CLAUSE_LICENCE = "clause_licence"
 CONTRADICTOR = "contradictor"
 #: The names a reading's ``against`` may hold.
-TERMS: Tuple[str, ...] = (CONTRAST, LICENSING, CLAUSE_LICENCE, CONTRADICTOR, _RP.DISTANCE_SIGNAL)
+TERMS: Tuple[str, ...] = (DENIAL, SPECULATION, CONTRAST, LICENSING, CLAUSE_LICENCE, CONTRADICTOR, _RP.DISTANCE_SIGNAL)
 
 Span = Tuple[int, int]
 SEATS = ("subject", "object")
@@ -151,13 +152,16 @@ class Judge:
         self.floors, self.summed = sb._rel_confidence_floors(bundle), sb._rel_collapse_table(bundle)
         #: ``parses``: the flow parses its sentences, so a contrast in one can be read.
         self.contrasts = _CT.Contrasts(self.at, parses)
+        self.assertions = _AS.Assertions(self.contrasts, bundle)
         self._clause = sb._clause_licence_reader(state, bundle, predicates)
 
     def weights_against(self, predicate: str) -> Dict[str, Optional[float]]:
-        """The declared weight of each term; None for one with none (a contrast; a licence the bundle gives no weight),
+        """The declared weight of each term; None for a licence the bundle gives no weight,
         which takes the reading to 0."""
         spec = self._sb._seat_spec_of(self.bundle, predicate)
-        return {CONTRAST: None, LICENSING: self.at.policy(predicate).weight,
+        said, window = self.assertions.policy(predicate), self.at.policy(predicate)
+        return {DENIAL: said.denial_weight, SPECULATION: said.speculation_weight,
+                CONTRAST: window.contrast_weight, LICENSING: window.weight,
                 CLAUSE_LICENCE: self._sb._clause_licence_weight(self.bundle, predicate),
                 CONTRADICTOR: float(spec.weights.get(CONTRADICTOR) or 0.0) if spec is not None else 0.0,
                 _RP.DISTANCE_SIGNAL: self._sb._distance_weight(self.bundle, predicate) or 0.0}
@@ -173,6 +177,9 @@ class Judge:
             start, end = self.at.stretch(reading)
             text = self.at.text[start:end] or text
             apart = _FM.sentences_apart(reading)
+            said = self.assertions.against(rel, reading)
+            if said is not None:
+                out[said["kind"]] = 1, said
             across = self.contrasts.denies(rel, reading)
             if across is not None:
                 out[CONTRAST] = 1, across
@@ -225,12 +232,11 @@ class Judge:
         out = []
         for record, producer, stated, undeclared in readings:
             source = _RP.source_for(producer) if producer else None
+            confidence, basis = _RP.judged_at(producer, stated)
             if summed is not None:
-                confidence, basis = _RP.weighed_as(producer, stated, summed[2])
                 weight = float(summed[0].get(producer, 0.0))
             else:
-                confidence = _RP.UNDECLARED_ON_A_SOURCE_FLOOR[source] if undeclared else stated
-                basis, weight = "carried", 1.0
+                weight = 1.0
             found = self._found(rel, record, declared)
             against = {t: (weight if declared[t] is None else round(declared[t] * much, 6))
                        for t, (much, _why) in found.items()}
@@ -250,5 +256,5 @@ def stamp(rel: Dict[str, Any], judged: Sequence[Judged]) -> None:
                                    for j in judged]
 
 
-__all__: Sequence[str] = ("CLAUSE_LICENCE", "CONTRADICTOR", "CONTRAST", "LICENSING", "TERMS", "TRIGGER_ELEMENTS", "Judge", "Judged",
+__all__: Sequence[str] = ("CLAUSE_LICENCE", "CONTRADICTOR", "CONTRAST", "DENIAL", "LICENSING", "SPECULATION", "TERMS", "TRIGGER_ELEMENTS", "Judge", "Judged",
                           "Text", "licence", "stamp")

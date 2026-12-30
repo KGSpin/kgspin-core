@@ -166,6 +166,17 @@ class ParserFacts:
         return self._compile("clitic_gap", lambda a, s: f"{a}{s}?(?![^\\W_])")
 
     @property
+    def clitic_written(self) -> Any:
+        """A possessive clitic written with its letters at a word end; the bare apostrophe of "Holdings'" is not one."""
+        return self._compile("clitic_written", lambda a, s: f"{a}{s}\\b")
+
+    @property
+    def clause_ends(self) -> str:
+        """The characters that keep what follows out of the phrase before it: the clause breaks (``clause_licence``)
+        and the insertion's delimiter (``clause_insertion``)."""
+        return self.punct["clause_licence"] + self.punct["clause_insertion"]
+
+    @property
     def clitic_mid(self) -> Any:
         """A possessive clitic INSIDE a span, followed by whitespace and more text: after a word character or an
         abbreviation's period ("<X> Inc.'s <Y>"), or the apostrophe alone after a word that ends in the clitic's own

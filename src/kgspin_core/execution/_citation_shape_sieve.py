@@ -25,12 +25,11 @@ name". It is also **arXiv-scoped**: 0 hits on EDGAR.
 CONFIG — ``entity_constraints.precision_pass.citation_shape_sieve``
 -------------------------------------------------------------------
 ``enabled``            bool, default False (⇒ byte-identical parity)
-``reject_pattern``     list[str] — regular expressions; a relationship endpoint
-                       matching ANY of them is refused. The proposal's value is
-                       ``\\bet\\s+al\\b\\.?``. **A bare string stays legal**
-                       (the v6.3.2 spelling): schema v6.3.3 widens the field to a
-                       list and core normalises both, so a mechanism never learns
-                       that a field has two shapes.
+``reject_pattern``     list of ``{key, pattern, meaning, enabled}`` records, the
+                       shape every pattern list has (a language-pack list is
+                       referenced with ``{ref}``, one entry of it is switched
+                       off with ``{not: <key>}``). A relationship endpoint an
+                       enabled pattern matches, ignoring case, is refused.
                        EMPTY (or absent) with the lever ARMED is announced as
                        ``lexicon_empty`` — see :mod:`._precision_levers`.
 ``observed_surfaces``  list[str] — FIXTURES, not a shipping list. The proposal
@@ -54,7 +53,7 @@ from __future__ import annotations
 # RAISES, so that read took its ``{}`` default on every native run: this lever —
 # built, measured and reviewed on 2026-08-08 — was inert on the engine we ship,
 # silently, for a month. The read is now PER PREDICATE, off
-# ``relationships.<REL>.precision``, and the legacy read is DELETED rather than
+# ``RelationshipView.precision``, and the legacy read is DELETED rather than
 # kept as a fallback. Two homes answering on different paths is exactly what
 # made a working lever look like one nobody had turned on.
 #
@@ -63,7 +62,7 @@ from __future__ import annotations
 # ---------------------------------------------------------------------------
 import re
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple
+from typing import Any, Mapping, Optional, Tuple
 
 from ._native_precision import edge_precision_block as _precision_block
 
@@ -111,24 +110,19 @@ def policy_from_bundle(bundle: Any, predicate: Optional[str] = None) -> Citation
     if not isinstance(block, dict):
         block = {}
 
-    # BOTH SPELLINGS, normalised here. v6.3.2 declared one string; v6.3.3
-    # declares a list. The mechanism below sees a tuple either way, because a
-    # mechanism that knows a field has two shapes is a mechanism that will one
-    # day handle one of them and not the other.
-    raw = block.get("reject_pattern")
-    raw_list = [raw] if isinstance(raw, (str, bytes)) else list(raw or ())
     patterns = []
-    for entry in raw_list:
-        if not str(entry).strip():
+    for entry in block.get("reject_pattern") or ():
+        if not (isinstance(entry, Mapping) and isinstance(entry.get("pattern"), str)):
+            raise CitationPatternError(
+                f"citation_shape_sieve.reject_pattern holds {entry!r}; an entry is a {{key, pattern, meaning, enabled}} "
+                "record")
+        if not entry.get("enabled", True):
             continue
         try:
-            patterns.append(re.compile(str(entry), re.IGNORECASE))
+            patterns.append(re.compile(entry["pattern"], re.IGNORECASE))
         except re.error as exc:
             raise CitationPatternError(
-                "relationships.<REL>.precision.citation_shape_sieve."
-                f"reject_pattern is not a compilable regular expression "
-                f"({entry!r}): {exc}"
-            ) from exc
+                f"citation_shape_sieve.reject_pattern: {entry['pattern']!r} is not a regular expression: {exc}") from exc
 
     surfaces = tuple(
         str(item) for item in (block.get("observed_surfaces") or ()) if str(item)

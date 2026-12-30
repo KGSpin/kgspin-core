@@ -28,7 +28,7 @@ whole-surface veto, and every sentence it was the registrant's only span in
 loses its referent. Declaring the HEAD NOUN and qualifying the residue makes
 both surfaces reach the same anchor.
 
-THE QUALIFICATION IS THE WHOLE SAFETY ARGUMENT. ``use: resolve`` makes a match
+THE QUALIFICATION IS THE WHOLE SAFETY ARGUMENT. A self-reference makes a match
 a MENTION OF THE REGISTRANT, so a false positive relabels another company as
 the filer in every document:
 
@@ -59,7 +59,6 @@ __all__ = [
     "ANCHOR_QUALIFIED",
     "DEFINITE_DETERMINERS_BLOCK",
     "DETERMINER_BLOCK_ABSENT",
-    "FUNCTION_WORDS_BLOCK",
     "INDEFINITE_DETERMINERS_BLOCK",
     "POSSESSIVE_CLITICS",
     "RESIDUE_CONTENT_WORD",
@@ -86,7 +85,7 @@ __all__ = [
 # `function_words`, which every artifact in the fleet already inlines.
 #
 # THE QUALIFICATION IS THE WHOLE SAFETY ARGUMENT, and it is strictly stronger
-# than eliding a determiner. `use: resolve` makes a match a MENTION OF THE
+# than eliding a determiner. A self-reference makes a match a MENTION OF THE
 # REGISTRANT, so a false positive relabels another company as the filer in
 # every document. Under this rule:
 #
@@ -139,39 +138,7 @@ __all__ = [
 # than silent because "the block was not there" and "the residue was not a
 # determiner" are different runs and only one of them is a content gap.
 
-# ===========================================================================
-# THE FALLBACK IS THE PRE-AMENDMENT CLASS
-# ===========================================================================
-#
-# AMENDMENT-2 read "absent block" as "absent residue class" and fell straight
-# to EXACT MATCH. That is the right reading of ONE block and the wrong reading
-# of the CHANGE: every artifact compiled against a pre-6.2.0 pack still inlines
-# `function_words`, which is the class this qualification read BEFORE the
-# amendment, and it carries `the`. Falling past it did not make the engine
-# stricter — it made `the Company` stop being the registrant on every artifact
-# on the wire, which births `the company` as an entity of its own and forms
-# junk edges off it (measured on AAPL/v6.3.8: `the company --competes_with-->`
-# the registrant, and the registrant `--offers--> the company`).
-#
-# So the ladder is THREE rungs, most specific first, and each rung is a class
-# the ARTIFACT declared:
-#
-#   1. `definite_determiners` — AMENDMENT-2's class, the right one.
-#   2. `function_words`       — the PRE-AMENDMENT class, when (1) is absent.
-#   3. nothing                — exact match, when the artifact carries neither.
-#
-# A hop that changes a residue class must not, on the artifacts that have not
-# hopped yet, be WEAKER than the behaviour it replaced. Rung 2 is what makes
-# the hop additive; it is ledgered (`residue_class_fallback`) so a reader never
-# has to infer which rung a run stood on, and rung 3 keeps saying so with
-# `determiner_block_absent` exactly as before.
-
-#: The pack block the PRE-AMENDMENT-2 qualification read. Kept as a name
-#: because the ledger's `bundle_key` for the old path still has to be spellable
-#: while artifacts without the determiner blocks are on the wire.
-FUNCTION_WORDS_BLOCK = "function_words"
-
-#: The residue class (AMENDMENT-2), and the class that splits its refusal.
+#: The residue class, and the class that splits its refusal.
 DEFINITE_DETERMINERS_BLOCK = "definite_determiners"
 INDEFINITE_DETERMINERS_BLOCK = "indefinite_determiners"
 
@@ -185,16 +152,9 @@ RESIDUE_NOT_FUNCTION_WORD = "residue_not_function_word"
 RESIDUE_INDEFINITE = "indefinite"
 RESIDUE_CONTENT_WORD = "content_word"
 
-#: The artifact's pack carries no residue vocabulary AT ALL — neither the
-#: determiner class nor the function words — so the anchor must be the whole
-#: surface. Emitted once per run by the caller, never per surface.
+#: The artifact's pack writes no definite determiner, so the anchor must be the
+#: whole surface. Emitted once per run by the caller, never per surface.
 DETERMINER_BLOCK_ABSENT = "determiner_block_absent"
-
-#: Rung 2 of the ladder: the artifact carries no
-#: `definite_determiners`, so the residue class FELL BACK to the
-#: pre-AMENDMENT-2 class the artifact does inline, `function_words`. Emitted
-#: once per run by the caller, never per surface.
-RESIDUE_CLASS_FALLBACK = "residue_class_fallback"
 
 #: Possessive clitics, admitted in the residue beside the function words. They
 #: are INFLECTION rather than vocabulary — a bound morpheme marking the
@@ -270,13 +230,14 @@ def _find(words: Sequence[str], needle: Sequence[str]) -> int:
 
 @dataclass(frozen=True)
 class SelfReferenceAnchorMatcher:
-    """Declared self-reference tokens as ANCHORS, qualified by function words."""
+    """Declared self-reference tokens as ANCHORS, qualified by definite determiners."""
 
     #: Declared tokens as word lists, LONGEST FIRST so the most specific
     #: declaration wins where two overlap.
     declared: Tuple[Tuple[str, ...], ...] = ()
+    #: The pack's function words, for the callers that judge a name by its words; no part of the residue class.
     function_words: FrozenSet[str] = frozenset()
-    #: AMENDMENT-2 — the residue class, and the class that names its refusal.
+    #: The residue class, and the class that names its refusal.
     definite_determiners: FrozenSet[str] = frozenset()
     indefinite_determiners: FrozenSet[str] = frozenset()
     #: a ``case: sensitive`` declaration: its folded word list ->
@@ -288,52 +249,9 @@ class SelfReferenceAnchorMatcher:
         return bool(self.declared)
 
     @property
-    def determiners_declared(self) -> bool:
-        """Does the artifact's pack carry the AMENDMENT-2 residue class?
-
-        FALSE is the state every artifact compiled before the determiner blocks
-        is in. It still decides the REFUSAL SPLIT — `indefinite` versus
-        `content_word` needs the two determiner classes and cannot be made
-        without them — but since the fallback ladder it no longer decides the
-        residue class: that is :attr:`residue_class_block`, which falls back to
-        the artifact's `function_words` before it falls to exact match.
-        """
-        return bool(self.definite_determiners)
-
-    @property
-    def residue_class_block(self) -> Optional[str]:
-        """WHICH declared block this run qualifies against, or ``None``.
-
-        The fallback ladder, and the one place that decides it: the
-        determiners when the artifact carries them, the pre-AMENDMENT-2
-        `function_words` when it does not, and ``None`` — exact match — when it
-        carries neither. Every ledger line that names a class asks this, so the
-        message, the `bundle_key` and the words actually admitted can never
-        disagree about the rung the run stood on.
-        """
-        if self.definite_determiners:
-            return DEFINITE_DETERMINERS_BLOCK
-        if self.function_words:
-            return FUNCTION_WORDS_BLOCK
-        return None
-
-    @property
-    def residue_class_fell_back(self) -> bool:
-        """Is this run on rung 2 — `function_words` for want of determiners?"""
-        return self.residue_class_block == FUNCTION_WORDS_BLOCK
-
-    @property
     def residue_class(self) -> FrozenSet[str]:
-        """What the residue may contain, from whichever rung applies.
-
-        The determiners once they exist; the artifact's `function_words` while
-        they do not (the class this read before AMENDMENT-2,
-        and the reason `the Company` resolves on a pre-6.2.0 pack); nothing
-        when the artifact declares neither, which is exact match.
-        """
-        if self.definite_determiners:
-            return self.definite_determiners
-        return self.function_words
+        """What the residue may contain: the declared definite determiners, nothing (exact match) when none are."""
+        return self.definite_determiners
 
     @classmethod
     def build(cls, declared: Iterable[str], function_words: Iterable[str],
@@ -440,7 +358,7 @@ def anchor_matcher_from_bundle(bundle: Any) -> SelfReferenceAnchorMatcher:
     reader = "anchor_matcher_from_bundle"
     return SelfReferenceAnchorMatcher.build(
         bundle.protagonist.self_reference or (),
-        lists.require(FUNCTION_WORDS_BLOCK, reader=reader),
+        lists.require("function_words", reader=reader),
         lists.require(DEFINITE_DETERMINERS_BLOCK, reader=reader),
         lists.require(INDEFINITE_DETERMINERS_BLOCK, reader=reader),
         sensitive=getattr(bundle.protagonist, "self_reference_sensitive", ()) or (),

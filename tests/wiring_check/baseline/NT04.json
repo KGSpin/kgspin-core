@@ -1,0 +1,52 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Jessa Marrow",
+   "type": "PERSON",
+   "confidence": null,
+   "span": [
+    4,
+    16
+   ]
+  },
+  {
+   "name": "Kellmont Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    39,
+    59
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Jessa Marrow",
+   "predicate": "holds_position_at",
+   "object": "Kellmont Corporation",
+   "confidence": 0.9463,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 3,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "director",
+     "raw": "director",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

@@ -19,9 +19,7 @@ PIN = "a" * 64
 
 def _entry():
     return nm.NerModelEntry(name="en_core_web_sm", version="3.8.0", artifact_sha256=PIN, artifact_url=URL,
-                            language="en", roles=("syntax", "ner"), load_overrides={},
-                            overrides_sha256=nm.canonical_overrides_sha256({}), license="MIT",
-                            attribution_notice="", label_set=(), label_map={})
+                            roles=("syntax", "ner"))
 
 
 class _Dist:

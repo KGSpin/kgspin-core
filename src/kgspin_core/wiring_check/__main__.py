@@ -1,6 +1,7 @@
 """Command line of the wiring check.
 
     python -m kgspin_core.wiring_check coverage [--blueprint DIR] [--json FILE]
+    python -m kgspin_core.wiring_check responses [--blueprint DIR] [--fields TEXT ...]
     python -m kgspin_core.wiring_check lorem    [--blueprint DIR] [--flow NAME] [--record] [--json FILE]
                                                 [--markdown FILE]
 
@@ -22,12 +23,17 @@ import tempfile
 from pathlib import Path
 
 from .bed import BedError, load_bed
-from .coverage import check_coverage
+from .coverage import ACCEPTED, CONTAINER, NOT_ENGINE, CoverageReport, check_coverage, schema_slot_docs
+from .reads import Reads, asked_at_load
+from .responses import Bench, load_responses, measure, write_responses
 from .runner import run_lorem
 
 CORE_ROOT = Path(__file__).resolve().parents[3]
 KNOWN_GAPS = Path("tests/wiring_check/field-coverage-known-gaps.json")
 BASELINE = Path("tests/wiring_check/baseline")
+RESPONSES = Path("tests/wiring_check/field-responses.json")
+DEBT = Path("tests/wiring_check/field-debt.json")
+DEBT_FORMAT = "kgspin-field-debt/1"
 KNOWN_GAPS_FORMAT = "kgspin-wiring-known-gaps/2"
 #: the ordinary-word lexicon kgspin-blueprint ships (WordNet 3.0); the lorem check's default when none is given
 BLUEPRINT_LEXICON = Path("references/lexicon/wordnet-3.0")
@@ -71,13 +77,57 @@ def load_known_gaps(path: Path) -> dict:
     return dict(doc.get("fields") or {})
 
 
+def load_debt(path: Path) -> dict:
+    """The fields no passage is known to prove: ``{format, max, fields}``."""
+    if not path.is_file():
+        raise BedError(f"no debt list at {path}")
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if doc.get("format") != DEBT_FORMAT:
+        raise BedError(f"the debt list {path} is format {doc.get('format')!r}, not {DEBT_FORMAT}")
+    return doc
+
+
+def full_coverage(core: Path, blueprint_root: Path, known_gaps: dict) -> CoverageReport:
+    """The field-coverage check with the records this repository keeps for it."""
+    bed = load_bed(blueprint_root)
+    return check_coverage(blueprint_root=blueprint_root, core_root=core, known_gaps=known_gaps,
+                          responses=load_responses(core / RESPONSES), debt=load_debt(core / DEBT),
+                          reads=asked_at_load(bed.compiled))
+
+
+def cmd_responses(a) -> int:
+    """Measure which fields move a passage's graph, and record it. The debt list is edited by hand from the result."""
+    core, blueprint_root = Path(a.core_root), _blueprint(a.blueprint, Path(a.core_root))
+    bed = load_bed(blueprint_root)
+    rep = check_coverage(blueprint_root=blueprint_root, core_root=core, known_gaps=load_known_gaps(core / KNOWN_GAPS))
+    wanted = [f.field for f in rep.fields if f.status not in (NOT_ENGINE, CONTAINER, ACCEPTED) and f.passages
+              and (not a.fields or any(text in f.field for text in a.fields))]
+    texts = schema_slot_docs(blueprint_root / rep.inputs["schema"].replace(".surface.json", ".yaml"), wanted)
+    out = core / RESPONSES
+    kept = load_responses(out) if out.is_file() and a.fields else {}
+    bench = Bench(bed, core, Path(a.work) if a.work else Path(tempfile.mkdtemp(prefix="kgspin-responses-")),
+                  ordinary_lexicon=_ordinary_lexicon(None, blueprint_root),
+                  relationship_fields_data=_fields_data(None, blueprint_root))
+    flows = [bed.flow, *(bed.flow_variant(name) for name in a.flows)]
+    found = measure(bench, {f: str((texts.get(f) or {}).get("value") or "") for f in wanted}, flows, tries=a.tries,
+                    say=lambda line: print(line, flush=True))
+    # a field the schema no longer has leaves the record
+    old = {k: v for k, v in (kept.get("fields") or {}).items() if k not in wanted and k in {f.field for f in rep.fields}}
+    reads = Reads({tuple(p.split("/")) for p in kept.get("reads") or ()} | bench.reads.declared, bench.reads.undeclared)
+    write_responses(out, schema_version=rep.schema_version, found={**old, **found}, reads=reads)
+    print(f"{len(found)} of {len(wanted)} fields move a graph; {bench.runs} runs; recorded in {out}")
+    for path in sorted("/".join(p) for p in reads.undeclared):
+        print(f"FAIL the engine asks a bundle for {path}, which the schema does not declare", file=sys.stderr)
+    return 1 if reads.undeclared else 0
+
+
 def cmd_coverage(a) -> int:
     core = Path(a.core_root)
     what = "the accepted list"
     try:
         known_gaps = load_known_gaps(core / a.known_gaps)
-        what = "the lorem bed"
-        rep = check_coverage(blueprint_root=_blueprint(a.blueprint, core), core_root=core, known_gaps=known_gaps)
+        what = "the lorem bed and its records"
+        rep = full_coverage(core, _blueprint(a.blueprint, core), known_gaps)
     except BedError as exc:
         print(f"FAIL {what}: {exc}", file=sys.stderr)
         return 1
@@ -87,13 +137,13 @@ def cmd_coverage(a) -> int:
     print(f"field coverage, schema {rep.schema_version}, flow {rep.flow}:")
     print(f"  behavioural fields:          {c['behavioural_fields']}  (of {c['schema_fields']} schema fields; not "
           f"counted: {c['not_engine']} outside the engine, {c['containers']} containers)")
-    print(f"  tagged by a passage and read on the flow:                   {c['tagged_and_read_on_flow']}")
-    print(f"  tagged by a passage, read site known only at block level:   {c['read_site_block_level_only']}")
+    print(f"  move a passage's graph:      {c['moves_a_graph']}  ({c['moves_only_a_number']} only a confidence)")
+    print(f"  known debt:                  {c['known_debt']}  (tagged and read; no passage's graph is known to move)")
     print(f"  accepted, by class:          {c['accepted']}  ("
           + ", ".join(f"{k} {n}" for k, n in c["accepted_by_class"].items()) + ")")
     print(f"  failing:                     {c['failing']}")
-    print(f"  read sites on the flow:      {c['mechanisms_covered']}/{c['mechanisms']} reached by a field tagged by a "
-          "passage and read there")
+    print(f"  read sites on the flow:      {c['mechanisms_covered']}/{c['mechanisms']} reached by a field that "
+          "moves a passage's graph")
     for f in rep.failing:
         print(f"  FAIL {f.field}: {', '.join(f.failures)}")
     for p in rep.problems:
@@ -121,7 +171,7 @@ def cmd_lorem(a) -> int:
                     ordinary_lexicon=_ordinary_lexicon(a.ordinary_lexicon, bed.blueprint_root),
                     relationship_fields_data=_fields_data(a.relationship_fields_data, bed.blueprint_root))
     if a.coverage:
-        cov = check_coverage(blueprint_root=bed.blueprint_root, core_root=core, known_gaps=known_gaps)
+        cov = full_coverage(core, bed.blueprint_root, known_gaps)
         res.report.coverage = {"counts": cov.counts(), "summary": cov.summary(), "ok": cov.ok}
     if a.json:
         res.report.write_json(Path(a.json))
@@ -157,6 +207,13 @@ def main(argv=None) -> int:
     c.add_argument("--known-gaps", default=str(KNOWN_GAPS))
     c.add_argument("--json")
     c.set_defaults(fn=cmd_coverage)
+    re_ = sub.add_parser("responses", help="change each field alone and record which passage's graph moves")
+    re_.add_argument("--fields", nargs="*", default=(), metavar="TEXT", help="only the fields whose path has this text")
+    re_.add_argument("--flows", nargs="*", default=("lorem_rapid", "lorem_fan_out"), metavar="NAME",
+                     help="the bed's flow variants to try after its own flow")
+    re_.add_argument("--tries", type=int, default=60, help="the most runs to spend on one field")
+    re_.add_argument("--work", default=None, help="scratch folder (default: a temp dir)")
+    re_.set_defaults(fn=cmd_responses)
     lo = sub.add_parser("lorem", help="extract every lorem passage; compare with the baselines; score")
     lo.add_argument("--flow", default=None, metavar="NAME",
                     help="run every passage on this flow variant of the bed (flow/variants/NAME.FLOW.yaml) in place of "

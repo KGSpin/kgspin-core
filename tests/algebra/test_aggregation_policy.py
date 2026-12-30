@@ -63,6 +63,7 @@ def test_a_policy_without_aggregation_still_validates():
         "abstention": ["UNKNOWN", "AMBIGUOUS"],
         "protection": [],
         "k_truncation": 5,
+        "cut_name_master_min_families": 1,
     }, where="test")
     assert p.aggregation == "family_collapsed"
 
@@ -73,7 +74,7 @@ def test_an_unknown_aggregation_is_refused():
             "quorum_min_families": 2,
             "dominance": {"test": "ratio", "threshold": 1.25},
             "abstention": ["UNKNOWN"], "protection": [], "k_truncation": 5,
-            "aggregation": "vibes",
+            "cut_name_master_min_families": 1, "aggregation": "vibes",
         }, where="test")
     assert "aggregation" in str(e.value)
 
@@ -190,7 +191,7 @@ def test_calibration_applies_the_weight_multiplicatively_and_never_clamps_zero()
 def test_a_family_weighted_zero_cannot_settle_a_candidate_alone():
     """(b) 0.0 -> no mass: the type is not a claim, so the candidate abstains."""
     from kgspin_core.algebra.observation import STATE_TYPED, STATE_UNKNOWN, observe  # noqa: PLC0415
-    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
     dead = observe(_one("spacy"), policy, Calibrator(_weights(spacy=0.0)))
     assert dead.state == STATE_UNKNOWN and dead.distribution == () and dead.active_families == ()
     dropped = [e for e in dead.events if e.mechanism == "aggregation_policy" and e.outcome == "refused"]
@@ -201,7 +202,7 @@ def test_a_family_weighted_zero_cannot_settle_a_candidate_alone():
 
 def test_a_zero_weighted_family_beside_a_live_one_leaves_the_live_one_carrying_it():
     from kgspin_core.algebra.observation import STATE_TYPED, observe  # noqa: PLC0415
-    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
     arr = MarkerArray()
     for family in ("spacy", "gliner"):
         arr.append(EvidenceMarker(source_id=family, family=family, type_name="COMPANY", raw_score=1.0,
@@ -217,7 +218,7 @@ def test_the_weight_is_only_a_lever_where_the_type_competes():
     only when the candidate's universe holds a COMPETING type. With one type the
     dominance test is uncontested at every magnitude."""
     from kgspin_core.algebra.observation import observe  # noqa: PLC0415
-    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
     alone = {w: observe(_one("spacy"), policy, Calibrator(_weights(spacy=w))) for w in (0.25, 0.5, 0.75, 1.0)}
     assert {(v.state, v.type_name) for v in alone.values()} == {("typed", "COMPANY")}
     assert {v.dominance for v in alone.values()} == {float("inf")}, "uncontested at every magnitude"

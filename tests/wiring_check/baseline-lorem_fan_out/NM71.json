@@ -1,0 +1,65 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brask Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    40,
+    57
+   ]
+  },
+  {
+   "name": "Halden Foundry",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    59,
+    73
+   ]
+  },
+  {
+   "name": "Halden Foundry and Steel Works",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    30
+   ]
+  },
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    83,
+    100
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Halden Foundry",
+   "predicate": "acquired",
+   "object": "Orvik Corporation",
+   "confidence": 0.984,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Halden Foundry and Steel Works",
+   "predicate": "acquired",
+   "object": "Brask Corporation",
+   "confidence": 0.984,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

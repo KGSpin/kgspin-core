@@ -36,6 +36,7 @@ POLICY = ObservationPolicy(
     abstention=("UNKNOWN", "AMBIGUOUS"),
     protection=("identity_confirmed_entropy_lock",),
     k_truncation=5,
+    cut_name_master_min_families=1,
 )
 
 LEASHES = ReEntryLeashes(
@@ -97,7 +98,7 @@ def test_the_pool_abstains_rather_than_typing_when_no_verdict_is_available():
     Typing anyway would convert an honest abstention into a verdict -- the
     precise failure the T3 abstention envelope exists to catch.
     """
-    narrow = ObservationPolicy(2, "ratio", 1.25, ("AMBIGUOUS",), (), 5)
+    narrow = ObservationPolicy(2, "ratio", 1.25, ("AMBIGUOUS",), (), 5, 1)
     markers = array(EvidenceMarker("spacy", "spacy", "COMPANY", 0.9))
     with pytest.raises(ObservationError, match="abstention"):
         observe(markers, narrow, calibrator())
@@ -146,7 +147,7 @@ def test_double_retraction_is_an_error_not_a_no_op():
 def test_the_full_distribution_survives_k_truncation():
     """keep_distribution is an invariant; k_truncation bounds only the universe
     CARRIED FORWARD."""
-    tight = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 1)
+    tight = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 1, 1)
     markers = array(
         EvidenceMarker("spacy", "spacy", "COMPANY", 0.9),
         EvidenceMarker("kw:inc", "keyword", "COMPANY", 0.9),
@@ -278,6 +279,7 @@ def test_strictly_improving_refuses_an_equal_mass_challenger():
         abstention=("UNKNOWN", "AMBIGUOUS"),
         protection=(),
         k_truncation=5,
+        cut_name_master_min_families=1,
     )
     flat = Calibrator({t: {f: 1.0 for f in ("spacy", "gliner", "keyword", "anchor")}
                        for t in ("COMPANY", "PERSON")})

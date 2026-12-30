@@ -20,26 +20,14 @@
    ]
   },
   {
-   "name": "Orchard",
-   "type": "COMPANY",
+   "name": "Orchard Opal Engine",
+   "type": "COMMERCIAL_OFFERING",
    "confidence": null,
    "span": [
-    0,
-    7
+    38,
+    57
    ]
   }
  ],
- "relationships": [
-  {
-   "subject": "Orchard",
-   "predicate": "offers",
-   "object": "Opal Engine",
-   "confidence": 0.3,
-   "sources": [
-    "construction"
-   ],
-   "support": 2,
-   "formation": "compound_formation"
-  }
- ]
+ "relationships": []
 }

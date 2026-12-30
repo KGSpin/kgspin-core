@@ -2,11 +2,11 @@
  "format": "kgspin-wiring-graph/1",
  "entities": [
   {
-   "name": "Chairman Orrin Arland",
+   "name": "Orrin Arland",
    "type": "CORPORATE_LEADER",
    "confidence": null,
    "span": [
-    0,
+    9,
     21
    ]
   },
@@ -20,5 +20,26 @@
    ]
   }
  ],
- "relationships": []
+ "relationships": [
+  {
+   "subject": "Orrin Arland",
+   "predicate": "holds_position_at",
+   "object": "Orvik Corporation",
+   "confidence": 0.9409,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "title",
+     "value": "Chairman",
+     "raw": "Chairman",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
 }

@@ -1,0 +1,56 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Belcot Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    18
+   ]
+  },
+  {
+   "name": "Chairman Jessa Marrow",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    29,
+    50
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Belcot Corporation",
+   "predicate": "bound_leader",
+   "object": "Chairman Jessa Marrow",
+   "confidence": 0.5,
+   "sources": [
+    "bind",
+    "cue_claim",
+    "model_proposal"
+   ],
+   "support": 3
+  },
+  {
+   "subject": "Chairman Jessa Marrow",
+   "predicate": "holds_position_at",
+   "object": "Belcot Corporation",
+   "confidence": 0.8772,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "is",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

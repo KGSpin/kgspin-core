@@ -6,7 +6,7 @@ in the domain, tunable."
 THE RISK THIS FILE EXISTS TO HOLD
 -----------------------------------
 M1-2 wires three levers to read their lists from
-``relationships.<REL>.precision`` and asks for a demo in which ``Memory`` is
+``relationship_defaults.precision`` (and a relationship's own) and asks for a demo in which ``Memory`` is
 refused as a generic endpoint. There is a four-word shortcut to that demo — a
 ``_DEFAULT_GENERIC_NOUNS`` frozenset in the sieve — and it would make the probe
 green, the ACTS transcript convincing, and the engine domain-bearing.

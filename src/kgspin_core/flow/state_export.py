@@ -90,7 +90,9 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from kgspin_core.algebra.markers import MarkerArray
 from kgspin_core.algebra.objects import TypedObject
+from kgspin_core.capabilities._types import KnobType
 from kgspin_core.flow.state import FlowState
+from kgspin_core.provenance.models_ran import ModelsRan, carried
 
 __all__ = [
     "STATE_EXPORT_VERSION", "STATE_EXPORT_SCHEMA", "STATE_EXPORT_ENV", "StateExportError",
@@ -117,7 +119,8 @@ STATE_EXPORT_SCHEMA = "kgspin.state_export"
 #: 1.6.0 (minor, additive; cut 0): ``entity_model_outputs`` (the
 #: chunk-level entity-model memo recorded so far, when the run bound one), which a
 #: ``text_delta`` replay is served from (kgspin_core.replay.entity_memo).
-STATE_EXPORT_VERSION = "1.6.0"
+#: 1.7.0 (minor, additive): ``models_ran``, the models the steps before the cut used.
+STATE_EXPORT_VERSION = "1.7.0"
 #: the first version that carries ``list_id`` (``mention_lists``)
 LIST_ID_SINCE = (1, 3)
 #: the first version whose co-member edges ride on the wire (no side list)
@@ -526,6 +529,9 @@ def export_state(state: FlowState, flow: Any, step_index: int, *,
         # dropped-label vote: carried only when collected, so every export without label votes is unchanged
         **({"model_label_spans": json.loads(json.dumps(state.model_label_spans))}
            if state.model_label_spans else {}),
+        # the votes on parts of compound names, which the readings are chosen on: carried only when there are any
+        **({"part_votes": json.loads(json.dumps(state.part_votes))} if state.part_votes else {}),
+        "models_ran": json.loads(json.dumps(state.models_ran.records)),
     }
     memory = {name: getattr(state, name) for name in RUN_MEMORY_ATTRS
               if getattr(state, name, None) is not None}
@@ -592,20 +598,19 @@ def _cut_key(flow: Any, at: int, bundle_data: Optional[Mapping[str, Any]],
                          doc_digest=(doc or {}).get("doc_digest"), compiled=bundle_data,
                          flow_steps=[s.capability.name for s in flow.steps], cut_index=at,
                          fmap=fmap, master=master)
-    # The surface layer runs before every boundary and, under v2, reads the whole
-    # linguistic pack (list_introducers included) and the identity fold — so a v2 cut is keyed by them and no
-    # state crosses arms. A v1 key carries none of them (v1 exports stay byte-identical) and so can never equal a
-    # v2 key. The per-predicate cue folds are bundle fields: the field-step map places `relationships.<REL>.cue_fold`
-    # at the anchor-scan step, so they key exactly the cuts after it (fold split).
-    if getattr(flow, "surface", "v2") != "v1":
-        # The merged vocabulary of the pack list (corporate_legal_forms included, so a change to the
-        # legal-form block moves the key). The single-pack key is read only until T11 refuses that shape at load.
-        from kgspin_core.flow.list_fields import surface_pack_source
-        vocab = surface_pack_source(bundle_data)
-        key.update(surface=flow.surface,
-                   surface_identity_fold=list(getattr(flow, "surface_identity_fold", ())),
-                   surface_pack_digest=hashlib.sha256(json.dumps(
-                       vocab, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest())
+    # The surface layer runs before every boundary and reads the whole linguistic pack (list_introducers and
+    # corporate_legal_forms included), so every cut is keyed by it. The per-predicate cue folds
+    # are bundle fields: the field-step map places `relationships.<REL>.cue_fold` at the anchor-scan step, so they key
+    # exactly the cuts after it.
+    from kgspin_core.flow.list_fields import surface_pack_source
+    vocab = surface_pack_source(bundle_data)
+    # Every cut is keyed by the parser too, and by the models of the steps before it.
+    key.update(syntax_model=(getattr(flow, "dependencies", None) or {}).get("syntax_model"),
+               models=[[s.capability.name, name, s.knobs[name]] for s in flow.steps[:at]
+                       for name, spec in s.capability.knobs.items()
+                       if name in s.knobs and spec.type in (KnobType.MODEL, KnobType.MODELS_BY_FAMILY)])
+    key.update(surface_pack_digest=hashlib.sha256(json.dumps(
+                   vocab, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest())
     return key
 
 
@@ -692,6 +697,8 @@ def rehydrate(doc: Mapping[str, Any]) -> FlowState:
     # decides every co-member pair as `refuse`.
     if doc.get("model_label_spans"):
         state.model_label_spans = [dict(r) for r in doc["model_label_spans"]]
+    state.part_votes = [dict(r) for r in doc.get("part_votes") or ()]
+    state.models_ran = ModelsRan(carried(doc.get("models_ran") or ()))
     if _version_tuple(doc.get("version")) >= LIST_ID_SINCE and "mention_lists" in doc:
         state.mention_lists = dict(doc.get("mention_lists") or {})
     else:
@@ -879,10 +886,14 @@ def resume_from_state(state: Any, bundle: Any, flow: Any, *,
 def graph_of(state: FlowState) -> Dict[str, Any]:
     """The graph exactly as ``scripts/spec/run_extract.py`` writes it into
     ``-output.json`` (``admitted_entities`` + ``relationships``)."""
+    from kgspin_core.flow.document_names import aliases_of, shown
+
+    aliases = aliases_of(state.get("entity_candidate"))
     return {
         "admitted_entities": [
-            {"surface": o.attributes["surface"], "span": o.attributes.get("span"),
+            {**shown(o), "span": o.attributes.get("span"),
              "verdict": o.verdict.state_label if o.verdict else None,
+             **({"aliases": aliases[o.object_id]} if o.object_id in aliases else {}),
              **({"evidence_offsets": o.attributes["evidence_offsets"]}
                 if o.attributes.get("evidence_offsets") else {}),
              **({"rule_provenance": o.attributes["rule_provenance"]}

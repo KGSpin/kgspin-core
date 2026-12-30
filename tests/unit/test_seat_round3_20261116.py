@@ -154,7 +154,7 @@ def test_a_member_of_a_detected_list_votes_object_at_the_trigger_site():
     """: the list unit's own rule, extended to the trigger site."""
     a, b, c = _cand("a", 0, 0, start=10, end=15), _cand("b", 0, 0, start=20, end=25), _cand("c", 0, 0, start=40, end=44)
     SC.apply_list_groups([a, b, c], [("L", [(10, 15), (20, 25)])])
-    SC.mark_detected_list_members([a, b, c])
+    SC.mark_detected_list_members([a, b, c], SC.OBJECT)
     assert a.raw[SC.OBJECT]["list_member"] == 1.0 and a.raw[SC.SUBJECT]["list_member"] == -1.0
     assert "list_member" not in c.raw[SC.OBJECT]
 
@@ -165,6 +165,6 @@ def test_a_noun_frame_vote_takes_precedence_over_the_list_vote():
     a.put(SC.SUBJECT, "anchor_complement", 1.0)
     a.put(SC.OBJECT, "anchor_complement", -1.0)
     SC.apply_list_groups([a, b], [("L", [(10, 15), (20, 25)])])
-    SC.mark_detected_list_members([a, b])
+    SC.mark_detected_list_members([a, b], SC.OBJECT)
     assert "list_member" not in a.raw[SC.OBJECT] and "list_member" not in a.raw[SC.SUBJECT]
     assert b.raw[SC.OBJECT]["list_member"] == 1.0

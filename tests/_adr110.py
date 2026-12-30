@@ -41,7 +41,7 @@ def pack_from_legacy(vocab: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
-#: The words fields surface v2 requires at bind (``flow/list_fields.LIST_FIELDS``, reader ``surface_v2``), declared
+#: The words fields the surface layer requires at bind (``flow/list_fields.LIST_FIELDS``, reader ``surface``), declared
 #: EMPTY for a literal pack double that does not supply them: the pack-shape view read an absent block as ``[]``; the
 #: declared shape refuses an absent field where a reader reads it, so the double declares them (``[]`` reads empty).
 SURFACE_WORDS_EMPTY = ("function_words", "abbreviations", "honorifics", "list_delimiters", "brand_symbols")

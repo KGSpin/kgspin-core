@@ -82,11 +82,11 @@ def _ambient_set():
 
 @pytest.fixture(scope="session", autouse=True)
 def _ambient_ner_models_session():
-    """bind the tests' DECLARED en_core_web_sm
+    """bind the tests' en_core_web_sm
     set (``tests/_ner_models_double.py``) for the whole session — session scope, so
     module- and class-scoped fixtures that run a flow see it too. Production binds
-    nothing ambient: a run's set comes from its artifact's ``ner_models`` block, and
-    an artifact that declares one overrides this binding (the executor binds its own)."""
+    nothing ambient: a run's set comes from its flow, and the executor binds it over
+    this one."""
     from kgspin_core.execution.ner_models import _ACTIVE
 
     token = _ACTIVE.set(_ambient_set())
@@ -97,7 +97,7 @@ def _ambient_ner_models_session():
 @pytest.fixture(autouse=True)
 def _ambient_ner_models(request):
     """``@pytest.mark.no_ambient_ner_models`` opts a test out: it sees what
-    production sees with no declaration (nothing bound)."""
+    production sees outside a run (nothing bound)."""
     if not request.node.get_closest_marker("no_ambient_ner_models"):
         yield
         return
@@ -187,17 +187,17 @@ def _ambient_parser_facts(request):
 def _ambient_relation_model_backend(request, monkeypatch):
     """The suite never loads the real relation model (relex, a large download): its builder is replaced by one that
     raises, so the proposer ledgers "the relation model is unavailable" and proposes nothing, as a run with no model
-    does. A test that wants proposals patches ``relation_model.BUILDERS["relex"]`` with a fake.
+    does. A test that wants proposals patches ``relation_model.get_relation_tool`` with a fake.
     ``@pytest.mark.real_relation_model_default`` opts a test out: it sees the production builder."""
     if request.node.get_closest_marker("real_relation_model_default"):
         yield
         return
     from kgspin_core.tools import relation_model
 
-    def _not_loaded_in_tests(cfg, entity_labels):  # noqa: ARG001 — the registry's (cfg, labels) signature
-        raise ImportError("the relation model is not loaded in the test suite (patch relation_model.BUILDERS)")
+    def _not_loaded_in_tests(cfg, entity_labels=()):  # noqa: ARG001 - the factory's signature
+        raise ImportError("the relation model is not loaded in the test suite (patch relation_model.get_relation_tool)")
 
-    monkeypatch.setattr(relation_model, "BUILDERS", {**relation_model.BUILDERS, "relex": _not_loaded_in_tests})
+    monkeypatch.setattr(relation_model, "get_relation_tool", _not_loaded_in_tests)
     yield
 
 

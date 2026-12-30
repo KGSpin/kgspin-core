@@ -1,0 +1,76 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Mirel Cadwin",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    91,
+    103
+   ]
+  },
+  {
+   "name": "Orla Vennick",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    34,
+    46
+   ]
+  },
+  {
+   "name": "Pell Strandor",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    61,
+    74
+   ]
+  },
+  {
+   "name": "Quorral Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Mirel Cadwin",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Orla Vennick",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Pell Strandor",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

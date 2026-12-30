@@ -3,8 +3,7 @@
 The probe of ``test_prd139_embedded_master_flow`` with ``embedded_master_factors.tail_common_penalty``
 declared TOP LEVEL (la-c43) and a fixture lexicon bound as ``ctx.services['ordinary_lexicon']``:
 
-* absent key: every embedded_master event and the outputs are byte-identical to a run that binds the
-  lexicon too (the lexicon is not read);
+* a factor of 1: no claim loses strength, with or without a lexicon bound;
 * declared: the claim event carries the remainder, its membership and lemma, and the pin; an entry
   remainder's strength is multiplied by the penalty; the summary names the lexicon;
 * declared with no lexicon bound: ``tail_lexicon_unavailable``, no penalty.
@@ -14,13 +13,13 @@ Peak ~2.4 GB (spaCy, as the T5 file): run under the host lock. Invented names on
 
 from __future__ import annotations
 
-import json
 
 import pytest
 
 from kgspin_core.execution._ordinary_lexicon import OrdinaryLexicon
 from tests.execution.test_prd139_tail_common_20261103 import make_lexicon
 from tests.flow.test_prd139_embedded_master_flow import FLOWS, MASTER, MAIN_ENTITY, _f, artifact, events
+from tests._starting_values import complete_bundle
 
 TEXT = ("Pellwater Corporation reported results for the year.\n\n"
         "Orlith Corporation Servers are sold to clients worldwide.\n\n"
@@ -33,11 +32,10 @@ def run(name, art, lexicon=None):
     from kgspin_core.flow.bindings import ALGEBRA_BINDINGS
     from kgspin_core.flow.compiler import compile_flow
     from kgspin_core.flow.executor import Executor
-    from kgspin_core.flow.native_bundle import NativeBundle
     from kgspin_core.flow.spine_bindings import SPINE_BINDINGS
     from tests.fixtures.unread_levers.synthetic import flow
 
-    bundle = NativeBundle(art)
+    bundle = complete_bundle(art)
     weights = {n: s.evidence_weights for n, s in bundle.ontology.items()
                if s.evidence_weights is not None}
     services = {"bundle": bundle,
@@ -57,11 +55,6 @@ def _tail_art(penalty=0.5):
     return art
 
 
-def _em(state):
-    return [json.dumps({"o": e.outcome, "i": e.inputs, "obj": e.object_id}, sort_keys=True, default=str)
-            for e in events(state)]
-
-
 def _claims(state):
     return {e.inputs["host"]: e.inputs for e in events(state, reason_code="embedded_master_claim")}
 
@@ -72,10 +65,12 @@ def lex(tmp_path_factory):
 
 
 @pytest.mark.parametrize("name", FLOWS)
-def test_absent_key_events_are_byte_identical_with_or_without_a_lexicon(name, lex):
-    plain, bound = run(name, artifact(cell=1.0)), run(name, artifact(cell=1.0), lexicon=lex)
-    assert _em(plain) == _em(bound)
-    assert not any("tail_" in line for line in _em(plain))
+def test_a_factor_of_one_takes_nothing_with_or_without_a_lexicon(name, lex):
+    def strengths(state):
+        return {host: claim["strength"] for host, claim in _claims(state).items()}
+    plain, bound = run(name, _tail_art(1.0)), run(name, _tail_art(1.0), lexicon=lex)
+    assert strengths(plain) == strengths(bound)
+    assert strengths(bound)[ENTRY_HOST] == strengths(bound)[OTHER_HOST]
 
 
 @pytest.mark.parametrize("name", FLOWS)

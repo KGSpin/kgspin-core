@@ -9,7 +9,6 @@ import pytest
 from kgspin_core.execution._mark_runs import compile_marks
 from kgspin_core.flow.spine_bindings import _mark_pattern, _normalize
 from kgspin_core.surface import dispatch as d
-from kgspin_core.surface.folds import FoldSet
 
 PACK = {"brand_symbols": ["(R)", "(SM)", "(TM)", "©", "®", "℠", "™"]}
 
@@ -17,7 +16,7 @@ PACK = {"brand_symbols": ["(R)", "(SM)", "(TM)", "©", "®", "℠", "™"]}
 @pytest.fixture
 def bound():
     def _bind(pack):
-        return d._RUN.set(d.SurfaceRun(FoldSet(("exact",)), pack))
+        return d._RUN.set(d.SurfaceRun(pack))
     tokens = []
     yield lambda pack=PACK: tokens.append(_bind(pack))
     for t in reversed(tokens):
@@ -46,7 +45,7 @@ def test_the_letter_mark_and_the_glyph_key_alike(bound):
 
 
 def test_unbound_run_is_unchanged():
-    """No bound pack (a v1 run, a direct call): the identity rule is the one before that change."""
+    """No bound pack (a direct call): the identity rule is the one before that change."""
     assert d.active() is None
     assert _normalize("Intel(r) Software Guard Extensions: EPID") == "intelr software guard extensions epid"
 

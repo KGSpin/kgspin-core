@@ -14,10 +14,9 @@ import pytest
 from kgspin_core.algebra import TypedObject
 from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.flow import spine_bindings as sb
-from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from kgspin_core.flow.state import FlowState
 from kgspin_core.surface import dispatch as _dispatch
-from kgspin_core.surface.folds import FoldSet
 
 SYMBOLS = ["(R)", "(SM)", "(TM)", "©", "®", "℠", "™"]
 
@@ -25,7 +24,7 @@ SYMBOLS = ["(R)", "(SM)", "(TM)", "©", "®", "℠", "™"]
 @pytest.fixture
 def pack():
     """Bind the run's pack as a run does (the declared marks are `_normalize`'s to drop: one normaliser)."""
-    token = _dispatch._RUN.set(_dispatch.SurfaceRun(FoldSet(("exact",)), {"brand_symbols": SYMBOLS}))
+    token = _dispatch._RUN.set(_dispatch.SurfaceRun({"brand_symbols": SYMBOLS}))
     yield
     _dispatch._RUN.reset(token)
 
@@ -52,18 +51,20 @@ def _obj(oid, surface, **attrs):
 LEGAL = frozenset({"corp", "corporation", "inc"})
 
 
-def _run(cands, aliases=None, tokens=("we", "the Company"), main="ACME Corp.", symbols=SYMBOLS):
+def _run(cands, aliases=None, tokens=("we", "the Company"), main="ACME Corp.", symbols=SYMBOLS,
+         record=SimpleNamespace(key_steps=("strip_legal_suffix",))):
     st = FlowState()
     for o in cands:
         st.register(o)
     bundle = SimpleNamespace(
         identity=SimpleNamespace(linguistic_pack=SimpleNamespace(vocabulary={"brand_symbols": list(symbols)})),
-        protagonist=SimpleNamespace(self_reference=list(tokens)))
+        protagonist=SimpleNamespace(self_reference=list(tokens), declaration_type="COMPANY"),
+        ontology={"COMPANY": SimpleNamespace(document_name_matching=lambda _genre: record)})
     ctx = SimpleNamespace(services={"bundle": bundle, "main_entity": main})
-    step = CompiledStep(8, CAPABILITIES["register_doc_aliases"], (), {})
+    step = compiled_step(8, CAPABILITIES["register_doc_aliases"], (), {})
     saved = sb._strip_sets
     sb._strip_sets = lambda b: (frozenset(), LEGAL)
-    token = _dispatch._RUN.set(_dispatch.SurfaceRun(FoldSet(("exact",)), {"brand_symbols": list(symbols)}))
+    token = _dispatch._RUN.set(_dispatch.SurfaceRun({"brand_symbols": list(symbols)}))
     try:
         n = sb._resolve_by_self_reference_key(st, step, ctx, cands, list(aliases or ()))
     finally:
@@ -100,6 +101,12 @@ def test_legal_form_stripped_declared_name_is_a_key():
     sym = _obj("s", "Acme®")
     n, _ = _run([prot, dec, sym])
     assert n == 2 and dec.attributes["resolves_to"] == "p" and sym.attributes["resolves_to"] == "p"
+
+
+def test_the_stripped_declared_name_is_a_key_only_where_the_record_sets_legal_forms_aside():
+    dec = _obj("d", "ACME(R)")
+    n, _ = _run([_obj("p", "ACME Corp.", is_protagonist=True), dec], record=None)
+    assert n == 0 and "resolves_to" not in dec.attributes
 
 
 def test_a_name_that_is_not_a_legal_form_is_not_stripped():
@@ -161,7 +168,7 @@ def test_one_normaliser_gives_the_keys_the_d13_loop_gave(pack, surface):
 
 
 def test_the_named_cases():
-    tok = _dispatch._RUN.set(_dispatch.SurfaceRun(FoldSet(("exact",)), {"brand_symbols": SYMBOLS}))
+    tok = _dispatch._RUN.set(_dispatch.SurfaceRun({"brand_symbols": SYMBOLS}))
     try:
         assert [sb._self_ref_key(x) for x in ("Intel(R)", "Intel®", "Intel(TM)", "the Company")] == \
             ["intel", "intel", "intel", "thecompany"]

@@ -15,14 +15,14 @@ from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.capabilities.contracts import ObservationPolicy
 from kgspin_core.flow import _reading_worth as _RW
 from kgspin_core.flow import spine_bindings as sb
-from kgspin_core.flow.compiler import CompiledStep
-from kgspin_core.flow.native_bundle import NativeBundle
+from tests._step import compiled_step
 from kgspin_core.flow.state import FlowState
 from tests.fixtures.unread_levers.synthetic import build_artifact
+from tests._starting_values import complete_bundle
 
 FIRST, SECOND = "Orvane Corp", "Tellmark Inc"
 FIRST_ID, SECOND_ID = f"default:{FIRST.lower()}", f"default:{SECOND.lower()}"
-POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 
 
 def _company(name: str, at: int, main: bool) -> TypedObject:
@@ -53,8 +53,9 @@ def test_a_model_proposal_keeps_the_models_order(monkeypatch, step, source, opti
         {"index": 0, "start": 0, "end": len(text), "text": text, "section_id": "default"}]}])
     state.put("entity_candidate", [_company(n, text.index(n), n == main) for n in (FIRST, SECOND)])
     assert sb.main_entity_id(state) == f"default:{main.lower()}"
-    sb._relation_model_propose(state, CompiledStep(0, CAPABILITIES[step], (), {}),
-                               NS(services={"bundle": NativeBundle(artifact)}, flow=None), source=source, **options)
+    sb._relation_model_propose(state, compiled_step(0, CAPABILITIES[step], (), {}),
+                               NS(services={"bundle": complete_bundle(artifact)}, flow=None), source=source,
+                               pair_threshold=0.3, **options)
     assert [(r["subject"], r["object"]) for r in state.get("relationship_candidate")] == [(FIRST_ID, SECOND_ID)]
 
 
@@ -64,7 +65,7 @@ def test_the_shared_binder_seats_two_written_companies_by_the_text(main, role):
     seats = {"subject_types": ["COMPANY"], "object_types": ["COMPANY"], "symmetric": False, "protagonist_role": role}
     cands = [_company(FIRST, 0, main == FIRST), _company(SECOND, 30, main == SECOND)]
     pair = sb._seat_endpoints(
-        FlowState(), CompiledStep(0, CAPABILITIES["bind_relationships"], (), {}),
+        FlowState(), compiled_step(0, CAPABILITIES["bind_relationships"], (), {}),
         NS(predicate="acquired", sentence_index=0), [(o.attributes["span"][0], o) for o in cands], 20, seats,
         f"default:{main.lower()}", {o.object_id: o for o in cands}, [], None, [])
     assert tuple(o.object_id for o in pair) == (FIRST_ID, SECOND_ID)
@@ -105,6 +106,6 @@ def test_a_model_proposal_that_reverses_a_bound_anchor_of_its_sentence_is_refuse
         {"index": i, "start": 0, "end": len(t), "text": t} for i, t in enumerate((said, other))]}])
     anchor = _edge(FIRST_ID, SECOND_ID, sentence=said, bind=bind, model=False, predicate=predicate)
     model = _edge(SECOND_ID, FIRST_ID, sentence=other if elsewhere else said, predicate=predicate)
-    kept = sb._bound_anchor_direction_gate(state, CompiledStep(0, CAPABILITIES["admit"], (), {}),
-                                           NS(services={"bundle": NativeBundle(artifact)}, flow=None), [model, anchor])
+    kept = sb._bound_anchor_direction_gate(state, compiled_step(0, CAPABILITIES["admit"], (), {}),
+                                           NS(services={"bundle": complete_bundle(artifact)}, flow=None), [model, anchor])
     assert kept == ([anchor] if refused else [model, anchor])

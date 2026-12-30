@@ -21,8 +21,9 @@ from __future__ import annotations
 import copy
 from typing import Any, Dict, List, Optional
 
-_NEGATION = {"tokens": ["not", "no longer", "formerly", "former", "previously", "ceased"],
-             "source": "literal"}
+from tests._ner_models_double import models
+from tests._step import with_starting_knobs
+
 _SEATS = lambda obj: {"subject": {"dominance_ratio": 1.25, "confidence_floor": {"COMPANY": 0.5}},  # noqa: E731
                       "object": {"dominance_ratio": 1.25, "confidence_floor": {obj: 0.5}}}
 _FLOOR = {"anchor": 0.0, "cue_claim": 0.3, "model_proposal": 0.5, "construction": 0.0, "agentic_proposal": 0.5}
@@ -58,7 +59,7 @@ def _predicate(definition, obj, label, *, kind, anchors=(), cues=None, formation
            "symmetric": symmetric, "protagonist_role": role, "relation_kind": kind,
            "signal_strength": 0.3, "excludes": [], "extraction_hints": {},
            "anchors": [{"tokens": list(anchors), "source": "literal"}] if anchors else [],
-           "negation": [dict(_NEGATION)], "formation": formation or _formation(),
+           "formation": formation or _formation(),
            "confidence_floor": dict(_FLOOR), "seats": _SEATS(obj), "model_label": label}
     if cues is not None:
         rel["cues"] = cues
@@ -68,27 +69,31 @@ def _predicate(definition, obj, label, *, kind, anchors=(), cues=None, formation
 def _type(definition, label, anchors, keywords=()):
     return {"anchors": anchors,
             "keywords": [{"tokens": list(keywords), "source": "literal"}] if keywords else [],
-            "stoplist": [{"tokens": ["company", "firm"], "source": "literal",
-                          "match": "whole_surface"}],
-            "negation": [], "span_completion": "enabled", "confidence_floor": 0.5,
+            "stoplist": {"whole_surface": [{"tokens": ["company", "firm"], "source": "literal"}],
+                         "compositional": [], "last_word": []},
+            "negation": [], "span_completion": "enabled", "span_completion_max_extension_tokens": 4,
+            "confidence_floor": 0.5,
             "definition": definition, "surface_policy": "core", "model_label": label}
 
 
-def _weights() -> Dict[str, Any]:
+def _weights(prior: float = 1.0) -> Dict[str, Any]:
+    """The families' weights; ``prior`` is the share of its spaCy parent's label the type receives."""
     fam = {f: {"value": v, "lineage": "bootstrap"} for f, v in (
         ("agentic", 0.7), ("anchor", 0.85), ("gliner", 0.7), ("keyword", 0.9),
         ("master_data", 0.8), ("role", 0.5), ("seat_prior", 0.5),
         ("type_signature", 0.5), ("sibling", 0.5))}
-    fam["spacy"] = {"value": 0.7, "lineage": "bootstrap", "normalization": 0.5}
+    fam["spacy"] = {"value": 0.7, "lineage": "bootstrap", "normalization": 0.5,
+                    "subtype_prior": {"value": prior, "lineage": "bootstrap"}}
     return fam
 
 
 def build_artifact(kinds: Optional[Dict[str, Optional[str]]] = None) -> Dict[str, Any]:
     """A fresh probe artifact. ``kinds`` overrides ``relation_kind`` per predicate;
-    ``None`` removes the field (the undeclared arm)."""
+    ``None`` removes the field (it then takes the starting value)."""
     from tests._native_bundle_double import _pack_defaults, _with_lists
+    from tests._starting_values import with_starting_values
 
-    # a format-4 artifact; the round's blocks from the shared double, this probe's
+    # a compiled artifact; the round's blocks from the shared double, this probe's
     # own blocks over them
     from tests._adr110 import legal_block
     vocabulary = {**_pack_defaults(), **copy.deepcopy(_VOCABULARY),
@@ -128,9 +133,9 @@ def build_artifact(kinds: Optional[Dict[str, Optional[str]]] = None) -> Dict[str
             relationships[name].pop("relation_kind", None)
         else:
             relationships[name]["relation_kind"] = kind
-    return _with_lists({
+    return with_starting_values(_with_lists({
         "artifact": "compiled_domain_bundle",
-        "artifact_format": 4,
+        "artifact_format": 5,
         "bundle_schema_version": "6.3.48",
         "identity": {"bundle_schema_version": "6.3.48",
                      "name": "unread-levers-probe", "domain": "probe",
@@ -154,14 +159,8 @@ def build_artifact(kinds: Optional[Dict[str, Optional[str]]] = None) -> Dict[str
         "evidence_weights_basis": "declared_lineage:bootstrap",
         "relationships": relationships,
         "protagonist": {"declaration_type": "COMPANY", "self_reference": [
-            {"tokens": ["our", "we"], "source": "literal", "use": "resolve",
-             "referent": "protagonist", "match": "whole_surface"}]},
-        "identity_resolution": {"dominance_ratio": 1.25, "recency_window_sentences": 5,
-                                "families": {f: {"weight": 0.5} for f in (
-                                    "agreement", "contrast", "declared", "head_noun",
-                                    "legal_suffix", "recency", "surname")}},
-        "gliner_label_mode": "plain_set",
-    }, vocabulary)
+            {"tokens": ["our", "we"], "source": "literal"}]},
+    }, vocabulary))
 
 
 # --------------------------------------------------------------------------- flows
@@ -174,30 +173,30 @@ _SIEVES = {"step": "clean_candidates", "policy": {"sieves": [
 _OBSERVE = lambda k: {"step": "observe_type", "tags": ["typing"], "policy": {  # noqa: E731
     "quorum_min_families": 1, "dominance": {"test": "ratio", "threshold": 1.25},
     "abstention": ["UNKNOWN", "AMBIGUOUS"], "protection": ["identity_confirmed_entropy_lock"],
-    "k_truncation": k}}
+    "k_truncation": k, "cut_name_master_min_families": 1}}
 _CLOSE = [{"step": "re_observe", "passes": 1, "monotone": "strictly_improving",
            "retraction": "derived_markers", "min_independent_sources": 2},
           {"step": "admit", "graduation": {"min_rel_support": 0}},
           {"step": "suppressed_entity_registry"}]
 
 
-def _ent_first(components: List[str], k: int, extractors: List[Dict[str, Any]]):
+def _ent_first(families: List[str], k: int, extractors: List[Dict[str, Any]]):
     return ([{"step": "preprocess_layout"},
              {"step": "chunk_text", "max_chars": 4000, "overlap": 200},
-             {"step": "detect_entities", "components": components}, _SIEVES,
+             {"step": "detect_entities", "models": models(*families)}, _SIEVES,
              {"step": "evidence_keywords"}, {"step": "evidence_anchors"},
              {"step": "register_doc_aliases"}, _OBSERVE(k), {"step": "identity_snap"}]
             + extractors + [{"step": "sieve_relationships", "tags": ["bind_relationships"]}]
             + _CLOSE)
 
 
-def _rel_first(components: List[str], k: int, glirel: bool):
+def _rel_first(families: List[str], k: int, glirel: bool):
     return ([{"step": "preprocess_layout"},
              {"step": "scan_relationship_signals", "tags": ["rel_scan"]},
              {"step": "birth_slugs", "policy": {"max_candidates_per_role": 50, "top_k": 50}},
              {"step": "coalesce_slugs", "identity": "normalized_surface_and_section"},
              _SIEVES, {"step": "evidence_keywords"},
-             {"step": "evidence_model_ner", "components": components},
+             {"step": "evidence_model_ner", "models": models(*families)},
              {"step": "evidence_anchors"}]
             + ([{"step": "enrich_relation_model"}] if glirel else [])
             + [{"step": "register_doc_aliases"}, {"step": "claim_spans"}, _OBSERVE(k),
@@ -243,4 +242,4 @@ def flow(name: str) -> Dict[str, Any]:
         out["prompts"] = {"full_shot": {"region": "extraction", "value": _FULL_SHOT}}
     else:
         out["scoring_scope"] = "birth_seeded" if name in ("d", "dh") else "full_vocab"
-    return out
+    return with_starting_knobs(out)

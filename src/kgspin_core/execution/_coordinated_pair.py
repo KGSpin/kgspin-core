@@ -31,13 +31,13 @@ separator.
 
 Separators are the predicate's ``formation.enumeration`` separators (the same
 policy the list walk uses) and fall back to its defaults; the verb test reads
-spaCy's coarse POS (``VERB``/``AUX``), a language fact, not domain content.
+the pack's ``dependency_roles.verb_tags`` / ``auxiliary_tags``.
 
 A RELATIVE CLAUSE IS NOT A
 LIST. ``<A>, of which <B> is a subsidiary, …`` and ``<A>, which <B> acquired,
 …`` put a comma and no verb between the two mentions, so the gap test above read
 them as co-members and refused the relation the clause states. The parse already
-says what the comma opens: a token with the dependency ``relcl`` whose HEAD is
+says what the comma opens: a token with a ``relative_clause`` label whose HEAD is
 inside the first mention (the antecedent) and whose subtree holds the second
 mention. Then the gap is relational. Read from the parse, never from a word list
 (no relative pronoun is named here); a list nested INSIDE a relative clause is
@@ -47,9 +47,9 @@ still a list, because that clause's antecedent is not its first member.
 from __future__ import annotations
 
 import re
-from typing import Iterable, Optional, Sequence, Tuple
+from typing import FrozenSet, Iterable, Optional, Sequence, Tuple
 
-__all__ = ["COORDINATED_MEMBERS", "NESTED_MENTION", "RELATIONAL_POS", "co_member_gap",
+__all__ = ["COORDINATED_MEMBERS", "NESTED_MENTION", "co_member_gap",
            "closest_pair", "only_nested"]
 
 #: The reason code a refused co-member proposal carries.
@@ -61,9 +61,12 @@ COORDINATED_MEMBERS = "coordinated_members"
 #: acquired republic bank`). A relationship needs two mentions.
 NESTED_MENTION = "nested_mention"
 
-#: Coarse POS that make a gap relational: a verb says something happens between
-#: the two mentions.
-RELATIONAL_POS = frozenset({"VERB", "AUX"})
+
+def _relational_tags() -> FrozenSet[str]:
+    """The pack's verb and auxiliary tags: a verb in the gap says something happens between the two mentions."""
+    from kgspin_core.surface.parser_facts import active
+    dep = active(reader="execution._coordinated_pair").dep
+    return dep["verb_tags"] | dep["auxiliary_tags"]
 
 
 def closest_pair(a_spans: Iterable[Tuple[int, int]], b_spans: Iterable[Tuple[int, int]]
@@ -113,10 +116,10 @@ def co_member_gap(sentence: str, first: Tuple[int, int], second: Tuple[int, int]
     ``first``/``second`` are sentence-relative spans in text order; ``token_pos``
     is ``(start, end, coarse_pos)`` for the sentence's tokens. The gap must hold a
     separator (a punctuation mark as a character, a word as a whole word) and no
-    relational token (a ``VERB``/``AUX`` token lying inside it, or a declared
+    relational token (a verb or auxiliary token lying inside it, or a declared
     anchor phrase of the predicate), and it must not open a relative clause on
     the first mention. ``relative_clauses`` is ``(antecedent_start,
-    antecedent_end, clause_start, clause_end)`` per ``relcl`` token of the parse;
+    antecedent_end, clause_start, clause_end)`` per relative-clause token of the parse;
     empty — no parse of dependencies — is the pre-fix reading.
     """
     lo, hi = int(first[1]), int(second[0])
@@ -129,7 +132,8 @@ def co_member_gap(sentence: str, first: Tuple[int, int], second: Tuple[int, int]
     if not (any(m in gap for m in marks)
             or any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", lowered) for w in words)):
         return None
-    if any(pos in RELATIONAL_POS and start >= lo and end <= hi
+    relational = _relational_tags()
+    if any(pos in relational and start >= lo and end <= hi
            for start, end, pos in token_pos):
         return None
     if any(_has_phrase(gap, a) for a in anchors if a):

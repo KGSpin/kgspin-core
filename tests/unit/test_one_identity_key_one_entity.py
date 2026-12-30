@@ -14,11 +14,11 @@ from kgspin_core.algebra.objects import TypedObject
 from kgspin_core.algebra.observation import STATE_TYPED, Verdict
 from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.flow import spine_bindings as sb
-from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from kgspin_core.flow.executor import ExecutionError
 from kgspin_core.flow.state import FlowState
 
-_STEP = CompiledStep(0, CAPABILITIES["admit"], (), {})
+_STEP = compiled_step(0, CAPABILITIES["admit"], (), {})
 
 
 def _vote(family, source_id, type_name, mass):

@@ -270,7 +270,7 @@ def _root_predicate(verb: Any) -> bool:
     Company/ROOT, disposed/acl). Its head is then its SUBJECT and it reads in
     the active voice."""
     head = verb.head
-    return (verb.dep_ in _L("clausal_modifier") and head is not verb and head.dep_ == "ROOT"
+    return (verb.dep_ in _L("clausal_modifier") and head is not verb and head.head.i == head.i
             and head.pos_ not in (_P("verb") | _P("auxiliary")) and not _children(verb, _L("passive_agent")))
 
 

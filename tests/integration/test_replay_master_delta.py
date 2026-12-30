@@ -26,6 +26,7 @@ from kgspin_core import replay as RP
 from kgspin_core.flow import state_export as SE
 from kgspin_core.flow.compiler import compile_flow
 from kgspin_core.replay import cache as C
+from tests._starting_values import with_starting_values
 from tests.flow.test_prd139_embedded_master_flow import TEXT, artifact
 from tests.integration.test_master_stoplist_sites import MASTER
 
@@ -40,7 +41,7 @@ def setup(tmp_path_factory):
     from tests.fixtures.unread_levers.synthetic import flow as probe_flow
     tmp = tmp_path_factory.mktemp("replay-master")
     flow = compile_flow(probe_flow("d"))
-    art = artifact(cell=1.0)
+    art = with_starting_values(artifact(cell=1.0))
     sl_path = tmp / "stoplist.json"
     sl_path.write_text(json.dumps({"version": "v1", "entries": [
         {"alias": "Orlith Corporation", "kind": "name", "master_id": "M-ORL", "ruling": "test"}]}))

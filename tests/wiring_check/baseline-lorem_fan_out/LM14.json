@@ -1,0 +1,24 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Kalvory Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    59,
+    78
+   ]
+  },
+  {
+   "name": "SpinCo",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    6
+   ]
+  }
+ ],
+ "relationships": []
+}

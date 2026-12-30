@@ -1,12 +1,8 @@
-"""The surface v2 dispatch: the run-scoped switch and the v2 adapters.
+"""The surface run: the run-scoped binding and the adapters over the surface primitives.
 
-The executor binds the run with :func:`bind` from the compiled flow. Under ``surface: v1`` (the default) nothing
-is bound and every caller runs its v1 body unchanged — :func:`active` returns ``None``, so a v1 run never builds
-a SurfaceIndex or touches a v2 class. Under ``surface: v2`` :func:`active` returns the
-:class:`SurfaceRun` (fold set, linguistic pack) and each B-owned entry point routes to its v2 primitive.
-
-Adapters here translate a v1 entry point's arguments to a v2 primitive and its result back to the v1 shape, so
-the caller's contract (and everything downstream of it) is unchanged.
+The executor binds the run with :func:`bind` from the compiled flow and the bundle; :func:`active` returns the bound
+:class:`SurfaceRun` (folds, linguistic pack), or ``None`` outside a run. Each adapter translates its caller's arguments
+to a surface primitive and the result back, so the caller holds no surface class.
 """
 from __future__ import annotations
 
@@ -39,20 +35,18 @@ class SurfaceCache:
 
 @dataclass(frozen=True)
 class SurfaceRun:
-    """One v2 run's surface settings (fold split):
+    """One run's surface settings:
 
-    * ``identity_fold`` — the flow's ``surface_identity_fold``: which mentions merge (R1);
     * ``cue_folds`` — predicate -> its ``relationships.<P>.cue_fold``; a predicate not listed matches ``exact``;
-    * ``index_folds`` — the union of the two, in fold order: the kinds each token is indexed under (R2) and the parser
+    * ``index_folds`` — their union, in fold order: the kinds each token is indexed under (R2) and the parser
       choice (R4). A wider index changes no exact lookup; each compiled cue group scans only its own kinds."""
-    identity_fold: FoldSet
     pack: Mapping[str, Any]
     cue_folds: Mapping[str, FoldSet] = field(default_factory=dict)
     cache: SurfaceCache = field(default_factory=SurfaceCache, compare=False, repr=False)
 
     @property
     def index_folds(self) -> FoldSet:
-        return FoldSet.union([self.identity_fold, *self.cue_folds.values()])
+        return FoldSet.union(self.cue_folds.values())
 
     def cue_fold(self, predicate: str) -> FoldSet:
         return self.cue_folds.get(predicate) or FoldSet()
@@ -64,7 +58,7 @@ _RUN: ContextVar[Optional[SurfaceRun]] = ContextVar("kgspin_surface_run", defaul
 def _pack_of(bundle: Any) -> Mapping[str, Any]:
     """The surface layer's pack: the bundle's flat word lists, plus the parsed ``corporate_legal_forms`` matcher
     under its name (``surface/legal_forms.legal_forms_of`` reads it), read through the list-field view
-    (``flow/list_fields.ListFieldsView.surface_pack``, reader ``surface_v2``). ``company_cue_words`` is deliberately
+    (``flow/list_fields.ListFieldsView.surface_pack``, reader ``surface``). ``company_cue_words`` is deliberately
     NOT handed over: a cue word never folds, cuts or keeps a period. A bundle with no lists (a unit double) has no
     pack."""
     try:
@@ -84,51 +78,11 @@ def _cue_folds_of(bundle: Any) -> Dict[str, FoldSet]:
     return {name: fs for name, fs in out.items() if fs.kinds != FoldSet().kinds}
 
 
-#: ``ontology.<T>.span_completion.safety`` keys the v2 walk does not read, and the value it behaves as (v1's defaults;
-#: a test pins them to ``SpanCompletionPolicy``): v2 never crosses an enumeration comma or a sentence boundary and
-#: never strips a period it took. A bundle declaring another value is refused when a v2 run binds, the earliest point
-#: where the flow and the bundle are both known (the compiler never sees a bundle), instead of being read and ignored
-#: (F2).
-V2_FIXED_SAFETY = {"never_cross_enumeration_comma": True, "never_cross_sentence_boundary": True,
-                   "strip_terminal_period": False}
-
-
-def refuse_unhonoured_safety(bundle: Any) -> None:
-    """Raise ``ValueError`` naming every type whose span_completion ``safety`` block sets a ``V2_FIXED_SAFETY`` key to
-    a value v2 cannot honour. A bundle with no ontology has nothing to refuse."""
-    # No defaulted read; the file's own idiom (`_pack_of`, `_cue_folds_of`): a
-    # v6.3 artifact serves `ontology`, and a caller with no artifact has nothing to refuse
-    try:
-        ontology = bundle.ontology
-    except AttributeError:
-        return
-    if not ontology:
-        return
-    from kgspin_core.execution._native_precision import span_completion_block
-    bad = []
-    for name in ontology:
-        safety = span_completion_block(bundle, name).get("safety") or {}
-        if not isinstance(safety, Mapping):
-            continue
-        bad += [f"ontology.{name}.span_completion.safety.{key}: {safety[key]!r}"
-                for key, fixed in V2_FIXED_SAFETY.items() if safety.get(key) is not None and bool(safety[key]) != fixed]
-    if bad:
-        raise ValueError(f"surface v2 cannot honour {bad}: under v2 the span-completion walk never crosses an "
-                         f"enumeration comma or a sentence boundary and never strips a period it took "
-                         f"({V2_FIXED_SAFETY}). Remove the key(s), or declare the flow 'surface: v1'.")
-
-
 @contextmanager
-def bind(flow: Any, services: Optional[Mapping[str, Any]]) -> Iterator[None]:
-    """Activate v2 for the block unless the flow declares ``surface: v1`` (v2 is the default since the flip); a no-op
-    under v1. A bundle ``safety`` setting v2 cannot honour is refused here (:func:`refuse_unhonoured_safety`)."""
-    if getattr(flow, "surface", "v2") != "v2":
-        yield
-        return
+def bind(services: Optional[Mapping[str, Any]]) -> Iterator[None]:
+    """Bind the run's surface settings for the block."""
     bundle = (services or {}).get("bundle")
-    refuse_unhonoured_safety(bundle)
-    run = SurfaceRun(FoldSet(tuple(getattr(flow, "surface_identity_fold", ("exact",)))), _pack_of(bundle),
-                     _cue_folds_of(bundle))
+    run = SurfaceRun(_pack_of(bundle), _cue_folds_of(bundle))
     token = _RUN.set(run)
     try:
         yield
@@ -137,9 +91,16 @@ def bind(flow: Any, services: Optional[Mapping[str, Any]]) -> Iterator[None]:
 
 
 def active() -> Optional[SurfaceRun]:
-    """The v2 run, or ``None`` under v1."""
+    """The bound run, or ``None`` outside one."""
     return _RUN.get()
 
+
+def bound() -> SurfaceRun:
+    """The bound run; refused outside one."""
+    run = _RUN.get()
+    if run is None:
+        raise RuntimeError("no surface run is bound (surface/dispatch.bind): the completion walk reads the run's pack")
+    return run
 
 
 def _tokenizer() -> Any:
@@ -201,8 +162,8 @@ def compile_anchor_keywords(run: SurfaceRun, keywords: Sequence[Tuple[str, str, 
                             cue_folds: Optional[Mapping[str, Sequence[str]]] = None) -> Tuple[Any, list]:
     """B2 tries over the anchor scan's own keyword entries ``(keyword, predicate, config)``.
 
-    The entries are the v1 scan's already-filtered keyword map and phrase table, so the v2 arm matches exactly
-    the declarations v1 reads (stopword drops included); only the fold changes, and it is each entry's PREDICATE's
+    The entries are the plain scan's already-filtered keyword map and phrase table, so both match exactly the same
+    declarations (stopword drops included); only the fold changes, and it is each entry's PREDICATE's
     cue fold. Entries are grouped by that fold set, one compiled trie set per group, each pattern keeping its GLOBAL
     entry index (``relationships.<n>.anchors[0]`` indexes ``entries``). Returns ``(groups, entries)``.
 
@@ -232,7 +193,7 @@ def compile_anchor_keywords(run: SurfaceRun, keywords: Sequence[Tuple[str, str, 
     return run.cache.compiled[key]
 
 
-def anchor_matches_v2(run: SurfaceRun, text: str, compiled: Any, entries: list
+def anchor_matches(run: SurfaceRun, text: str, compiled: Any, entries: list
                       ) -> List[Tuple[int, int, str, str, Any, str]]:
     """``(start, end, keyword, predicate, config, fold_used)`` for every anchor match in one sentence.
 
@@ -256,16 +217,16 @@ def anchor_matches_v2(run: SurfaceRun, text: str, compiled: Any, entries: list
     return out
 
 
-def complete_span_v2(run: SurfaceRun, surface: str, source_text: str, *, anchor: Optional[Tuple[int, int]],
+def complete_span(run: SurfaceRun, surface: str, source_text: str, *, anchor: Optional[Tuple[int, int]],
                      occurrences: Any, designators: Any, siblings: Any, max_added_tokens: int,
-                     detail: Optional[Dict[str, Any]] = None, stop_before_types: Any = (),
+                     detail: Optional[Dict[str, Any]] = None,
                      refused: Any = (),
                      ) -> Tuple[str, Optional[str], Optional[str]]:
-    """B3 in place of the v1 character walk: ``(completed surface, stopped_by, stopped_at)``.
+    """The completion walk: ``(completed surface, stopped_by, stopped_at)``.
 
     Each occurrence of ``surface`` in the evidence sentence (only the verified anchor when the caller has one) is
     born on SurfaceIndex token edges and completed through declared designators only, at most ``max_added_tokens``
-    tokens past the born span. As in v1 (F2), an occurrence offers a candidate when it extends (its
+    tokens past the born span. An occurrence offers a candidate when it extends (its
     completed text) or when a sibling claim stopped it before it extended (the surface itself); one candidate is the
     result, two or more keep the surface (``ambiguous``), none keeps it with the first occurrence's cut. The completed
     text starts where the occurrence starts, so a token birth snapped away (a glued "•" bullet) is never lost from
@@ -274,13 +235,13 @@ def complete_span_v2(run: SurfaceRun, surface: str, source_text: str, *, anchor:
 
     A ``detail`` dict, when given, receives ``stop_reason`` (the SpanBounds cut reason — every
     ``CUT_REASONS`` member and ``boundary:<cls>`` — the birth refusal's, ``empty_after_snap``, or ``ambiguous``;
-    ``extended`` is not a v2 reason, the cut always names why the walk stopped), ``marked_span`` (the occurrence
+    ``extended`` is not a reason, the cut always names why the walk stopped), ``marked_span`` (the occurrence
     read, the born span only when the source text there is not ``surface``; ``None`` when ambiguous) and
     ``extended_span`` (occurrence start .. completed end, ``None`` when nothing extended), indexing
     ``source_text``. The return value is unchanged.
 
-    ``refused``: the words the walk never crosses (R3: the pack's ``function_words``), checked before a designator
-    as the v1 walk checks them — a legal-form key that is also a function word ("is", from an alias "IS") never
+    ``refused``: the words the walk never crosses (R3: the pack's ``function_words``), checked before a designator:
+    a legal-form key that is also a function word ("is", from an alias "IS") never
     extends a name across the verb."""
     from kgspin_core.surface.bounds import AMBIGUOUS, NOT_IN_SOURCE, BoundsPolicy, Refusal, SpanBounds
     out = detail if detail is not None else {}
@@ -291,8 +252,7 @@ def complete_span_v2(run: SurfaceRun, surface: str, source_text: str, *, anchor:
     index = index_of(source_text, run)
     bounds = SpanBounds(index, run.pack, BoundsPolicy(max_added_tokens=max_added_tokens,
                                                       designators=tuple(designators or ()),
-                                                      refused_suffixes=tuple(refused or ()),
-                                                      stop_before_types=tuple(stop_before_types or ())))
+                                                      refused_suffixes=tuple(refused or ())))
     sibs = list(siblings or ())
     reads = []                          # (result, detail, candidate or None), one per occurrence
     for start, end in spots:
@@ -326,10 +286,10 @@ def complete_span_v2(run: SurfaceRun, surface: str, source_text: str, *, anchor:
     return chosen[0]
 
 
-def list_unit_v2(run: SurfaceRun, sentence_text: str, sentence_index: int, sentence_start: int,
+def list_unit(run: SurfaceRun, sentence_text: str, sentence_index: int, sentence_start: int,
                  occurrences: Sequence[Tuple[int, int, Any]], head_span: Tuple[int, int],
                  delimiters: Sequence[str] = ()) -> Optional[Tuple[str, List[Tuple[int, int, Any, str]]]]:
-    """B4 in place of the v1 enumeration walk, for one sentence.
+    """The list holding a head object, for one sentence.
 
     ``occurrences`` are the caller's own ``(start, end, obj)`` candidates, SENTENCE-relative. Returns the
     unit holding ``head_span`` as ``(list_id, members)`` — ``list_id`` in the engine's one spelling with DOCUMENT
@@ -353,25 +313,8 @@ def list_unit_v2(run: SurfaceRun, sentence_text: str, sentence_index: int, sente
     return list_id_key(sentence_index, sentence_start + lo, sentence_start + hi, unit.separator_class), out
 
 
-def identity_surface(surface: str) -> Optional[str]:
-    """The written form the v1 identity rule should key, under v2 with ``norm`` declared: the B1 identity key
-    ``(stem, designation)`` re-joined, so a connective between the stem and its suffix is dropped and a stacked
-    legal suffix stays part of the name. ``None`` under v1 or without ``norm``."""
-    run = _RUN.get()
-    if run is None or not run.identity_fold.identity_keys_active:
-        return None
-    from kgspin_core.surface.folds import identity_key
-    key = identity_key(surface.split(), run.pack, run.identity_fold)
-    return " ".join(p for p in key if p) if key is not None else None
-
-
-#: Dependency labels whose subtree is a clause set apart from a list it interrupts (spaCy's label inventory —
-#: a parser enum, not vocabulary).
-CLAUSE_DEPS = ("relcl",)
-
-
 def clause_spans(text: str, run: SurfaceRun) -> List[Tuple[int, int]]:
-    """Character spans of the relative clauses in ``text``, from the parse: each ``relcl`` token's subtree (the
+    """Character spans of the relative clauses in ``text``, from the parse: the subtree of each token with a `relative_clause` label (the
     commas around it are punctuation in the list gap). Once per sentence per run; the run's own parse when it is
     the full parser (``lemma`` declared). Without the full parser there are none (recorded)."""
     if text in run.cache.clauses:
@@ -384,9 +327,11 @@ def clause_spans(text: str, run: SurfaceRun) -> List[Tuple[int, int]]:
         record_swallow("surface.dispatch.clause_spans", exc)
         run.cache.clauses[text] = []
         return []
+    from kgspin_core.surface.parser_facts import active
+    labels = active(reader="surface.dispatch.clause_spans").dep["relative_clause"]
     out = []
     for tok in doc:
-        if tok.dep_ in CLAUSE_DEPS:
+        if tok.dep_ in labels:
             sub = list(tok.subtree)
             out.append((sub[0].idx, sub[-1].idx + len(sub[-1].text)))
     run.cache.clauses[text] = out

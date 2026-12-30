@@ -90,7 +90,10 @@ def canonical_graph(output: Dict[str, Any]) -> Dict[str, Any]:
             by_id[str(e["object_id"])] = name
         span = e.get("span")
         entities.append({"name": name, "type": _entity_type(e), "confidence": _entity_conf(e),
-                         "span": list(span) if isinstance(span, (list, tuple)) else None})
+                         "span": list(span) if isinstance(span, (list, tuple)) else None,
+                         **({"aliases": list(e["aliases"])} if e.get("aliases") else {}),
+                         # the name was put together from the slots of a merged name and is written nowhere
+                         **({"written_surface": str(e["written_surface"])} if e.get("written_surface") else {})})
 
     def endpoint(rel: Dict[str, Any], seat: str) -> str:
         val = rel.get(seat)

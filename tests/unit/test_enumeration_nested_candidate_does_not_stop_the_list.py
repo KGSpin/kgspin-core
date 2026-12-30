@@ -21,8 +21,10 @@ def test_a_nested_candidate_does_not_end_the_enumeration(monkeypatch):
     monkeypatch.setattr(_native_formation, "formation_block", lambda bundle, predicate: {})
     monkeypatch.setattr(_object_enumeration, "policy_from_block", lambda block: _object_enumeration.EnumerationPolicy(
         enabled=True, separators=(",", "and"), separators_declared=True))
+    monkeypatch.setattr(sb, "_with_item_leads", lambda _bundle, policy: policy)
+    bundle = SimpleNamespace(relationships={"sells": SimpleNamespace(object_types=("COMMERCIAL_OFFERING",))})
     scope = [(0, subject), (text.index("Ipsum"), head), (text.index("Dolor"), nested),
              (text.index("Dolor"), whole), (text.index("Consectetur"), last)]
-    seats = sb._enumerated_object_seats(None, SimpleNamespace(predicate="sells"), {"start": 0, "text": text},
+    seats = sb._enumerated_object_seats(bundle, SimpleNamespace(predicate="sells"), {"start": 0, "text": text},
                                         scope, subject, head)
     assert [o.attributes["surface"] for o, _c in seats] == ["Ipsum", "Dolor Sit Amet", "Consectetur"]

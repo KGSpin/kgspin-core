@@ -29,10 +29,7 @@ from typing import Collection, Iterator, List, Optional, Tuple
 
 from kgspin_core.execution._positional_case import CAPITALISED, SentenceIndex, classify
 
-__all__ = ["DEFAULT_MAX_TOKENS", "BirthRun", "anchor_occurrences", "birth_run"]
-
-#: the schema default of `birth_max_tokens` (6.3.37)
-DEFAULT_MAX_TOKENS = 4
+__all__ = ["BirthRun", "anchor_occurrences", "birth_run"]
 
 _TRAIL_PUNCT = ",;:)]}\"'”’"
 _LEAD_PUNCT = "([{\"'“‘"

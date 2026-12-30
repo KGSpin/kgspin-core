@@ -222,7 +222,7 @@ def _prep_governor(doc: Any, start: int, end: int, prep_token: str) -> Optional[
     the of-phrase hangs from the nominal ("subsidiary", ``attr``), not from the
     verb, so a walk from the root never reaches the object. The walk instead
     starts at the head of the LAST token in the span that the parse labels
-    ``prep`` with the kind's own preposition, when that head is itself inside
+    a preposition with the kind's own preposition, when that head is itself inside
     the span. The token is asked of the parse, never chosen by position. A span
     whose preposition hangs outside it, or that holds none ("acquired"), keeps
     the root: ``None`` here, and the caller walks from the root as before.
@@ -230,8 +230,9 @@ def _prep_governor(doc: Any, start: int, end: int, prep_token: str) -> Optional[
     span = doc.char_span(start, end, alignment_mode="expand")
     if span is None or len(span) == 0:
         return None
-    preps = [t for t in span
-             if t.dep_ == "prep" and t.text.lower() == prep_token]
+    from kgspin_core.surface.parser_facts import active
+    labels = active(reader="execution._anchor_bind").dep["preposition"]
+    preps = [t for t in span if t.dep_ in labels and t.text.lower() == prep_token]
     if not preps:
         return None
     head = preps[-1].head

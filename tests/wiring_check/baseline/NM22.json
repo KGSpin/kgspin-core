@@ -1,0 +1,59 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvane Lark Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    23
+   ],
+   "aliases": [
+    "OLC"
+   ]
+  },
+  {
+   "name": "Quillon Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    86,
+    105
+   ]
+  },
+  {
+   "name": "Tellmark Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    41,
+    61
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvane Lark Corporation",
+   "predicate": "acquired",
+   "object": "Tellmark Corporation",
+   "confidence": 0.962,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Tellmark Corporation",
+   "predicate": "acquired",
+   "object": "Quillon Corporation",
+   "confidence": 0.203,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1,
+   "formation": "seat_pair"
+  }
+ ]
+}

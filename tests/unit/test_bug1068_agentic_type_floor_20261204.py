@@ -6,8 +6,7 @@ per-type floor reads ``verdict.counted``. The agentic path types a candidate by 
 observation, so its verdict counted nothing and EVERY agentic candidate was refused on any bundle that declares
 ``ontology.<T>.confidence_floor`` (both shipped twowiki examples declare 0.5): the graph was empty and the run reported
 success. The fix: ``enforce_schema`` records the claim as the verdict's ONE counted vote, its mass the model's confidence
-(1.0, labelled uncalibrated, when the model gave none). The floor then compares the model's confidence with the
-domain's floor, as it did before that change.
+(1.0 when the model gave none) at the type's ``evidence_weights.<T>.agentic``. The floor compares that with itself.
 """
 from __future__ import annotations
 
@@ -21,11 +20,11 @@ from kgspin_core.flow.agentic_bindings import LLM_BACKEND
 from kgspin_core.flow.bindings import ALGEBRA_BINDINGS
 from kgspin_core.flow.compiler import compile_flow_file
 from kgspin_core.flow.executor import Executor
-from kgspin_core.flow.native_bundle import NativeBundle
 from kgspin_core.flow.spine_bindings import SPINE_BINDINGS
 
 from tests._native_bundle_double import native_bundle
 from tests._round import round_bundle
+from tests._starting_values import complete_bundle
 
 FLOWS = Path(__file__).resolve().parents[1] / "fixtures" / "flows"
 FLOOR = 0.5
@@ -108,7 +107,8 @@ class _FlashBackend:
 
 
 def _weights(types):
-    return {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor", "master_data")} for t in types}
+    return {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor", "master_data", "agentic")}
+            for t in types}
 
 
 def _run(flow, bundle, backend, text, main_entity, types):
@@ -133,7 +133,7 @@ def test_the_double_declares_the_floor_the_test_is_about():
     assert b.ontology.get("COMPANY").confidence_floor == FLOOR == b.ontology.get("COMMERCIAL_OFFERING").confidence_floor
 
 
-def test_the_models_claim_is_the_verdicts_one_counted_vote_at_its_confidence():
+def test_the_models_claim_is_the_verdicts_one_counted_vote_at_its_confidence_and_weight():
     state = _flash(_FlashBackend())
     objs = list(state.objects.values())
     assert objs, [e["reason"] for e in _events(state, "agentic_call")]
@@ -142,9 +142,9 @@ def test_the_models_claim_is_the_verdicts_one_counted_vote_at_its_confidence():
         assert len(o.verdict.counted) == 1, "one counted vote: the model's claim"
         vote = o.verdict.counted[0]
         assert vote.family == "agentic" and vote.type_name == o.verdict.type_name
-        assert vote.calibrated == dict(o.verdict.distribution)[o.verdict.type_name] == 0.9
-        assert "uncalibrated" in vote.basis_ref
-        assert type_evidence(o.verdict.counted, o.verdict.type_name) == 0.9
+        assert vote.calibrated == dict(o.verdict.distribution)[o.verdict.type_name] == 0.9 * 0.8
+        assert vote.basis_ref.endswith("evidence_weights.agentic")
+        assert type_evidence(o.verdict.counted, o.verdict.type_name) == 0.9 * 0.8
 
 
 def test_agentic_flash_admits_on_a_bundle_with_per_type_floors():
@@ -160,7 +160,7 @@ def test_agentic_flash_admits_on_a_bundle_with_per_type_floors():
 def test_a_claim_at_or_below_the_floor_is_refused_with_the_gates_reason():
     state = _flash(_FlashBackend(confidence={PRODUCT: 0.4}))
     refused = _events(state, "confidence_floor_gate", "refused")
-    assert [e["inputs"]["score"] for e in refused] == [0.4] and PRODUCT in refused[0]["reason"]
+    assert [e["inputs"]["score"] for e in refused] == [round(0.4 * 0.8, 6)] and PRODUCT in refused[0]["reason"]
     assert not evidence_clears(0.4, FLOOR) and evidence_clears(0.9, FLOOR)
     admitted = {o.attributes["surface"] for o in state.get("admitted_entity")}
     assert PRODUCT not in admitted and {REGISTRANT, TARGET} <= admitted
@@ -191,7 +191,7 @@ def test_agentic_analyst_admits_on_the_shipped_twowiki_bundle_with_its_floors():
     raw = round_bundle("twowiki")
     floors = {t: v.get("confidence_floor") for t, v in raw["ontology"]["effective_lists"].items()}
     assert floors["INDIVIDUAL_PERSON"] == 0.5 and floors["GPE"] == 0.5, "the shipped floors, untouched"
-    bundle = NativeBundle(raw)
+    bundle = complete_bundle(raw)
     state = _run("agentic_analyst", bundle, _AnalystBackend(), BIO, PERSON, tuple(floors))
     assert not _events(state, "confidence_floor_gate", "refused"), [
         e["reason"] for e in _events(state, "confidence_floor_gate", "refused")]

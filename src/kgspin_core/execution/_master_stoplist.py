@@ -70,7 +70,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 __all__ = [
     "MASTER_STOPLIST", "SERVICE_KEY", "SITES", "SITE_IDENTITY_SNAP", "SITE_EMBEDDED_MASTER",
-    "SITE_DECORATION_CONTEXT", "HASH_MISMATCH", "MALFORMED", "STALE", "DOMAIN_MISMATCH",
+    "HASH_MISMATCH", "MALFORMED", "STALE", "DOMAIN_MISMATCH",
     "CONFLICT", "MANIFEST_DISAGREES", "CONTRACT_VIOLATION", "ALREADY_APPLIED_BY_PACK",
     "ALREADY_APPLIED_BY_SNAPSHOT", "ALREADY_APPLIED", "PACK_STILL_ANSWERS", "KIND_UNVERIFIED",
     "MasterStoplistRefused", "StoplistEntry", "MasterStoplist",
@@ -84,11 +84,10 @@ MASTER_STOPLIST = "master_stoplist"
 #: the run service holding the loaded :class:`MasterStoplist`
 SERVICE_KEY = "master_stoplist"
 
-#: the three readers of the master records
+#: the two readers of the master records
 SITE_IDENTITY_SNAP = "identity_snap"
 SITE_EMBEDDED_MASTER = "embedded_master"
-SITE_DECORATION_CONTEXT = "decoration_context"
-SITES = (SITE_DECORATION_CONTEXT, SITE_EMBEDDED_MASTER, SITE_IDENTITY_SNAP)
+SITES = (SITE_EMBEDDED_MASTER, SITE_IDENTITY_SNAP)
 
 HASH_MISMATCH = "master_stoplist_hash_mismatch"
 MALFORMED = "master_stoplist_malformed"

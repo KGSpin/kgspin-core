@@ -802,14 +802,14 @@ def check_anchor_sources(types: Mapping[str, Any], *, legal_form_field: Optional
             known = {n for f in (legal_form_field, cue_field) if f for n in _names_of(f)}
             told = {listed} if listed in known else set(anchor_lists({**a, "source": None}, candidates))
             if legal_form_field and told & set(_names_of(legal_form_field)):
-                position = str(a.get("position", "trailing")).strip().lower()
+                position = str(a.get("position") or "").strip().lower()
                 if position not in ("trailing", "end_of_name"):
                     raise IncludeRefused("anchor_position_j", f"an anchor sourced from {legal_form_field} declares "
                                          f"position {position!r}; a legal form matches only at the end of a name",
                                          field=legal_form_field, entry=f"{type_name}.anchors[{i}]")
             if cue_field and told & set(_names_of(cue_field)):
                 surface = str(a.get("surface", "")).strip().lower()
-                if surface in ("strip", "replace"):
+                if surface == "strip":
                     raise IncludeRefused("anchor_surface_k", f"an anchor sourced from {cue_field} declares surface: "
                                          f"{surface}; a cue word types only and never changes a surface",
                                          field=cue_field, entry=f"{type_name}.anchors[{i}]")

@@ -1,0 +1,61 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Anna Lorre",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    45,
+    55
+   ]
+  },
+  {
+   "name": "Eva Novik",
+   "type": "PERSON",
+   "confidence": null,
+   "span": [
+    17,
+    26
+   ]
+  },
+  {
+   "name": "Quorral Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    90,
+    109
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Anna Lorre",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.9918,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 3,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "director",
+     "raw": "director",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

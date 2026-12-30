@@ -84,12 +84,16 @@ ONE RULE PER FIELD.
   joined as facts that both hold, not by an ``alternative_conjunctions`` word ("offered and still offers X": it held
   and holds); a conjunct whose form has no time adds none. Otherwise, first rule that decides: an auxiliary of the
   governing verb in ``future_auxiliaries`` (future); a ``past_markers`` phrase that attaches, so only within its own
-  conjunct ("previously offered X and now offers Y" marks X only) (past); a present finite verb form (the morphology
+  conjunct ("previously offered X and now offers Y" marks X only; a phrase that is the verb of another clause marks nothing here),
+  or that is the verb the governing verb completes ("ceased to
+  compete", "used to offer") (past); an infinitive that a verb takes ("plans to acquire", "has agreed to acquire") or
+  that says what a noun is for ("an agreement to acquire"), unless the verb is one of ``realised_infinitives``
+  ("continues to offer") (future); a present finite verb form (the morphology
   feature ``tense_morphology`` names, on the first auxiliary of the governing verb, else the verb itself, when
   ``finite_morphology`` marks it finite), except a present-tense ``perfect_auxiliaries`` auxiliary, which leaves the
   tense open ("has served" may still hold) (present); else the relationship's own parsed ``when`` against the
-  document's date (before it: past; after it: future; containing it: present). A past verb form alone decides
-  nothing: "A joined B" begins a role that holds. No document date, or dates that disagree or touch the document
+  document's date (before it: past; after it: future; containing it: present); else an ``end_markers`` word that attaches to a past verb form ("was a member of
+  X until the merger") (past). A past verb form alone decides nothing: "A joined B" begins a role that holds. No document date, or dates that disagree or touch the document
   date only at a coarser precision: no entry. Telling an event relationship ("acquired", over once it happened) from
   a state relationship ("holds a position", which holds until it ends) needs a bundle fact that does not exist yet,
   so an event with a past date is read as past like a state that ended.
@@ -146,6 +150,8 @@ class Grammar:
     noun_part_labels: FrozenSet[str]
     #: the labels of a clause's subject (``subject``)
     subject_labels: FrozenSet[str]
+    #: the labels of a verb that completes the statement of another ("ceased to <compete>": ``statement_complement``)
+    complement_labels: FrozenSet[str]
 
     @property
     def clause_tags(self) -> FrozenSet[str]:
@@ -747,13 +753,26 @@ def _tense(toks: Sequence[Tok], frame: Frame, data: FieldsData, grammar: Grammar
         for i in auxiliaries:
             if toks[i].text.casefold() in future:
                 return "future", at(i), "future_auxiliary"
-    for c in discover_phrases(sentence.text, data.words("past_markers"), "tense"):
-        span = (sentence.start + c.start, sentence.start + c.end)
-        if _overlaps(span, sentence.subject) or _overlaps(span, sentence.object):
-            continue
-        if attaches(toks, frame, span, grammar, sentence, data.folded_words("relationship_prepositions"),
-                    None) is None:
-            return "past", span, "past_marker"
+    above = _completed(toks, frame.verb, grammar) if frame.verb is not None else frozenset()
+
+    def marked(name: str) -> Optional[Span]:
+        """The first phrase of the list ``name`` that belongs to the relationship."""
+        for c in discover_phrases(sentence.text, data.words(name), "tense"):
+            span = (sentence.start + c.start, sentence.start + c.end)
+            if _overlaps(span, sentence.subject) or _overlaps(span, sentence.object):
+                continue
+            if _states_another(toks, span, frame, above, grammar):
+                continue
+            if above & _tokens_in(toks, span) or attaches(
+                    toks, frame, span, grammar, sentence, data.folded_words("relationship_prepositions"), None) is None:
+                return span
+        return None
+    past = marked("past_markers")
+    if past is not None:
+        return "past", past, "past_marker"
+    governor = _infinitive_governor(toks, frame.verb, data, grammar) if frame.verb is not None else None
+    if governor is not None:
+        return "future", at(governor), "infinitive"
     if frame.verb is not None:
         finite_wanted = data.mapping("finite_morphology")
         finite = next((i for i in auxiliaries + [frame.verb] if _matches(toks[i].morph, finite_wanted)), None)
@@ -770,7 +789,46 @@ def _tense(toks: Sequence[Tok], frame: Frame, data: FieldsData, grammar: Grammar
     if dated is not None:
         w = dated[1]
         return dated[0], (w.span.char_start, w.span.char_end), "document_date"
+    if frame.verb is not None and _verb_time(toks, frame.verb, data, grammar) == "past":
+        ended = marked("end_markers")
+        if ended is not None:
+            return "past", ended, "end_marker"
     return None
+
+
+def _states_another(toks: Sequence[Tok], span: Span, frame: Frame, above: FrozenSet[int], grammar: Grammar) -> bool:
+    """Is the phrase the verb of another clause of the sentence ("A sells X, while B <discontinued> Y" for A and X)?"""
+    return any(toks[h].pos in grammar.verb_tags and h not in frame.tokens | above
+               and toks[toks[h].head].pos in grammar.clause_tags for h in span_heads(toks, span))
+
+
+def _completed(toks: Sequence[Tok], verb: int, grammar: Grammar) -> FrozenSet[int]:
+    """The verbs whose statement ``verb`` completes, from the nearest up."""
+    out: List[int] = []
+    while toks[verb].dep in grammar.complement_labels and toks[verb].head not in (verb, *out):
+        verb = toks[verb].head
+        out.append(verb)
+    return frozenset(out)
+
+
+def _infinitive_governor(toks: Sequence[Tok], verb: int, data: FieldsData, grammar: Grammar) -> Optional[int]:
+    """The word whose infinitive the governing verb is, where that puts it in the future (module docstring); a verb
+    conjoined to an infinitive is read as one."""
+    if not _matches(toks[verb].morph, data.mapping("infinitive_morphology")):
+        return None
+    seen = {verb}
+    while toks[verb].dep in grammar.conjunct_labels and toks[verb].head not in seen:
+        verb = toks[verb].head
+        seen.add(verb)
+    markers, head = data.folded_words("infinitive_markers"), toks[verb].head
+    if head == verb or not any(t.head == verb and t.text.casefold() in markers for t in toks):
+        return None
+    if toks[verb].dep in grammar.complement_labels:
+        taken = toks[head].pos in grammar.verb_tags and toks[head].text.casefold() not in data.folded_words(
+            "realised_infinitives")
+    else:
+        taken = toks[verb].dep in grammar.modifier_labels and toks[head].pos in grammar.noun_tags
+    return head if taken else None
 
 
 def _verb_time(toks: Sequence[Tok], verb: int, data: FieldsData, grammar: Grammar) -> Optional[str]:

@@ -144,12 +144,13 @@ def test_the_delimiter_anchor_asserts_on_a_mark_inside_the_run():
 
 def _detect(monkeypatch, spacy_hits, gliner_hits=()):
     from kgspin_core.capabilities import CAPABILITIES
-    from kgspin_core.flow.compiler import CompiledStep
+    from tests._ner_models_double import models
+    from tests._step import compiled_step
     from kgspin_core.flow.state import FlowState
     from tests.flow.test_phaseb_discovery_wiring import _Bundle, _Ctx  # type: ignore
 
     class _MarkedBundle(_Bundle):
-        ONTOLOGY = {**_Bundle.ONTOLOGY, **VOCAB}
+        ONTOLOGY = {**_Bundle.ONTOLOGY, "OFFERING": {"keywords": [], "anchors": [BRAND]}}
 
     class _MarkedCtx(_Ctx):
         services = {**_Ctx.services, "bundle": _MarkedBundle()}
@@ -169,9 +170,9 @@ def _detect(monkeypatch, spacy_hits, gliner_hits=()):
                         lambda text, labels: list(gliner_hits))  # noqa: ARG005
     ctx = _MarkedCtx()
     st = FlowState(); st.put("document", [PASSAGE])
-    SPINE_BINDINGS.handler("preprocess_layout")(st, CompiledStep(0, CAPABILITIES["preprocess_layout"], (), {}), ctx)
-    SPINE_BINDINGS.handler("chunk_text")(st, CompiledStep(1, CAPABILITIES["chunk_text"], (), {"max_chars": 4000, "overlap": 0}), ctx)
-    SPINE_BINDINGS.handler("detect_entities")(st, CompiledStep(2, CAPABILITIES["detect_entities"], (), {"components": ["spacy"]}), ctx)
+    SPINE_BINDINGS.handler("preprocess_layout")(st, compiled_step(0, CAPABILITIES["preprocess_layout"], (), {}), ctx)
+    SPINE_BINDINGS.handler("chunk_text")(st, compiled_step(1, CAPABILITIES["chunk_text"], (), {"max_chars": 4000, "overlap": 0}), ctx)
+    SPINE_BINDINGS.handler("detect_entities")(st, compiled_step(2, CAPABILITIES["detect_entities"], (), {"models": models("spacy")}), ctx)
     return st, {_normalize(o.attributes["surface"]): o for o in st.objects.values()}
 
 

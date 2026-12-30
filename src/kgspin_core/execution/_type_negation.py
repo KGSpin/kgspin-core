@@ -10,11 +10,9 @@ every arm of the lever.
 
 WHAT THE SCHEMA DECLARES (and therefore what this implements)
 -------------------------------------------------------------
-``negation (use=negate): position: preceding|following (binds to the anchor
-match it modifies); window: <tokens>`` (schema v6.3.14, spaCy-tier reference),
-and the anchor-object registry's ``negate`` use: "A negation cue BOUND to the
-anchor match it modifies … emits: negation of the marker its anchor emitted"
-(``capabilities/adornments.USES``). So the mode is EVIDENCE, not refusal: a cue
+A cue is BOUND to the anchor match it modifies: ``entry_matching.negation.position``
+says on which side of the match it stands (``preceding`` | ``following``), and the
+entry's own ``window`` how many tokens away. So the mode is EVIDENCE, not refusal: a cue
 negates the type's ANCHOR MARKER — the vote the anchor match cast — and the
 observation decides the type from whatever evidence remains (the schema's
 declared semantics decide).
@@ -23,16 +21,15 @@ THE BINDING
 -----------
 A cue binds an anchor occurrence when it stands within ``window`` tokens on the
 declared ``position`` side of the anchor match, inside the same sentence, and is
-SPAN-DISJOINT from it (the relationship-level rule). The anchor may sit inside
+SPAN-DISJOINT from it. The anchor may sit inside
 the candidate's surface ("the defunct Orlith *Corporation*") or beside it (an
 adjacent title, "the honorary *chairman* Orrin Velt"); either way the cue is
 measured from the ANCHOR, never from the name.
 
 ONE CUE MODIFIES ONE MATCH — the nearest it can. When a relationship's declared
-trigger (an ``anchors`` or ``cues`` token of a predicate whose OWN ``negation``
-list carries the same cue) stands between the cue and the anchor, the cue
-modifies that relation: "Brassvane Corporation has not acquired Orvik
-Corporation" negates the ``acquired`` edge (relationship-level negation) and
+trigger (an ``anchors`` or ``cues`` token) stands between the cue and the anchor,
+the cue modifies that relation: "Brassvane Corporation has not acquired Orvik
+Corporation" says something of the ``acquired`` edge (``flow/_assertion``) and
 leaves Orvik's anchor vote standing.
 
 The marker is negated only when EVERY located occurrence of its anchor is.
@@ -58,12 +55,12 @@ _SENTENCE_END = re.compile(r"[.!?;]\s")
 _ADJACENT_REACH = 64
 
 Cue = Tuple[Tuple[str, ...], str, int, str]
-#: ``[(trigger token tuple, frozenset of the cue token tuples that predicate negates with)]``
-Blockers = Sequence[Tuple[Tuple[str, ...], frozenset]]
+#: The declared relation triggers, each as its token tuple.
+Blockers = Sequence[Tuple[str, ...]]
 
 
 def cue_tokens(entries: Iterable[Mapping[str, Any]]) -> List[Cue]:
-    """``[(cue token tuple, position, window, cue text)]`` from EFFECTIVE entries.
+    """``[(cue token tuple, position, window, cue text)]`` from joined entries (each with its list kind's ``position``).
 
     An entry whose ``position`` or ``window`` cannot be read, or a cue that is no text, holds no word or is longer than
     its window, is refused (``ValueError``), never skipped: a negation that is dropped asserts what the text denies.
@@ -94,25 +91,9 @@ def _contains(hay: Sequence[str], needle: Tuple[str, ...]) -> bool:
     return any(tuple(hay[i:i + n]) == needle for i in range(len(hay) - n + 1))
 
 
-def relation_blockers(relationships: Iterable[Tuple[Iterable[str], Iterable[str]]]) -> List[Tuple[Tuple[str, ...], frozenset]]:
-    """From ``[(trigger tokens, negation tokens)]`` per predicate, the blockers
-    :func:`anchor_negation` consults. Pure: the caller reads the artifact."""
-    out = []
-    for triggers, negation in relationships:
-        neg = frozenset(t for t in (tuple(tokenise(x)) for x in negation or ()
-                                    if isinstance(x, str)) if t)
-        if not neg:
-            continue
-        for trig in triggers or ():
-            if isinstance(trig, str):
-                seq = tuple(tokenise(trig))
-                if seq:
-                    out.append((seq, neg))
-    return out
-
-
-def _claimed_by_relation(gap: Sequence[str], cue: Tuple[str, ...], blockers: Blockers) -> bool:
-    return any(cue in neg and _contains(gap, trig) for trig, neg in blockers)
+def relation_blockers(triggers: Iterable[str]) -> List[Tuple[str, ...]]:
+    """The declared relation triggers as :func:`anchor_negation` compares them. Pure: the caller reads the artifact."""
+    return [seq for seq in (tuple(tokenise(t)) for t in triggers if isinstance(t, str)) if seq]
 
 
 def _token_pattern(token: str) -> "re.Pattern[str]":
@@ -177,7 +158,7 @@ def anchor_negation(text: str, start: int, end: int, cues: Sequence[Cue],
             if tuple(ctx[i:i + n]) != seq:
                 continue
             gap = ctx[i + n:] if position == "preceding" else ctx[:i]
-            if _claimed_by_relation(gap, seq, blockers):
+            if any(_contains(gap, trigger) for trigger in blockers):
                 continue
             return {"token": tok, "position": position, "window": window}
     return None

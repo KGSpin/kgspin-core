@@ -16,6 +16,7 @@ from ._base import (
     _clean_json_markdown,
     _reassemble_prompt,
     register_backend,
+    required_model,
 )
 
 logger = logging.getLogger(__name__)
@@ -31,10 +32,9 @@ class MistralBackend(BaseModelBackend):
 
     Environment variables:
         MISTRAL_API_KEY: Required. Your Mistral API key.
-        MISTRAL_MODEL:   Optional. Model identifier. Default: ``mistral-large-latest``.
     """
 
-    def __init__(self, model: str = None):
+    def __init__(self, model: str):
         try:
             # mistralai 2.x: the Mistral client lives at mistralai.client.Mistral
             from mistralai.client import Mistral
@@ -59,7 +59,7 @@ class MistralBackend(BaseModelBackend):
             )
 
         self.client = Mistral(api_key=api_key)
-        self.model = model or os.getenv("MISTRAL_MODEL", "mistral-large-latest")
+        self.model = required_model(model, "mistral")
         logger.warning(_UNTESTED_WARNING.format(cls="MistralBackend"))
 
     def complete(

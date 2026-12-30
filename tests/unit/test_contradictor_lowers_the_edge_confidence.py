@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.flow import spine_bindings as sb
-from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from kgspin_core.flow.state import FlowState
 
 
@@ -16,7 +16,7 @@ def test_the_reading_is_judged_on_its_worth_and_the_edge_carries_its_confidence(
     from kgspin_core.capabilities.contracts import Graduation, ObservationPolicy
     from tests._native_bundle_double import minimal_native_bundle
 
-    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
     weights = {"COMPANY": {"gliner": 1.0}}
 
     def _cand(name, at):
@@ -35,7 +35,7 @@ def test_the_reading_is_judged_on_its_worth_and_the_edge_carries_its_confidence(
     state.put("relationship_candidate", [{"subject": "default:lorem", "predicate": "supplies", "object": "default:ipsum",
                                           "confidence": 0.9, "evidence": "Lorem formerly supplied Ipsum.",
                                           "source": "lorem_src", "evidence_source": "anchor"}])
-    step = CompiledStep(0, CAPABILITIES["admit"], (), {}, graduation=Graduation(min_rel_support=0))
+    step = compiled_step(0, CAPABILITIES["admit"], (), {}, graduation=Graduation(min_rel_support=0))
     ctx = SimpleNamespace(services={"bundle": minimal_native_bundle(), "calibrator": Calibrator(weights)})
     real_mark, applied = sb._mark, []
 

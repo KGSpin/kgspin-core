@@ -36,14 +36,16 @@ WHAT THE EXECUTOR ENFORCES AT RUN TIME (beyond what compile already proved):
 
 from __future__ import annotations
 
+import contextlib
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Mapping, Optional, Protocol, Sequence
+from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional, Protocol, Sequence
 
 from kgspin_core.algebra.attribution import DEFAULT_LOG_LEVEL, normalize_log_level
 from kgspin_core.capabilities import Capability, ContractKind
 from kgspin_core.flow.compiler import CompiledDecorator, CompiledFlow, CompiledStep
 from kgspin_core.flow.state import FlowState
+from kgspin_core.provenance import models_ran as _models_ran
 
 __all__ = [
     "RunContext",
@@ -54,8 +56,6 @@ __all__ = [
     "UnboundCapabilityError",
     "ContractBreach",
     "UnservedPolicy",
-    "UNSERVED_POLICY_SUNSET",
-    "unserved_policy_refuses",
 ]
 
 
@@ -69,42 +69,6 @@ class UnboundCapabilityError(ExecutionError):
 
 class ContractBreach(ExecutionError):
     """A handler produced something its capability's registry contract forbids."""
-
-
-#: WHEN THE WARN BRIDGE ENDS.
-#:
-#: Before this instant an unserved cleaning rule is announced ONCE at load, per
-#: absent block, and the run proceeds without it. On and after it the load
-#: REFUSES with :class:`UnservedPolicy`.
-#:
-#: The bridge exists because the two halves of the fix could not land together:
-#: core's half refuses the pairing, and kgspin-blueprint's half CANNOT inline
-#: ``determiners`` until a pack proposal is ratified, while ``financial-v6.3.3`` is
-#: frozen for a running tuning grid and all six flows of record declare
-#: ``zero_determiner``. Landing the refusal alone measured at 132 of core's own
-#: tests and every ``discovery_*`` / ``fan_out_*`` run in the fleet.
-#:
-#: IT IS A DATE AND NOT A FLAG, and that is the whole point. A warn mode with no
-#: end is how a silent no-op comes back wearing a ledger line: everybody reads
-#: the warning once, nobody reads it twice, and the pairing stays broken because
-#: nothing ever forces the question. The date forces it. Moving it is a
-#: decision, not a convenience — and the event names it on every run in between,
-#: so no operator can be surprised by the day it lands.
-UNSERVED_POLICY_SUNSET = "2026-09-24T00:00Z"
-
-
-def unserved_policy_refuses(now: Optional[str] = None) -> bool:
-    """Has the unserved-policy warn bridge ended? ``now`` is an ISO-8601 UTC string.
-
-    A seam rather than a bare ``datetime.now()`` comparison at the call site,
-    so both branches are testable against a FROZEN CLOCK. A gate whose only
-    reachable branch is "today" is a gate with one tested half.
-    """
-    from datetime import datetime, timezone
-
-    stamp = now if now is not None else datetime.now(timezone.utc).strftime(
-        "%Y-%m-%dT%H:%MZ")
-    return str(stamp) >= UNSERVED_POLICY_SUNSET
 
 
 class UnservedPolicy(ExecutionError):
@@ -232,38 +196,24 @@ class StepResult:
     elapsed_ms: float
 
 
-def ner_model_binding(services: Mapping[str, Any]):
-    """The run's EFFECTIVE NER model set.
+def label_reading(services: Optional[Mapping[str, Any]]) -> Any:
+    """What the run's bundle says its models' labels mean (``ner_models``), parsed once per run. A malformed block is
+    refused HERE, before any work; no bundle, or one that says nothing, maps no label."""
+    from kgspin_core.execution.ner_models import LabelReading
 
-    Resolved ONCE per run, from the artifact's ``ner_models`` block and the
-    document's bound genre (a genre's override replaces the domain's list
-    wholesale), and bound for every step and every deep helper the steps reach
-    (``utils.nlp``, the discovery tool, the harvester). A malformed block is
-    refused HERE, before any work. An artifact that declares no block binds
-    nothing: the first model use then refuses ``missing_block`` — there is no
-    in-code default model, and a flow that uses no model still runs.
-    """
-    import contextlib
+    # a partial test double carries no such attribute, and says nothing
+    return LabelReading.from_block(getattr((services or {}).get("bundle"), "ner_models", None))
 
-    bundle = (services or {}).get("bundle")
-    try:
-        block = bundle.ner_models if bundle is not None else None
-    except AttributeError:
-        # not a v6.3 artifact (a legacy bundle, a partial test double): it declares
-        # nothing, so nothing is bound and the first model use refuses missing_block
-        block = None
-    if not block:
-        return contextlib.nullcontext()
-    from kgspin_core.execution.ner_models import bind_model_set, declaration_of
 
-    genre = (services or {}).get("genre")
-    # a NativeGenre (F13) or the raw mapping an older harness hands the slot
-    if isinstance(genre, Mapping):
-        genre_name = str((genre.get("identity") or {}).get("name") or "") or None
-    else:
-        genre_name = str(getattr(genre, "name", "") or "") or None
-    return bind_model_set(declaration_of(bundle).effective(genre_name))
+@contextlib.contextmanager
+def step_models_bound(step: Any, model_set: Any) -> Iterator[None]:
+    """Bind the models ``step`` may use, for the step and every deep helper it reaches (``utils.nlp``, the discovery
+    tool, the detectors): the run's parser and the models the step names. A step that asks for one the flow does not
+    name is refused at that use; there is no in-code default model."""
+    from kgspin_core.execution.ner_models import bind_model_set
 
+    with bind_model_set(model_set), _models_ran.stepping(step):
+        yield
 
 
 def require_list_fields(flow: Any, steps: Sequence[Any], services: Optional[Mapping[str, Any]]) -> None:
@@ -279,7 +229,7 @@ def require_list_fields(flow: Any, steps: Sequence[Any], services: Optional[Mapp
     except AttributeError:
         # not a v6.3 artifact (a partial test double): nothing to check; a reader refuses by name where it reads
         return
-    check([s.capability.name for s in steps], surface=getattr(flow, "surface", "v2"),
+    check([s.capability.name for s in steps],
           flow=str(getattr(flow, "name", "")))
 
 
@@ -404,8 +354,8 @@ class Executor:
         from kgspin_core.surface import patterns as _patterns
         from kgspin_core.surface import parser_facts as _parser_facts
         # The run's parser facts (dependency labels, clause punctuation, clitics, word order)
-        with _bind_refusals(state.signals), ner_model_binding(ctx.services), \
-                _surface.bind(flow, services), _patterns.binding(ctx.services), \
+        with _bind_refusals(state.signals), _models_ran.bind(state.models_ran), \
+                _surface.bind(services), _patterns.binding(ctx.services), \
                 _parser_facts.binding(ctx.services):
             self._run_steps(flow, flow.steps, state, ctx, observes, checkpoint)
         return state
@@ -447,8 +397,8 @@ class Executor:
         from kgspin_core.surface import dispatch as _surface
         from kgspin_core.surface import patterns as _patterns
         from kgspin_core.surface import parser_facts as _parser_facts
-        with _bind_refusals(state.signals), ner_model_binding(ctx.services), \
-                _surface.bind(flow, services), _patterns.binding(ctx.services), \
+        with _bind_refusals(state.signals), _models_ran.bind(state.models_ran), \
+                _surface.bind(services), _patterns.binding(ctx.services), \
                 _parser_facts.binding(ctx.services):
             self._run_steps(flow, flow.steps[start_at:stop], state, ctx, observes, None)
         return state
@@ -462,14 +412,23 @@ class Executor:
     def _run_steps_sequenced(self, flow: CompiledFlow, steps: Sequence[CompiledStep], state: FlowState,
                              ctx: "RunContext", observes: bool,
                              checkpoint: Optional[Callable[[FlowState, CompiledStep, "RunContext"], None]]) -> None:
-        for step in steps:
+        from kgspin_core.execution.ner_models import model_set_for
+        from kgspin_core.flow.agentic_bindings import ProviderUnbuildable, llm_refusal
+        refusal = llm_refusal(steps, ctx.services)
+        if refusal:
+            raise ProviderUnbuildable(f"flow {flow.name!r}: model slot {refusal[0]!r}: {refusal[1]}; the run is "
+                                      f"refused, no LLM call was made")
+        reading = label_reading(ctx.services)
+        # every step's set is made before the first step runs: a refusal costs no work
+        model_sets = [model_set_for(flow, step, reading) for step in steps]
+        for step, model_set in zip(steps, model_sets):
             if checkpoint is not None:
                 checkpoint(state, step, ctx)
             handler = self._wrap(self._bindings.handler(step.capability.name), flow, step)
             started = time.perf_counter()
             before_events = len(state.signals.events)
             from kgspin_core.surface.refusal import stepping as _stepping
-            with _stepping(step.capability.name):
+            with _stepping(step.capability.name), step_models_bound(step, model_set):
                 emissions = handler(state, step, ctx) or {}
             elapsed = (time.perf_counter() - started) * 1000.0
             self._check_emissions(step, emissions)

@@ -47,8 +47,8 @@ class OntologyEligibility:
 
     children_by_parent: Mapping[str, Tuple[str, ...]]
     parent_of: Mapping[str, str] = field(default_factory=dict)
-    #: Parents beyond the static vocabulary that the bundle's declared NER
-    #: models derive (``execution.ner_models.declared_model_parents``); never literals
+    #: Parents beyond the static vocabulary that the bundle's label map
+    #: derives (``execution.ner_models.declared_model_parents``); never literals
     model_parents: Tuple[str, ...] = ()
 
     def __post_init__(self) -> None:

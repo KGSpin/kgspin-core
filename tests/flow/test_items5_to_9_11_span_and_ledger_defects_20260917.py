@@ -87,7 +87,8 @@ def test_the_slash_pair_rule(surface, pieces):
 
 def _detect(monkeypatch, spacy_hits):
     from kgspin_core.capabilities import CAPABILITIES
-    from kgspin_core.flow.compiler import CompiledStep
+    from tests._ner_models_double import models
+    from tests._step import compiled_step
     from kgspin_core.flow.state import FlowState
     from tests.flow.test_phaseb_discovery_wiring import _Ctx  # type: ignore
 
@@ -104,9 +105,9 @@ def _detect(monkeypatch, spacy_hits):
                         lambda text, labels: [])  # noqa: ARG005
     ctx = _Ctx()
     st = FlowState(); st.put("document", [PASSAGE])
-    SPINE_BINDINGS.handler("preprocess_layout")(st, CompiledStep(0, CAPABILITIES["preprocess_layout"], (), {}), ctx)
-    SPINE_BINDINGS.handler("chunk_text")(st, CompiledStep(1, CAPABILITIES["chunk_text"], (), {"max_chars": 4000, "overlap": 0}), ctx)
-    SPINE_BINDINGS.handler("detect_entities")(st, CompiledStep(2, CAPABILITIES["detect_entities"], (), {"components": ["spacy"]}), ctx)
+    SPINE_BINDINGS.handler("preprocess_layout")(st, compiled_step(0, CAPABILITIES["preprocess_layout"], (), {}), ctx)
+    SPINE_BINDINGS.handler("chunk_text")(st, compiled_step(1, CAPABILITIES["chunk_text"], (), {"max_chars": 4000, "overlap": 0}), ctx)
+    SPINE_BINDINGS.handler("detect_entities")(st, compiled_step(2, CAPABILITIES["detect_entities"], (), {"models": models("spacy")}), ctx)
     return st, {_normalize(o.attributes["surface"]): o for o in st.objects.values()}
 
 
@@ -133,11 +134,11 @@ def test_birth_cuts_at_the_join_and_splits_the_slash_pair(monkeypatch):
 
 def test_an_applied_admission_without_an_object_is_refused_at_emission():
     from kgspin_core.capabilities import CAPABILITIES
-    from kgspin_core.flow.compiler import CompiledStep
+    from tests._step import compiled_step
     from kgspin_core.flow.spine_bindings import _mark
     from kgspin_core.flow.state import FlowState
 
-    st, step = FlowState(), CompiledStep(0, CAPABILITIES["admit"], (), {})
+    st, step = FlowState(), compiled_step(0, CAPABILITIES["admit"], (), {})
     with pytest.raises(ValueError, match="object_id"):
         _mark(st, step, "graduation_gate", "applied", "summary")
     _mark(st, step, "graduation_gate", "applied", "one", object_id="default:x")
@@ -148,7 +149,7 @@ def test_an_applied_admission_without_an_object_is_refused_at_emission():
 
 def _d7(entities, rels, record):
     from kgspin_core.capabilities import CAPABILITIES
-    from kgspin_core.flow.compiler import CompiledStep
+    from tests._step import compiled_step
     from kgspin_core.flow.spine_bindings import _enforce_provenance_invariants
     from kgspin_core.flow.state import FlowState
     from tests.flow.test_phaseb_discovery_wiring import _Ctx  # type: ignore
@@ -156,7 +157,7 @@ def _d7(entities, rels, record):
     st = FlowState()
     st.put("layout_document", [{"text": record, "record": record, "sentences": []}])
     return st, _enforce_provenance_invariants(
-        st, CompiledStep(0, CAPABILITIES["admit"], (), {}), _Ctx(),
+        st, compiled_step(0, CAPABILITIES["admit"], (), {}), _Ctx(),
         entities=entities, rels=rels)
 
 
@@ -198,7 +199,7 @@ def test_a_same_verdict_resettle_carries_what_it_counted():
     from kgspin_core.algebra.reentry import re_observe
     from kgspin_core.capabilities.contracts import ObservationPolicy, ReEntryLeashes
 
-    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
     leashes = ReEntryLeashes(1, "strictly_improving", "derived_markers", 2)
     cal = Calibrator({"COMPANY": {"gliner": 0.7, "seat_prior": 0.5}})
     arr = MarkerArray()
@@ -224,10 +225,12 @@ def test_a_same_verdict_resettle_carries_what_it_counted():
 def test_span_completion_does_not_glue_a_slash_pair_back():
     """Lorem L36a: the detector saw `Brivo`; admit's span completion read
     `ODT/Vantrel` as one whitespace token and emitted `Brivo ODT/Vantrel`."""
-    from kgspin_core.execution._span_completion import SpanCompletionPolicy, extend_surface
 
-    policy = SpanCompletionPolicy(enabled=True)
+    from kgspin_core.execution._span_completion import SpanCompletionPolicy, extend_surface
+    from kgspin_core.surface import dispatch
+
+    policy = SpanCompletionPolicy(enabled=True, max_extension_tokens=4)
     text = "SpinCo offers Brivo ODT/Vantrel and Kestrelline to lorem clinics."
-    assert extend_surface("Brivo", text, policy) == "Brivo ODT"
-    assert extend_surface("Brivo ODT", text, policy) == "Brivo ODT"
-    assert extend_surface("Tessel", "Tessel Orbit Series is sold.", policy) == "Tessel Orbit Series"
+    with dispatch.bind({}):
+        assert extend_surface("Brivo", text, policy) == "Brivo"
+        assert extend_surface("Brivo ODT", text, policy) == "Brivo ODT"

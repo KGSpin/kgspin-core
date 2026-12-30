@@ -17,14 +17,14 @@ The readers and steps are core's own inventory of its read sites (row ids such a
 **One shape** (sprint bundle-includes P3). Core reads the declared list fields only (``list_fields``, the
 list layer's output). An old-shape bundle (``linguistic_packs`` / ``linguistic_pack``, or a schema below 6.3.47) is
 refused by the bundle's own schema check at load (``NativeBundle``), naming the key; a historical replay runs on its
-own engine sha. Nothing is required at load: the SHAPE of what is present is checked
-(:func:`read_declared_lists`), and the cross-list checks run when both lists are present ((n) legal form vs function
-word, (j)/(k) anchor sources).
+own engine sha. Every field of the table is written in the bundle (:func:`unwritten`): the compile and the load refuse
+one that is left out, by its path, and a language that has none writes an empty list. The SHAPE of each is checked
+(:func:`read_declared_lists`), and so are the cross-list rules ((n) legal form vs function word, (j)/(k) anchor
+sources).
 
 **Rows.** One :class:`ListField` per field: its schema path, its ONE entry type (``words``, ``pattern``,
 ``legal_form``, ``map``, ``single``) and the readers that read it, each with the flow steps it runs
-under. :data:`RUN` marks a reader that reads at every run's entry; :data:`SURFACE_V2` one that reads when the flow
-runs surface v2. A reader is ``optional`` when it reads the field only if present (``get``), and ``conditional`` when
+under. :data:`RUN` marks a reader that reads at every run's entry. A reader is ``optional`` when it reads the field only if present (``get``), and ``conditional`` when
 it reads only on a branch the flow's steps do not decide (an enabled bundle block, a declared sieve); a conditional
 reader is not required at run entry, and its ``require`` at the read is the refusal.
 
@@ -60,9 +60,9 @@ from kgspin_core.surface.legal_forms import (
 )
 
 __all__ = ["LIST_FIELDS", "RETIRED_LISTS", "ListField", "FieldReader", "ListFieldMissing", "ListFieldUndeclared",
-           "ListFieldsView", "ListRead", "NEW_SHAPE_KEY", "NEW_SHAPE", "MIN_SCHEMA", "OLD_SHAPE_KEYS", "RUN",
-           "SURFACE_V2", "read_declared_lists", "fields_read", "required_at_run_entry", "surface_pack_source",
-           "old_shape_key", "schema_below_minimum"]
+           "ListFieldsView", "ListRead", "NEW_SHAPE_KEY", "NEW_SHAPE", "MIN_SCHEMA", "RUN",
+           "read_declared_lists", "fields_read", "required_at_run_entry", "surface_pack_source",
+           "schema_below_minimum"]
 
 # -- entry types ----------------------------------------------------------------------------------------
 WORDS = "words"
@@ -76,20 +76,16 @@ ENTRY_TYPES = (WORDS, PATTERN, LEGAL_FORM, MAP, SINGLE)
 RUN = "@run"
 #: the schema path of the vocabulary lists (schema 6.3.47); a field outside it is a top-level bundle field
 VOCABULARY_PREFIX = "vocabulary."
-#: a reader that reads when the flow runs surface v2 (the default; ``surface/dispatch.py``)
-SURFACE_V2 = "@surface_v2"
 
 #: the one compiled shape core reads (recorded in the run header's list-field record)
 NEW_SHAPE = "declared"
 #: the top-level key of a compiled bundle that carries the declared list fields (``{field: value}``), the list
 #: layer's output (``compile.list_layer.LIST_FIELDS_KEY``)
 NEW_SHAPE_KEY = "list_fields"
-#: the top-level keys of the retired pack shape: a bundle carrying one is refused at load, naming it
-OLD_SHAPE_KEYS = ("linguistic_packs", "linguistic_pack")
 #: the first schema at which a compiled bundle carries the declared list fields (6.3.47)
 MIN_SCHEMA = (6, 3, 47)
 #: the compiled artifact format core reads
-ARTIFACT_FORMAT = 4
+ARTIFACT_FORMAT = 5
 
 
 class ListFieldMissing(PackBlockMissing):
@@ -192,11 +188,10 @@ _MASK_READERS = (
     _r("_Prompt", _PROMPT, "V2"),
     _r("_EvidenceValidation", _EVIDENCE_VALIDATION, "V3"),
     _r("select_prose", ("select_prose",), "V4"),
-    _r("span_completion", _SPAN_POLICY, "V5"),
     _r("_list_abbreviations", _ITEM_LEADS, "V6"),
 )
-#: surface v2 (``surface/folds``, ``lists``, ``index``, ``cuts``; the ``brand_symbols`` mark pattern) reads its run pack
-_SURFACE = _r("surface_v2", (SURFACE_V2,), "E1 S1-S6 G31", inferred=True)
+#: the surface layer (``surface/folds``, ``lists``, ``index``, ``cuts``; the ``brand_symbols`` mark pattern) reads its run pack
+_SURFACE = _r("surface", (RUN,), "E1 S1-S6 G31", inferred=True)
 _PARSER_FACTS = _r("parser_facts.binding", (RUN,), "E2")
 
 
@@ -227,11 +222,11 @@ LIST_FIELDS: Mapping[str, ListField] = {f.field: f for f in (
     _field("definite_determiners", WORDS,
            _r("anchor_matcher_from_bundle", _DEICTIC, "G1"),
            _r("_keyword_markers", _KEYWORD_MARKERS, "G5"),
-           _r("_positional_context", _POSITIONAL, "G6"),
            _r("_protagonist_stoplist_veto", _STOPLIST_VETO, "G8"),
            _r("_anchor_evidence", _ANCHOR_EVIDENCE, "G9"),
            _r("register_doc_aliases", ("register_doc_aliases",), "G10"),
            _r("_birth_gate_words", _BIRTH_GATE, "G13"),
+           _r("_defined_common_noun_terms", ("detect_entities",), "", optional=True),
            _r("_decoration_context", ("coalesce_slugs", "detect_entities"), "G16"),
            _r("_embedded_master_discovery", ("detect_entities",), "G17"),
            _r("_with_item_leads", _ITEM_LEADS, "G21"),
@@ -242,7 +237,6 @@ LIST_FIELDS: Mapping[str, ListField] = {f.field: f for f in (
     _field("indefinite_determiners", WORDS,
            _r("anchor_matcher_from_bundle", _DEICTIC, "G1"),
            _r("_keyword_markers", _KEYWORD_MARKERS, "G5"),
-           _r("_positional_context", _POSITIONAL, "G6"),
            _r("register_doc_aliases", ("register_doc_aliases",), "G10", conditional=True),
            _r("_decoration_context", ("coalesce_slugs", "detect_entities"), "G16"),
            _r("_embedded_master_discovery", ("detect_entities",), "G17"),
@@ -259,6 +253,9 @@ LIST_FIELDS: Mapping[str, ListField] = {f.field: f for f in (
            _r("get_bundle_honorifics", _G3_STEPS, "G3"),
            _r("birth_slugs", ("birth_slugs",), "", inferred=True),
            _SURFACE),
+    # the titles a type's document_name_matching sets aside; read only where a record lists `strip_titles`
+    _field("name_titles", WORDS,
+           _r("register_doc_aliases", ("register_doc_aliases",), "", conditional=True)),
     _field("list_delimiters", WORDS,
            _r("licensing_clause_window", _BIND_SIEVE, "Q3", conditional=True),
            _r("object_enumeration", _ITEM_LEADS, "Q4", conditional=True),
@@ -273,14 +270,14 @@ LIST_FIELDS: Mapping[str, ListField] = {f.field: f for f in (
            _r("_list_maker_gate", ("admit",), "G28"),
            _r("_enforce_provenance_invariants", ("admit",), "G29"),
            _SURFACE),
-    # surface v2 reads it when present (surface/lists.py:5, "optional block")
+    # the surface layer reads it when present (surface/lists.py:5, "optional block")
     _field("list_introducers", WORDS,
-           _r("surface_v2", (SURFACE_V2,), "S6", optional=True, inferred=True)),
+           _r("surface", (RUN,), "S6", optional=True, inferred=True)),
     _field("name_connectives", WORDS,
-           _r("birth_slugs", ("birth_slugs",), "Q5", inferred=True)),
-    # absent: the reader falls back to every type's `position: adjacent` anchor tokens (spine_bindings _declared_role_titles)
+           _r("birth_slugs", ("birth_slugs",), "Q5", inferred=True),
+           _r("name_case", ("preprocess_layout",), "", optional=True)),
     _field("office_titles", WORDS,
-           _r("_declared_role_titles", _DECORATIONS, "G14 G15", optional=True),
+           _r("_declared_role_titles", ("preprocess_layout",) + _DECORATIONS, "G14 G15", optional=True),
            # the adjacency requirement tells an anchor entry's list by its value (compile.anchor_lists)
            _r("_adjacency_requirements", _ANCHOR_EVIDENCE, "T1", optional=True),
            # EXPERIMENTAL: the `title` field's reader, only when a predicate declares `title` (schema 6.3.49)
@@ -300,12 +297,11 @@ LIST_FIELDS: Mapping[str, ListField] = {f.field: f for f in (
            _r("detect_entities", ("detect_entities",), "P5"),
            _r("_list_abbreviations", _ITEM_LEADS, "P6"),
            _r("_list_maker_gate", ("admit",), "P7"),
-           _r("surface_v2", (SURFACE_V2,), "P8", inferred=True)),
+           _r("surface", (RUN,), "P8", inferred=True)),
     _field("proper_noun_patterns", PATTERN,
            _r("preprocess_layout", _B1_STEPS, "B1", inferred=True),
            _r("birth_slugs", ("birth_slugs",), "B2", inferred=True),
            _r("signature_blocks", _B5_STEPS, "B5", inferred=True),
-           _r("span_completion", _BIND_SIEVE, "B6", inferred=True),
            _r("is_proper_noun_shaped", (RUN,), "B7", inferred=True),
            _r("segment_sentences", _SEGMENTATION, "B8", inferred=True)),
     _field("non_terminal_period_patterns", PATTERN,
@@ -316,6 +312,19 @@ LIST_FIELDS: Mapping[str, ListField] = {f.field: f for f in (
            _r("signature_blocks", _B5_STEPS, "B5", inferred=True)),
     _field("all_capitals_patterns", PATTERN,
            _r("name_case", _NAME_CASE, "B4", inferred=True)),
+    # absent (or []): no name is refused for its shape
+    _field("person_name_patterns", PATTERN,
+           _r("_person_seat_shape_gate", ("admit",), "", optional=True)),
+    # read only where a record lists a step that reads them (`split_initials`, `ordered_tokens`, `lone_token`)
+    _field("initial_patterns", PATTERN,
+           _r("register_doc_aliases", ("register_doc_aliases",), "", conditional=True)),
+    _field("joined_initials_patterns", PATTERN,
+           _r("register_doc_aliases", ("register_doc_aliases",), "", conditional=True)),
+    _field("generation_suffixes", WORDS,
+           _r("register_doc_aliases", ("register_doc_aliases",), "", conditional=True)),
+    # absent: no family name is told from a given name
+    _field("family_name_position", SINGLE,
+           _r("_name_evidence_test", _ANCHOR_EVIDENCE, "", optional=True)),
     # the parser facts (surface/parser_facts.PARSER_FACT_BLOCKS), read whole at run entry (E2); consumers C1-C14
     # schema 6.3.48 (kgspin-blueprint e9a673ba): under the model declaration
     _field("dependency_roles", MAP, _PARSER_FACTS, path="ner_models.dependency_roles"),
@@ -368,34 +377,30 @@ def _field_of(name: str) -> ListField:
         raise ListFieldUndeclared(f"{name!r} is not a list field core reads (flow/list_fields.LIST_FIELDS)") from None
 
 
-def _runs(r: FieldReader, steps: Iterable[str], surface: str) -> Optional[str]:
-    """The step under which reader ``r`` runs in a flow of ``steps`` (``RUN`` / ``SURFACE_V2`` for those), or None."""
+def _runs(r: FieldReader, steps: Iterable[str]) -> Optional[str]:
+    """The step under which reader ``r`` runs in a flow of ``steps`` (``RUN`` for those), or None."""
     step_set = set(steps)
     for s in r.steps:
         if s == RUN:
             return RUN
-        if s == SURFACE_V2:
-            if surface == "v2":
-                return SURFACE_V2
-            continue
         if s in step_set:
             return s
     return None
 
 
-def fields_read(steps: Iterable[str], *, surface: str = "v2") -> Dict[str, List[Tuple[str, str]]]:
+def fields_read(steps: Iterable[str]) -> Dict[str, List[Tuple[str, str]]]:
     """field -> [(reader, step)] for every reader (optional and conditional included) a flow of ``steps`` runs."""
     steps = tuple(steps)
     out: Dict[str, List[Tuple[str, str]]] = {}
     for f in LIST_FIELDS.values():
         for r in f.readers:
-            step = _runs(r, steps, surface)
+            step = _runs(r, steps)
             if step is not None:
                 out.setdefault(f.field, []).append((r.reader, step))
     return out
 
 
-def required_at_run_entry(steps: Iterable[str], *, surface: str = "v2") -> Dict[str, Tuple[str, str]]:
+def required_at_run_entry(steps: Iterable[str]) -> Dict[str, Tuple[str, str]]:
     """field -> the first (reader, step) that requires it: readers neither optional nor conditional."""
     steps = tuple(steps)
     out: Dict[str, Tuple[str, str]] = {}
@@ -403,7 +408,7 @@ def required_at_run_entry(steps: Iterable[str], *, surface: str = "v2") -> Dict[
         for r in f.readers:
             if r.optional or r.conditional:
                 continue
-            step = _runs(r, steps, surface)
+            step = _runs(r, steps)
             if step is not None:
                 out[f.field] = (r.reader, step)
                 break
@@ -433,11 +438,6 @@ def _schema_tuple(v: Any) -> Optional[Tuple[int, ...]]:
         return tuple(int(p) for p in str(v).strip().lstrip("v").split("."))
     except (TypeError, ValueError):
         return None
-
-
-def old_shape_key(compiled: Mapping[str, Any]) -> Optional[str]:
-    """The retired pack-shape key a compiled bundle carries (``linguistic_packs``, ``linguistic_pack``), or None."""
-    return next((k for k in OLD_SHAPE_KEYS if k in compiled), None)
 
 
 def schema_below_minimum(compiled: Mapping[str, Any]) -> bool:
@@ -474,16 +474,15 @@ def check_anchors(types: Mapping[str, Any], legal: Any = None) -> None:
                 continue
             told = anchor_lists(entry, candidates)
             if LEGAL_BLOCK in told:
-                position = str(entry.get("position", "trailing")).strip().lower()
+                position = str(entry.get("position") or "").strip().lower()
                 if position not in ("trailing", "end_of_name"):
                     raise _refuse("j", f"{type_name}.anchors[{i}] sourced from {LEGAL_BLOCK} declares position "
                                        f"{position!r}; a legal form is matched only at the end of a name "
                                        f"(list setting position: end_of_name)")
             surface = str(entry.get("surface", "")).strip().lower()
-            if CUE_BLOCK in told and surface in ("strip", "replace"):
+            if CUE_BLOCK in told and surface == "strip":
                 raise _refuse("k", f"{type_name}.anchors[{i}] sourced from {CUE_BLOCK} declares surface: {surface}; "
-                                   f"a cue word types COMPANY only and never changes a name's surface (contract "
-                                   f"§6: the hop writes surface: keep, and the compile refuses strip or replace)")
+                                   f"a cue word types COMPANY only and never changes a name's surface")
 
 
 #: the list of the language's function words
@@ -636,9 +635,9 @@ class ListFieldsView:
         """The flat word lists the bundle carries, sorted (a refusal message names them)."""
         return sorted(str(k) for k in self._read.vocabulary)
 
-    def surface_pack(self, *, reader: str = "surface_v2") -> Dict[str, Any]:
-        """The surface-v2 run pack (``surface/dispatch._pack_of``): every flat word list but the retired cue words,
-        plus the parsed legal-form list under its name. Every field surface v2 requires is required here, at bind."""
+    def surface_pack(self, *, reader: str = "surface") -> Dict[str, Any]:
+        """The surface layer's run pack (``surface/dispatch._pack_of``): every flat word list but the retired cue words,
+        plus the parsed legal-form list under its name. Every field it requires is required here, at bind."""
         out: Dict[str, Any] = {str(k): [str(v) for v in vals] for k, vals in self._read.vocabulary.items()}
         out.pop(CUE_BLOCK, None)
         for name, f in LIST_FIELDS.items():
@@ -662,22 +661,22 @@ class ListFieldsView:
 
     # -- run entry ---------------------------------------------------------------------------------
 
-    def check_run_entry(self, steps: Iterable[str], *, surface: str = "v2", flow: str = "") -> None:
+    def check_run_entry(self, steps: Iterable[str], *, flow: str = "") -> None:
         """Refuse, before the first document, a field a non-optional, unconditional reader of the flow's steps reads
         and the bundle lacks, naming the field, the reader and the step."""
-        for name, (reader, step) in sorted(required_at_run_entry(steps, surface=surface).items()):
+        for name, (reader, step) in sorted(required_at_run_entry(steps).items()):
             if self._raw(LIST_FIELDS[name]) is None:
                 raise ListFieldMissing(name, reader, step=step, flow=flow)
 
-    def header(self, steps: Iterable[str], *, surface: str = "v2") -> Dict[str, Any]:
+    def header(self, steps: Iterable[str]) -> Dict[str, Any]:
         """The run header's list-field record: the shape, and per field the flow's readers read (sorted): path, entry
         type, entry count, sha256 of the value, and its source. Absent fields are listed as absent."""
         steps = tuple(steps)
-        key = ("\0header", steps, surface)
+        key = ("\0header", steps)
         if key in self._cache:
             return json.loads(self._cache[key])
         fields: Dict[str, Any] = {}
-        for name, readers in sorted(fields_read(steps, surface=surface).items()):
+        for name, readers in sorted(fields_read(steps).items()):
             f = LIST_FIELDS[name]
             raw = self._raw(f)
             if raw is None:
@@ -696,20 +695,28 @@ class ListFieldsView:
 
 # -- the loader ------------------------------------------------------------------------------------------------------
 
+def unwritten(compiled: Mapping[str, Any]) -> List[Tuple[str, ...]]:
+    """The path of every field of the table a compiled bundle leaves out."""
+    lists = compiled.get(NEW_SHAPE_KEY) or {}
+    out: List[Tuple[str, ...]] = []
+    for name, f in LIST_FIELDS.items():
+        path = tuple(f.path.split("."))
+        holder: Any = lists if f.path.startswith(VOCABULARY_PREFIX) else compiled.get(path[0]) or {}
+        if holder.get(name) is None:
+            out.append(path)
+    return out
+
+
 def read_declared_lists(compiled: Mapping[str, Any]) -> ListRead:
     """Read a compiled bundle's declared list fields under :data:`NEW_SHAPE_KEY` (or no list at all). The bundle's
-    schema check (old shape, schema version) ran before this (``NativeBundle``); a direct caller gets it here too.
+    schema check (schema version) ran before this (``NativeBundle``); a direct caller gets it here too.
 
-    Nothing is required at load. The SHAPE of what is present is checked: each field is one the table
+    A field left out is refused with the bundle's other unwritten settings (``NativeBundle``, :func:`unwritten`).
+    The SHAPE of what is present is checked here: each field is one the table
     declares (a retired or unknown field is refused), and its value has the field's entry type (words:
     strings only; pattern: the pattern record; legal_form: the legal-form record; map: a mapping; single: a string
     or a one-entry list). The cross-list checks run when both lists are present: (n) a legal form against
     a function word, and (j)/(k) over the ontology anchors."""
-    old = old_shape_key(compiled)
-    if old is not None:
-        raise _refuse("i", f"the artifact carries `{old}`, the retired pack shape; this engine reads "
-                           f"{NEW_SHAPE_KEY} only. Recompile at schema >= 6.3.47; a historical replay runs on its own "
-                           f"engine sha")
     if schema_below_minimum(compiled):
         raise _refuse("i", f"bundle_schema_version {compiled.get('bundle_schema_version')!r} is below "
                            f"{'.'.join(map(str, MIN_SCHEMA))}, the first schema with declared list fields")
@@ -737,14 +744,7 @@ def read_declared_lists(compiled: Mapping[str, Any]) -> ListRead:
     for f in LIST_FIELDS.values():
         if f.path.startswith(VOCABULARY_PREFIX):
             continue
-        if f.field in lists:
-            raise PackShapeRefusal(f"[i] {NEW_SHAPE_KEY}.{f.field}: declared at the top level as `{f.path}` (beside "
-                                   f"the model declaration, schema 6.3.47), not among the vocabulary lists")
         top = _at_path(compiled, f.path)
-        bare = f.path.rsplit(".", 1)[-1]
-        if "." in f.path and bare in compiled:
-            raise PackShapeRefusal(f"[i] {bare}: declared at `{f.path}` (schema 6.3.48: beside the parser in the model "
-                                   f"declaration), not at the top level")
         if top is not None:
             if f.entry_type == MAP and not isinstance(top, Mapping):
                 raise PackShapeRefusal(f"[c] {f.path}: a map field holds a mapping, got {type(top).__name__}")
@@ -803,10 +803,6 @@ def _at_path(doc: Mapping[str, Any], path: str) -> Any:
     return node
 
 
-#: where kind-list origin records may sit when a bundle carries no ``entry_effects`` header: none are accepted there
-_LEGACY_KIND_PARENTS = (("ontology", "effective_lists"), ("relationships",))
-
-
 def _suffixed(node: Mapping[str, Any]) -> List[str]:
     return [k for k in node if isinstance(k, str) and k.endswith((ORIGINS_SUFFIX, REMOVED_SUFFIX))]
 
@@ -835,8 +831,7 @@ def strip_kind_origins(compiled: Mapping[str, Any]) -> Dict[str, Any]:
 
     The kind lists are the ones the bundle's own ``entry_effects`` header names (``compile.kind_lists``), so a kind
     a later schema adds is stripped with no change here. In a mapping that holds a kind list, an origin key beside
-    anything else is refused. A bundle with no ``entry_effects`` accepts no origin key under
-    ``ontology.effective_lists.<T>`` or ``relationships.<R>``. A bundle without origin keys is returned as a copy of
+    anything else is refused. A bundle without origin keys is returned as a copy of
     the top level (no nested copy)."""
     from kgspin_core.compile.kind_lists import EntryEffectsMalformed, kind_parents
     out: Dict[str, Any] = dict(compiled)
@@ -850,15 +845,6 @@ def strip_kind_origins(compiled: Mapping[str, Any]) -> Dict[str, Any]:
             leaves = parents.setdefault(path, (parent, []))[1]
             if leaf not in leaves:
                 leaves.append(leaf)
-    else:
-        for base in _LEGACY_KIND_PARENTS:
-            node: Any = compiled
-            for seg in base:
-                node = node.get(seg) if isinstance(node, Mapping) else None
-            if isinstance(node, Mapping):
-                for k, v in node.items():
-                    if isinstance(v, Mapping):
-                        parents[base + (str(k),)] = (v, [])
     for path, (parent, kinds_here) in parents.items():
         keys = _suffixed(parent)
         if not keys:
@@ -929,7 +915,7 @@ def _check_list_record(compiled: Mapping[str, Any]) -> None:
 
 
 def surface_pack_source(compiled: Mapping[str, Any]) -> Mapping[str, Any]:
-    """The RAW lists a surface-v2 state-export cut key hashes (``flow/state_export``): the declared fields' content
+    """The RAW lists a state-export cut key hashes (``flow/state_export``): the declared fields' content
     only (the origin records beside them, I20, are provenance, not content of a cut key)."""
     return {k: v for k, v in (compiled.get(NEW_SHAPE_KEY) or {}).items()
             if not str(k).endswith((ORIGINS_SUFFIX, REMOVED_SUFFIX))}

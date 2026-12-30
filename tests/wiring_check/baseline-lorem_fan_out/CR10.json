@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Velquor Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Velquor Corporation Tovrin Suite",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    0,
+    32
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Velquor Corporation",
+   "predicate": "offers",
+   "object": "Velquor Corporation Tovrin Suite",
+   "confidence": 0.3,
+   "sources": [
+    "construction"
+   ],
+   "support": 1,
+   "formation": "compound_formation"
+  }
+ ]
+}

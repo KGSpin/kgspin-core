@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Trelvik Holdings",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    16
+   ]
+  }
+ ],
+ "relationships": []
+}

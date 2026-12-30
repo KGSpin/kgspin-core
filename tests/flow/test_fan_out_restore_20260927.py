@@ -31,6 +31,8 @@ from kgspin_core.flow.spine_bindings import SPINE_BINDINGS, _normalize
 
 from tests._fixture_flows import served_fixture_dir
 from .test_phaseb_discovery_wiring import _ArtifactDouble, _FakeGLiREL
+from tests._ner_models_double import models
+from tests._step import with_starting_knobs
 
 FIXTURES = served_fixture_dir()
 
@@ -41,11 +43,11 @@ class _Bundle(_ArtifactDouble):
     entity_constraints: Dict[str, Any] = {"precision_pass": {"anchor_phrase_scan_enabled": True}}
     TIERS = {"ORG": ["COMPANY"], "PERSON": ["PERSON"], "PRODUCT": ["COMMERCIAL_OFFERING"]}
     ONTOLOGY: Dict[str, Dict[str, Any]] = {
-        "COMPANY": {"keywords": ["corp", "inc"],
-                    "anchors": [{"tokens": ["Inc.", "Corp"], "match": "word_boundary"}],
-                    "stoplist": [], "negation": []},
-        "PERSON": {"keywords": [], "anchors": [], "stoplist": [], "negation": []},
-        "COMMERCIAL_OFFERING": {"keywords": [], "anchors": [], "stoplist": [], "negation": []},
+        "COMPANY": {"model_label": "COMPANY", "keywords": ["corp", "inc"],
+                    "anchors": [{"tokens": ["Inc.", "Corp"]}],
+                    "stoplist": {}, "negation": []},
+        "PERSON": {"model_label": "PERSON", "keywords": [], "anchors": [], "stoplist": {}, "negation": []},
+        "COMMERCIAL_OFFERING": {"model_label": "COMMERCIAL_OFFERING", "keywords": [], "anchors": [], "stoplist": {}, "negation": []},
     }
     RELATIONSHIPS: Dict[str, Dict[str, Any]] = {
         "acquired": {"anchors": ["acquired"], "signal_strength": 0.3,
@@ -71,11 +73,11 @@ def _flow(tmp_path, name, base="fan_out_balanced", scan=None, birth_policy=None,
         if st["step"] == "birth_slugs" and birth_policy is not None:
             st["policy"] = birth_policy
         if st["step"] == "evidence_model_ner":
-            st["components"] = list(components)
+            st["models"] = models(*components)
             if ner:
                 st.update(ner)
     path = tmp_path / f"{name}.FLOW.yaml"
-    path.write_text(yaml.safe_dump(raw, sort_keys=False))
+    path.write_text(yaml.safe_dump(with_starting_knobs(raw), sort_keys=False))
     return compile_flow_file(path)
 
 
@@ -300,7 +302,7 @@ def _marked_names(fn) -> set:
 def test_every_mechanism_the_shared_proposer_marks_is_declared_by_both_callers():
     """The structural half: the two defects are one class — the shared helper
     learned a name one caller did not declare. `nli_entailment` is marked by
-    `_nli_gate`, reached only under `nli_verify` (the H-module's arm)."""
+    `_nli_gate`, reached only where the step names `nli_model` (the H-module's arm)."""
     shared = set()
     for fn in (sb._relation_model_propose, sb._seat_universe, sb._co_member_gap):
         shared |= _marked_names(fn)

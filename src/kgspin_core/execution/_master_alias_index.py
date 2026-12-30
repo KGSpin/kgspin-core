@@ -12,8 +12,7 @@ THE IDENTITY RULE IS THE CALLER'S
 ---------------------------------
 The records arrive as ``ctx.services["master_data"]``, keyed by their producer's
 precomputation of the engine's identity rule (``_normalize`` in
-``flow/spine_bindings.py``, the rule ``identity_snap`` and
-``_decoration_context`` read). This module does not reimplement that rule — it
+``flow/spine_bindings.py``, the rule ``identity_snap`` reads). This module does not reimplement that rule — it
 takes it as ``normalize`` — so an alias the index matches is an alias
 ``identity_snap`` would snap, by construction. A record is found under its key
 AND under its own ``surface`` (the written key wins).

@@ -1,9 +1,7 @@
 """The stoplist is read at EVERY master read site.
 
-One synthetic document where a stoplisted master alias would fire at all three readers —
-the embedded-master head (``_embedded_master_setup``), the decoration context
-(``_decoration_context``: the maker split on fan-out, discovery's decoration) and
-``identity_snap`` — on both flow families. With the stoplist, each site writes one
+One synthetic document where a stoplisted master alias would fire at both readers —
+the embedded-master head (``_embedded_master_setup``) and ``identity_snap`` — on both flow families. With the stoplist, each site writes one
 ``master_stoplist`` event and none of them answers at the suppressed alias; the graph
 equals the graph of a run whose master simply lacks that alias (core-side ≡ builder-side).
 With no stoplist, no event is written and nothing changes.
@@ -20,6 +18,7 @@ import pytest
 
 from kgspin_core.execution import _master_stoplist as MSL
 from tests.flow.test_prd139_embedded_master_flow import TEXT, artifact, outputs
+from tests._starting_values import complete_bundle
 
 FLOWS = ("f", "d")
 MV = "1" * 64
@@ -46,11 +45,10 @@ def run(name, master, **extra):
     from kgspin_core.flow.bindings import ALGEBRA_BINDINGS
     from kgspin_core.flow.compiler import compile_flow
     from kgspin_core.flow.executor import Executor
-    from kgspin_core.flow.native_bundle import NativeBundle
     from kgspin_core.flow.spine_bindings import SPINE_BINDINGS
     from tests.fixtures.unread_levers.synthetic import flow
 
-    bundle = NativeBundle(artifact(cell=1.0))
+    bundle = complete_bundle(artifact(cell=1.0))
     weights = {n: s.evidence_weights for n, s in bundle.ontology.items()
                if s.evidence_weights is not None}
     services = {"bundle": bundle,
@@ -86,11 +84,10 @@ def test_every_master_read_site_writes_one_event(arms):
                                         "master_id": "M-ORL", "ruling": "test"}]
         assert e.inputs["kind_check"] == MSL.KIND_UNVERIFIED and e.inputs["suppressed_records"] == 1
     by_site = {e.inputs["site"]: e for e in events}
-    # the alias is written three times in the text: both text-scanning sites see each one
-    for site in (MSL.SITE_EMBEDDED_MASTER, MSL.SITE_DECORATION_CONTEXT):
-        hits = by_site[site].inputs["suppressed_hits"]
-        assert by_site[site].inputs["suppressed_hit_count"] == len(hits) == TEXT.count("Orlith Corporation")
-        assert {h["master_id"] for h in hits} == {"M-ORL"} and {h["site"] for h in hits} == {site}
+    # the alias is written three times in the text, and the text-scanning site sees each one
+    hits = by_site[MSL.SITE_EMBEDDED_MASTER].inputs["suppressed_hits"]
+    assert by_site[MSL.SITE_EMBEDDED_MASTER].inputs["suppressed_hit_count"] == len(hits) == TEXT.count("Orlith Corporation")
+    assert {h["master_id"] for h in hits} == {"M-ORL"} and {h["site"] for h in hits} == {MSL.SITE_EMBEDDED_MASTER}
 
 
 def test_no_site_answers_at_the_suppressed_alias(arms):

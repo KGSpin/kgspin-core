@@ -25,7 +25,7 @@ from kgspin_core.algebra.observation import observe
 from kgspin_core.capabilities import CAPABILITIES
 from kgspin_core.capabilities.contracts import ObservationPolicy
 from kgspin_core.capabilities.mechanisms import RETIRED_REASON_CODES
-from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from kgspin_core.flow.spine_bindings import (
     DIRECTION_UNDETERMINED_ONE_SIDE,
     SEEDING_FLOOR_REFUSED,
@@ -39,7 +39,7 @@ from kgspin_core.flow.spine_bindings import (
 from kgspin_core.flow.state import FlowState
 from tests._native_bundle_double import native_bundle
 
-POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 #: seat_prior at 0.5 — the declared prior weight; the cast is raw 1.0 (SEAT_PRIOR_RAW)
 WEIGHTS = {"COMPANY": {"gliner": 1.0, "spacy": 1.0, "seat_prior": 0.5}}
 FLOORS = {"COMPANY": 0.5}
@@ -71,7 +71,7 @@ def _artifact(**rel_fields):
 
 def _seat(cands, anchor_at, seats=SEATS_DIRECTED, bundle=None):
     state = FlowState()
-    step = CompiledStep(0, CAPABILITIES["bind_relationships"], (), {})
+    step = compiled_step(0, CAPABILITIES["bind_relationships"], (), {})
     hit = SimpleNamespace(predicate="merged_with", sentence_index=0)
     scope = [(o.attributes["all_spans"][0][0], o) for o in cands]
     canonical = {o.object_id: o for o in cands}
@@ -86,11 +86,15 @@ def _names(pair):
     return tuple(o.attributes["surface"] if o is not None else None for o in pair)
 
 
+def _first_is_subject():
+    return _artifact(reading_order_first_seat="subject")
+
+
 # --- TYP-4 ------------------------------------------------------------------
 
 def test_directed_pair_on_one_side_binds_on_reading_order():
-    """"Lorem and Ipsum merged": both before the anchor. Bound, first = subject."""
-    pair, events, trace = _seat([_cand("Lorem", 0), _cand("Ipsum", 10)], anchor_at=20)
+    """"Lorem and Ipsum merged": both before the anchor, and the first is declared the subject."""
+    pair, events, trace = _seat([_cand("Lorem", 0), _cand("Ipsum", 10)], anchor_at=20, bundle=_first_is_subject())
     assert _names(pair) == ("Lorem", "Ipsum")
     ev = [e for e in events if e["mechanism"] == "endpoint_direction"]
     assert len(ev) == 1 and ev[0]["outcome"] == "no_op"
@@ -103,25 +107,33 @@ def test_directed_pair_on_one_side_binds_on_reading_order():
 
 
 def test_directed_pair_after_the_anchor_binds_too():
-    pair, _e, _t = _seat([_cand("Lorem", 30), _cand("Ipsum", 40)], anchor_at=10)
+    pair, _e, _t = _seat([_cand("Lorem", 30), _cand("Ipsum", 40)], anchor_at=10, bundle=_first_is_subject())
     assert _names(pair) == ("Lorem", "Ipsum")
 
 
 @pytest.mark.parametrize("declared, expected", [
-    (None, ("Lorem", "Ipsum")),
     ("subject", ("Lorem", "Ipsum")),
     ("object", ("Ipsum", "Lorem")),
 ])
-def test_reading_order_first_seat_absent_subject_object(declared, expected):
-    """r3: the first candidate in reading order takes the DECLARED seat; absent = subject."""
-    bundle = _artifact(**({"reading_order_first_seat": declared} if declared else {}))
+def test_the_first_name_in_reading_order_takes_the_declared_seat(declared, expected):
+    bundle = _artifact(reading_order_first_seat=declared)
     pair, events, _t = _seat([_cand("Lorem", 0), _cand("Ipsum", 10)], anchor_at=20,
                              bundle=bundle)
     assert _names(pair) == expected
     ev = next(e for e in events if e["mechanism"] == "endpoint_direction")
-    assert ev["inputs"]["first_seat"] == (declared or "subject")
+    assert ev["inputs"]["first_seat"] == declared
     assert ev["inputs"]["bundle_key"] == "relationships.merged_with.reading_order_first_seat"
     assert ev["inputs"]["value_used"] == declared
+
+
+@pytest.mark.parametrize("anchor_at", [20, 5])
+def test_two_names_on_one_side_form_no_edge_where_no_first_seat_is_declared(anchor_at):
+    """Nothing in the text and nothing in the bundle says which of the two is the subject."""
+    cands = [_cand("Lorem", 6), _cand("Ipsum", 12)]
+    pair, events, trace = _seat(cands, anchor_at=anchor_at, bundle=_artifact())
+    assert _names(pair) == (None, None)
+    [ev] = [e for e in events if e["mechanism"] == "endpoint_direction"]
+    assert ev["outcome"] == "refused" and ev["inputs"]["reason_code"] == DIRECTION_UNDETERMINED_ONE_SIDE
 
 
 def test_symmetric_binds_the_two_nearest_the_anchor_and_ignores_first_seat():
@@ -147,12 +159,12 @@ def test_n0_n1_n2_n3():
     a, b = _cand("Lorem", 0), _cand("Lorem", 10)
     pair, events, _t = _seat([a, b], anchor_at=20)
     assert pair == (None, None)
-    # N = 2 on one side: bound
-    pair, _e, _t = _seat([_cand("Lorem", 0), _cand("Ipsum", 10)], anchor_at=20)
+    # N = 2 on one side: bound on the declared first seat
+    pair, _e, _t = _seat([_cand("Lorem", 0), _cand("Ipsum", 10)], anchor_at=20, bundle=_first_is_subject())
     assert _names(pair) == ("Lorem", "Ipsum")
     # N = 3 on one side, directed: the FIRST two in reading order
     pair, _e, _t = _seat([_cand("Lorem", 0), _cand("Ipsum", 10), _cand("Dolor", 20)],
-                         anchor_at=40)
+                         anchor_at=40, bundle=_first_is_subject())
     assert _names(pair) == ("Lorem", "Ipsum")
 
 
@@ -165,12 +177,12 @@ def test_the_retired_refusal_is_never_emitted_and_is_marked_retired():
 def test_ordering_is_independent_of_the_scope_order():
     """VP Eng m3: candidate order = (start, end, identity), whatever the collection order."""
     base = [_cand("Lorem", 0, 0.6), _cand("Ipsum", 10, 0.9), _cand("Dolor", 20, 0.7)]
-    want = _names(_seat(base, anchor_at=40)[0])
+    want = _names(_seat(base, anchor_at=40, bundle=_first_is_subject())[0])
     rng = random.Random(20261013)
     for _ in range(10):
         shuffled = base[:]
         rng.shuffle(shuffled)
-        assert _names(_seat(shuffled, anchor_at=40)[0]) == want == ("Lorem", "Ipsum")
+        assert _names(_seat(shuffled, anchor_at=40, bundle=_first_is_subject())[0]) == want == ("Lorem", "Ipsum")
 
 
 def test_both_sides_case_is_unchanged():
@@ -258,7 +270,7 @@ def test_the_seated_event_reports_the_agreeing_mass():
     subj = _cand("Lorem", 0)
     obj = _voted("Ipsum", 30, [("gliner", "gliner", 0.3, False), ("spacy", "spacy", 0.2, False)])
     state = FlowState()
-    step = CompiledStep(0, CAPABILITIES["bind_relationships"], (), {})
+    step = compiled_step(0, CAPABILITIES["bind_relationships"], (), {})
     hit = SimpleNamespace(predicate="merged_with", sentence_index=0)
     canonical = {o.object_id: o for o in (subj, obj)}
     _cast_under_seeding_floor(state, step, bundle, hit, SEATS_DIRECTED, subj, obj, canonical, [])
@@ -284,7 +296,7 @@ def test_the_cast_under_a_declared_floor_never_settles_alone():
     subj, obj = _cand("Lorem", 0), _cand("Covid", 30, mass=0.0)
     state = FlowState()
     # the cast is the pre-collapse step's (the binder only seats)
-    step = CompiledStep(0, CAPABILITIES["discover_relationship_candidates"], (), {})
+    step = compiled_step(0, CAPABILITIES["discover_relationship_candidates"], (), {})
     hit = SimpleNamespace(predicate="merged_with", sentence_index=0)
     markers: list = []
     _cast_under_seeding_floor(state, step, bundle, hit, SEATS_DIRECTED, subj, obj,
@@ -302,7 +314,7 @@ def test_the_cast_under_a_declared_floor_never_settles_alone():
 def test_the_cast_is_nothing_when_no_floor_is_declared():
     subj, obj = _cand("Lorem", 0), _cand("Ipsum", 30)
     state = FlowState()
-    step = CompiledStep(0, CAPABILITIES["bind_relationships"], (), {})
+    step = compiled_step(0, CAPABILITIES["bind_relationships"], (), {})
     _cast_under_seeding_floor(state, step, _artifact(), SimpleNamespace(
         predicate="merged_with", sentence_index=0), SEATS_DIRECTED, subj, obj, {}, [])
     assert state.signal_ledger()["mechanism_events"] == []
@@ -361,7 +373,8 @@ def test_deciding_mass_is_none_without_a_quorum_event():
 def test_a_dropped_spacy_parent_is_named_with_its_children():
     from kgspin_core.execution.spacy_label_aliases import build_spacy_label_plan
 
-    bundle = native_bundle(ontology={"COMPANY": {}, "OFFERING": {}, "METHOD": {}},
+    prior = {"spacy": {"subtype_prior": {"value": 1.0, "lineage": "bootstrap"}}}
+    bundle = native_bundle(ontology={"COMPANY": {"evidence_weights": prior}, "OFFERING": {}, "METHOD": {}},
                            tiers={"ORG": ["COMPANY"], "PRODUCT": ["OFFERING", "METHOD"]})
     label_map = build_spacy_label_plan(bundle).label_map()
     dropped = _dropped_label_rows(bundle, label_map)
@@ -376,10 +389,21 @@ def test_a_row_with_a_declared_subtype_prior_is_not_dropped():
     prior = {"spacy": {"subtype_prior": {"value": 0.6, "lineage": "bootstrap"}}}
     bundle = native_bundle(ontology={"COMPANY": {}, "OFFERING": {"evidence_weights": prior},
                                      "METHOD": {}},
-                           tiers={"ORG": ["COMPANY"], "PRODUCT": ["OFFERING", "METHOD"]})
+                           tiers={"PRODUCT": ["OFFERING", "METHOD"]})
     assert _dropped_label_rows(bundle, build_spacy_label_plan(bundle).label_map()) == {}
 
 
-def test_no_plan_drops_nothing():
-    bundle = native_bundle(ontology={"COMPANY": {}}, tiers={"ORG": ["COMPANY"]})
-    assert _dropped_label_rows(bundle, {}) == {}
+def test_a_label_whose_types_declare_no_prior_casts_no_vote():
+    """One type under the parent, or a type of the parent's own name, is no declaration of what the label is
+    evidence for."""
+    from kgspin_core.execution.spacy_label_aliases import build_spacy_label_plan
+
+    bundle = native_bundle(ontology={"COMPANY": {}, "PERSON": {}, "LEADER": {}},
+                           tiers={"ORG": ["COMPANY"], "PERSON": ["PERSON", "LEADER"]})
+    label_map = build_spacy_label_plan(bundle).label_map()
+    assert not label_map.get("ORG") and not label_map.get("PERSON")
+    assert _dropped_label_rows(bundle, label_map) == {"ORG": ["COMPANY"], "PERSON": ["PERSON", "LEADER"]}
+
+
+def test_a_bundle_with_no_parent_row_drops_nothing():
+    assert _dropped_label_rows(native_bundle(ontology={"COMPANY": {}}), {}) == {}

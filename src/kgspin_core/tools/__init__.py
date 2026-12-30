@@ -4,28 +4,26 @@ kgspin-core Tools - Callable tools for agentic extraction.
 This package provides tools that can be invoked by Claude to perform
 knowledge extraction tasks:
 
-- detect_entities: Detect named entities in text using GLiNER
+- GLiNERTool: Detect named entities in text using GLiNER
 - extract_triples: SVO triple extraction
-- check_entailment: Cross-encoder entailment check
+- NLITool: Cross-encoder entailment check
 
-Example usage:
-    from kgspin_core.tools import detect_entities
+A model is always named by the caller, with its revision:
+    from kgspin_core.tools import get_gliner_tool
 
-    entities = detect_entities("Jane Doe is CEO of Company X.")
+    entities = get_gliner_tool("acme/names", "0123abcd").detect_entities("Jane Doe is CEO of Company X.", ["PERSON"])
 """
 
-from .gliner_tool import detect_entities, get_gliner_tool, GLiNERTool
+from .gliner_tool import get_gliner_tool, GLiNERTool
 from .discovery_tool import extract_triples, get_discovery_tool, DiscoveryTool
-from .nli_tool import check_entailment, get_nli_tool, NLITool
+from .nli_tool import get_nli_tool, NLITool
 
 __all__ = [
-    "detect_entities",
     "get_gliner_tool",
     "GLiNERTool",
     "extract_triples",
     "get_discovery_tool",
     "DiscoveryTool",
-    "check_entailment",
     "get_nli_tool",
     "NLITool",
 ]

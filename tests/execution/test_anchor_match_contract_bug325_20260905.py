@@ -61,7 +61,7 @@ from _native_bundle_double import native_bundle  # noqa: E402  (a real bundle ov
     ("Dr. Jane Roe", "Dr.", "leading", True),
 ])
 def test_the_boundary_rule(surface, token, position, expect):
-    assert am.match_anchor(surface, token,
+    assert am.match_anchor(surface, token, requested_match=am.WORD_BOUNDARY,
                            requested_position=position).matched is expect
 
 
@@ -73,9 +73,9 @@ def test_a_hyphen_does_not_open_a_token_boundary():
     "co-development", "co-founder" all typing COMPANY — under the name of a fix.
     Corporate suffixes attach as separate whitespace-delimited words.
     """
-    assert not am.match_anchor("Co-op Bank", "Co", requested_position="trailing").matched
-    assert not am.match_anchor("co-development agreement", "Co").matched
-    assert am.match_anchor("Acme Co", "Co", requested_position="trailing").matched
+    assert not am.match_anchor("Co-op Bank", "Co", requested_match=am.WORD_BOUNDARY, requested_position="trailing").matched
+    assert not am.match_anchor("co-development agreement", "Co", requested_match=am.WORD_BOUNDARY).matched
+    assert am.match_anchor("Acme Co", "Co", requested_match=am.WORD_BOUNDARY, requested_position="trailing").matched
 
 
 def test_position_is_enforced_not_just_the_boundary():
@@ -86,8 +86,8 @@ def test_position_is_enforced_not_just_the_boundary():
     boundary alone would still accept the interior hit.
     """
     surface = "shanghai auson pharmaceuticals co ltd"
-    assert not am.match_anchor(surface, "Co", requested_position="trailing").matched
-    assert am.match_anchor(surface, "Ltd", requested_position="trailing").matched
+    assert not am.match_anchor(surface, "Co", requested_match=am.WORD_BOUNDARY, requested_position="trailing").matched
+    assert am.match_anchor(surface, "Ltd", requested_match=am.WORD_BOUNDARY, requested_position="trailing").matched
 
 
 def test_a_declared_compositional_match_still_substring_matches():
@@ -110,24 +110,25 @@ def test_adjacent_is_reported_unenforced_never_silently_satisfied():
     would be worse than the defect this sprint fixes.
     """
     hit = am.match_anchor("chief executive officer", "chief executive officer",
-                          requested_position=am.ADJACENT)
+                          requested_match=am.WORD_BOUNDARY, requested_position=am.ADJACENT)
     assert hit.matched
     assert hit.position_enforced is False
     assert "adjacent" in hit.position_note
 
 
 def test_a_multi_word_token_is_held_to_the_same_boundary_rule():
-    assert am.match_anchor("chief executive officer", "chief executive officer").matched
-    assert not am.match_anchor("deputy chief executive officership", "chief executive officer").matched
+    assert am.match_anchor("chief executive officer", "chief executive officer", requested_match=am.WORD_BOUNDARY).matched
+    assert not am.match_anchor("deputy chief executive officership", "chief executive officer",
+                               requested_match=am.WORD_BOUNDARY).matched
 
 
 def test_a_refusal_always_carries_a_reason():
     """"did not fire" must be as findable as "fired" — the property whose
     absence let this defect live in a ledger designed to expose it."""
-    hit = am.match_anchor("consolidated", "Co", requested_position="trailing")
+    hit = am.match_anchor("consolidated", "Co", requested_match=am.WORD_BOUNDARY, requested_position="trailing")
     assert not hit.matched
     assert "INSIDE a word" in hit.reason
-    hit2 = am.match_anchor("acme co ltd", "Co", requested_position="trailing")
+    hit2 = am.match_anchor("acme co ltd", "Co", requested_match=am.WORD_BOUNDARY, requested_position="trailing")
     assert not hit2.matched
     assert "trailing" in hit2.reason
 
@@ -184,11 +185,11 @@ def _bundle():
             "COMPANY": {
                 "keywords": [],
                 # EXACTLY the shape the shipped bundle declares: position trailing,
-                # no explicit match (so the adornment default word_boundary), the
+                # the
                 # short token beside its longer siblings.
                 "anchors": [{"tokens": ["Co", "Inc.", "Corporation"],
                              "position": "trailing", "surface": "strip"}],
-                "stoplist": [],
+                "stoplist": {},
                 "negation": [],
             },
         },

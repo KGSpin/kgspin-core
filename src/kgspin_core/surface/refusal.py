@@ -25,8 +25,6 @@ state -- a model wrapper's hard-coded threshold, a label it never asks for. The 
 running step with :func:`stepping`; outside a step the record's step is ``run``.
 
 The executor binds the run's ledger with :func:`bind`; a call site never needs the ledger in hand.
-Recording is OUTSIDE the ``surface: v1 | v2`` knob: v1 runs record too (loud failure
-is the point).
 """
 from __future__ import annotations
 

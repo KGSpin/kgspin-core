@@ -91,19 +91,19 @@ __all__ = [
 #: and would do it under the name of a fix.
 TOKEN_STRIP_CHARS = ".,;:!?\"'()[]"
 
-#: ``match`` modes — EXACTLY ``adornments._ANCHOR_MATCH``, the vocabulary the
-#: assert use declares. Not invented here: a matcher that accepts a mode the
+#: ``match`` modes — EXACTLY those of ``adornments.ENTRY_MATCHING`` for type
+#: anchors. Not invented here: a matcher that accepts a mode the
 #: adornment table cannot express would be a second contract.
 #:
 #: ``compositional`` is the OLD behaviour — a bare substring test — and it stays
-#: reachable because an entry may legitimately declare it. What changed is that
+#: reachable because a bundle may legitimately declare it. What changed is that
 #: it must now be ASKED for; it is no longer what ``word_boundary`` silently did.
 WORD_BOUNDARY = "word_boundary"
 EXACT = "exact"
 COMPOSITIONAL = "compositional"
 
 #: An OBSERVED-only match mode, on the ``interior`` precedent below: no entry
-#: may REQUEST it (``adornments._ANCHOR_MATCH`` does not offer it), but a match
+#: may REQUEST it (``adornments.ENTRY_MATCHING`` does not offer it), but a match
 #: made under ``role: delimiter`` is neither a token-boundary match nor a
 #: substring one, and calling it either would put a mode in the marker that the
 #: mechanism did not use — the defect this module closes, in the mode field this time.
@@ -326,7 +326,7 @@ def match_anchor(
     surface: str,
     token: str,
     *,
-    requested_match: Optional[str] = None,
+    requested_match: str,
     requested_position: Optional[str] = None,
     requested_role: Optional[str] = None,
     surface_tokens: Optional[Sequence[str]] = None,
@@ -334,9 +334,8 @@ def match_anchor(
 ) -> AnchorMatch:
     """Match ``token`` against ``surface`` under the requested contract.
 
-    ``requested_match`` defaults to ``word_boundary`` — the adornment table's
-    declared default for ``anchors``, and the mode the ledger has been claiming
-    all along while the code ran a substring test.
+    ``requested_match`` is what the bundle writes for the kind of list the token stands in
+    (``entry_matching.type_anchors.match``, ``entry_matching.keywords.match``).
 
     ``requested_position`` of ``None`` means the entry declares none: the token
     need only stand as its own word, wherever it stands. ``adjacent`` is
@@ -357,13 +356,11 @@ def match_anchor(
     only compares.
     """
     sensitive = requested_case == "sensitive"
-    want_match = requested_match or WORD_BOUNDARY
+    want_match = requested_match
     want_position = requested_position
     # ``role`` is checked FIRST, and deliberately: it changes what "a match"
-    # means, not merely which matches are admitted. An entry declaring
-    # ``role: delimiter`` inherits ``match: word_boundary`` from the anchors
-    # sugar and would otherwise be adjudicated by a rule that cannot describe
-    # what its tokens do.
+    # means, not merely which matches are admitted: the bundle's one ``match``
+    # for type anchors cannot describe what a delimiter's tokens do.
     if requested_role == DELIMITER_ROLE:
         return _match_delimiter(surface, token, want_match, want_position)
 

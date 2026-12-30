@@ -102,7 +102,8 @@ def grammar_of(facts: Any) -> Grammar:
                    modifier_labels=frozenset(facts.dep["clausal_modifier"]) | frozenset(facts.dep["preposition"]),
                    conjunct_labels=frozenset(facts.dep["conjunct"]),
                    noun_part_labels=frozenset(facts.dep["name_part"]),
-                   subject_labels=frozenset(facts.dep["subject"]))
+                   subject_labels=frozenset(facts.dep["subject"]),
+                   complement_labels=frozenset(facts.dep["statement_complement"]))
 
 
 def _pair(value: Any) -> Optional[Tuple[int, int]]:
@@ -419,7 +420,7 @@ def at_admit(state: Any, ctx: Any, bundle: Any, entities: Sequence[Any], rels: L
 
     layout = state.one("layout_document") if state.has("layout_document") else {}
     record = str(layout.get("record") or "")
-    model = active_model_set().syntax(None)
+    model = active_model_set().syntax()
     try:
         parse = get_nlp_full()
     except OSError as exc:

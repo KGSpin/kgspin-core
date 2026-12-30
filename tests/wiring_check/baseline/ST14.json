@@ -1,0 +1,88 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brask Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    116,
+    133
+   ]
+  },
+  {
+   "name": "Quorral Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    43,
+    62
+   ]
+  },
+  {
+   "name": "Thomas A. QUARLE",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    71,
+    87
+   ],
+   "aliases": [
+    "T. Adam Quarle"
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Quorral Corporation",
+   "predicate": "bound_leader",
+   "object": "Thomas A. QUARLE",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Thomas A. QUARLE",
+   "predicate": "holds_position_at",
+   "object": "Brask Corporation",
+   "confidence": 0.9861,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 4,
+   "fields": [
+    {
+     "field": "title",
+     "value": "chief executive officer",
+     "raw": "chief executive officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Thomas A. QUARLE",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.9879,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 4,
+   "fields": [
+    {
+     "field": "title",
+     "value": "chief executive officer",
+     "raw": "chief executive officer",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

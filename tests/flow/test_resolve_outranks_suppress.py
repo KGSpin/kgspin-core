@@ -63,12 +63,10 @@ class _Bundle(_ArtifactDouble):
     ONTOLOGY: Dict[str, Dict[str, Any]] = {
         "COMPANY": {
             "keywords": [],
-            "anchors": [{"tokens": ["Inc.", "Corporation"], "match": "word_boundary"}],
+            "anchors": [{"tokens": ["Inc.", "Corporation"]}],
             # the same phrase is a self-reference AND a suppression entry
-            "stoplist": [
-                {"tokens": ["the company", "the registrant"], "match": "whole_surface"},
-                {"tokens": ["holdings"], "match": "compositional"},
-            ],
+            "stoplist": {"whole_surface": [{"tokens": ["the company", "the registrant"]}],
+                         "compositional": [{"tokens": ["holdings"]}]},
             "negation": [],
         },
     }

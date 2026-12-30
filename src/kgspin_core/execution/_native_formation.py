@@ -13,34 +13,7 @@ roles are INPUTS to it, never four conditionally-wired switches. The single bloc
 what keeps the coverage question answerable: a test can only say WHICH
 sub-features act if all four are declared in one place.
 
-WHAT MOVED, AND WHY THE OLD HOME IS DELETED RATHER THAN KEPT
---------------------------------------------------------------
-Three of the four already existed, as KNOBS on the
-``extract_relationships_trigger`` capability (the E3b decision):
-
-    F7 sub-feature          former flow knob
-    ----------------------  ------------------------------------------
-    subject_gate            subject_specificity_gate
-    subject_coreference     subject_synthesis_from_self_reference
-    object_typing_by_role   object_typing_by_role
-
-Two things were wrong with that home and neither is cosmetic:
-
-* the knobs are **flow-wide**, so no domain could arm a formation rule for ONE
-  relation. "Seat the protagonist when a self-reference precedes the trigger"
-  is right for ``offers`` and wrong for ``competes_with``, and a flow-wide
-  switch could only ever be right for one of them;
-* they sit on a **discovery-family** capability, so no fan-out flow reaches
-  them at all — the shape the reachability contract exists to catch.
-
-The flow-wide READS are therefore DELETED rather than kept as a fallback. Two
-homes answering on different paths is exactly the state that made F1's five
-measured levers inert for a month. The knob DECLARATIONS survive one more
-release so a flow written before this change still compiles, and they ANNOUNCE
-themselves as inert on every run that declares them — see ``_MIGRATED_KNOB`` in
-:mod:`kgspin_core.flow.spine_bindings`.
-
-``enumeration`` is the fourth, and it had no cover anywhere: a coordinated
+``enumeration``: a coordinated
 object list ("we offer X, Y and Z") is a NEW producer, not a read. It lives in
 :mod:`._object_enumeration` and is seated by ``bind_relationships``.
 
@@ -59,10 +32,10 @@ precisely what it did before this sprint.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Iterable, Mapping, Optional, Tuple
+from typing import Any, Iterable, Mapping, Optional, Tuple
+
 
 __all__ = [
-    "FORMATION_DESIGN_CONSTANTS",
     "FORMATION_FEATURES",
     "FORMATION_FEATURES_BR6",
     "FORMATION_KEYS",
@@ -80,7 +53,6 @@ __all__ = [
     "formation_enabled",
     "formation_parameter",
     "formation_value",
-    "formation_switch",
     "possessor_seat",
     "possessor_types",
     "subject_coreference_types",
@@ -151,11 +123,7 @@ FORMATION_FEATURES_FIXWIN_B: tuple = (
 FORMATION_FEATURES: tuple = (FORMATION_FEATURES_C7 + FORMATION_FEATURES_TWO_MODES
                              + FORMATION_FEATURES_BR6 + FORMATION_FEATURES_FIXWIN_B)
 
-#: BR-6's two TUNABLE integers, keyed to the lowest legal value. NO DEFAULT is
-#: declared (the hierarchy rule): an artifact that leaves one unset gets the
-#: element's DESIGN CONSTANT (:data:`FORMATION_DESIGN_CONSTANTS`), and the
-#: ledger says so (``value_source``). They are parameters, not switches, so they
-#: are not in :data:`FORMATION_FEATURES` and arm nothing on their own.
+#: BR-6's two TUNABLE integers, keyed to the lowest legal value. They are parameters, not switches, so they are not in :data:`FORMATION_FEATURES` and arm nothing on their own.
 FORMATION_PARAMETERS: Mapping[str, int] = {
     "subject_clause_gap_tokens": 0,
     "structural_token_min_lower_occurrences": 1,
@@ -164,12 +132,6 @@ FORMATION_PARAMETERS: Mapping[str, int] = {
 #: Weights, each a number of 0 or more: what a failed check of this block takes off a reading's worth at admission. Not
 #: declared: the reading is taken to 0.
 FORMATION_WEIGHTS: tuple = ("clause_licence_weight",)
-
-#: The value the R&D branch measured for each parameter (design rev 1 §4, §5).
-FORMATION_DESIGN_CONSTANTS: Mapping[str, int] = {
-    "subject_clause_gap_tokens": 4,
-    "structural_token_min_lower_occurrences": 3,
-}
 
 #: DESIGN-20261006 §6 (supersedes RR-4's
 #: ``co_member_invariant``): MAPS, keyed by entity type, each value in a closed
@@ -193,8 +155,6 @@ FORMATION_KEYS: tuple = (FORMATION_FEATURES + tuple(FORMATION_PARAMETERS) + tupl
                          + tuple(FORMATION_SEATS) + FORMATION_WEIGHTS)
 
 VALUE_SOURCE_DECLARED = "declared"
-VALUE_SOURCE_STRUCTURAL_FALLBACK = "structural_fallback"
-VALUE_SOURCE_DESIGN_CONSTANT = "design_constant"
 
 #: The CLOSED vocabulary each sub-feature accepts, and which words ARM it.
 #: ``subject_coreference`` is the one that is not a plain switch: it names WHO
@@ -229,7 +189,8 @@ FORMATION_VOCABULARY: Mapping[str, Mapping[str, bool]] = {
     "enumeration": {"enabled": True, "disabled": False},
     "subject_gate": {"enabled": True, "disabled": False},
     "subject_coreference": {"protagonist": True, "disabled": False},
-    "object_typing_by_role": {"enabled": True, "disabled": False},
+    # `bound_anchor`: only an anchor that binds its own object types it; `disabled` withholds that too
+    "object_typing_by_role": {"enabled": True, "bound_anchor": False, "disabled": False},
     "subject_typing_by_role": {"enabled": True, "disabled": False},
     "possessive_is_rel_marker": {"true": True, "false": False},
     "object_seat": {"typed_offerings_in_span": True,
@@ -385,37 +346,7 @@ def any_formation_enabled(bundle: Any, predicate: Optional[str]) -> bool:
     return any(formation_enabled(bundle, predicate, f) for f in FORMATION_FEATURES)
 
 
-def artifact_declares(bundle: Any, feature: str) -> bool:
-    """Does ANY predicate of this artifact declare ``feature`` (true or false)?
-
-    BR-6's transitional rule reads this: an artifact compiled before the schema
-    carried the key (v6.3.20 and earlier) declares it nowhere, and core then arms
-    the element by the design's structural rule (the rule the R&D branch
-    measured). The moment one predicate declares it, the artifact speaks for
-    every predicate — absent is UNARMED — and the fallback is gone for it."""
-    for predicate in bundle.relationships:
-        if feature in formation_block(bundle, predicate):
-            return True
-    return False
-
-
-def formation_switch(bundle: Any, predicate: Optional[str], feature: str,
-                     structural_rule: Callable[[], bool]) -> Tuple[bool, str]:
-    """(armed, value_source) for one BR-6 switch on one predicate.
-
-    ``declared`` when the artifact declares the switch anywhere (then only this
-    predicate's own declaration counts); otherwise ``structural_fallback``,
-    answered by ``structural_rule`` — the design's arming, read from the
-    predicate's existing seat declarations, never from a predicate name."""
-    if artifact_declares(bundle, feature):
-        return formation_enabled(bundle, predicate, feature), VALUE_SOURCE_DECLARED
-    return bool(structural_rule()), VALUE_SOURCE_STRUCTURAL_FALLBACK
-
-
 def formation_parameter(bundle: Any, predicate: Optional[str], key: str) -> Tuple[int, str]:
     """(value, value_source) for one BR-6 TUNABLE on one predicate: the declared
-    integer, or the design constant when the artifact leaves it unset."""
-    raw = formation_block(bundle, predicate).get(key)
-    if raw is None or isinstance(raw, bool):
-        return int(FORMATION_DESIGN_CONSTANTS[key]), VALUE_SOURCE_DESIGN_CONSTANT
-    return int(raw), VALUE_SOURCE_DECLARED
+    integer."""
+    return int(formation_block(bundle, predicate)[key]), VALUE_SOURCE_DECLARED

@@ -1,0 +1,56 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Harvell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    17,
+    36
+   ]
+  },
+  {
+   "name": "Orchard",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    7
+   ]
+  },
+  {
+   "name": "Orchard Murell Kit™",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    52,
+    71
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orchard",
+   "predicate": "acquired",
+   "object": "Harvell Corporation",
+   "confidence": 0.9626,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Orchard",
+   "predicate": "offers",
+   "object": "Orchard Murell Kit™",
+   "confidence": 0.3,
+   "sources": [
+    "construction"
+   ],
+   "support": 1,
+   "formation": "compound_formation"
+  }
+ ]
+}

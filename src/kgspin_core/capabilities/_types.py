@@ -80,6 +80,10 @@ class KnobType(enum.Enum):
     LIST_OF_STRING = "list of strings"
     LIST_OF_URI = "list of uris"
     MAP = "map"
+    #: one named model, ``name@revision``
+    MODEL = "model"
+    #: detector family -> the models that run for it: ``{<family>: [name@revision, ...]}``
+    MODELS_BY_FAMILY = "models by detector family"
     #: A knob whose value is a nested block with its own registry-declared
     #: validator (observation ``policy``, admission ``graduation``).  The
     #: contract validators in :mod:`kgspin_core.capabilities.contracts` own
@@ -106,12 +110,15 @@ class KnobSpec:
     members_are_provisional: bool = False
     minimum: Optional[float] = None
     maximum: Optional[float] = None
+    #: The flow must write it on the step. A missing one is refused at load; nothing fills it in.
     required: bool = False
-    #: Chosen-values doctrine: absence means the engine's documented default.
-    #: ``None`` here means "no default is documented and none is invented" --
-    #: the capability declares in its own docs what absence means.
-    default: Any = None
-    has_default: bool = False
+    #: A map of models may be written empty: the step then asks no model. Leaving the knob out is still refused.
+    may_be_empty: bool = False
+    #: Required only on a step that writes this other knob.
+    required_with: Optional[str] = None
+    #: The value the bootstrap WRITES into a new flow. A tool reads it; the engine never does.
+    #: ``None`` = no starting value is stated.
+    bootstrap: Any = None
 
 
 @dataclass(frozen=True)
@@ -220,6 +227,9 @@ class Capability:
     #: by-product (the relationship fields and the mentions record, EXPERIMENTAL) runs only in a flow that parses, so
     #: it never loads a parser a flow would not otherwise load.
     parses: bool = False
+    #: Can this capability's handler ask for the sentence parse at all, for its own rule or for a helper it calls? A
+    #: flow that holds such a step names its parser (``dependencies.syntax_model``) or is refused when it is compiled.
+    reads_syntax: bool = False
     #: R10 -- the mechanism events this capability may emit into the signal
     #: ledger.  A capability that evaluates a gate, an ordering, a suppression,
     #: a registration or a tie-break MUST declare at least one; the executor

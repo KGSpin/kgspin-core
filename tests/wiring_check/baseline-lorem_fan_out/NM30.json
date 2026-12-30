@@ -1,0 +1,93 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "OLC",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    26,
+    29
+   ]
+  },
+  {
+   "name": "Orvane Lark Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    23
+   ]
+  },
+  {
+   "name": "Quillon Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    86,
+    105
+   ]
+  },
+  {
+   "name": "Tellmark Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    41,
+    61
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "OLC",
+   "predicate": "acquired",
+   "object": "Quillon Corporation",
+   "confidence": 0.9869,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "when",
+     "raw": "Last year",
+     "status": "unparsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "OLC",
+   "predicate": "is_subsidiary_of",
+   "object": "Orvane Lark Corporation",
+   "confidence": 0.9259,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Orvane Lark Corporation",
+   "predicate": "acquired",
+   "object": "Tellmark Corporation",
+   "confidence": 0.962,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Orvane Lark Corporation",
+   "predicate": "bound_subsidiary",
+   "object": "OLC",
+   "confidence": 0.688,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

@@ -4,22 +4,36 @@ identity:
   name: discovery_deep
   display_name: Discovery (deep)
   description: Ent-first deep tier; GLiNER detection, full evidence, H-Module relationships.
-  version: "6.3.8"
+  version: "6.3.9"
   pipeline_schema_version: "6.3"
   engine_release: core_extractor_2026.09.1
 
 dependencies:
   linguistic_pack: linguistic/en@6
+  syntax_model: en_core_web_sm@3.8.0
+  model_archives:
+    en_core_web_sm@3.8.0:
+      url: https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+      sha256: 1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85
 
 scoring_scope: birth_seeded
 
 flow:
   - step: preprocess_layout
+    signature_blocks: 'off'
   - step: chunk_text
     max_chars: 4000
     overlap: 200
+    boundary_rule: content_defined
+    min_chars: 2000
   - step: detect_entities
-    components: [spacy, gliner]
+    models:
+      spacy: [en_core_web_sm@3.8.0]
+      gliner: [urchade/gliner_medium-v2.1@40ec419335d09393f298636f471328b722c6da9e]
+    self_reference_birth: false
+    span_inventory: first_per_chunk
+    mention_index: true
+    span_attributed_votes: true
   - step: clean_candidates
     policy:
       sieves:
@@ -30,10 +44,14 @@ flow:
   - step: evidence_keywords
   - step: evidence_anchors
   - step: register_doc_aliases
+    self_reference_key: false
   - step: scan_relationship_signals
     tags: [rel_scan]
   - step: master_data_evidence
   - step: discover_relationship_candidates
+    models:
+      gliner: [urchade/gliner_medium-v2.1@40ec419335d09393f298636f471328b722c6da9e]
+    dependency_first: true
     # the relationship's candidates are discovered and its role vote cast BEFORE the one collapse; bind reads the final
     # types; `re_observe` left the flow (its knobs `passes`, `monotone`, `retraction`, `min_independent_sources` retire
     # with it; core ledgers the step as a no-op on old flows).
@@ -63,11 +81,25 @@ flow:
       abstention: [UNKNOWN, AMBIGUOUS]
       protection: [identity_confirmed_entropy_lock]
       k_truncation: 5
+      # A name cut out of a longer one ("Acme" out of "Acme Widget"): a master-data vote on it counts only when at
+      # least this many other evidence families vote for the record's type.
+      cut_name_master_min_families: 1
   - step: identity_snap
+    project_mentions: true
   - step: extract_relationships_hmodule
+    model: knowledgator/gliner-relex-large-v1.0@4aedc9226a5ac9e2f6b5ea3e91c1ee577c88a290
     tags: [bind_relationships]
+    mode: per_typed_pair
+    pair_threshold: 0.3
+    anchor_threshold: 0.5
+    nli_entailment_min: 0.5
   - step: extract_relationships_trigger
+    models:
+      gliner: [urchade/gliner_medium-v2.1@40ec419335d09393f298636f471328b722c6da9e]
     tags: [bind_relationships]
+    dependency_first: true
+    seat_prior_on_bound_anchor: true
+    colon_list_continuation: false
   - step: sieve_relationships
     tags: [bind_relationships]
   - step: admit
@@ -79,6 +111,8 @@ flow:
     # Gating admission on it makes an entity's existence depend on how many edges happened to bind to it, which
     # penalises exactly the well-attested singletons a discovery pass is for.
     graduation: {min_rel_support: 1}
+    entity_scope: all_typed
+    span_completion_fn: extend
   - step: suppressed_entity_registry
 
 decorators:
@@ -88,3 +122,6 @@ decorators:
   assertion_semantics:
     decorates: [bind_relationships]
     disposition: {excluded: "no demonstrated output effect"}
+
+thresholds:
+  threshold_hierarchy: [pair_threshold, anchor_threshold]

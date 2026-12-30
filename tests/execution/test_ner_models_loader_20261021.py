@@ -1,6 +1,6 @@
-"""T5/T7 — the ONE declared-model loader.
+"""T5/T7 — the ONE spaCy loader.
 
-Refusals (undeclared, version / artifact-hash / overrides-hash mismatch, missing
+Refusals (not named, version / artifact-hash mismatch, missing
 block, load failure), the structured ``ner_model_load`` events, the shared pinned
 load behind the full and tokenizer views, the bc5cdr load-override pin (a
 2026-10-21 measurement), and the lint that keeps ``spacy.load(`` and model names
@@ -13,14 +13,15 @@ import ast
 import re
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from _ner_models_double import (  # noqa: E402
-    BC5CDR_LOCKED, BC5CDR_UNLOCKED_REASON, EN_NER_BC5CDR_MD_OVERRIDES, block, en_core_web_sm,
-    en_ner_bc5cdr_md,
+    BC5CDR_LOCKED, BC5CDR_UNLOCKED_REASON, EN_NER_BC5CDR_MD_OVERRIDES, GLINER, SPACY, SYNTAX,
+    en_core_web_sm, en_ner_bc5cdr_md, model_set as _set, models,
 )
 from kgspin_core.execution import ner_models as NM  # noqa: E402
 
@@ -36,67 +37,66 @@ def _fresh_registry():
     NM.reset_for_tests()
 
 
-def _set(*models, merge="vote"):
-    return NM.NerModelSet.from_mapping(block(*models, merge=merge))
-
-
 def _codes():
     return [(e["outcome"], e.get("reason_code")) for e in NM.load_events()]
 
 
-# --------------------------------------------------------------------- parse
+# --------------------------------------------------------------------- the flow names, the bundle reads
 
-@pytest.mark.parametrize("mutate, code, needle", [
-    (lambda e: e.update(version=""), NM.MALFORMED_BLOCK, "declares no `version`"),
-    (lambda e: e.update(artifact_url=""), NM.MALFORMED_BLOCK, "declares no `artifact_url`"),
-    (lambda e: e.update(license=""), NM.MALFORMED_BLOCK, "declares no `license`"),
-    (lambda e: e.update(attribution_notice=""), NM.MALFORMED_BLOCK, "attribution_notice"),
-    (lambda e: e["label_map"].pop("PERSON"), NM.MALFORMED_BLOCK, "missing ['PERSON']"),
-    (lambda e: e["label_map"].update(BOGUS="ORG"), NM.MALFORMED_BLOCK, "unknown ['BOGUS']"),
-    (lambda e: e["label_map"].update(ORG="OTHER"), NM.MALFORMED_BLOCK, "reserved parent"),
-    (lambda e: e["label_map"].update(ORG="HUMAN"), NM.MALFORMED_BLOCK, "closed parent vocabulary"),
-    (lambda e: e.update(load_overrides={"x": 1}), NM.OVERRIDES_HASH_MISMATCH, "hash to"),
-    (lambda e: e.update(roles=["tokenize"]), NM.MALFORMED_BLOCK, "roles"),
+@pytest.mark.parametrize("block, needle", [
+    ([], "must be a mapping"),
+    ({"models": []}, "the flow names the models"),
+    ({"label_map": {"ORG": "OTHER"}}, "reserved parent"),
+    ({"label_map": {"ORG": "HUMAN"}}, "closed parent vocabulary"),
+    ({"label_map": {"ORG": "ORG"}, "merge": "nearest"}, "not one of"),
 ])
-def test_entry_refusals(mutate, code, needle):
-    entry = en_core_web_sm()
-    mutate(entry)
+def test_what_a_bundle_may_not_say_of_labels(block, needle):
     with pytest.raises(NM.NerModelRefusal) as exc:
-        _set(entry)
-    assert exc.value.reason_code == code and needle in str(exc.value)
+        NM.LabelReading.from_block(block)
+    assert exc.value.reason_code == NM.MALFORMED_BLOCK and needle in str(exc.value)
+
+
+def _flow(spacy=(SPACY,), **dependencies):
+    step = SimpleNamespace(label="detect_entities", knobs={"models": {"spacy": list(spacy), **models("gliner")}})
+    return SimpleNamespace(dependencies={**SYNTAX, **dependencies}, steps=[step])
+
+
+READING = NM.LabelReading.from_block({"label_map": {"ORG": "ORG", "DATE": "drop"}})
+
+
+def test_the_step_runs_the_models_the_flow_names_and_the_parser_is_the_runs():
+    flow = _flow(spacy=("second_model@1.2.3",), model_archives={
+        **SYNTAX["model_archives"], "second_model@1.2.3": {"url": "https://example.invalid/b.whl", "sha256": "a" * 64}})
+    chosen = NM.model_set_for(flow, flow.steps[0], READING)
+    assert [(m.name, m.version, m.roles) for m in chosen.models] == [
+        ("en_core_web_sm", "3.8.0", ("syntax",)), ("second_model", "1.2.3", ("ner",))]
+    assert chosen.syntax().name == "en_core_web_sm" and [m.name for m in chosen.ner_models] == ["second_model"]
+    assert chosen.ner_models[0].parent_of("ORG") == "ORG" and chosen.ner_models[0].parent_of("DATE") is None
+    alone = NM.model_set_for(flow, None, READING)
+    assert [m.ref.ref for m in alone.models] == [SPACY] and not alone.ner_models
+    assert GLINER not in str(chosen), "a GLiNER detector is not a spaCy package"
 
 
 def test_set_refusals():
-    with pytest.raises(NM.NerModelRefusal, match="exactly one `syntax`"):
-        _set(en_ner_bc5cdr_md())                                    # zero syntax
-    with pytest.raises(NM.NerModelRefusal, match="exactly one `syntax`"):
-        _set(en_core_web_sm(), en_ner_bc5cdr_md(roles=["syntax", "ner"]))
-    with pytest.raises(NM.NerModelRefusal, match="need a declared `merge`"):
-        _set(en_core_web_sm(), en_ner_bc5cdr_md(), merge="")
-    with pytest.raises(NM.NerModelRefusal, match="no `ner` role but declares a label_map"):
-        _set(en_core_web_sm(roles=["syntax"], label_map={"PERSON": "PERSON"}))
-    with pytest.raises(NM.NerModelRefusal) as exc:
-        NM.NerModelsDeclaration.from_block(None)
-    assert exc.value.reason_code == NM.MISSING_BLOCK
+    two = _flow(spacy=(SPACY, "second_model@1.2.3"), model_archives={
+        **SYNTAX["model_archives"], "second_model@1.2.3": {"url": "https://example.invalid/b.whl", "sha256": "a" * 64}})
+    with pytest.raises(NM.NerModelRefusal, match="`ner_models.merge` is not written"):
+        NM.model_sets(two, SimpleNamespace(ner_models={"label_map": {"ORG": "ORG"}}))
+    with pytest.raises(NM.NerModelRefusal, match="label_map` is not written") as exc:
+        NM.model_sets(_flow(), SimpleNamespace(ner_models=None))
+    assert exc.value.reason_code == NM.MISSING_BLOCK and "detect_entities" in str(exc.value)
+    with pytest.raises(NM.NerModelRefusal, match="no entry for it"):
+        NM.model_sets(_flow(model_archives={}), SimpleNamespace(ner_models={"label_map": {"ORG": "ORG"}}))
+    with pytest.raises(NM.NerModelRefusal, match="no parser is named"):
+        _set(en_ner_bc5cdr_md()).syntax()
 
 
-def test_genre_override_replaces_the_domain_set_wholesale():
-    decl = NM.NerModelsDeclaration.from_block(block(
-        en_core_web_sm(),
-        by_genre={"clinical_trial": block(en_core_web_sm(), en_ner_bc5cdr_md())}))
-    assert [m.name for m in decl.effective(None).models] == ["en_core_web_sm"]
-    assert [m.name for m in decl.effective("press_release").models] == ["en_core_web_sm"]
-    clin = decl.effective("clinical_trial")
-    assert [m.name for m in clin.models] == ["en_core_web_sm", "en_ner_bc5cdr_md"]
-    assert clin.source == "genre:clinical_trial" and clin.digest != decl.domain.digest
-
-
-def test_digest_covers_the_label_map_and_the_overrides():
-    a = _set(en_core_web_sm()).digest
-    lm = {lab: lab for lab in en_core_web_sm()["label_map"]}
-    lm["WORK_OF_ART"] = "drop"
-    assert _set(en_core_web_sm(label_map=lm)).digest != a
-    assert _set(en_core_web_sm()).digest == a
+def test_the_recorded_answer_key_covers_the_models_the_label_map_and_merge():
+    a = _set(en_core_web_sm()).detector_identity
+    assert _set(en_core_web_sm()).detector_identity == a
+    assert _set(en_core_web_sm(label_map={"ORG": "ORG", "WORK_OF_ART": "drop"})).detector_identity != a
+    assert _set(en_core_web_sm(version="3.7.1")).detector_identity != a
+    assert _set(en_core_web_sm(), merge="priority").detector_identity != a
 
 
 # --------------------------------------------------------------------- loads
@@ -153,7 +153,6 @@ def test_version_artifact_and_install_refusals():
         (en_core_web_sm(artifact_sha256="0" * 64), NM.ARTIFACT_HASH_MISMATCH, "refused"),
         (en_core_web_sm(artifact_url="https://example.invalid/sm.whl"),
          NM.ARTIFACT_HASH_MISMATCH, "refused"),
-        (en_core_web_sm(model_tree_sha256="1" * 64), NM.ARTIFACT_HASH_MISMATCH, "refused"),
         (en_core_web_sm(name="en_core_web_xx_not_installed"), NM.LOAD_ERROR, "failed"),
     ]
     for entry, code, outcome in cases:
@@ -167,19 +166,8 @@ def test_version_artifact_and_install_refusals():
         assert (outcome, code) in _codes()
 
 
-def test_overrides_hash_mismatch_refuses_at_load():
-    entry = NM.NerModelEntry.from_mapping(en_core_web_sm())
-    tampered = NM.NerModelEntry(**{**entry.__dict__, "load_overrides": {"nlp.batch_size": 7}})
-    s = NM.NerModelSet(models=(tampered,), merge="vote")
-    with NM.bind_model_set(s):
-        with pytest.raises(NM.NerModelRefusal) as exc:
-            NM.syntax_pipeline()
-    assert exc.value.reason_code == NM.OVERRIDES_HASH_MISMATCH
-    assert ("refused", NM.OVERRIDES_HASH_MISMATCH) in _codes()
-
-
 def test_a_model_outside_the_effective_set_is_refused():
-    other = NM.NerModelEntry.from_mapping(en_ner_bc5cdr_md())
+    other = en_ner_bc5cdr_md()
     with NM.bind_model_set(_set(en_core_web_sm())):
         with pytest.raises(NM.NerModelRefusal) as exc:
             NM.ner_pipeline(other)
@@ -193,7 +181,7 @@ def test_failed_load_raises_through_the_ner_stage():
     declared but installed nowhere."""
     from kgspin_core.execution.ner.spacy import _spacy_extract_entities
     absent = en_ner_bc5cdr_md(name="kgspin_test_absent_ner_model")
-    with NM.bind_model_set(_set(en_core_web_sm(roles=["syntax"], label_map={}), absent)):
+    with NM.bind_model_set(_set(en_core_web_sm(roles=("syntax",), label_map={}), absent)):
         with pytest.raises(NM.NerModelRefusal) as exc:
             _spacy_extract_entities("Patients with diabetes received apixaban.",
                                     {"DISEASE": "CONDITION"})
@@ -204,8 +192,8 @@ def test_failed_load_raises_through_the_ner_stage():
 @requires_bc5cdr
 def test_a_load_without_the_declared_overrides_raises_through_the_ner_stage():
     from kgspin_core.execution.ner.spacy import _spacy_extract_entities
-    bad = en_ner_bc5cdr_md(load_overrides={}, overrides_sha256=NM.canonical_overrides_sha256({}))
-    with NM.bind_model_set(_set(en_core_web_sm(roles=["syntax"], label_map={}), bad)):
+    bad = en_ner_bc5cdr_md(load_overrides={})
+    with NM.bind_model_set(_set(en_core_web_sm(roles=("syntax",), label_map={}), bad)):
         with pytest.raises(NM.NerModelRefusal) as exc:
             _spacy_extract_entities("Patients with diabetes received apixaban.",
                                     {"DISEASE": "CONDITION"})
@@ -223,7 +211,7 @@ FIXTURE = ("Semaglutide reduced weight in patients with diabetes; apixaban preve
 
 @requires_bc5cdr
 def test_bc5cdr_loads_in_process_with_its_declared_overrides():
-    entry = NM.NerModelEntry.from_mapping(en_ner_bc5cdr_md())
+    entry = en_ner_bc5cdr_md()
     with NM.bind_model_set(_set(en_core_web_sm(), en_ner_bc5cdr_md())):
         nlp = NM.ner_pipeline(entry)
         ents = {(e.text, e.label_) for e in nlp(FIXTURE).ents}
@@ -245,13 +233,6 @@ def test_bc5cdr_without_the_override_still_fails_upstream():
     # ...and with it, the same load succeeds outside the loader too
     spacy.load(Path(pkg.__file__).parent / "en_ner_bc5cdr_md-0.5.4",
                config=dict(EN_NER_BC5CDR_MD_OVERRIDES))
-
-
-def test_an_override_the_pin_does_not_list_is_refused():
-    extra = dict(EN_NER_BC5CDR_MD_OVERRIDES, **{"nlp.batch_size": 64})
-    with pytest.raises(NM.NerModelRefusal) as exc:
-        _set(en_core_web_sm(), en_ner_bc5cdr_md(load_overrides=extra))
-    assert exc.value.reason_code == NM.OVERRIDES_HASH_MISMATCH
 
 
 # --------------------------------------------------------------------- lint
@@ -293,7 +274,7 @@ def test_no_spacy_load_outside_the_loader():
 
 def test_the_loader_itself_names_no_model():
     """The loader holds no model name in CODE either — only its docstring's
-    illustrative shape does. Which models run is the artifact's to say."""
+    illustrative shape does. Which models run is the flow's to say."""
     tree = ast.parse(LOADER.read_text(encoding="utf-8"))
     docs = _docstring_nodes(tree)
     literals = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)

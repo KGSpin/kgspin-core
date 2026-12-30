@@ -8,7 +8,7 @@ It uses an LLM backend to validate that:
 3. There are no logical contradictions (negation, conditionals)
 
 Every rule is read from the bundle of record (``relationships.<REL_NAME>``):
-the seat types, the negation cues and the definition the prompt carries. The
+the seat types and the definition the prompt carries. The
 engine holds no relationship vocabulary of its own; a predicate the bundle
 does not describe is not constrained.
 
@@ -106,8 +106,7 @@ class RelationshipConstraint:
 
     Every field is a declared read of ``relationships.<REL_NAME>`` — the seat
     types and the definition through ``anchor_scan`` (the view the anchor
-    scanner and the agentic prompt payload already read), the negation cues
-    through ``negation``. An empty field is a predicate that declares nothing
+    scanner and the agentic prompt payload already read). An empty field is a predicate that declares nothing
     for it, and nothing is checked for it: the engine never supplies a type,
     a cue or a definition of its own.
     """
@@ -115,8 +114,6 @@ class RelationshipConstraint:
     predicate: str
     subject_types: Tuple[str, ...] = ()
     object_types: Tuple[str, ...] = ()
-    anchors: Tuple[str, ...] = ()
-    negation: Tuple[str, ...] = ()
     definition: str = ""
 
     def source(self, leaf: str) -> str:
@@ -141,37 +138,9 @@ def constraints_from_bundle(bundle: Any) -> Dict[str, RelationshipConstraint]:
             predicate=name,
             subject_types=tuple(str(t) for t in scan.get("source") or ()),
             object_types=tuple(str(t) for t in scan.get("target") or ()),
-            anchors=tuple(str(t) for t in scan.get("keywords") or ()),
-            negation=tuple(str(t) for t in rel.negation or ()),
             definition=str(scan.get("definition") or ""),
         )
     return out
-
-
-def _negated_anchor(constraint: RelationshipConstraint, evidence: str) -> Optional[Dict[str, Any]]:
-    """The first of the predicate's own anchors that one of its declared
-    negation cues negates in ``evidence``, or ``None``.
-
-    The schema's semantics, not a substring test: a ``relationships.<REL>.negation``
-    cue is "bound to THIS rel's anchor matches" at the negation sugar's declared
-    position and window (``capabilities.adornments``, default preceding / 3
-    tokens), inside one sentence — so "the Company does not guarantee …" elsewhere
-    in the evidence negates nothing. ``RelationshipView.negation`` serves the
-    entries' tokens, so an entry-level position/window override is not seen
-    here; the declared defaults apply.
-    """
-    from kgspin_core.capabilities.adornments import effective_adornments
-    from kgspin_core.execution._type_negation import cue_tokens, marker_negation
-
-    if not constraint.negation or not constraint.anchors or not evidence:
-        return None
-    cues = cue_tokens([effective_adornments("negation", {"tokens": list(constraint.negation)})])
-    whole = [(0, len(evidence))]
-    for anchor in constraint.anchors:
-        hit = marker_negation(evidence, whole, anchor, cues)
-        if hit is not None:
-            return {"anchor": anchor, **hit}
-    return None
 
 
 class QHeadValidator:
@@ -180,8 +149,7 @@ class QHeadValidator:
 
     Validates extractions using a combination of:
     1. Rule-based checks read from the bundle: seat types
-       (``relationships.<REL>.subject_types`` / ``object_types``) and negation
-       cues bound to the predicate's anchors (``relationships.<REL>.negation``).
+       (``relationships.<REL>.subject_types`` / ``object_types``).
     2. LLM-based semantic validation via ``ModelBackend`` (when rules are
        insufficient and a backend is configured).
 
@@ -221,7 +189,7 @@ class QHeadValidator:
             factory: :class:`BackendFactory` implementation (defaults to
                 :class:`DefaultBackendFactory`).
             bundle: the :class:`~kgspin_core.flow.native_bundle.NativeBundle`
-                of record. Its relationship signatures, negation cues and
+                of record. Its relationship signatures and
                 definitions are the ONLY source of rules and prompt
                 definitions; without one no predicate is constrained.
         """
@@ -268,32 +236,6 @@ class QHeadValidator:
 
         return None  # Constraints satisfied
 
-    def _check_negation(
-        self,
-        candidate: ValidationCandidate,
-    ) -> Optional[ValidationResult]:
-        """
-        Check whether one of the predicate's declared negation cues negates
-        one of its declared anchors in the evidence.
-
-        Returns ValidationResult if negation detected, None if OK.
-        """
-        constraint = self.constraints.get(candidate.predicate)
-        if constraint is None:
-            return None
-
-        hit = _negated_anchor(constraint, candidate.evidence_sentence)
-        if hit is None:
-            return None
-        return ValidationResult(
-            decision=ValidationDecision.REJECT,
-            confidence=0.85,
-            rationale=f"Evidence negates '{hit['anchor']}' with '{hit['token']}'",
-            rejection_reason=f"Negation detected: '{hit['token']}' {hit['position']} '{hit['anchor']}' in evidence",
-            violation_type="negation",
-            constraint_source=constraint.source("negation"),
-        )
-
     def validate_sync(
         self,
         candidate: ValidationCandidate,
@@ -305,11 +247,6 @@ class QHeadValidator:
         """
         # Check entity type constraints
         result = self._check_entity_type_constraints(candidate)
-        if result:
-            return result
-
-        # Check declared negation
-        result = self._check_negation(candidate)
         if result:
             return result
 
@@ -356,10 +293,6 @@ class QHeadValidator:
 
         # First, apply rule-based checks
         result = self._check_entity_type_constraints(candidate)
-        if result and result.decision == ValidationDecision.REJECT:
-            return result
-
-        result = self._check_negation(candidate)
         if result and result.decision == ValidationDecision.REJECT:
             return result
 

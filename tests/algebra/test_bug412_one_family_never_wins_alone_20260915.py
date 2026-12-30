@@ -37,7 +37,7 @@ from kgspin_core.algebra.markers import Derivation, EvidenceMarker, MarkerArray
 from kgspin_core.algebra.observation import STATE_TYPED, STATE_UNKNOWN, observe
 from kgspin_core.capabilities.contracts import ObservationPolicy
 
-POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 FLOORS = {"ALPHA": 0.5, "BETA": 0.5}
 WEIGHTS = {t: {"seat_prior": 0.5, "anchor": 0.85, "keyword": 0.3, "gliner": 0.7}
            for t in FLOORS}

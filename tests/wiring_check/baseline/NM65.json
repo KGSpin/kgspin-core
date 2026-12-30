@@ -1,0 +1,61 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Boris Tannek",
+   "type": "PERSON",
+   "confidence": null,
+   "span": [
+    32,
+    44
+   ]
+  },
+  {
+   "name": "Lorre",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    46,
+    51
+   ]
+  },
+  {
+   "name": "Quorral Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    74,
+    93
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Lorre",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.9896,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 3,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "director",
+     "raw": "director",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

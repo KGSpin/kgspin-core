@@ -137,12 +137,18 @@ gets a date.
   alternatives (an `alternative_conjunctions` word: "was or is"); a verb form with no time of its own ("acquired and
   integrated X in 2019") adds none. Otherwise, in this order: a `future_auxiliaries` auxiliary
   of the governing verb (future); a `past_markers` phrase that attaches ("former", "formerly", "previously", "no
-  longer"), so only within its own conjunct ("previously offered X and now offers Y" marks X only) (past); a present
+  longer"), so only within its own conjunct ("previously offered X and now offers Y" marks X only), or that is the verb
+  the governing verb completes ("ceased to compete with X") (past; a phrase that is the verb of another clause marks
+  nothing here); an infinitive (`infinitive_markers`) that a verb takes ("plans to acquire X", "agreed to acquire X")
+  or that says what a noun is for ("an agreement to acquire X"), unless the verb is one of `realised_infinitives` ("continues to
+  offer X") (future); a present
   finite verb form (`tense_morphology` names the feature), except that a present perfect auxiliary ("has served")
-  leaves the tense open (present); last, the relationship's own dates against the document's date. A past verb form
+  leaves the tense open (present); the relationship's own dates against the document's date; last, an
+  `end_markers` word that attaches to a past verb form ("was a member of X until the merger") (past). A past verb form
   alone writes no tense: "A joined B" begins a role that still holds. "A acquired B in 2019" is past from its date
   when a document date (`--document-date`) is given, and has no tense without one. An ended role is kept, marked
-  past. The tense reader never decides whether an edge is admitted: a bundle's `negation` list does that, before.
+  past. The tense reader never decides whether an edge is admitted: a bundle's
+  `relationships.<REL>.precision.assertion` does that, before, for what a sentence denies or only supposes.
 
 ## The mentions record
 
@@ -241,5 +247,5 @@ Each is recorded by the lorem passage named with it, except the first, which no 
   million and over three years invested ...", "for $40 million at least in part with debt"): missed, not wrong.
 - An amount followed by a contingent part ("$40 million plus up to $10 million in earn-out payments") writes the
   fixed part, $40 million; the bound on the contingent part is not written.
-- A word in both a bundle's `negation` list and the data's `past_markers` ("formerly" in the lorem bundle's
-  holds_position_at) drops the edge before its fields are read, so the past marker never applies (RF29, missed).
+- A word in both a bundle's `denial_words` and the data's `past_markers` refuses the edge before its fields are read, so
+  the past marker never applies. No bundle of kgspin-blueprint lists a word in both.

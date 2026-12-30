@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._starting_values import with_starting_values
 from tests.fixtures.unread_levers.synthetic import build_artifact
 
 REPO = Path(__file__).resolve().parents[2]
@@ -33,7 +34,7 @@ def run(tmp_path, monkeypatch):
         compiled.append(Path(path))
         raise _Compiled(str(path))
     monkeypatch.setattr(rx, "compile_flow_file", compile_flow_file)
-    (tmp_path / "b.json").write_text(json.dumps(build_artifact()))
+    (tmp_path / "b.json").write_text(json.dumps(with_starting_values(build_artifact())))
     (tmp_path / "doc.txt").write_text("Lorem sells ipsum.")
 
     def _run(*extra):

@@ -29,14 +29,14 @@ refused as boundary markers unless the bundle *explicitly* sets
 ``bare_and_is_a_boundary: true``, which the adopted schema marks "MUST default
 false". A bundle that merely lists ``and`` in ``clause_separators`` gets it
 dropped; it has to say so in the dedicated field, where a reviewer will see it.
-``Nvidia offers Orin AGX and Thor`` therefore keeps both objects by default.
+``Nvidia offers Orin AGX and Thor`` therefore keeps both objects.
 
 THE INVERSION GUARD IS CUE-SCOPED (a flow without a parse)
 ----------------------------------------------------------
 An inversion marker anywhere in the sentence would kill true facts in any
 sentence that also contains a contrast. The guard instead requires the marker
 to sit immediately before the *matched cue occurrence*, within
-``licensing_inversion_lookback_tokens`` tokens (default 4). The sprint's
+``cue_window_tokens`` tokens. The sprint's
 fixture — "implements custom AllReduce kernels **rather than relying on**
 NCCL" — has ``rather than`` ending exactly where ``relying on`` begins, so it
 is caught; a sentence that merely contains ``rather`` elsewhere is not.
@@ -44,20 +44,20 @@ is caught; a sentence that merely contains ``rather`` elsewhere is not.
 CONFIG — ``relationships.<REL>.precision.licensing_cue``
 --------------------------------------------------------
 
-``enabled``                    bool, default False (no reading is judged)
+``enabled``                    bool; False: none of the settings below is read (no reading is judged)
 ``window``                     str, must be ``clause``; any other value FAILS LOUD
 ``clause_separators``          list[str] — subordinators; bundle CONTENT.
                                ``and``/``or``/``nor``/``,`` are refused unless
                                ``bare_and_is_a_boundary`` is explicitly true.
-``bare_and_is_a_boundary``     bool, **default False** — the §4.1 risk note as a dial
+``bare_and_is_a_boundary``     bool — the §4.1 risk note as a dial
 ``inversion_cues``             list[str] — negation/contrast phrases; bundle CONTENT. Each denies the words it
                                introduces, for every reading (``flow/_contrast``)
-``cue_window_tokens``          int, default 4 — the CUE WINDOW: how many tokens
+``cue_window_tokens``          int — the CUE WINDOW: how many tokens
                                before the matched cue an inversion marker must sit
                                to count. **Schema v6.3.3 only**, and it is the
                                rename of the colliding ``window_tokens``; see
                                WINDOW-TOKENS-NAME-COLLISION below.
-``inversion_lookback_tokens``  int, default 4 — the PRE-6.3.3 spelling of the same
+``inversion_lookback_tokens``  int — the PRE-6.3.3 spelling of the same
                                window (core extension; the proposal left the window
                                size implicit). Declaring both is a REFUSAL.
 
@@ -79,6 +79,7 @@ side), and a domain that wrote ``window_tokens`` believes it set the window —
 silently ignoring it is the declared-and-inert defect this programme removes.
 ``require_cue_in_clause``      bool, default True — the ``no_licensing_cue`` arm
 ``refuse_cross_clause``        bool, default True — the ``cross_clause`` arm
+``contrast_weight``            number >= 0 — what a contrast across a reading takes off its worth
 ``weight``                     number >= 0 — what a lost licence takes off the reading's worth. Not declared: the reading
                                is taken to 0. Schema 6.3.53.
 """
@@ -126,13 +127,13 @@ REFUSED_BOUNDARY_PUNCTUATION = frozenset({","})
 #: deliberately absent — is imported from its one home, ``_native_precision``
 #: (shared with span completion), and re-exported here.
 
-DEFAULT_INVERSION_LOOKBACK_TOKENS = 4
-
 #: The v6.3.3 name for the cue window, and the pre-6.3.3 spelling of the same
 #: quantity. ONE window, two names across a schema revision — never two homes at
 #: once (declaring both is a refusal, the F8 precedent).
 CUE_WINDOW_KEY = "cue_window_tokens"
 LEGACY_CUE_WINDOW_KEY = "inversion_lookback_tokens"
+#: What a contrast across a reading takes off its worth.
+CONTRAST_WEIGHT_KEY = "contrast_weight"
 
 #: The colliding name v6.3.3 retired. Refused, never read.
 COLLIDING_CUE_WINDOW_KEY = "window_tokens"
@@ -160,9 +161,11 @@ class LicensingWindowPolicy:
     enabled: bool = False
     boundary_markers: frozenset = frozenset()
     inversion_markers: tuple = ()
-    inversion_lookback_tokens: int = DEFAULT_INVERSION_LOOKBACK_TOKENS
+    inversion_lookback_tokens: int = 0
     require_cue_in_clause: bool = True
     refuse_cross_clause: bool = True
+    #: What a contrast across a reading takes off its worth.
+    contrast_weight: float = 0.0
     #: What a lost licence takes off a reading's worth; None: the reading is taken to 0.
     weight: Optional[float] = None
 
@@ -183,7 +186,7 @@ class LicensingWindowPolicy:
 
 
 def licensing_clause_window_enabled(bundle: Any, predicate: Optional[str] = None) -> bool:
-    """The lever-3 master gate — absent ⇒ OFF ⇒ byte-identical parity."""
+    """The lever-3 master gate — the block's own switch."""
     return bool(_precision_block(bundle, predicate, "licensing_cue").get("enabled", False))
 
 
@@ -197,11 +200,6 @@ def _lowered_tuple(raw: Any) -> tuple:
             out.append(text)
     # Longest first so "rather than relying on" wins over "rather than".
     return tuple(sorted(set(out), key=lambda s: (-len(s), s)))
-
-
-def _bool(block: dict, key: str, default: bool) -> bool:
-    value = block.get(key, default)
-    return default if value is None else bool(value)
 
 
 def _schema_at_least(bundle: Any, minimum: tuple) -> bool:
@@ -271,20 +269,20 @@ def _cue_window(bundle: Any, block: dict) -> int:
             )
         raw = new_spelling
     else:
-        raw = old_spelling if old_spelling is not None else DEFAULT_INVERSION_LOOKBACK_TOKENS
-    try:
-        return int(raw)
-    except (TypeError, ValueError):
-        return DEFAULT_INVERSION_LOOKBACK_TOKENS
+        raw = old_spelling
+    if isinstance(raw, bool) or not isinstance(raw, int):
+        raise LicensingWindowError(f"relationships.<REL>.precision.licensing_cue.{CUE_WINDOW_KEY} is {raw!r}; it is a "
+                                   f"whole number of tokens.")
+    return raw
 
 
-def _weight(block: dict) -> Optional[float]:
-    """The declared price of a lost licence, or None where the bundle declares none."""
-    value = block.get("weight")
+def _weight(block: dict, key: str = "weight") -> Optional[float]:
+    """The declared price of a lost licence (``weight``) or of a contrast, or None where the bundle declares none."""
+    value = block.get(key)
     if value is None:
         return None
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value < float("inf"):
-        raise LicensingWindowError(f"relationships.<REL>.precision.licensing_cue.weight is {value!r}; it is a number "
+        raise LicensingWindowError(f"relationships.<REL>.precision.licensing_cue.{key} is {value!r}; it is a number "
                                    f"of 0 or more.")
     return float(value)
 
@@ -308,10 +306,12 @@ def policy_from_bundle(bundle: Any, predicate: Optional[str] = None) -> Licensin
             f"implements only {REQUIRED_WINDOW!r}."
         )
 
+    if not block.get("enabled"):
+        return LicensingWindowPolicy()              # switched off: none of its settings is read
     lookback = _cue_window(bundle, block)
 
     markers = set(_lowered_tuple(block.get("clause_separators")))
-    if markers and not _bool(block, "bare_and_is_a_boundary", False):
+    if markers and not block["bare_and_is_a_boundary"]:
         # The §4.1 risk note, enforced: a list word is never a boundary
         # unless the bundle says so in the field built to be noticed.
         markers -= REFUSED_BOUNDARY_PUNCTUATION | {
@@ -319,12 +319,13 @@ def policy_from_bundle(bundle: Any, predicate: Optional[str] = None) -> Licensin
                 REFUSED_BOUNDARY_BLOCK, reader="licensing_clause_window")}
 
     return LicensingWindowPolicy(
-        enabled=bool(block.get("enabled", False)),
+        enabled=True,
         boundary_markers=frozenset(markers),
         inversion_markers=_lowered_tuple(block.get("inversion_cues")),
         inversion_lookback_tokens=max(0, lookback),
-        require_cue_in_clause=_bool(block, "require_cue_in_clause", True),
-        refuse_cross_clause=_bool(block, "refuse_cross_clause", True),
+        require_cue_in_clause=bool(block["require_cue_in_clause"]),
+        refuse_cross_clause=bool(block["refuse_cross_clause"]),
+        contrast_weight=_weight({key: block[key] for key in (CONTRAST_WEIGHT_KEY,)}, CONTRAST_WEIGHT_KEY) or 0.0,
         weight=_weight(block),
     )
 
@@ -407,7 +408,6 @@ __all__ = [
     "COLLIDING_CUE_WINDOW_KEY",
     "CUE_WINDOW_KEY",
     "CUE_WINDOW_SCHEMA_MIN",
-    "DEFAULT_INVERSION_LOOKBACK_TOKENS",
     "LEGACY_CUE_WINDOW_KEY",
     "HARD_BOUNDARY_CHARS",
     "INVERTED_CUE_REASON",

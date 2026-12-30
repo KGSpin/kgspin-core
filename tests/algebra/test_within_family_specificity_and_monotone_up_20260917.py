@@ -30,7 +30,7 @@ from kgspin_core.algebra.ontology import OntologyEligibility
 from kgspin_core.algebra.reentry import _may_move, re_observe
 from kgspin_core.capabilities.contracts import ObservationPolicy, ReEntryLeashes
 
-POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 LEASHES = ReEntryLeashes(1, "strictly_improving", "derived_markers", 2)
 FLOORS = {"COMPANY": 0.5, "CORPORATE_LEADER": 0.5, "PERSON": 0.5}
 _CELL = {"seat_prior": 0.5, "spacy": 0.35, "gliner": 0.7, "anchor": 0.85}

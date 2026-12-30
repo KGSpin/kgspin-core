@@ -22,6 +22,7 @@ from typing import Any, Dict
 import pytest
 
 from tests.fixtures.unread_levers.synthetic import _formation, _predicate, build_artifact, flow
+from tests._starting_values import complete_bundle
 
 FLOWS = ("f", "d")
 ORVIK, CASTREL = "default:orvik corporation", "default:castrel corporation"
@@ -66,10 +67,9 @@ def run(name: str, text: str, main: str = "Pellwater Limited", artifact=None, ma
     from kgspin_core.flow.bindings import ALGEBRA_BINDINGS
     from kgspin_core.flow.compiler import compile_flow
     from kgspin_core.flow.executor import Executor
-    from kgspin_core.flow.native_bundle import NativeBundle
     from kgspin_core.flow.spine_bindings import SPINE_BINDINGS
 
-    bundle = NativeBundle(artifact or _artifact())
+    bundle = complete_bundle(artifact or _artifact())
     weights = {n: s.evidence_weights for n, s in bundle.ontology.items() if s.evidence_weights is not None}
     services = {"bundle": bundle,
                 "calibrator": Calibrator(weights, type_paths={n: s.key_path for n, s in bundle.ontology.items()}),
@@ -339,6 +339,8 @@ def _compounds(policy: str) -> Dict[str, Any]:
     art = _artifact()
     art["ontology"]["effective_lists"]["COMPANY"]["master_data"] = "master/probe@test"
     art["ontology"]["effective_lists"]["COMMERCIAL_OFFERING"]["surface_policy"] = policy
+    art["ontology"]["effective_lists"]["COMPANY"]["document_name_matching"] = {
+        "key_steps": ["strip_legal_suffix", "fold_case"], "naming": "longest_form"}       # "Larkspan" is the corporation
     art["compound_formation"] = {"enabled": True, "predicate": "offers"}
     for cells in art["evidence_weights"].values():
         cells["spacy"] = {"value": 0.9}
@@ -366,7 +368,7 @@ def test_a_cut_compound_keeps_its_policy_and_its_edge(monkeypatch, name, policy,
     at = text.index("Larkspan Opal Engine")
     assert [c["span"] for c in o.get("compound_occurrences") or ()] == ([] if alias is None else [[at, at + 20]])
     assert [a for a in o.get("aliases") or ()] == ([] if alias is None else [alias])
-    assert o.get("surface_policy") == ("maker_retaining" if policy == "maker_retaining" else None)
+    assert o.get("surface_policy") == (None if alias is None else policy)
     offered = {r["object"]: r.get("formation") for r in st.get("admitted_relationship") if r["predicate"] == "offers"
                and r["subject"].startswith("default:larkspan")}
     assert (f"default:{product.lower()}" in offered) is (alias is not None)
@@ -374,33 +376,11 @@ def test_a_cut_compound_keeps_its_policy_and_its_edge(monkeypatch, name, policy,
         assert offered == {f"default:{product.lower()}": "compound_formation"}
 
 
-def test_only_the_cut_occurrence_of_a_compound_moves(monkeypatch):
-    offering = "COMMERCIAL_OFFERING"
-    whole = "Larkspan Opal's Quenby Suite"
-    text = (f"Pellwater Limited reported results.\n\n{whole} serves banks.\n\n{whole} grew, and Quenby Suite serves "
-            "clinics.\n\n")
-    first, second = text.index("Larkspan"), text.rindex("Larkspan")
-    _reads(monkeypatch, (whole, offering), ("Quenby Suite", offering))      # named outside it in the second one only
-    got = _surfaces(run("f", text, artifact=_compounds("maker_retaining"), master=MAKER))
-    spans = {n: [c["span"] for c in got[n].attributes.get("compound_occurrences") or ()] for n in got}
-    assert spans[whole] == [[first, first + len(whole)]] and spans["Larkspan Opal"] == [[second, second + 13]]
-    assert got["Larkspan Opal"].attributes["aliases"] == ["Opal"]
-
-
-def test_a_compound_whose_product_is_not_born_goes_to_no_other_name(monkeypatch):
-    import kgspin_core.flow.spine_bindings as SB
-    offering, real = "COMMERCIAL_OFFERING", SB._detector_birth_refusal
-    monkeypatch.setattr(SB, "_detector_birth_refusal", lambda s, w: "common_noun" if s == "Opal Engine" else real(s, w))
-    _reads(monkeypatch, ("Opal Engine", offering), ("Quenby Suite", offering))
-    got = _surfaces(run("f", "Pellwater Limited reported results.\n\nLarkspan Opal Engine's Quenby Suite serves banks."
-                             "\n\n", artifact=_compounds("core"), master=MAKER))
-    assert "Opal Engine" not in got and not got["Quenby Suite"].attributes.get("compound_occurrences")
-
-
-@pytest.mark.parametrize("policy, kept", [("core", False), ("maker_retaining", True), ("whole", True)])
+@pytest.mark.parametrize("policy", ("core", "maker_retaining", "whole"))
 @pytest.mark.parametrize("name", FLOWS)
-def test_a_makers_name_that_owns_a_clitic_is_not_cut_at_it(monkeypatch, name, policy, kept):
-    # the maker's name is "Marrick's": the clitic is no possessive of "Marrick", and the policy says what is kept
+def test_a_makers_name_that_owns_a_clitic_is_not_cut_at_it(monkeypatch, name, policy):
+    # the maker's name is "Marrick's": the clitic is no possessive of "Marrick". Nothing but the master speaks for the
+    # maker, so under every policy the whole stands
     offering, compound = "COMMERCIAL_OFFERING", "Marrick's Opal Engine"
     _reads(monkeypatch, ("Opal Engine", offering), *([(compound, offering)] if name == "d" else []))
     st = run(name, f"Pellwater Limited reported results.\n\nBanks buy {compound} daily.\n\n",
@@ -408,7 +388,7 @@ def test_a_makers_name_that_owns_a_clitic_is_not_cut_at_it(monkeypatch, name, po
              master={"marrick's": {"type": "COMPANY", "canonical": "Marrick's", "id": "m2"}})
     got = _surfaces(st)
     assert "Marrick" not in got
-    assert (compound in got) is kept and ("Opal Engine" in got) is not kept
+    assert compound in got and "Opal Engine" not in got
 
 
 @pytest.mark.parametrize("name", FLOWS)
@@ -632,32 +612,12 @@ def test_two_products_of_one_name_each_stand_at_their_own_words(monkeypatch):
 
 def test_a_run_inside_a_run_already_cut_stands_as_the_same_names(monkeypatch):
     """The text's shorter runs are born beside the long one that holds them; what is cut is cut once."""
-    import kgspin_core.flow.spine_bindings as SB
-    carry, first = SB._carry_maker_split, {}
-
-    def recorded(run_, name, *a):
-        first[run_.attributes["surface"]] = name.attributes["surface"]
-        return carry(run_, name, *a)
-    monkeypatch.setattr(SB, "_carry_maker_split", recorded)
     _reads(monkeypatch, "Orvik Corporation", "Quenby Suite", "Castrel Corporation", "Opal Engine")
     inner = "Castrel Corporation's Opal Engine"
     text = f"Pellwater Limited reported results.\n\nOrvik Corporation's Quenby Suite and {inner} serve banks.\n\n"
     got = _surfaces(run("f", text))
-    assert first == {f"Orvik Corporation's Quenby Suite and {inner}": "Orvik Corporation", inner: "Castrel Corporation"}
     for name in ("Orvik Corporation", "Quenby Suite", "Castrel Corporation", "Opal Engine"):
         assert got[name].attributes["all_spans"] == [(text.index(name), text.index(name) + len(name))]
-
-
-def test_a_run_that_is_a_part_of_another_goes_on_as_its_first_name(monkeypatch):
-    import kgspin_core.flow.spine_bindings as SB
-    carry, first = SB._carry_maker_split, {}
-    monkeypatch.setattr(SB, "_carry_maker_split", lambda run_, name, *a: (
-        first.update({run_.attributes["surface"]: name.attributes["surface"]}), carry(run_, name, *a))[1])
-    inner = "Castrel Corporation's Quenby Corporation"
-    # the connector is cut first: only then is "Quenby Corporation" written outside the rest
-    _reads(monkeypatch, "Quenby Corporation", "Quenby Corporation Suite", inner)
-    run("f", f"Pellwater Limited reported results.\n\nQuenby Corporation Suite and {inner} serve banks.\n\n")
-    assert first == {f"Quenby Corporation Suite and {inner}": "Quenby Corporation Suite", inner: "Castrel Corporation"}
 
 
 def test_the_main_entity_is_kept_whole_in_a_run_inside_a_run(monkeypatch):
@@ -678,7 +638,8 @@ def test_a_declarations_legal_forms_are_read_once(monkeypatch):
     index = SimpleNamespace(tokens=[SimpleNamespace(text=t) for t in ("Orvik", "Quenby", "Form")])
     for n in (50, 50, 51):
         folds.clear()
-        made = bounds.SpanBounds(index, {}, bounds.BoundsPolicy(designators=tuple(f"Quenby{i} Form" for i in range(n))))
+        made = bounds.SpanBounds(index, {}, bounds.BoundsPolicy(
+            max_added_tokens=4, designators=tuple(f"Quenby{i} Form" for i in range(n))))
         spent.append(len(folds))
         assert len(made._designators) == n
     assert spent[1] == len(index.tokens) and spent[0] >= 100 and spent[2] >= 100

@@ -6,12 +6,15 @@
   "_relationship_sources_contract": "relationships.<p>.confidence_floor is EITHER a scalar (legal; applies to every source) OR a map keyed by exactly these ids.  A map that omits an id is refused at load naming the missing cell, and a map carrying an id not in this list is refused naming it: an unread floor and an absent one are indistinguishable downstream, which is the failure the whole key is a remedy for.",
   "bootstrap_families": [
     "anchor",
+    "capitalization",
     "embedded_master",
     "gliner",
     "keyword",
     "master_data",
     "role",
     "seat_prior",
+    "sentence_opening",
+    "sibling",
     "spacy",
     "type_signature"
   ],
@@ -21,7 +24,7 @@
   ],
   "families": [
     {
-      "description": "The agentic family's model claim: ONE settled typing claim per candidate from source_id=agentic, raw_score = the model's confidence when it gives one, else 1.0 marked uncalibrated in the derivation. enforce_schema keeps it inside the ontology; no typing machinery runs beyond that.",
+      "description": "The agentic family's model claim: ONE settled typing claim per candidate from source_id=agentic, raw_score = the model's confidence when it gives one, else 1.0 marked so in the derivation, weighed at `evidence_weights.<T>.agentic`. enforce_schema keeps it inside the ontology; no observation runs beyond that.",
       "detector": false,
       "emits_marker": true,
       "emitted_by_steps": [
@@ -40,14 +43,13 @@
       "weight_key": "ontology.{TYPE}.evidence_weights.agentic"
     },
     {
-      "description": "Anchor assertions and vetoes (anchor object: use: assert / suppress).",
+      "description": "Anchor assertions and vetoes (a type's `anchors`; `ontology.suppress`).",
       "detector": false,
       "emits_marker": true,
       "emitted_by_steps": [
         "evidence_anchors",
         "bind_relationships",
-        "claim_spans",
-        "promote_types_from_relationships"
+        "claim_spans"
       ],
       "emitted_on_flows": [
         "discovery_balanced",
@@ -65,7 +67,7 @@
       "weight_key": "ontology.{TYPE}.evidence_weights.anchor"
     },
     {
-      "description": "MID-SENTENCE CAPITALISATION as a corroborating signal. A candidate a model (spaCy / GLiNER) proposed, written capitalised mid-sentence (never a sentence's or a line's first word, never a Title-Case line), gets one vote toward each type the model proposed. The weight is `evidence_weights.<T>.capitalization`; a type declaring none gets no vote (no core default): undeclared is the bootstrap, and it changes nothing. A signal, never a birth: it votes only on a candidate a model already proposed.",
+      "description": "MID-SENTENCE CAPITALISATION as a corroborating signal. A candidate a model (spaCy / GLiNER) proposed, written capitalised mid-sentence (never a sentence's or a line's first word, never a Title-Case line), gets one vote toward each type the model proposed. The weight is `evidence_weights.<T>.capitalization`, written for every type; at 0 no vote is cast. A signal, never a birth: it votes only on a candidate a model already proposed.",
       "detector": false,
       "emits_marker": true,
       "emitted_by_steps": [
@@ -132,7 +134,7 @@
       "weight_key": "ontology.{TYPE}.evidence_weights.gliner"
     },
     {
-      "description": "Keyword-walk capture evidence (anchor object: use: capture).",
+      "description": "Keyword-walk capture evidence (a type's `keywords`).",
       "detector": false,
       "emits_marker": true,
       "emitted_by_steps": [
@@ -177,7 +179,7 @@
       "weight_key": "ontology.{TYPE}.evidence_weights.master_data"
     },
     {
-      "description": "A DROPPED MODEL LABEL IS A VOTE AGAINST THE CANDIDATE, PER PAIR. A declared `ner` model's label that the artifact's `ner_models.<model>.label_map` maps to `drop` (a statute, a place, a date, a number, a work of art, ...), written on the SAME span as one of a candidate's recorded mentions (exact, or the same name-core span under the declared decorations), casts ONE vote AGAINST each type T in the candidate's pool whose row `evidence_weights.<T>.model_label_drop.<LABEL>` is above 0 — the strongest such row among the labels on the candidate's mentions (the family counts once per type). A label on part of a name, or on a span holding the name and more, casts nothing. The vote creates and removes no candidate; it lowers T's pooled and agreeing mass by the row's weight and the collapse decides. It is cast AT the collapse (`observe_type`), after every seat decision, and the seat steps after it never read it, so it costs exactly its weight. Absent row = 0 = today.",
+      "description": "A DROPPED MODEL LABEL IS A VOTE AGAINST THE CANDIDATE, PER PAIR. A detector's label that the artifact's `ner_models.label_map` maps to `drop` (a statute, a place, a date, a number, a work of art, ...), written on the SAME span as one of a candidate's recorded mentions (exact, or the same name-core span under the declared decorations), casts ONE vote AGAINST each type T in the candidate's pool whose row `evidence_weights.<T>.model_label_drop.<LABEL>` is above 0 — the strongest such row among the labels on the candidate's mentions (the family counts once per type). A label on part of a name, or on a span holding the name and more, casts nothing. The vote creates and removes no candidate; it lowers T's pooled and agreeing mass by the row's weight and the collapse decides. It is cast AT the collapse (`observe_type`), after every seat decision, and the seat steps after it never read it, so it costs exactly its weight. A pair with no row casts nothing.",
       "detector": false,
       "emits_marker": true,
       "emitted_by_steps": [
@@ -226,7 +228,8 @@
         "claim_spans",
         "enrich_relation_model",
         "extract_relationships_hmodule",
-        "extract_relationships_trigger"
+        "extract_relationships_trigger",
+        "promote_types_from_relationships"
       ],
       "emitted_on_flows": [
         "discovery_balanced",
@@ -244,7 +247,29 @@
       "weight_key": "ontology.{TYPE}.evidence_weights.seat_prior"
     },
     {
-      "description": "LIST CO-TYPING (schema 6.3.42). A recognised colon or comma list is ONE structural unit with an EXPECTED TYPE: each member's OWN evidence (its live typing markers minus `seat_prior` and `sibling`) is normalised to per-type shares, the shares are averaged over the members that carry own evidence, and the argmax — when it passes `minimum_members` and `list_vote.min_margin` — is voted on EVERY member, raw score = the member's leave-one-out expected share. The weight is `evidence_weights.<T>.sibling`; an artifact declaring none runs on ONE neutral scalar, the same for every type.\n\nIT IS ITS OWN FAMILY BECAUSE QUORUM COUNTS FAMILIES: the list is an observer independent of the models (which read each member alone), of `seat_prior` (which says what the relationship expects, not what the other members are) and of `anchor` (the surface). A member whose own evidence outweighs the list keeps its own type, and admission then refuses its edge.",
+      "description": "A SENTENCE-OPENING CAPITAL ON A WORD THAT IS NO ORDINARY WORD. A sentence's first word is capitalised whatever it is, so there the capital alone says nothing; a word that is neither in the run's ordinary-word lexicon nor a function word of the language is a name all the same. A candidate a model (spaCy / GLiNER) proposed that opens a sentence on such a word (never on a Title-Case line) gets one vote toward each type the model proposed. The weight is `evidence_weights.<T>.sentence_opening`, written for every type; at 0 no vote is cast. A signal, never a birth.",
+      "detector": false,
+      "emits_marker": true,
+      "emitted_by_steps": [
+        "evidence_anchors"
+      ],
+      "emitted_on_flows": [
+        "discovery_balanced",
+        "discovery_deep",
+        "discovery_rapid",
+        "fan_out_balanced",
+        "fan_out_deep",
+        "fan_out_rapid"
+      ],
+      "name": "sentence_opening",
+      "read_site": "kgspin_core/flow/spine_bindings.py::_capitalisation_votes",
+      "scored": false,
+      "sign": "positive",
+      "surface": "TUNABLE",
+      "weight_key": "ontology.{TYPE}.evidence_weights.sentence_opening"
+    },
+    {
+      "description": "LIST CO-TYPING (schema 6.3.42). A recognised colon or comma list is ONE structural unit with an EXPECTED TYPE: each member's OWN evidence (its live typing markers minus `seat_prior` and `sibling`) is normalised to per-type shares, the shares are averaged over the members that carry own evidence, and the argmax — when it passes `minimum_members` and `list_vote.min_margin` — is voted on EVERY member, raw score = the member's leave-one-out expected share. The weight is `evidence_weights.<T>.sibling`.\n\nIT IS ITS OWN FAMILY BECAUSE QUORUM COUNTS FAMILIES: the list is an observer independent of the models (which read each member alone), of `seat_prior` (which says what the relationship expects, not what the other members are) and of `anchor` (the surface). A member whose own evidence outweighs the list keeps its own type, and admission then refuses its edge.",
       "detector": false,
       "emits_marker": true,
       "emitted_by_steps": [
@@ -470,7 +495,7 @@
   ],
   "relationship_sources": [
     {
-      "confidence_meaning": "None: the LLM states no confidence for a relationship, so the edge carries null (`confidence_basis: undeclared`).  A summed floor weighs it at 1.0 and it stands on any floor in [0, 1].",
+      "confidence_meaning": "None: the LLM states no confidence for a relationship, so the edge carries null (`confidence_basis: undeclared`) and is judged at 1.0 on either floor.",
       "description": "An edge an LLM asserted in its answer to an extraction prompt (the agentic family).  The vocabulary filter has kept only relationships the artifact declares.",
       "floor_key": "relationships.{PREDICATE}.confidence_floor.agentic_proposal",
       "name": "agentic_proposal",
@@ -479,7 +504,7 @@
       ]
     },
     {
-      "confidence_meaning": "The anchor entry's declared `signal_strength`, carried through as the hit's confidence (0.0 where the entry declares none).  An officer-table row states none: its edge carries null and stands on a floor of 0.0 only.",
+      "confidence_meaning": "The anchor entry's declared `signal_strength`, carried through as the hit's confidence, an officer-table row's included.  An artifact that declares anchors and no strength is refused at load.",
       "description": "An edge bound from a DECLARED anchor: the trigger rule, the anchor binder's `bind` block (including its colon-list and enumeration continuations), and the officer-table row whose title cell carries the predicate's declared token.  The artifact named the token, the predicate and the direction; the engine seated it.",
       "floor_key": "relationships.{PREDICATE}.confidence_floor.anchor",
       "name": "anchor",
@@ -491,7 +516,7 @@
       ]
     },
     {
-      "confidence_meaning": "The seat choice's mass for the pair where the predicate declares one, else the predicate's declared `signal_strength` (0.0 where it declares none), as an anchor's.",
+      "confidence_meaning": "The seat choice's mass for the pair where the predicate declares one, else the predicate's declared `signal_strength`, as an anchor's.",
       "description": "An edge read off how two names are written together, with no declared word between them: a possessive or a name written as another's modifier (the artifact's possessive marker) and a maker written inside its product's name (`compound_formation`).  The artifact names the relationship and the seats; the grammar of the phrase links the two.",
       "floor_key": "relationships.{PREDICATE}.confidence_floor.construction",
       "name": "construction",

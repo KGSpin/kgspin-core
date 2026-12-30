@@ -1,4 +1,4 @@
-"""The v2 seam removes a v1 sentence cut after a pack suffix only when the
+"""A sentence cut after a pack suffix is removed only when the
 next token is a pack suffix that closes the name (the stacked designation). Pack blocks are declared by each test."""
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ PACK = {"corporate_legal_forms": legal_block(*FORMS)}
 
 
 def _cut(text, before):
-    """The v1 cut that starts the sentence beginning with ``before``."""
+    """The cut that starts the sentence beginning with ``before``."""
     return text.index(before)
 
 

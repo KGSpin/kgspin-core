@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brim Dorl Sax Case",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    14,
+    32
+   ]
+  }
+ ],
+ "relationships": []
+}

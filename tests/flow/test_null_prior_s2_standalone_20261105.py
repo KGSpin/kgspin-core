@@ -45,7 +45,7 @@ def _obj(oid, surface, start, *more):
 
 
 def _s2(objects, text, alias, sentences=()):
-    ctx = sb._NullPriorContext(_State(objects, text, sentences), {})
+    ctx = sb._NullPriorContext(_State(objects, text, sentences), {}, None, {})
     (obj,) = [o for o in objects if o.attributes["surface"] == alias]
     return ctx._case(obj)
 
@@ -97,3 +97,35 @@ def test_the_first_qualifying_mention_decides():
     text = "The lamp is a lantern. Analysts said Lantern had cut costs."
     alias = _obj("default:lantern", "lantern", text.index("lantern"))
     assert _s2([alias], text, "lantern") == 0                  # lower case first: 0, never a later +1
+
+
+# -- S1: the type a name carries on its own evidence, read before anything has settled --------------------------------
+
+def _s1(votes, floors, want="COMPANY"):
+    from types import SimpleNamespace as N
+
+    from kgspin_core.algebra import Calibrator
+    from kgspin_core.algebra.markers import Derivation, EvidenceMarker
+    from kgspin_core.algebra.observation import ObservationPolicy
+    obj = _obj("default:lantern", "Lantern", 0)
+    for family, type_name, score in votes:
+        obj.markers.append(EvidenceMarker(source_id=family, family=family, type_name=type_name, raw_score=score,
+                                          derivation=Derivation("probe")))
+    weights = {t: {"spacy": 1.0, "gliner": 1.0, "seat_prior": 1.0} for t in ("COMPANY", "PERSON")}
+    view = N(policy=ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1), calibrator=Calibrator(weights))
+    return sb._NullPriorContext(_State([obj], "Lantern"), {}, view, floors)._type_signal(obj, want)
+
+
+def test_s1_reads_the_names_own_votes_before_a_type_settles():
+    assert _s1([("spacy", "COMPANY", 0.4), ("gliner", "COMPANY", 0.4)], {"COMPANY": 0.6}) == 1
+    assert _s1([("spacy", "PERSON", 0.9)], {"COMPANY": 0.6, "PERSON": 0.6}) == -1
+
+
+def test_s1_is_silent_where_nothing_clears_the_declared_floor():
+    assert _s1([("spacy", "COMPANY", 0.4)], {"COMPANY": 0.6}) == 0
+    assert _s1([("spacy", "COMPANY", 0.4)], {"COMPANY": 0.3}) == 1          # the declared floor decides, no number here
+    assert _s1([], {"COMPANY": 0.6}) == 0
+
+
+def test_s1_never_reads_a_relationships_vote():
+    assert _s1([("seat_prior", "COMPANY", 0.9)], {"COMPANY": 0.6}) == 0

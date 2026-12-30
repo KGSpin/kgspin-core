@@ -54,6 +54,7 @@ _POLICY_KEYS = (
     "abstention",
     "protection",
     "k_truncation",
+    "cut_name_master_min_families",
     "aggregation",
 )
 
@@ -119,6 +120,9 @@ class ObservationPolicy:
     abstention: Tuple[str, ...]
     protection: Tuple[str, ...]
     k_truncation: int
+    #: how many OTHER evidence families must vote for the type a master record gives a name cut out of a longer one
+    #: (its lead or its remainder) before that master vote counts; 0 = it counts alone
+    cut_name_master_min_families: int
     aggregation: str = DEFAULT_AGGREGATION
 
 
@@ -193,6 +197,8 @@ def validate_observation_policy(policy: Any, *, where: str) -> ObservationPolicy
 
     k = _positive_int(policy["k_truncation"], where, "k_truncation")
 
+    cut_master = _non_negative_int(policy["cut_name_master_min_families"], where, "cut_name_master_min_families")
+
     aggregation = policy.get("aggregation", DEFAULT_AGGREGATION)
     if not isinstance(aggregation, str) or aggregation not in AGGREGATIONS:
         raise ContractViolation(
@@ -206,6 +212,7 @@ def validate_observation_policy(policy: Any, *, where: str) -> ObservationPolicy
         abstention=tuple(abstention),
         protection=tuple(protection),
         k_truncation=k,
+        cut_name_master_min_families=cut_master,
         aggregation=aggregation,
     )
 

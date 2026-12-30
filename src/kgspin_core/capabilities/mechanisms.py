@@ -218,12 +218,13 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "matches WHOLE TOKENS only and is outvotable evidence, reason_code "
            "`stoplist_suppression_evidence`; a `last_word` entry that ends the name refuses it that ONE type, "
            "reason_code `stoplist_last_word`. "
-           "Per-type events carry bundle_key `ontology.<S>.<T>.stoplist`. An entry declaring "
-           "`case: positional` + `zero_determiner: true` reads the pack's determiners of both classes, so this "
-           "mechanism declares `indefinite_determiners` (the definite class is declared by its own readers).",
-           "P10", requires_pack_block="indefinite_determiners"),
-        _m("negation_bind",
-           "A negation cue bound to an anchor match inside the declared window.",
+           "Per-type events carry bundle_key `ontology.<S>.<T>.stoplist`.",
+           "P10"),
+        _m("assertion",
+           "What a reading's sentence says against it, at `admit`: that it is not so (`statement_denied`) or only that it "
+           "might be (`statement_supposed`), read from the parse. `applied` with the marker, its sentence and the "
+           "readings that lost the declared `denial_weight` or `speculation_weight`. Which words speak, and how far they "
+           "reach, are `relationships.<REL>.precision.assertion`.",
            "P08"),
         _m("identity_record",
            "One record per admitted entity at `admit`: within a document one identity key has exactly one "
@@ -374,11 +375,14 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "One event per object that is ONE object over overlapping mentions "
            "bounded several ways: `applied` with object_id, surface_basis "
            "(maximal_proper_span / longest_span), variants, absorbed_forms (its aliases), "
-           "families pooled. Overlap never merges disjoint mentions (layer 2). Freeze 6 "
-           "(the maker split): the object is the scored best NAME CORE — declared honorifics and "
+           "families pooled. Overlap never merges disjoint mentions (layer 2). "
+           "The object is the longest NAME CORE — declared honorifics and "
            "the pack's `office_titles` stripped and cast as evidence, lower-case generic edges "
-           "stripped by shape, a leading maker split off on master / own-GLiNER / standalone "
-           "evidence (`maker_split`), `surface_basis`, `aliases`.",
+           "stripped by shape. A compound name also has READINGS (execution/_name_readings): "
+           "reason_code `name_readings_raised` lists each name's (lead, remainder) pairs where the name is born; "
+           "`name_readings_split`, per name whose lead and remainder each clear their own type's floor on their own "
+           "evidence with a declared relationship joining the two types; `name_readings_whole` (no_op) lists the "
+           "names left whole, each pair with the types and evidence it settled and `why` it does not stand.",
            requires_pack_block="office_titles"),
         _m("vote_attribution",
            "SPAN-ATTRIBUTED "
@@ -388,10 +392,9 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "(declared decorations are the tolerance). One event per object carrying a span "
            "vote (`applied` when a vote was excluded, else `no_op`): counted, "
            "counted_marker_ids, excluded, excluded_by_reason, excluded_votes (family, type, "
-           "raw_score, cast_span, reason `span_mismatch` | `compound_to_lead`); plus one "
-           "`scope: document` summary per step with totals and by_type. `compound_to_lead` is "
-           "the DEFAULT surface policy for a vote on a maker-split compound, pending the "
-           "blueprint `surface_policy` slot. Mechanism counts, not a quality measure."),
+           "raw_score, cast_span, reason `span_mismatch`); plus one "
+           "`scope: document` summary per step with totals and by_type. A vote excluded on a part of a compound name is "
+           "that part's evidence when its readings are chosen. Mechanism counts, not a quality measure."),
         _m("seat_basis",
            "WHY each seat of a "
            "trigger-formed pair holds who it holds. The trigger binder seats by the "
@@ -450,7 +453,12 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "identity)."),
         # -- resolution and registration ----------------------------------
         _m("doc_alias_registration",
-           "A full form established a doc-scoped alias.", "P03"),
+           "Two spellings of one name inside the document, under the type's `document_name_matching` record (a type "
+           "without one merges nothing): `alias_kind` is the key step that joined them. `refused` where a name could be more "
+           "than one entity's: `designation_alias_ambiguous` and its kin (different legal forms), `name_key_conflict`, "
+           "`name_fits_several`, `name_slot_contested`, `name_token_shared`; and where only a generation word, a list word of "
+           "the longer name or a written minimum keeps it out: `name_generation_differs`, `name_across_list_word`, "
+           "`name_too_few_matched`.", "P03"),
         _m("doc_alias_resolution",
            "A bare form resolved through a registered alias rather than through "
            "a fresh typing decision.",
@@ -505,16 +513,10 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "would pass whenever the stoplist happened not to contain the token.",
            "P07"),
         _m("gliner_labels",
-           "AMENDMENT-5 — WHAT GLiNER WAS ASKED FOR. The "
-           "detector is zero-shot: what it finds depends entirely on the "
-           "labels it is given, and core gave it the bare TYPE NAMES read off "
-           "`ontology.<TYPE>`. `source` says where this run's labels came from: "
-           "`anchors` (type names only — the pre-amendment state, and what an "
-           "artifact whose types carry no prose still reads), `definition` (a "
-           "bundle with no anchors at all, where the types' semantic "
-           "definitions are the only thing that can be asked for), or `both`. "
-           "`n` is how many labels were sent and `types_with_definition` how "
-           "many types contributed prose.\n\n"
+           "WHAT GLiNER WAS ASKED FOR. The detector is zero-shot: what it finds depends "
+           "entirely on the labels it is given. They are the types' declared "
+           "`model_label`s; `n` is how many were sent and `label_types` maps each "
+           "back to its type.\n\n"
            "WHY IT IS A MECHANISM AND NOT A DETAIL: a zero-shot detector that "
            "was asked the wrong question produces a run that looks exactly "
            "like a document with nothing in it, and a tuning sweep spent "
@@ -562,7 +564,7 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "The master-data stoplist, read by path and "
            "sha256 and applied as ONE filtered view of the master records at every site "
            "that reads them. One event per document per reading `site` "
-           "(`identity_snap`, `embedded_master`, `decoration_context`): the stoplist's "
+           "(`identity_snap`, `embedded_master`): the stoplist's "
            "path, sha256, version, status and declared domain, the entries in force, the "
            "suppressed record count, `kind_check` (`exact` | `kind_unverified`) and each "
            "suppressed alias occurrence in the document (alias, master_id, span; capped at "
@@ -577,8 +579,8 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "and seats); refused heads are counted by reason (`no_remainder`, "
            "`possessive_clitic`, `head_not_name_shaped`, `straddle`, `nested_head`, "
            "`zero_signal`, `out_of_scope`); `no_op` `declared_off` when the artifact "
-           "declares the lever and no predicate is on for the genre. The maker split's "
-           "deferral is `mention_cluster` `deferred_to_embedded_master`. At formation: "
+           "declares the lever and no predicate is on for the genre. No compound reading "
+           "is raised for a claimed host. At formation: "
            "the edge, once per fact (`embedded_master_bound` / `_support`), or the "
            "refusal (`embedded_master_seat_type`). An unflagged artifact writes none."),
         # -- relationships and admission ----------------------------------
@@ -740,7 +742,7 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
         # -- compound formation --------------------------------------------
         _m("compound_formation",
            "Schema 6.3.24 `compound_formation` (decision A2): a "
-           "maker split forms the bundle's DECLARED, EXISTING predicate "
+           "split compound name forms the bundle's DECLARED, EXISTING predicate "
            "lead -> remainder from the compound itself, only when the block is "
            "`enabled: true`. Per occurrence: `applied` (reason "
            "`compound_formation_bound`, the predicate, both object ids, the compound "
@@ -751,7 +753,7 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "`scope: document` summary (formed / splits / refused). A declared but "
            "disabled block logs one `no_op` (`compound_formation_disabled`); an "
            "absent block logs nothing. Never adds a predicate: the loader refuses an "
-           "undeclared one. Discovery flows only — fan-out runs no maker split."),
+           "undeclared one. Every flow."),
         # -- possessive fixed point ----------------------------------------
         _m("possessive_fixed_point",
            "The FOURTH relationship fixed point. Armed per predicate "
@@ -860,13 +862,13 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "`duplicate_vote_dropped` when the same entry also matches inside the name's own surface. The summary "
            "event (`anchor_producer`) counts what proposed nothing and why (guard, no run)."),
         _m("capitalization",
-           "The capitalisation vote: a model-proposed candidate written "
-           "capitalised MID-SENTENCE (never a sentence's or a line's first word, never a Title-Case line) gets one "
-           "`capitalization` marker toward each type the model proposed, weighted by "
-           "`evidence_weights.<T>.capitalization`. A type declaring no such cell gets no vote, so the bootstrap "
-           "changes nothing. `applied` counts the votes cast; `no_op` says none were."),
+           "What a capital says for a model-proposed candidate, one event per family that any type weighs above 0. "
+           "`capitalization`: written capitalised MID-SENTENCE (never a sentence's or a line's first word, never a "
+           "Title-Case line). `sentence_opening`: it opens a sentence on a word that is no ordinary word (neither in "
+           "the run's lexicon nor a function word). One marker toward each type the model proposed, weighted by "
+           "`evidence_weights.<T>.<family>`. `applied` counts the votes cast; `no_op` says none were."),
         _m("label_vote",
-           "Dropped-label vote, per pair: a declared `ner` model's label mapped "
+           "Dropped-label vote, per pair: a detector's label mapped "
            "to `drop`, on the SAME span as a candidate's recorded mention (exact, or the same name-core span under "
            "the declared decorations), casts one `model_label_drop` marker against each pool type T whose row "
            "`evidence_weights.<T>.model_label_drop.<LABEL>` is above 0 (the strongest row among the labels seen; one "
@@ -1053,16 +1055,15 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "HOW a candidate surface met a "
            "declared `protagonist.self_reference` token. The token is a HEAD "
            "NOUN ANCHOR matched at a word boundary; the residue outside it must "
-           "be entirely `function_words` plus a possessive clitic. `applied` "
+           "be entirely `definite_determiners` plus a possessive clitic. `applied` "
            "with `anchor_qualified` names the DECLARED TOKEN, the SURFACE and "
            "the RESIDUE; `refused` with `residue_not_function_word` names the "
            "residue that carried reference of its own, which is what keeps "
-           "`use: resolve` from relabelling another company as the filer. A "
+           "a self-reference from relabelling another company as the filer. A "
            "run-level `no_op` REPORTS residue words the artifact's block omits "
            "— core adds none of them; a determiner a filing uses and an "
            "artifact lacks is a finding for whoever owns the pack.\n\n"
-           "AMENDMENT-2 moved the residue class from "
-           "`function_words` to the pack's `definite_determiners` — the WHOLE "
+           "The residue class is the pack's `definite_determiners` — the WHOLE "
            "class, because a subset is a judgement about which determiners are "
            "self-referential enough and that judgement has no home in an "
            "engine — and SPLIT the refusal: `indefinite` when the FIRST "
@@ -1070,18 +1071,9 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "(a generic reference to SOME company), `content_word` otherwise (a "
            "DIFFERENT company named outright). One reason code could serve "
            "neither reader.\n\n"
-           "A HOTFIX made the residue class a LADDER "
-           "of three rungs, each of them a class the ARTIFACT declared: "
-           "`definite_determiners`; else the pre-AMENDMENT-2 `function_words`, "
-           "reported once per run with `residue_class_fallback`; else nothing "
-           "at all — the anchor must be the whole surface — reported once per "
-           "run with `determiner_block_absent`. Reading \"absent block\" as "
-           "\"no residue\" was measured wrong: every artifact on a pre-6.2.0 "
-           "pack still inlines `function_words`, so `the Company` stopped "
-           "resolving to the registrant on all of them and was born as an "
-           "entity of its own with junk edges hanging off it. Rungs 2 and 3 "
-           "both keep `residue_not_function_word` on their refusals, because "
-           "neither carries the vocabulary to make the new distinction with."),
+           "With no definite determiner declared nothing qualifies: the anchor "
+           "must be the whole surface, reported once per run with "
+           "`determiner_block_absent`."),
         _m("name_token_gate",
            "The delta's 2(c)/2(d) classes — a candidate SURFACE "
            "judged against what the artifact declares about OTHER surfaces. "
@@ -1102,18 +1094,17 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "noun, a determiner-led phrase, or declared role/stoplist vocabulary "
            "(`CRO`, `employees`). `no_op` when no seat is a person seat."),
         _m("type_negation",
-           "`ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.negation` (use: negate), "
+           "`ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.negation`, "
            "as the schema declares it: a cue BOUND to the anchor match it modifies, "
            "emitting negation of the marker that anchor emitted. `applied` "
            "(reason_code `anchor_marker_negated`): a declared cue stands within the "
-           "entry's `window` tokens on its `position` side of EVERY located "
+           "entry's `window` tokens, on the side `entry_matching.negation.position` names, of EVERY located "
            "occurrence of one of the type's anchor matches (in the surface or "
            "adjacent to it), in the sentence, span-disjoint — and that anchor "
            "marker is RETRACTED (kept on the array). Evidence, not a refusal: the "
            "observation types the candidate from what remains. A cue with a "
-           "predicate's declared trigger between it and the anchor (that "
-           "predicate's own `negation` carrying the cue) modifies the relation "
-           "instead. `no_op` once per run when no type declares a cue."),
+           "predicate's declared trigger between it and the anchor modifies the "
+           "relation instead. `no_op` once per run when no type declares a cue."),
         _m("enumeration_applied",
            "`relationships.<REL>.formation.enumeration` on the DISCOVERY "
            "trigger path (it was read only where the fan-out binder seats objects). "
@@ -1181,7 +1172,8 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
            "candidate stands on one side of the anchor the binder binds on "
            "reading order (reason_code direction_undetermined_one_side, "
            "determined=false, first_seat from "
-           "relationships.<REL>.reading_order_first_seat) instead of refusing. "
+           "relationships.<REL>.reading_order_first_seat; a directed predicate "
+           "that does not declare it binds nothing, recorded as refused). "
            "The discovery trigger rule reaches the same "
            "implementation (module=trigger). A pair whose two ends are written "
            "is never turned by protagonist_role, which seats the registrant "
@@ -1447,8 +1439,8 @@ MECHANISMS: Mapping[str, MechanismSpec] = {
         _m("null_prior",
            "Row D (schema 6.3.33 `identity_resolution.null_prior`). At identity_snap, a "
            "master record flagged `common: true` competes with the null hypothesis "
-           "(\"just the word\") by a context rule fixed in advance "
-           "(d-null-prior-design.md): `applied` = the master wins and its marker carries "
+           "(\"just the word\"): four signals of the context, each times its `signal_weights` entry, are summed; above 0 "
+           "the master wins, at 0 it wins where the prior's weight is below `midpoint`. `applied` = the master wins and its marker carries "
            "the posterior confidence x (1 - weight); `withheld` = the null wins, no master "
            "marker; `no_op` reason_code `alias_common_unreported` / `weight_unavailable`. "
            "Per object. Absent or `arm: off` emits nothing (byte-identical)."),

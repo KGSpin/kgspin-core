@@ -7,6 +7,7 @@ from __future__ import annotations
 import copy
 
 from kgspin_core.flow.native_bundle import NativeBundle, RelationshipView
+from tests._starting_values import complete_bundle
 
 TIMELINES = {"employed_by": {"family": "employment", "marks": "state"},
              "spouse_of": {"family": "marriage", "marks": "state"}}
@@ -20,7 +21,7 @@ def _bundle(declared: bool) -> NativeBundle:
             data["relationships"][name]["timeline"] = dict(block)
         else:
             data["relationships"][name].pop("timeline", None)
-    return NativeBundle(data)
+    return complete_bundle(data)
 
 
 def _read(view: RelationshipView) -> dict:

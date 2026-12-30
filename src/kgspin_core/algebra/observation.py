@@ -416,7 +416,8 @@ def _pool(counted, aggregation: str) -> Dict[str, float]:
         #   seat_prior COMPANY 0.5 + 0.5       (one competes_with proposal)
         #   pooled: COMPANY 1.0 leads -> quorum counts 0.5 -> refused -> UNKNOWN
         #
-        # A prior "counts, never wins alone", and here it won the ORDER alone.
+        # A prior no heavier than its floor settles nothing alone, and here it
+        # won the ORDER alone.
         # Now the pool is the SAME quantity the quorum settles on: per type,
         # each family contributes its strongest single calibrated vote, summed
         # over families. For spaCy and GLiNER (one bare source id each) nothing
@@ -755,13 +756,13 @@ def observe(
     # correctness — the distinctive real name is what one model gets wrong, and
     # the generic noun is what both get right.
     #
-    # WHY MASS IS THE RIGHT QUANTITY. The rule —
-    # "priors and scoreless families at 0.5: counts, never wins alone" — was
-    # never a statement about cardinality. It is a statement about the PRIOR's
-    # WEIGHT: 0.5 is exactly the floor, and "not strictly greater" is precisely
-    # "never wins alone". One confident observer outweighs the floor; one
-    # prior, by construction, does not. So the gate weighs evidence instead of
-    # counting voters, and the artifact's own numbers decide:
+    # WHY MASS IS THE RIGHT QUANTITY. Whether a family settles a type alone is a
+    # statement about its WEIGHT against the type's floor, not about cardinality:
+    # a prior alone settles a type only when `evidence_weights.<T>.<family>` is
+    # above `ontology.<T>.confidence_floor`. Both are the artifact's, and at equal
+    # numbers "not strictly greater" means it does not. So the gate weighs evidence
+    # instead of counting voters, and the artifact's own numbers decide (a floor
+    # of 0.5 and a prior of 0.5 here):
     #
     #   iPad ®     anchor 0.85 alone            0.85 >  0.5  -> TYPED
     #   COVID-19   seat_prior 0.5 alone         0.50 !> 0.5  -> UNTYPED
@@ -809,8 +810,8 @@ def observe(
     #   seat_prior:offers:subject   COMPANY 0.5
     #   quorum_gate applied  agreeing=['seat_prior'] mass=1.0 floor=0.5
     #
-    # The COUNT said one family; the MASS let that one family weigh twice, and
-    # "never wins alone" held only until a function word was seated by two
+    # The COUNT said one family; the MASS let that one family weigh twice, so a
+    # prior no heavier than the floor settled a function word seated by two
     # relationships. Neither the strict comparison nor the count was at fault.
     #
     # THE RULE, GENERAL BY CONSTRUCTION: each agreeing family contributes its
@@ -896,20 +897,37 @@ def observe(
                              if _parent_of.get(t) == _family and t != _family]
         if candidate_type == _family and _cleared_specific:
             _mass_of = dict(distribution)
-            _specific = max(_cleared_specific, key=lambda t: (_mass_of.get(t, 0.0), t))
-            emit(
-                "type_promotion", "applied",
-                f"{candidate_type} and {_specific} are siblings in family "
-                f"{_family} and both clear their quorum; siblings do not contest "
-                f"each other, and the more specific type is the candidate "
-                f"(within-family specificity)",
-                considered=candidate_type, selected=_specific, family=_family,
-                evidence="within_family_specificity",
-                reason_code="within_family_specificity",
-            )
-            _siblings = {t for t, _m in distribution
-                         if t != _specific and _parent_of.get(t) == _family}
-            candidate_type = _specific
+            _top_mass = max(_mass_of[t] for t in _cleared_specific)
+            _tops = sorted(t for t in _cleared_specific if _top_mass - _mass_of[t] <= DOMINANCE_EPSILON)
+            if len(_tops) == 1:
+                _specific = _tops[0]
+                emit(
+                    "type_promotion", "applied",
+                    f"{candidate_type} and {_specific} are siblings in family "
+                    f"{_family} and both clear their quorum; siblings do not contest "
+                    f"each other, and the more specific type is the candidate "
+                    f"(within-family specificity)",
+                    considered=candidate_type, selected=_specific, family=_family,
+                    evidence="within_family_specificity",
+                    reason_code="within_family_specificity",
+                )
+                _siblings = {t for t, _m in distribution
+                             if t != _specific and _parent_of.get(t) == _family}
+                candidate_type = _specific
+            else:
+                emit(
+                    "type_promotion", "refused",
+                    f"{_tops} are specific types of family {_family}, clear their quorum and carry the same mass: "
+                    f"nothing chooses between them, and {candidate_type} stays the candidate",
+                    considered=candidate_type, tied=_tops, family=_family,
+                    evidence="within_family_specificity", reason_code="within_family_tie",
+                )
+        elif candidate_type != _family:
+            # Two specific siblings with the same mass: neither is preferred, so the tied one stays a contender
+            # and the dominance test reads the tie.
+            _mass_of = dict(distribution)
+            _siblings -= {t for t in _cleared_specific if t != candidate_type
+                          and abs(_mass_of[candidate_type] - _mass_of[t]) <= DOMINANCE_EPSILON}
     (agreeing_families, mass_by_family, votes_by_family, agreeing_mass, floor,
      count_met, mass_met) = (_settling(candidate_type) if candidate_type else
                              ((), {}, {}, 0.0, None,
@@ -938,8 +956,8 @@ def observe(
         + ("STRICTLY GREATER than" if mass_met else "NOT strictly greater than")
         + f" ontology.{candidate_type}.confidence_floor {floor}"
         + ("" if mass_met else
-           " — a prior COUNTS and never wins alone, and this is where that is "
-           "enforced"))
+           " — evidence settles a type only above its floor, and this is where "
+           "that is enforced"))
     emit(
         "quorum_gate",
         "applied" if quorum_met else "refused",
@@ -1061,7 +1079,7 @@ def observe(
         # every verdict it already typed reads byte-identically. The same
         # candidate is then weighed against the types that could settle — a
         # runner-up whose own quorum refuses (App Store's COMPANY, a prior
-        # alone at exactly its floor) counts in the pool and cannot, on its
+        # alone, no heavier than its floor) counts in the pool and cannot, on its
         # own, turn a type that cleared into an abstention. A runner-up that
         # CLEARS still contests exactly as before.
         _contenders = tuple((t, m) for t, m in _from_candidate

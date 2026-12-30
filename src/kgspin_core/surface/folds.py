@@ -1,9 +1,4 @@
-"""Folds: the token fold and the identity-key constructor, two functions.
-
-* :func:`fold` projects ONE token for the SurfaceIndex posting lists and the Matcher tries.
-* :func:`identity_key` consumes a SPAN and returns ``(stem, designation)`` for identity merging; it is
-  active only when ``norm`` is in the flow's declared fold set (:meth:`FoldSet.identity_keys_active`), so at
-  ``v2-exact`` identity keys are v1-equivalent and ``v1 → v2-exact`` isolates structure.
+"""Folds: :func:`fold` projects ONE token for the SurfaceIndex posting lists and the Matcher tries.
 
 Folds apply to DERIVED strings only; the layout text is never normalised in place. No lexical
 inventory lives here: abbreviations and legal suffixes come from the linguistic pack (empty default = off).
@@ -16,9 +11,9 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping, Optional, Sequence, Tuple
+from typing import Any, Iterable, Mapping, Optional, Tuple
 
-from kgspin_core.surface.legal_forms import form_key, legal_forms_of
+from kgspin_core.surface.legal_forms import legal_forms_of
 
 FOLD_KINDS = ("exact", "lower", "norm", "lemma")
 DEFAULT_FOLD = "exact"
@@ -29,16 +24,10 @@ _QUOTES = dict.fromkeys(map(ord, "‘’‚‛′＇"), "'")
 _DQUOTES = dict.fromkeys(map(ord, "“”„‟″＂"), '"')
 
 
-#: The folds an IDENTITY key may use (flow ``surface_identity_fold``): only ``norm`` has an identity meaning (the
-#: ``(stem, designation)`` constructor); a key on a lemma or a bare casefold would merge different names.
-IDENTITY_FOLDS = (DEFAULT_FOLD, "norm")
-
-
 @dataclass(frozen=True)
 class FoldSet:
-    """A declared fold set, ``exact`` always first, the rest in :data:`FOLD_KINDS` order. One serves each role
-    (fold-split design note): the flow's identity fold, each predicate's cue fold
-    (``relationships.<P>.cue_fold``), and the index's union of every fold the pass declares."""
+    """A declared fold set, ``exact`` always first, the rest in :data:`FOLD_KINDS` order: each predicate's cue
+    fold (``relationships.<P>.cue_fold``), and the index's union of every fold the pass declares."""
 
     kinds: Tuple[str, ...] = (DEFAULT_FOLD,)
 
@@ -66,11 +55,6 @@ class FoldSet:
 
     def has(self, kind: str) -> bool:
         return kind in self.kinds
-
-    @property
-    def identity_keys_active(self) -> bool:
-        """The ``(stem, designation)`` constructor runs iff ``norm`` is declared."""
-        return "norm" in self.kinds
 
 
 def _pack_set(pack: Optional[Mapping[str, Any]], *blocks: str) -> frozenset:
@@ -112,39 +96,6 @@ def fold(kind: str, text: str, *, lemma: Optional[str] = None,
     if kind == "lemma":
         return (lemma if lemma else text).casefold()
     raise ValueError(f"unknown fold {kind!r}")
-
-
-def _connectives(pack: Optional[Mapping[str, Any]]) -> frozenset:
-    """Pack ``list_delimiters`` and ``function_words``: connective tokens that may stand between a stem and its
-    designation ("X and Company") and are not part of either."""
-    return frozenset(w.casefold() for w in _pack_set(pack, "list_delimiters", "function_words"))
-
-
-def identity_key(tokens: Sequence[str], pack: Optional[Mapping[str, Any]],
-                 foldset: Optional[FoldSet] = None) -> Optional[Tuple[str, str]]:
-    """``(stem, designation)`` of a name span, or ``None`` when identity keys are not active
-    (``norm`` undeclared): the caller then keys identities exactly as v1 does.
-
-    The designation is the longest run of trailing tokens that are legal forms (the
-    compiled ``corporate_legal_forms`` block through ``surface/legal_forms.py``, under its one key: letters and
-    digits, case-folded), several possibly stacked (``Co., Ltd.``), and keyed the same way, so ``L.L.C.`` and
-    ``LLC`` give one designation; connective
-    tokens between the stem and the designation are dropped. A cue word (the pack's cue-word block) is never a
-    designation. With no legal-form block, the designation is empty and the stem is the whole norm-folded
-    span."""
-    if foldset is not None and not foldset.identity_keys_active:
-        return None
-    abbrev = abbreviations(pack)
-    raw = [t for t in tokens if t.strip()]
-    toks = [t.rstrip(".").casefold() if t.rstrip(".") else t.casefold() for t in raw]
-    toks = [unicodedata.normalize("NFC", t).translate(_DASHES).translate(_QUOTES) for t in toks]
-    end = legal_forms_of(pack).designation_at_end(raw)
-    designation: list = [form_key("".join(raw[end:]))] if end < len(raw) else []
-    conn = _connectives(pack)
-    while designation and end > 0 and toks[end - 1] in conn:
-        end -= 1
-    stem = " ".join(_norm_text(t, abbrev) for t in toks[:end])
-    return stem, " ".join(designation)
 
 
 def fold_all(kinds: Iterable[str], text: str, *, lemma: Optional[str], abbrev: frozenset) -> dict:

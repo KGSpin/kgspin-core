@@ -54,6 +54,12 @@ PACK_BLOCKS_EN: Dict[str, Any] = {
         "conjunct": [
             "conj"
         ],
+        "coordinator": [
+            "cc"
+        ],
+        "punctuation": [
+            "punct"
+        ],
         "possessor": [
             "poss",
             "nmod:poss"
@@ -85,6 +91,22 @@ PACK_BLOCKS_EN: Dict[str, Any] = {
         ],
         "clausal_modifier": [
             "acl"
+        ],
+        "negation": [
+            "neg"
+        ],
+        "auxiliary": [
+            "aux",
+            "auxpass",
+            "aux:pass"
+        ],
+        "clause_opener": [
+            "mark"
+        ],
+        "statement_complement": [
+            "xcomp",
+            "ccomp",
+            "csubj"
         ],
         "inherits_subject": [
             "xcomp",

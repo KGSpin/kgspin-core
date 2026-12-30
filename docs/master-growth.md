@@ -57,7 +57,7 @@ candidates with their scores, the tests, and what it would write.
 
 ## Ranking
 
-`match.ranking` chooses whose score decides a close variant: `core` (the default), `source` (the candidate
+`match.ranking` chooses whose score decides a close variant: `core` (the starting value), `source` (the candidate
 source's own score, on the scale it declares), or `blend` (a weighted mean, `blend_weight` being the source's
 share). When any candidate has no source score, core's score is used for all of them and the decision records
 `core_fallback`; a name decided by an equal name records `core` instead, since names, not scores, decided it.

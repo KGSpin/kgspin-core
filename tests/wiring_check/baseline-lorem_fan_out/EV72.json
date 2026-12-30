@@ -49,7 +49,16 @@
     "model_proposal"
    ],
    "support": 2,
-   "formation": "enumeration"
+   "formation": "enumeration",
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "include",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
   },
   {
    "subject": "Larkspan Corporation",
@@ -60,7 +69,16 @@
     "anchor",
     "model_proposal"
    ],
-   "support": 2
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "include",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
   },
   {
    "subject": "Larkspan Corporation",
@@ -72,7 +90,16 @@
     "model_proposal"
    ],
    "support": 2,
-   "formation": "enumeration"
+   "formation": "enumeration",
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "include",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
   }
  ]
 }

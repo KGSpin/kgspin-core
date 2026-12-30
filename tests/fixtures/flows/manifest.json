@@ -1,37 +1,37 @@
 {
-  "_about": "These eight files are copies of an earlier version of kgspin-blueprint's public flows (references/flows/ there), from before the self_reference_key setting was added to register_doc_aliases. The test suite compiles against them. sha256 is the digest of each copy here, so a change to a copy is visible; their keys and values are not edited.",
+  "_about": "These eight files are copies of an earlier version of kgspin-blueprint's public flows (references/flows/ there), from before the self_reference_key setting was added to register_doc_aliases. The test suite compiles against them. sha256 is the digest of each copy here, so a change to a copy is visible. Two edits were made: each writes every setting a flow must write, at the registry's starting value, and each names its models as kgspin-blueprint's flows name them.",
   "flows": {
     "agentic_analyst.FLOW.yaml": {
       "derived_from": "an earlier version of kgspin-blueprint's agentic_analyst flow",
-      "sha256": "1ba82c33c7699f762ba6017651b5a305a744203a4e5b5c033a86919a91271767"
+      "sha256": "002929c87fb6ff23f39d05ba175accaadf3940f3b39c1b083db4ee6b55240933"
     },
     "agentic_flash.FLOW.yaml": {
       "derived_from": "an earlier version of kgspin-blueprint's agentic_flash flow",
-      "sha256": "c6c6aab4a31d5f900c21845e12f3215df9570d294dc66402a45f6b4f717b8f30"
+      "sha256": "06173b32b6725ecee17a5e901eb73057ee44ef4ac25e9f45bbb68d82f160e966"
     },
     "discovery_balanced.FLOW.yaml": {
       "derived_from": "an earlier version of kgspin-blueprint's discovery_balanced flow",
-      "sha256": "35e2449833cf40cec99a184aa3d4c2525767743e91f2ed174af18c18bf502224"
+      "sha256": "1551490db8fef057c7e9b36b00885991b16b8da37222014d9a4e85004b06da66"
     },
     "discovery_deep.FLOW.yaml": {
       "derived_from": "an earlier version of kgspin-blueprint's discovery_deep flow",
-      "sha256": "874fbf27713f9a3792cb66394f239e6e4cfe7f6a2b870592fc7a67a8b6a9c7d6"
+      "sha256": "3b78f58c009709c74f3af9c651567e7cee48ab1b77879f270626e0565000da67"
     },
     "discovery_rapid.FLOW.yaml": {
       "derived_from": "an earlier version of kgspin-blueprint's discovery_rapid flow",
-      "sha256": "eea9d3abec73c1c46dd823c77acad19a15688fe2d9d98b050125061922b9ccd2"
+      "sha256": "a6590394f40570fdd7d297d777213067e44c9c0b337b36576a39eb7011a06115"
     },
     "fan_out_balanced.FLOW.yaml": {
       "derived_from": "an earlier version of kgspin-blueprint's fan_out_balanced flow",
-      "sha256": "175046c65b549293aaffc12f22b2d0f1bb4ea3ee86f8d161d4e4ac4be9e3de5a"
+      "sha256": "24bd79eb9a92f925fc01f53fe8b9f87ac4be7b39320213172b462ec161f7da54"
     },
     "fan_out_deep.FLOW.yaml": {
       "derived_from": "an earlier version of kgspin-blueprint's fan_out_deep flow",
-      "sha256": "8544d2a6f1d3fbd868fa39d8575f29d1a032cc66b6115c85ffd9496cc807d376"
+      "sha256": "7f86d888aa6d40691597d21a035dc526fa5c02a12a21b73a0a6e90eef2bfc88a"
     },
     "fan_out_rapid.FLOW.yaml": {
       "derived_from": "an earlier version of kgspin-blueprint's fan_out_rapid flow",
-      "sha256": "467407c53462549f2528d147742b140fbbbf0a3b35f8fab3642bff64c969fae2"
+      "sha256": "5a29c80c4793d82d53f34cd27d73a67381b2e42e6cde23da5ba2bf1fc710dda7"
     }
   }
 }

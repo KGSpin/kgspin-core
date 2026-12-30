@@ -62,7 +62,11 @@ alternative_conjunctions: {type: words, entries: [or, nor]}
 membership_participles: {type: words, entries: [including, comprising]}
 future_auxiliaries: {type: words, entries: [will, shall]}
 perfect_auxiliaries: {type: words, entries: [has, have]}
-past_markers: {type: words, entries: [no longer, formerly, former, previously]}
+past_markers: {type: words, entries: [no longer, formerly, former, previously, used to, stepped down, discontinued]}
+end_markers: {type: words, entries: [until]}
+infinitive_markers: {type: words, entries: [to]}
+realised_infinitives: {type: words, entries: [continues, began]}
+infinitive_morphology: {type: map, of: words, entries: {VerbForm: [Inf]}}
 tense_morphology: {type: map, of: map, entries: {Tense: {past: [Past], present: [Pres]}}}
 finite_morphology: {type: map, of: words, entries: {VerbForm: [Fin]}}
 version_forms: {type: pattern, entries: [
@@ -75,14 +79,15 @@ GRAMMAR = Grammar(verb_tags=frozenset({"VERB"}), auxiliary_tags=frozenset({"AUX"
                   noun_tags=frozenset({"NOUN", "PROPN"}), preposition_labels=frozenset({"prep"}),
                   modifier_labels=frozenset({"acl", "prep"}), conjunct_labels=frozenset({"conj"}),
                   noun_part_labels=frozenset({"compound", "flat", "amod", "nummod", "nmod"}),
-                  subject_labels=frozenset({"nsubj", "nsubjpass"}))
+                  subject_labels=frozenset({"nsubj", "nsubjpass"}),
+                  complement_labels=frozenset({"xcomp", "ccomp", "csubj"}))
 SEE_THROUGH = frozenset({"including", "comprising"})
 PROMPT = {"instruction": "Answer in JSON.", "answer_shape": {"fields": []}, "rules": ["only this sentence"],
           "field_guide": {f: f"the {f}" for f in ("when", "tense", "version", "amount", "title")}}
 FACTS = SimpleNamespace(dep={"verb_tags": ["VERB"], "auxiliary_tags": ["AUX"], "noun_tags": ["NOUN", "PROPN"],
                              "preposition": ["prep"], "clausal_modifier": ["acl"], "conjunct": ["conj"],
                              "name_part": ["compound", "flat", "amod", "nummod", "nmod"],
-                             "subject": ["nsubj", "nsubjpass"]})
+                             "subject": ["nsubj", "nsubjpass"], "statement_complement": ["xcomp", "ccomp", "csubj"]})
 ALL = {"when": True, "tense": True, "amount": True, "title": True, "version": True}
 FIN_PAST = {"Tense": "Past", "VerbForm": "Fin"}
 FIN_PRES = {"Tense": "Pres", "VerbForm": "Fin"}
@@ -764,7 +769,7 @@ def test_an_unreadable_syntax_model_refuses_fields_and_mentions_by_name_and_neve
         raise OSError("no such model")
     monkeypatch.setattr(nlp, "get_nlp_full", missing)
     monkeypatch.setattr(ner_models, "active_model_set",
-                        lambda: SimpleNamespace(syntax=lambda _: SimpleNamespace(name="m", version="1")))
+                        lambda: SimpleNamespace(syntax=lambda: SimpleNamespace(name="m", version="1")))
     events: List[Tuple[str, str, Any]] = []
     rels = [_admitted_row(ACQ)]
     state = SimpleNamespace(has=lambda _: False)

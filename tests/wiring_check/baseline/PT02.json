@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Darvale Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Lorne Baskett",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    30,
+    43
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Darvale Corporation",
+   "predicate": "bound_leader",
+   "object": "Lorne Baskett",
+   "confidence": 0.5,
+   "sources": [
+    "anchor",
+    "cue_claim"
+   ],
+   "support": 2
+  }
+ ]
+}

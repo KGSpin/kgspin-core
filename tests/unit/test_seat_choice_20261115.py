@@ -36,9 +36,9 @@ def test_the_override_wins_key_by_key_and_bad_cells_are_refused():
         _spec(weights={"role": {"value": -1}})
 
 
-def test_the_floor_and_the_margin_are_retired():
+def test_the_floor_and_the_margin_are_no_keys():
     for cell in ({"floor": {"subject": 0.5}}, {"margin": 0.1}):
-        with pytest.raises(ValueError, match="retired"):
+        with pytest.raises(ValueError, match="not a seat-choice key"):
             _spec(**cell)
 
 
@@ -268,7 +268,7 @@ def test_a_list_member_is_a_grammatical_reason():
     filer.put(SC.SUBJECT, "type", 1.0)
     filer.both("role", SC.SUBJECT)
     m.put(SC.OBJECT, "type", 1.0)
-    SC.mark_list_members([m], ["c1"])
+    SC.mark_list_members([m], ["c1"], SC.OBJECT)
     pairs, _ = SC.all_pairs([filer, m, _rival()], _spec())
     fm = next(p for p in pairs if p.subject is filer)
     # object: list_member (weight 0.5) is G = 0.5, so gamma = 0.5 scales T = w_type 1.0 * min(1, 1) -> 0.5 + 0.5 * 1.0

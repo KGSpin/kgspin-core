@@ -14,6 +14,7 @@ from ._base import (
     _clean_json_markdown,
     _reassemble_prompt,
     register_backend,
+    required_model,
 )
 
 
@@ -25,7 +26,7 @@ class NexaBackend(BaseModelBackend):
     so _clean_json_markdown() is applied to all responses.
     """
 
-    def __init__(self, model: str = None, base_url: str = None):
+    def __init__(self, model: str, base_url: str = None):
         try:
             import openai
         except ImportError as e:
@@ -39,7 +40,7 @@ class NexaBackend(BaseModelBackend):
         self.base_url = base_url or os.getenv(
             "NEXA_BASE_URL", "http://localhost:8000/v1"
         )
-        self.model = model or os.getenv("NEXA_MODEL", "model")
+        self.model = required_model(model, "nexa")
         self.client = openai.OpenAI(base_url=self.base_url, api_key="not-needed")
 
     def complete(

@@ -81,14 +81,15 @@ REFUSED = "refused"
 PLACEMENT_OUTCOMES: Tuple[str, ...] = (NOT_PLACED, NO_LABELS, REFUSED)
 
 
-#: How to reach each declarable detector's loaded singleton, to ask whether the
-#: model was actually PLACED on a backend. ``effective_backend`` is None until a
+#: How to reach the tool of the model a step names for each declarable detector
+#: (``name, revision`` -> the tool, or None), to ask whether THAT model was
+#: actually PLACED on a backend; another model's tool says nothing about it. ``effective_backend`` is None until a
 #: load succeeds, so it is the honest "did this model run" flag.
 #:
 #: Moved here from ``flow/spine_bindings`` (d2c06bb) so production reads the
 #: same map. A second copy in the orchestrator is how the two sites drift.
 DETECTOR_SINGLETONS: Dict[str, Tuple[str, str]] = {
-    "gliner": ("kgspin_core.tools.gliner_tool", "_gliner_tool"),
+    "gliner": ("kgspin_core.tools.gliner_tool", "resident_tool"),
 }
 
 
@@ -105,6 +106,15 @@ DETECTOR_SINGLETONS: Dict[str, Tuple[str, str]] = {
 DETECTOR_LOADERS: Dict[str, Tuple[str, str]] = {
     "gliner": ("kgspin_core.tools.gliner_tool", "get_gliner_tool"),
 }
+
+
+def _named(component: str) -> Any:
+    """The model the running step names for ``component``, or None."""
+    from kgspin_core.provenance.models_ran import ModelNotNamed, named_model
+    try:
+        return named_model(component)
+    except ModelNotNamed:
+        return None
 
 
 def place_detector(component: str) -> None:
@@ -124,12 +134,15 @@ def place_detector(component: str) -> None:
     if target is None:
         return
     module_name, factory = target
+    model = _named(component)
+    if model is None:
+        return
     try:
         import importlib
         make = getattr(importlib.import_module(module_name), factory, None)
         if make is None:
             return
-        tool = make()
+        tool = make(model.name, model.revision)
         loader = getattr(tool, "_load_model", None)
         if loader is not None:
             loader()
@@ -153,19 +166,22 @@ def detector_backend(component: str) -> Tuple[Optional[str], str]:
     if target is None:
         return None, ""
     module_name, attr = target
+    model = _named(component)
+    if model is None:
+        return None, "the running step names no model for it"
     try:
         import importlib
-        tool = getattr(importlib.import_module(module_name), attr, None)
+        tool = getattr(importlib.import_module(module_name), attr)(model.name, model.revision)
     except Exception as _swallowed:  # noqa: BLE001 — never let the check itself break a run
         from kgspin_core.surface.refusal import record_swallow
         record_swallow('execution.detector_placement.detector_backend', _swallowed)
         return None, ""
     if tool is None:
-        return None, "no tool singleton was constructed"
+        return None, f"no tool was constructed for {model}"
     placed = getattr(tool, "effective_backend", None)
     if placed:
         return str(placed), ""
-    return None, "the tool was constructed but no model was ever placed on a backend"
+    return None, f"the tool for {model} was constructed but the model was never placed on a backend"
 
 
 def _record(component: str, placement: str, reason: str,

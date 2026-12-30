@@ -142,7 +142,8 @@ def test_r4_evidence_families_are_the_model_s4_six_minus_fingerprint_plus_agenti
         # had no emitter. Quorum counts FAMILIES, so this is a design act and
         # not a tidy-up — which is exactly why it is asserted here.
         "agentic",  # 2026-09-02: the agentic family's settled claim (kick-out 3)
-        "capitalization",  # 2026-11-06: the capitalisation vote (scope: declared_only)
+        "capitalization",  # a capital inside a sentence
+        "sentence_opening",  # a capital opening a sentence, on a word that is no ordinary word
         # AMENDMENT-3 . TYPING FROM A CLAIMED
         # SPAN: a proper-noun run inside a sentence whose declared cues reached
         # their threshold carries the claiming predicate's object type at the
@@ -193,10 +194,16 @@ def test_r4_evidence_families_are_the_model_s4_six_minus_fingerprint_plus_agenti
     }
 
 
-def test_r4_is_the_single_authority_for_component_lists():
-    for name in ("detect_entities", "evidence_model_ner", "observe_type"):
-        spec = reg.CAPABILITIES[name].knobs["components"]
-        assert set(spec.members) <= set(fam.EVIDENCE_FAMILIES)
+def test_r4_is_the_single_authority_for_the_detector_families_a_step_names():
+    from kgspin_core.capabilities._types import KnobType
+    seen = 0
+    for capability in reg.CAPABILITIES.values():
+        spec = capability.knobs.get("models")
+        if spec is not None:
+            seen += 1
+            assert spec.type is KnobType.MODELS_BY_FAMILY and spec.required
+            assert set(spec.members) <= set(fam.EVIDENCE_FAMILIES)
+    assert seen == 5
 
 
 def test_r4_rejects_an_undeclared_family_loudly():
@@ -302,79 +309,41 @@ def test_r7_dedupe_key_is_source_id_and_claim_class():
 # --- R8 ---------------------------------------------------------------------
 
 
-def test_r8_every_sugar_declares_its_defaults_and_a_legal_use():
-    for field, sugar in adornments.SUGARS.items():
-        assert "use" in sugar.defaults, f"{field} declares no use"
-        assert sugar.use in adornments.USES
-        assert sugar.provenance, f"{field} has no provenance"
+def test_r8_every_kind_of_list_says_what_its_entries_may_write():
+    assert set(adornments.ENTRY_MATCHING) <= set(adornments.ENTRY_KEYS)
+    assert set(adornments.LIST_KIND.values()) <= set(adornments.ENTRY_MATCHING)
+    for kind, lines in adornments.ENTRY_MATCHING.items():
+        assert lines and not set(lines) & set(adornments.ENTRY_KEYS[kind]), f"{kind}: a value has one place"
 
 
-def test_r8_the_eight_f7_defaults_are_declared():
-    """F7 closure: eight (sugar, adornment) pairs previously admitted with no
-    declared default now have one, and the registry re-exports them."""
-    assert adornments.SUGARS["anchors"].defaults["case"] == "insensitive"
-    assert adornments.SUGARS["keywords"].defaults["case"] == "insensitive"
-    assert adornments.SUGARS["stoplist"].defaults["case"] == "insensitive"
-    assert adornments.SUGARS["self_reference"].defaults["case"] == "insensitive"
-    assert adornments.SUGARS["keywords"].defaults["match"] == "word_boundary"
-    assert adornments.SUGARS["self_reference"].defaults["match"] == "whole_surface"
-    assert adornments.SUGARS["negation"].defaults["position"] == "preceding"
-    assert adornments.SUGARS["negation"].defaults["window"] == 3
+def test_r8_a_bare_string_is_an_entry_and_nothing_is_filled_in():
+    assert adornments.validate_entry("stoplist", "company") == {"tokens": ["company"]}
+    assert adornments.validate_entry("type_anchors", {"tokens": "Inc."}) == {"tokens": "Inc."}
 
 
-def test_r8_renders_effective_adornments_literal_over_inherited():
-    effective = adornments.effective_adornments("stoplist", {"tokens": "Common Stock"})
-    assert effective == {
-        "use": "suppress",
-        "match": "whole_surface",
-        "case": "insensitive",
-        "tokens": "Common Stock",
-    }
-
-    overridden = adornments.effective_adornments(
-        "stoplist", {"tokens": "Common Stock", "match": "exact"}
-    )
-    assert overridden["match"] == "exact", "a literal adornment must beat the inherited default"
-
-
-def test_r8_bare_string_sugar_is_normalized_before_validation():
-    """``"Foo" == {tokens: "Foo"}`` -- normalised, so a bare string cannot skip
-    validation by not being a mapping."""
-    assert adornments.validate_entry("stoplist", "company") == {
-        "use": "suppress", "match": "whole_surface", "case": "insensitive",
-        "tokens": "company",
-    }
-
-
-def test_r8_the_union_is_discriminated_by_use():
-    adornments.validate_entry("anchors", {"tokens": "Inc.", "position": "trailing"})
-    with pytest.raises(adornments.AnchorEntryError, match="not admitted by use: suppress"):
+def test_r8_the_keys_of_an_entry_are_its_kinds():
+    adornments.validate_entry("type_anchors", {"tokens": "Inc.", "position": "trailing"})
+    with pytest.raises(adornments.AnchorEntryError, match="may not write 'position'"):
         adornments.validate_entry("stoplist", {"tokens": "company", "position": "trailing"})
+    with pytest.raises(adornments.AnchorEntryError, match="entry_matching.type_anchors.match"):
+        adornments.validate_entry("type_anchors", {"tokens": "x", "match": "word_boundary"})
 
 
-def test_r8_value_sets_are_per_use_not_global():
-    """``whole_surface`` is legal for suppress and not for assert; ``preceding``
-    is legal for negate and not for assert.  One global enum would let both
-    through."""
-    adornments.validate_entry("stoplist", {"tokens": "x", "match": "whole_surface"})
-    with pytest.raises(adornments.AnchorEntryError, match="not legal under use: assert"):
-        adornments.validate_entry("anchors", {"tokens": "x", "match": "whole_surface"})
-
-    adornments.validate_entry("negation", {"tokens": "formerly", "position": "following"})
-    with pytest.raises(adornments.AnchorEntryError, match="not legal under use: negate"):
-        adornments.validate_entry("negation", {"tokens": "formerly", "position": "leading"})
+def test_r8_a_joined_entry_reads_the_lists_line_and_its_group():
+    assert adornments.joined(["defunct"], {"position": "preceding"}) == [{"tokens": ["defunct"], "position": "preceding"}]
+    groups = {"last_word": ["badge"], "whole_surface": ["firm"], "compositional": []}
+    assert adornments.joined_stoplist(groups, {"case": "sensitive"}) == [
+        {"tokens": ["firm"], "case": "sensitive", "match": "whole_surface"},
+        {"tokens": ["badge"], "case": "sensitive", "match": "last_word"}]
 
 
 def test_r8_a_negation_cue_always_has_a_reach():
     """F7's sharpest case: a cue with no window has no defined reach."""
-    assert adornments.effective_adornments("negation", "formerly")["window"] == 3
+    assert adornments.validate_entry("negation", {"tokens": "formerly", "window": 3})["window"] == 3
+    with pytest.raises(adornments.AnchorEntryError, match="positive integer"):
+        adornments.validate_entry("negation", "formerly")
     with pytest.raises(adornments.AnchorEntryError, match="positive integer"):
         adornments.validate_entry("negation", {"tokens": "formerly", "window": 0})
-
-
-def test_r8_reserved_surface_replace_is_refused_with_its_reason():
-    with pytest.raises(adornments.AnchorEntryError, match="RESERVED"):
-        adornments.validate_entry("anchors", {"tokens": "Inc.", "surface": "replace"})
 
 
 # --- F11: the closed spaCy parent vocabulary --------------------------------

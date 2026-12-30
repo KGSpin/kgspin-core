@@ -1,6 +1,6 @@
 """Every exported endpoint carries a position or a declared basis (per root-cause class).
 
-One smallest failing test per failure class, on :mod:`kgspin_core.execution._endpoint_provenance` and the v1 span
+One smallest failing test per failure class, on :mod:`kgspin_core.execution._endpoint_provenance` and the span
 completion record. Names are fictional.
 """
 
@@ -12,8 +12,9 @@ from types import SimpleNamespace
 
 from kgspin_core.execution import _endpoint_provenance as EP
 from kgspin_core.execution import _rule_provenance as RP
+from kgspin_core.surface import dispatch
 from kgspin_core.execution._span_completion import (
-    STOP_REASONS_V1, SpanCompletionPolicy, complete_surface, keep_surface,
+    SpanCompletionPolicy, complete_surface, keep_surface,
 )
 
 SELF_RE = re.compile(r"(?<!\w)(?:the company|company|our|we)(?!\w)")
@@ -145,28 +146,32 @@ POLICY = SpanCompletionPolicy(enabled=True, corporate_designators=frozenset({"in
                               max_extension_tokens=4)
 
 
+def _complete(surface, sentence, policy=POLICY):
+    with dispatch.bind({}):
+        return complete_surface(surface, sentence, policy)
+
+
 def test_c3_completion_record_offsets_and_reason():
-    sentence = "Revenue from Orbital Xeno Series grew."
-    done = complete_surface("Orbital Xeno", sentence, POLICY)
-    assert (done.surface, done.stop_reason) == ("Orbital Xeno Series", "extended")
+    sentence = "Revenue from Orbital Xeno Corp grew."
+    done = _complete("Orbital Xeno", sentence)
+    assert (done.surface, done.stop_reason) == ("Orbital Xeno Corp", "designator_end")
     assert done.marked_span == (13, 25) and sentence[13:25] == "Orbital Xeno"
-    assert done.extended_span == (13, 32) and sentence[13:32] == done.surface
-    assert complete_surface("Orbital Xeno", sentence, SpanCompletionPolicy(enabled=False)).stop_reason == "lever_off"
-    absent = complete_surface("Nowhere Corp", sentence, POLICY)
+    assert done.extended_span == (13, 30) and sentence[13:30] == done.surface
+    assert _complete("Orbital Xeno", sentence, SpanCompletionPolicy(enabled=False)).stop_reason == "lever_off"
+    absent = _complete("Nowhere Corp", sentence)
     assert absent.stop_reason == "not_in_source" and absent.marked_span is None
-    both = complete_surface("Orbital", "Orbital Data Corp. and Orbital Labs Inc. met.", POLICY)
+    both = _complete("Orbital", "Orbital Corp. and Orbital Inc. met.")
     assert (both.surface, both.stop_reason, both.marked_span) == ("Orbital", "ambiguous", None)
-    alone = complete_surface("Orbital", "Orbital, the line, ships.", POLICY)
-    assert (alone.stop_reason, alone.marked_span, alone.extended_span) == ("no_extension", (0, 7), None)
+    alone = _complete("Orbital", "Orbital, the line, ships.")
+    assert (alone.surface, alone.marked_span, alone.extended_span) == ("Orbital", (0, 7), None)
     assert keep_surface("Orbital", sentence, POLICY).stop_reason == "identity_fn"
 
 
-def test_every_v1_return_names_a_stop_reason():
-    for surface, sentence in (("Orbital", "Orbital Data Corp. and Orbital Labs Inc. met."),
+def test_every_completion_names_a_stop_reason():
+    for surface, sentence in (("Orbital", "Orbital Corp. and Orbital Inc. met."),
                               ("Orbital", "Orbital, the line, ships."),
                               ("Meridian", "Meridian / Halcyon")):
-        done = complete_surface(surface, sentence, POLICY)
-        assert done.stop_reason in STOP_REASONS_V1, (surface, done)
+        assert _complete(surface, sentence).stop_reason, (surface, sentence)
 
 
 def test_completion_block_maps_layout_offsets_to_input():

@@ -12,10 +12,7 @@ Public surface is preserved via re-export from ``cli/utils.py``.
 """
 
 from __future__ import annotations
-from kgspin_core.execution.anchor_head_gate import (
-    ANCHOR_SIGNAL_STRENGTH_KEY,
-    normalize_anchor_entry_keys,
-)
+from kgspin_core.execution.anchor_head_gate import ANCHOR_SIGNAL_STRENGTH_KEY
 
 import json
 import logging
@@ -279,20 +276,11 @@ def _declares_anchor(config: Any) -> bool:
     """
     if not isinstance(config, dict):
         return False
-    # Only ANCHOR-SPECIFIC keys count. ``keywords`` and
-    # ``require_proper_modifier`` are general type properties — both are
-    # modelled on EntitySubtype alongside stoplist/blocklist, and both merely
-    # happen to be consumed by the anchor head. Counting either as a
-    # declaration is what fabricates anchors nobody authored.
-    #
-    # This was measured, not reasoned: with ``require_proper_modifier`` in the
-    # set, removing ``enabled`` from the real financial subtypes STILL emitted
-    # all three entries and still failed compile — the reported symptom
-    # uncured. Every financial subtype carries that key.
+    # Only ANCHOR-SPECIFIC keys count. ``keywords`` is a general type property:
+    # counting it as a declaration is what fabricates anchors nobody authored.
     return (
         "confidence" in config
         or ANCHOR_SIGNAL_STRENGTH_KEY in config
-        or bool(config.get("capture_patterns"))
         or bool(config.get("anchors"))
         or "enabled" in config
     )
@@ -398,24 +386,12 @@ def _normalize_yaml_legacy(patterns: Dict[str, Any]) -> Dict[str, Any]:
             if isinstance(anchors, list):
                 entity_anchors[type_name] = {
                     "keywords": anchors,
-                    "capture_patterns": [],
                     # v5 naming wave: assigned strength, not an estimate.
                     "signal_strength": 0.0,
                 }
             else:
-                # Pass-through variant of the renamed-key class. This branch previously
-                # assigned the AUTHOR's dict straight into the compiled bundle,
-                # so whatever spelling the YAML used survived into the artifact
-                # — including the pre-rename ``confidence``, which
-                # ``_extract_entity_anchors`` no longer reads.
-                #
-                # This is the variant that neither a grep NOR a call-site audit
-                # of the consuming dict can see: there is no key literal here at
-                # all, and no call site — the dict simply flows. The compile
-                # boundary is where an authoring name must become the compiled
-                # contract name, so it is normalized here and asserted in
-                # ``validate_entity_anchor_entries``.
-                entity_anchors[type_name] = normalize_anchor_entry_keys(anchors)
+                # As written; ``validate_entity_anchor_entries`` checks the entries.
+                entity_anchors[type_name] = anchors
 
     # ---- common_noun_overrides (deprecated — empty in v2) ----
     common_noun_overrides: List[str] = []
@@ -655,7 +631,7 @@ def _normalize_yaml_subtypes(patterns: Dict[str, Any]) -> Dict[str, Any]:
         # ``keywords`` at type level is general type vocabulary — ``type_scorer``
         # reads it for lexical cues — so promoting it into ``entity_anchors``
         # fabricated an anchor the author never wrote. Every such entry across
-        # the three shipped bundles had strength 0.0 and no capture_patterns,
+        # the three shipped bundles had strength 0.0,
         # i.e. could not fire even if enabled, and each was either explicitly
         # ``enabled: false`` or (under strict-deny) skipped for having
         # no ``enabled`` at all. They were inert on every path.
@@ -667,8 +643,8 @@ def _normalize_yaml_subtypes(patterns: Dict[str, Any]) -> Dict[str, Any]:
         # anchor exists and is silently off", the case the validator is for.
         #
         # An entry is author-declared when the YAML states anchor-ness in any
-        # of the four ways it can: an assigned strength, capture patterns, an
-        # explicit ``enabled``, or a proper-modifier requirement.
+        # of the ways it can: an assigned strength, its own ``anchors``, or an
+        # explicit ``enabled``.
         type_keywords_list = type_config.get("keywords", [])
         type_confidence = type_config.get("confidence", 0.0)
         # KEY PRESENCE, not value. An author who writes ``confidence: 0.0``
@@ -683,9 +659,7 @@ def _normalize_yaml_subtypes(patterns: Dict[str, Any]) -> Dict[str, Any]:
             # render — the two are deliberately not renamed together here.
             entry: Dict[str, Any] = {
                 "keywords": type_keywords_list,
-                "capture_patterns": type_config.get("capture_patterns", []),
                 ANCHOR_SIGNAL_STRENGTH_KEY: type_confidence,
-                "require_proper_modifier": type_config.get("require_proper_modifier", False),
             }
             if "enabled" in type_config:
                 entry["enabled"] = _coerce_bool_enabled(
@@ -709,11 +683,9 @@ def _normalize_yaml_subtypes(patterns: Dict[str, Any]) -> Dict[str, Any]:
             sub_has_confidence_key = "confidence" in sub_config
             sub_entry: Dict[str, Any] = {
                 "keywords": sub_keywords_list,
-                "capture_patterns": sub_config.get("capture_patterns", []),
                 ANCHOR_SIGNAL_STRENGTH_KEY: (
                     float(sub_config["confidence"]) if sub_has_confidence_key else 0.0
                 ),
-                "require_proper_modifier": sub_config.get("require_proper_modifier", False),
             }
             if "enabled" in sub_config:
                 sub_entry["enabled"] = _coerce_bool_enabled(

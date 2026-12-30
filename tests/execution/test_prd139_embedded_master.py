@@ -193,8 +193,8 @@ def test_bug779_L1_prefix_maker_born_whole_and_the_maker_vote_stays_on_the_maker
     text = "Velorix released the Velorix Quanta line. Velorix grew."
     on, off = _flow_state(text), _flow_state(text, flagged=False)
     assert "Velorix Quanta" in _surfaces(on)
-    # today (flag off) the maker split takes the compound apart
-    assert "Velorix Quanta" not in _surfaces(off)
+    # flag off: nothing but the master speaks for the parts, so the whole stands all the same
+    assert "Velorix Quanta" in _surfaces(off)
     # the maker vote cast on the head counts on the maker, never on the product
     assert _counted_on(on, "Velorix", nth=2) == "Velorix"
 
@@ -203,7 +203,7 @@ def test_bug779_L3_suffix_born_whole_and_the_vote_is_not_diverted_to_the_standal
     text = "Runs on Sorrel Pinta Units. Other Units differ."
     on = _flow_state(text)
     assert "Sorrel Pinta Units" in _surfaces(on)
-    assert "Sorrel Pinta Units" not in _surfaces(_flow_state(text, flagged=False))
+    assert "Sorrel Pinta Units" in _surfaces(_flow_state(text, flagged=False))
     surface, out = _place(on, "Units", nth=1)
     # the vote's mention is the host (not diverted to the standalone name) ...
     assert surface == "Sorrel Pinta Units"
@@ -301,7 +301,7 @@ def test_defer_one_edge_per_adr099_key():
 def test_family_is_registered_scoreless_with_a_resolving_read_site():
     from kgspin_core.capabilities.evidence_families import EVIDENCE_FAMILIES
     spec = EVIDENCE_FAMILIES["embedded_master"]
-    assert spec.scored is False and spec.default_weight is None
+    assert spec.scored is False
     assert set(spec.emitted_by_steps) == {"coalesce_slugs", "detect_entities"}
     module, symbol = spec.read_site.split("::")
     import importlib

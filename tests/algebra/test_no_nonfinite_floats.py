@@ -63,7 +63,8 @@ def test_the_dominance_event_carries_null_plus_reason_when_uncontested():
 
     policy = validate_observation_policy(
         {"quorum_min_families": 1, "dominance": {"test": "ratio", "threshold": 1.25},
-         "abstention": ["UNKNOWN", "AMBIGUOUS"], "protection": [], "k_truncation": 5},
+         "abstention": ["UNKNOWN", "AMBIGUOUS"], "protection": [], "k_truncation": 5,
+         "cut_name_master_min_families": 1},
         where="test")
     obj = TypedObject(object_id="x", markers=MarkerArray(), attributes={"surface": "Acme"})
     obj.markers.append(EvidenceMarker(source_id="spacy", family="spacy", type_name="COMPANY",

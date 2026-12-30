@@ -11,7 +11,7 @@ What stays is the pair of dependency walks the v6.3 ``bind`` step reads
 (``_anchor_bind.bind_endpoint``).
 """
 
-from typing import Optional
+from typing import Any, FrozenSet, Optional
 
 
 # Hard ceiling on the ``nsubj_via_head_verb`` governing-verb climb. The walk is
@@ -22,6 +22,13 @@ from typing import Optional
 # financial prose (the deepest real climbs observed are 3-4), so this never
 # changes a real extraction — it only refuses pathological climbs.
 MAX_HEAD_WALK_HOPS = 12
+
+
+def _dep(*groups: str) -> FrozenSet[str]:
+    """The labels of the pack's ``dependency_roles`` groups."""
+    from kgspin_core.surface.parser_facts import active
+    facts: Any = active(reader="execution.stitcher")
+    return frozenset().union(*(facts.dep[g] for g in groups))
 
 
 def walk_anchor_subject(anchor_token, config, noun_phrase_fn) -> Optional[str]:
@@ -43,16 +50,17 @@ def walk_anchor_subject(anchor_token, config, noun_phrase_fn) -> Optional[str]:
             # MAX_HEAD_WALK_HOPS (VP-Eng BLOCKER): a deep/pathological parse can
             # no longer drive an unbounded climb on a 100+ token sentence.
             hops = 0
+            verbal = _dep("verb_tags", "auxiliary_tags")
             while (
-                head and head.pos_ not in ("VERB", "AUX")
+                head and head.pos_ not in verbal
                 and head != head.head
                 and hops < MAX_HEAD_WALK_HOPS
             ):
                 head = head.head
                 hops += 1
-            if head and head.pos_ in ("VERB", "AUX"):
+            if head and head.pos_ in verbal:
                 for child in head.children:
-                    if child.dep_ in ("nsubj", "nsubjpass"):
+                    if child.dep_ in _dep("subject"):
                         span = noun_phrase_fn(child)
                         if span:
                             return span.text
@@ -89,13 +97,13 @@ def walk_anchor_object(anchor_token, config, noun_phrase_fn) -> Optional[str]:
         child_dep = pattern.get("child_dep")
 
         for child in anchor_token.children:
-            if dep == "prep" and child.dep_ == "prep":
+            if dep == "prep" and child.dep_ in _dep("preposition"):
                 if prep_token and child.text.lower() != prep_token:
                     continue
                 # Walk to pobj (or specified child_dep)
-                target_dep = child_dep or "pobj"
+                targets = {child_dep} if child_dep else _dep("prepositional_object")
                 for grandchild in child.children:
-                    if grandchild.dep_ == target_dep:
+                    if grandchild.dep_ in targets:
                         span = noun_phrase_fn(grandchild)
                         if span:
                             return span.text

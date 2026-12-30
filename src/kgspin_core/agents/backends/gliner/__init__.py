@@ -35,9 +35,10 @@ class GLiNERBackend(BaseModelBackend):
     then applies rule-based alias resolution and template coreference.
     Returns JSON matching the EXTRACTION_PROMPT response schema so
     HModuleAgent._parse_response() can consume it transparently.
+    ``model`` is written ``name@revision``.
     """
 
-    def __init__(self, model: str = None, domain: str = "",
+    def __init__(self, model: str, domain: str = "",
                  labels: list = None, negative_labels: set = None,
                  threshold: float = 0.50,
                  dotless_abbreviations: frozenset = frozenset(),
@@ -51,8 +52,10 @@ class GLiNERBackend(BaseModelBackend):
                 "Install with: pip install gliner"
             )
 
-        self._tool = get_gliner_tool(model_name=model or "urchade/gliner_medium-v2.1")
-        self.model = model or "gliner_medium-v2.1"
+        from ....capabilities.model_ref import parse_model_ref
+        named = parse_model_ref(model)
+        self._tool = get_gliner_tool(named.name, named.revision)
+        self.model = named.ref
         # Core is domain-agnostic — there is NO
         # built-in domain. The default is the domain-NEUTRAL empty sentinel
         # ("" == "no domain"), never a concrete domain like "financial".
@@ -66,36 +69,20 @@ class GLiNERBackend(BaseModelBackend):
         # to derive from (the production CLI path). Construction
         # with neither raises ValueError — no silent fallback to the
         # legacy ``["PERSON", "ORGANIZATION", ...]`` hardcoded list.
-        # The canonical→alias
-        # map decouples the zero-shot label TEXT from the type id. When a
-        # bundle is supplied the backend queries GLiNER with type ids PLUS
-        # declared alias texts and folds hits back to the canonical id
-        # (max-over-aliases) in complete(). Empty map ⇒ legacy behavior.
-        self._gliner_alias_map: dict = {}
-        self._alias_labels: list = []
+        # A bundle's labels are its types' declared `model_label`s; a hit is
+        # mapped back to its type in complete().
+        self._type_of: dict = {}
         if labels:
             self._labels = list(labels)
         elif bundle is not None:
-            # MAP: the label vocabulary is the
-            # artifact's DECLARED types — the CHILDREN of
-            # `ontology.children_by_parent` (a parent is a family, never a
-            # label) plus every type a relationship seat declares. The legacy
-            # `entity_parent_types` / `relationship_constraints` reads are gone.
-            from ....execution.gliner_label_aliases import build_gliner_label_plan
-            derived = _declared_entity_types(bundle)
-            if not derived:
+            self._type_of = {label: t for t, label in bundle.gliner_model_labels.items()}
+            if not self._type_of:
                 raise ValueError(
-                    "GLiNERBackend: the bundle declares no entity types "
-                    "(ontology.children_by_parent / relationships.<p> seat "
-                    "types). Cannot derive the GLiNER label vocabulary; pass "
-                    "`labels=...` explicitly."
+                    "GLiNERBackend: the bundle declares no model_label "
+                    "(ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.model_label), so there is "
+                    "nothing to ask for; pass `labels=...` explicitly."
                 )
-            _plan = build_gliner_label_plan(bundle, derived)
-            # Pass 1 = base type ids (legacy behavior); the alias labels drive
-            # the strictly-additive second pass in complete().
-            self._labels = list(_plan.base_labels)
-            self._alias_labels = list(_plan.alias_labels)
-            self._gliner_alias_map = dict(_plan.label_to_type)
+            self._labels = list(self._type_of)
         else:
             raise ValueError(
                 "GLiNERBackend requires either explicit `labels=...` or "
@@ -166,28 +153,9 @@ class GLiNERBackend(BaseModelBackend):
             raw = self._tool.detect_entities(
                 sent, labels=self._labels, threshold=self._threshold
             )
-            # Strictly-additive
-            # two-pass union. The base pass above is byte-identical to legacy;
-            # a second alias-only pass surfaces drug names the type-id labels
-            # miss, canonical-mapped and added only on spans the base pass did
-            # not already claim (base wins). No-op when no aliases declared.
-            if self._alias_labels:
-                alias_raw = self._tool.detect_entities(
-                    sent, labels=self._alias_labels, threshold=self._threshold
-                )
-                base_spans = {
-                    (e.get("char_start"), e.get("char_end")) for e in raw
-                }
-                for ent in alias_raw:
-                    span = (ent.get("char_start"), ent.get("char_end"))
-                    if span in base_spans:
-                        continue
-                    label = ent.get("entity_type")
-                    if isinstance(label, str):
-                        ent["entity_type"] = self._gliner_alias_map.get(
-                            label.casefold(), label
-                        )
-                    raw.append(ent)
+            for ent in raw:
+                if ent.get("entity_type") in self._type_of:
+                    ent["entity_type"] = self._type_of[ent["entity_type"]]
             # Locate sentence in original text starting from cumulative position
             sent_start = text.find(sent, cumulative_offset)
             if sent_start == -1:
@@ -270,20 +238,3 @@ class GLiNERBackend(BaseModelBackend):
             model=self.model,
         )
 
-
-def _declared_entity_types(bundle) -> list:
-    """The artifact's declared entity types (MAP of the legacy derivation)."""
-    types: set = set()
-    try:
-        families = bundle.ontology.children_by_parent or {}
-        seats = {p: rel.anchor_scan for p, rel in bundle.relationships.items()}
-    # ARCH: ABSENCE_PROBE — a broad except here IS the declared fallback
-    except Exception:  # noqa: BLE001 - a bundle without an ontology declares none
-        families, seats = {}, {}
-    for children in families.values():
-        types.update(str(c) for c in (children or ()))
-    for spec in seats.values():
-        if isinstance(spec, dict):
-            for seat in ("source", "target"):
-                types.update(str(t) for t in (spec.get(seat) or ()))
-    return sorted(t for t in types if t)

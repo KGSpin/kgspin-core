@@ -58,7 +58,7 @@
     "bundle_version_hash": "cafef00d",
     "bundle_yaml_hash": "cafef00d",
     "core_code_hash": "deadbeef",
-    "embedding_model": "all-MiniLM-L6-v2-int8",
+    "embedding_model": "",
     "embedding_model_hash": "",
     "extraction_bundle_version": "bundle-v1.0.0",
     "extractor_versions": {

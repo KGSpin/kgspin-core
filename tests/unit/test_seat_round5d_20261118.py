@@ -18,8 +18,11 @@ def _spec(**blk):
 
 # ── c56 item 1: list_member_seat ──────────────────────────────────────────────────────────────────────────────────
 
-def test_list_member_seat_defaults_to_the_object_seat():
-    assert _spec().list_member_seat == SC.OBJECT == SC.LIST_MEMBER_SEAT_DEFAULT
+def test_an_undeclared_list_member_seat_speaks_for_no_seat():
+    member = SC.SeatCandidate("m", None, 20, 24)
+    SC.mark_list_members([member], ["m"], _spec().list_member_seat)
+    assert _spec().list_member_seat == "none"
+    assert "list_member" not in member.raw[SC.SUBJECT] and "list_member" not in member.raw[SC.OBJECT]
 
 
 def test_list_member_seat_is_declared_and_validated():
@@ -112,7 +115,7 @@ def test_the_seat_choice_block_no_longer_holds_the_possessive_seat():
     try:
         _spec(possessive_seat="object")
     except ValueError as exc:
-        assert "retired" in str(exc) and "formation.possessor_seat" in str(exc)
+        assert "possessive_seat: not a seat-choice key" in str(exc)
     else:
         raise AssertionError("seat_choice.possessive_seat is retired")
 
@@ -121,7 +124,7 @@ def test_the_declared_possessive_seat_replaces_the_derivation(monkeypatch):
     # c58: undeclared casts nothing, like its siblings - no derivation from protagonist_role / possessor_parent
     from kgspin_core.flow import spine_bindings as SB
     monkeypatch.setattr(SB, "_rel_seats", lambda _b, _p: {"protagonist_role": "subject"})
-    monkeypatch.setattr(SB, "_possessor_parent_on", lambda _b, _p: (True, "test"))
+    monkeypatch.setattr(SB, "_possessor_parent_on", lambda _b, _p: True)
     monkeypatch.setattr(SB, "_seat_spec_of", lambda _b, _p: _spec())
 
     def bundle(formation):

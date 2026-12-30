@@ -1,7 +1,7 @@
-"""Which v1 sentence cuts the v2 seam removes.
+"""Which of the splitter's sentence cuts are removed.
 
-B1's SurfaceIndex suppresses a boundary after every pack abbreviation; the flow does not take that wholesale. At the B-S1
-seam, under ``surface: v2``, a v1 cut directly after a legal form (the compiled ``corporate_legal_forms``
+The SurfaceIndex suppresses a boundary after every pack abbreviation; the flow does not take that wholesale: a
+splitter cut directly after a legal form (the compiled ``corporate_legal_forms``
 block, read through ``surface/legal_forms.py``) is removed **only when the next token is itself a legal form that closes
 the name** — the stacked designation (``Co. Ltd.``, ``Pte. Ltd.``). Every other cut after a form stays a true sentence end
 (``…of the Company. Pursuant…``). Each form is matched under its entry's case rule, with the line as the all-caps context.
@@ -41,7 +41,7 @@ def _word_at(text: str, start: int) -> Tuple[str, int]:
 
 
 def after_suffix(text: str, cut: int, forms: LegalForms) -> bool:
-    """Is the v1 cut at ``cut`` (the next sentence's first character) directly after ``<suffix>.``?"""
+    """Is the splitter's cut at ``cut`` (the next sentence's first character) directly after ``<suffix>.``?"""
     e = cut
     while e > 0 and text[e - 1].isspace():
         e -= 1
@@ -62,7 +62,7 @@ def removed_cut(text: str, cut: int, forms: LegalForms) -> bool:
 
 
 def cuts_to_remove(text: str, cuts: Iterable[int], pack: Optional[Mapping[str, Any]]) -> List[int]:
-    """The subset of ``cuts`` (sentence starts the v1 splitter made) that the v2 seam removes."""
+    """The subset of ``cuts`` (the sentence starts the splitter made) that are removed."""
     forms = suffix_forms(pack)
     return [c for c in cuts if removed_cut(text, c, forms)]
 
@@ -78,7 +78,7 @@ def cut_census(text: str, cuts: Iterable[int], pack: Optional[Mapping[str, Any]]
 
 def merge_removed_cuts(text: str, sentences: List[Mapping[str, Any]], pack: Optional[Mapping[str, Any]]
                        ) -> Tuple[List[dict], List[int]]:
-    """The B-S1 seam over ``preprocess_layout``'s sentences (v2 only): each sentence whose START is a removed cut is
+    """Over ``preprocess_layout``'s sentences: each sentence whose START is a removed cut is
     joined to the one before it — its text re-cut from ``text`` by offsets, so the layout stays exact — and the indexes
     are renumbered. A synthetic sentence (an engine-written clause) is never joined. Returns ``(sentences, removed)``,
     ``removed`` being the document offsets of the cuts taken out."""

@@ -21,6 +21,7 @@ import pytest
 
 from tests.fixtures.unread_levers.synthetic import build_artifact, flow
 from tests.flow.test_fan_out_reads_seats_as_discovery import _reads
+from tests._starting_values import complete_bundle
 
 FLOWS = ("f", "d")
 #: "Quill" is detected on discovery and born by the possessive on fan-out (a slug fuses "X's Y" there)
@@ -47,10 +48,9 @@ def run(name: str, art: Dict[str, Any], text: str, master=None):
     from kgspin_core.flow.bindings import ALGEBRA_BINDINGS
     from kgspin_core.flow.compiler import compile_flow
     from kgspin_core.flow.executor import Executor
-    from kgspin_core.flow.native_bundle import NativeBundle
     from kgspin_core.flow.spine_bindings import SPINE_BINDINGS
 
-    bundle = NativeBundle(art)
+    bundle = complete_bundle(art)
     weights = {n: s.evidence_weights for n, s in bundle.ontology.items() if s.evidence_weights is not None}
     services = {"bundle": bundle,
                 "calibrator": Calibrator(weights, type_paths={n: s.key_path for n, s in bundle.ontology.items()}),

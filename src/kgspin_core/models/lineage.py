@@ -851,7 +851,7 @@ class Provenance:
     # Component versions
     extractor_versions: Dict[str, str] = field(default_factory=dict)
     h_module_version: str = "v1.0.0"
-    embedding_model: str = "all-MiniLM-L6-v2-int8"
+    embedding_model: str = ""   # the model that ran, when one did
     embedding_model_hash: str = ""  # SHA256 for reproducibility
 
     # Global context used

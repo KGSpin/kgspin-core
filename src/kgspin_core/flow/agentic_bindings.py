@@ -14,18 +14,18 @@ uncalibrated in the derivation; the candidate's verdict carries that claim
 (reason ``agentic_claim``). No typing machinery runs beyond it — no pooling,
 no dominance test, no calibration.
 
-Provider resolution (the agentic LLM is a RUNTIME
-decision, never a pipeline property — models change too often): the RUN
-REQUEST first (``llm_provider`` / ``llm_model`` services the caller passes —
-the demo at Run time, the harness through ``--provider`` / ``--model``), then
-the deployment default (``OPENROUTER_DEFAULT_MODEL`` in the environment, and
-the provider whose key is present in the order openrouter, gemini, anthropic —
-the FIRST key present; a failure is ledgered, never retried elsewhere), and
-NEVER the flow file: the registry declares no provider/model knob and the
-compiler refuses one. The ledger records which provider and model ran per
-pass. No key = the step refuses with the reason (unbound at run time), never
-an empty success. An ``llm_backend`` service, when a caller hands one in, wins
-over everything — that is how the recorded-response tests run with no network.
+Provider and model (the agentic LLM is a RUNTIME decision, never a pipeline
+property — models change too often): the RUN REQUEST names both (the
+``llm_provider`` / ``llm_model`` services the caller passes; ``--provider`` /
+``--model`` on the runner), and every other consensus slot is named by
+``llm_model_slots`` (``--model-slot``). Nothing else supplies one: not the key
+that happens to be set, not a machine setting, not this module, and never the
+flow file (the compiler refuses a provider or model knob). A run that lacks
+one is refused before its first step (:func:`llm_refusal`). What was asked for
+and what the replies say answered are both recorded
+(``provenance.models_ran``). An ``llm_backend`` service, when a caller hands
+one in, is used as it is — that is how the recorded-response tests run with no
+network — and must say which model it stands for.
 
 Prompt layout (disclosed): after the flow's rendered template the
 engine appends the chunk body and, on a carried pass, the entity map, under two
@@ -55,16 +55,18 @@ from kgspin_core.execution._word_edges import search_whole
 from kgspin_core.flow.compiler import CompiledStep
 from kgspin_core.flow import _formations as _FM
 from kgspin_core.flow import _rel_producers as _RP
+from kgspin_core.flow import document_names as _document_names
 from kgspin_core.flow import protagonist as _protagonist
 from kgspin_core.flow.executor import Bindings, RunContext
 from kgspin_core.flow.state import FlowState
+from kgspin_core.provenance import models_ran as _models_ran
 
 _log = logging.getLogger(__name__)
 
 __all__ = ["AGENTIC_BINDINGS", "bind_agentic", "LLM_BACKEND", "LLM_PROVIDER", "LLM_MODEL", "LLM_UPSTREAM",
            "EXPERIMENT_SLOTS",
            "LLM_MODEL_SLOTS", "PRIMARY_SLOT", "resolve_backend", "resolve_slot", "upstream_pin",
-           "resolve_self_reference", "ProviderUnbuildable", "ProviderCallsFailed", "LLM_STEPS", "provider_refusal"]
+           "resolve_self_reference", "ProviderUnbuildable", "ProviderCallsFailed", "LLM_STEPS", "llm_refusal", "provider_refusal"]
 
 
 class ProviderUnbuildable(RuntimeError):
@@ -82,7 +84,7 @@ class ProviderCallsFailed(ProviderUnbuildable):
 #: Service key: a caller-supplied ModelBackend (tests, recorded responses).
 LLM_BACKEND = "llm_backend"
 #: Run-request services: the provider and model the CALLER
-#: chose for this run. Absent = the deployment default.
+#: chose for this run. Both are required.
 LLM_PROVIDER = "llm_provider"
 LLM_MODEL = "llm_model"
 #: The UPSTREAM the caller pins
@@ -97,7 +99,6 @@ LLM_UPSTREAM = "llm_upstream"
 #: Any other value is refused by name (the step is unbound, nothing is guessed).
 LLM_REASONING = "llm_reasoning"
 REASONING_VALUES = ("off",)
-ENV_DEFAULT_UPSTREAM = "KGSPIN_AGENTIC_UPSTREAM"
 #: The run-time values of
 #: the experiment-only slots (``placeholders.EXPERIMENT_ONLY_SLOTS``), as
 #: ``{"firewall": {...}, "<slot>": "<rendered block>", ...}``. A template naming one renders it
@@ -107,18 +108,15 @@ EXPERIMENT_SLOTS = "experiment_slots"
 #: Run-time bindings of NAMED model slots (a consensus flow's ``model_slot``):
 #: ``{slot: {"provider", "model", "upstream"}}`` or ``{slot: <backend>}``. The
 #: slot ``primary`` is the run request above; every other slot must be bound
-#: here or the step refuses by name.
+#: here or the run is refused by name.
 LLM_MODEL_SLOTS = "llm_model_slots"
 PRIMARY_SLOT = "primary"
-#: Deployment default for the openrouter model; OPENROUTER_MODEL is honoured too.
-ENV_DEFAULT_MODEL = "OPENROUTER_DEFAULT_MODEL"
-
-#: The environment resolution order for ``provider: env``.
-ENV_PROVIDER_ORDER: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
-    ("openrouter", ("OPENROUTER_API_KEY",)),
-    ("gemini", ("GEMINI_API_KEY", "GOOGLE_GENAI_API_KEY")),
-    ("anthropic", ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")),
-)
+#: The environment names each provider's key may be under. Which key is set never chooses the provider.
+PROVIDER_KEYS: Dict[str, Tuple[str, ...]] = {
+    "openrouter": ("OPENROUTER_API_KEY",),
+    "gemini": ("GEMINI_API_KEY", "GOOGLE_GENAI_API_KEY"),
+    "anthropic": ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"),
+}
 #: The flow steps that call an LLM: a flow holding one needs a provider before it runs.
 LLM_STEPS = frozenset({"agentic_extract", "agentic_consensus", "agentic_correct"})
 #: Each agentic provider's client package and the kgspin-core extra that installs it.
@@ -128,9 +126,6 @@ PROVIDER_SDK: Dict[str, Tuple[str, str]] = {
     "anthropic": ("anthropic", "anthropic"),
 }
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-#: The openrouter default when the
-#: run request and the deployment environment name none.
-OPENROUTER_DEFAULT_MODEL = "moonshotai/kimi-k2.6"
 #: Per-call latency bound for the OpenAI-compatible provider, env-scoped so a
 #: run can declare it without a flow change (model A/B: 180 s
 #: with one retry; a provider slower than that on a two-thousand-character
@@ -185,14 +180,8 @@ def _pin_clause(provider_ran: str, pin: Optional[str]) -> str:
 
 
 def _key_names(name: str) -> str:
-    keys = dict(ENV_PROVIDER_ORDER).get(name, ())
+    keys = PROVIDER_KEYS.get(name, ())
     return " or ".join(keys)
-
-
-def _every_key_name() -> str:
-    """Every key the deployment default reads, from ENV_PROVIDER_ORDER: one provider's alternatives in brackets."""
-    each = [keys[0] + (f" (or {' or '.join(keys[1:])})" if len(keys) > 1 else "") for _, keys in ENV_PROVIDER_ORDER]
-    return ", ".join(each[:-1]) + " or " + each[-1] if len(each) > 1 else "".join(each)
 
 
 def _sdk_present(module: str) -> bool:
@@ -203,28 +192,74 @@ def _sdk_present(module: str) -> bool:
         return False
 
 
-def provider_refusal(provider: Optional[str]) -> Optional[str]:
-    """Why an agentic run with this provider request cannot start, in one line; None when it can.
+def provider_refusal(provider: Optional[str], model: Optional[str]) -> Optional[str]:
+    """Why an agentic run with this provider and model cannot start, in one line; None when it can.
 
-    Checks only what is knowable before any call: the provider is one the agentic steps build, its key is
-    in the environment, and its client package is installed. No network, no backend constructed.
-    ``provider`` None, "", "env" or "default" is the deployment default: the first provider whose key is set.
+    Checks only what is knowable before any call: both are named, the provider is one the agentic steps build, its
+    key is in the environment, and its client package is installed. No network, no backend constructed.
     """
-    name = str(provider or "env").strip().lower()
-    if name in ("env", "default"):
-        found = [n for n, keys in ENV_PROVIDER_ORDER if any(os.getenv(k) for k in keys)]
-        if not found:
-            return f"no LLM key is set: set {_every_key_name()}"
-        name = found[0]
-    elif name not in dict(ENV_PROVIDER_ORDER):
-        return (f"provider {name!r} is not one the agentic steps can use: use openrouter (OPENROUTER_API_KEY), "
-                f"gemini (GEMINI_API_KEY) or anthropic (ANTHROPIC_API_KEY)")
-    elif not any(os.getenv(k) for k in dict(ENV_PROVIDER_ORDER)[name]):
+    name, model = str(provider or "").strip().lower(), str(model or "").strip()
+    if not name or not model:
+        missing = " and ".join(what for what, given in (("provider", name), ("model", model)) if not given)
+        return f"no LLM {missing} is named (the run must name both; there is no default)"
+    if name not in PROVIDER_KEYS:
+        each = [f"{n} ({keys[0]})" for n, keys in PROVIDER_KEYS.items()]
+        return (f"provider {name!r} is not one the agentic steps can use: use {', '.join(each[:-1])} or {each[-1]}")
+    if not any(os.getenv(k) for k in PROVIDER_KEYS[name]):
         return f"provider {name}: {_key_names(name)} is not set"
     module, extra = PROVIDER_SDK[name]
     if not _sdk_present(module):
         return (f"provider {name}: its client package ({module}) is not installed: "
                 f"pip install 'kgspin-core[{extra}]'")
+    return None
+
+
+def _supplied_model(backend: Any, model: Any = None) -> str:
+    """The model a caller-supplied backend stands for: the run request's, else the backend's own ``model``."""
+    return str(model or getattr(backend, "model", "") or "")
+
+
+_SUPPLIED_UNNAMED = "the backend supplied by the caller does not say which model it is (llm_model, or its `model`)"
+
+
+def _slot_refusal(services: Mapping[str, Any], slot: str) -> Optional[str]:
+    """Why the model slot ``slot`` cannot be used, or None."""
+    if slot == PRIMARY_SLOT:
+        supplied = services.get(LLM_BACKEND)
+        if supplied is None:
+            return provider_refusal(services.get(LLM_PROVIDER), services.get(LLM_MODEL))
+        return None if _supplied_model(supplied, services.get(LLM_MODEL)) else _SUPPLIED_UNNAMED
+    slots = services.get(LLM_MODEL_SLOTS) or {}
+    bound = slots.get(slot)
+    if bound is None:
+        return (f"model_slot {slot!r} is not bound at run time (bound: {sorted([PRIMARY_SLOT, *slots])}); a slot "
+                f"other than {PRIMARY_SLOT!r} must be bound by the caller")
+    if hasattr(bound, "complete"):
+        return None if _supplied_model(bound) else f"model_slot {slot!r}: {_SUPPLIED_UNNAMED}"
+    if not isinstance(bound, Mapping):
+        return f"model_slot {slot!r} is bound to {bound!r}, not {{provider, model, upstream}}"
+    why = provider_refusal(bound.get("provider"), bound.get("model"))
+    return f"model_slot {slot!r}: {why}" if why else None
+
+
+def llm_refusal(steps: Sequence[CompiledStep], services: Mapping[str, Any]) -> Optional[Tuple[str, str]]:
+    """``(model slot, why)`` when one of ``steps`` calls an LLM the run does not name or cannot use; None otherwise.
+    Read before the first step runs, so no call is made and no empty graph is written."""
+    from kgspin_core.flow.consensus import ConsensusError, parse_consensus
+    for step in steps:
+        if step.name not in LLM_STEPS:
+            continue
+        slots: Sequence[str] = (PRIMARY_SLOT,)
+        if step.name == "agentic_consensus":
+            try:
+                slots = parse_consensus(step.knobs.get("consensus")).slots
+            except ConsensusError:   # the step refuses its own settings by name
+                continue
+        # a slot the run names is checked whether or not a step reads it
+        for slot in dict.fromkeys([*slots, *(services.get(LLM_MODEL_SLOTS) or {})]):
+            why = _slot_refusal(services, slot)
+            if why:
+                return slot, why
     return None
 
 
@@ -234,53 +269,34 @@ def resolve_backend(ctx: RunContext, provider: Optional[str] = None, model: Opti
 
     ``provider`` / ``model`` / ``upstream`` are the RUN REQUEST (the
     ``llm_provider`` / ``llm_model`` / ``llm_upstream`` services when the
-    arguments are not given); absent = the deployment default. ``backend`` is
-    None only for the deployment default with no key at all; ``reason`` then
-    says why, and the step ledgers it as a refusal (the runner refuses that
-    case before it starts: :func:`provider_refusal`). A provider that is chosen
-    but unknown, missing its key or whose backend cannot be built raises
-    :class:`ProviderUnbuildable` instead: the run is refused.
+    arguments are not given). A provider or model that is not named, an
+    unknown provider, a missing key or a backend that cannot be built raises
+    :class:`ProviderUnbuildable`: the run is refused. ``backend`` is None only
+    for a reasoning request this module does not know; ``reason`` then says so.
     ``upstream`` pins an openrouter call to one upstream
     — :func:`upstream_pin` reads it back off the backend.
     """
     services = ctx.services if hasattr(ctx, "services") else {}
-    provider = str(provider or services.get(LLM_PROVIDER) or "env").strip().lower()
-    if provider == "default":
-        # "default" names the deployment default, as provider_refusal reads it
-        provider = "env"
-    # a provider named by the request, not the deployment default however it was spelled ("env", "default")
-    named_provider = provider != "env"
-    model = model or services.get(LLM_MODEL) or None
-    upstream = str(upstream or services.get(LLM_UPSTREAM) or os.getenv(ENV_DEFAULT_UPSTREAM) or "").strip() or None
+    provider = str(provider or services.get(LLM_PROVIDER) or "").strip().lower()
+    model = str(model or services.get(LLM_MODEL) or "").strip()
+    upstream = str(upstream or services.get(LLM_UPSTREAM) or "").strip() or None
     reasoning = services.get(LLM_REASONING)
     if reasoning is not None and str(reasoning).strip().lower() not in REASONING_VALUES:
         return None, "", "", (f"{LLM_REASONING}={reasoning!r} is not one of {REASONING_VALUES} "
                               f"(absent = the provider's default)")
     reasoning = str(reasoning).strip().lower() if reasoning is not None else None
     supplied = services.get(LLM_BACKEND)
+    why = _slot_refusal(services, PRIMARY_SLOT) if supplied is not None else provider_refusal(provider, model)
+    if why:
+        raise ProviderUnbuildable(f"{why}; the run is refused, no LLM call was made")
     if supplied is not None:
-        return supplied, "service", str(model or getattr(supplied, "model", "") or ""), "llm_backend service supplied by the caller"
-    requested = bool(named_provider or services.get(LLM_MODEL))
-    candidates: List[str]
-    if provider == "env":
-        candidates = [name for name, keys in ENV_PROVIDER_ORDER if any(os.getenv(k) for k in keys)]
-        if not candidates:
-            return None, "", "", (f"provider=env: no LLM key in the environment ({_every_key_name()}) "
-                                  "— the step is unbound at run time")
-    else:
-        candidates = [provider]
-    name = candidates[0]
+        return supplied, "service", _supplied_model(supplied, model), "llm_backend service supplied by the caller"
+    how = "run request"
     try:
-        if name == "openrouter":
-            if not os.getenv("OPENROUTER_API_KEY"):
-                # A chosen provider with no key is refused like one that cannot be built (gemini and
-                # anthropic raise from their constructors): never an empty graph that reads as a finished run
-                raise ValueError("OPENROUTER_API_KEY is not set")
+        if provider == "openrouter":
             from kgspin_core.agents.backends.openai import OpenAIBackend
-            chosen = model or os.getenv(ENV_DEFAULT_MODEL) or os.getenv("OPENROUTER_MODEL") or OPENROUTER_DEFAULT_MODEL
             timeout, retries = _latency_bounds()
-            how = (("run request" if requested else "deployment default")
-                   + (f" (model from {ENV_DEFAULT_MODEL})" if not model and os.getenv(ENV_DEFAULT_MODEL) else "")) + (
+            how += (
                 # Each bound is formatted only when it is set (retries alone used to raise a TypeError)
                 f"; per-call timeout {f'{timeout:g}s' if timeout is not None else 'SDK-default'}, "
                 f"{retries if retries is not None else 'SDK-default'} retr{'y' if retries == 1 else 'ies'}"
@@ -289,51 +305,54 @@ def resolve_backend(ctx: RunContext, provider: Optional[str] = None, model: Opti
             if reasoning == "off":
                 routing["reasoning"] = {"enabled": False}
                 how += "; reasoning OFF (run request)"
-            routing = routing or None
-            return (OpenAIBackend(model=chosen, base_url=OPENROUTER_BASE_URL, api_key_env="OPENROUTER_API_KEY",
-                                  timeout=timeout, max_retries=retries, provider_routing=routing),
-                    "openrouter", chosen, how)
-        if name == "gemini":
+            backend = OpenAIBackend(model=model, base_url=OPENROUTER_BASE_URL, api_key_env=PROVIDER_KEYS[provider][0],
+                                    timeout=timeout, max_retries=retries, provider_routing=routing or None)
+        elif provider == "gemini":
             from kgspin_core.agents.backends.gemini import GeminiBackend
-            backend = GeminiBackend(model=model) if model else GeminiBackend()
-            return backend, "gemini", str(getattr(backend, "model", model or "")), (
-                "run request" if requested else "deployment default")
-        if name == "anthropic":
+            backend = GeminiBackend(model=model)
+        else:
             from kgspin_core.agents.backends.anthropic import AnthropicBackend
-            backend = AnthropicBackend(model=model) if model else AnthropicBackend()
-            return backend, "anthropic", str(getattr(backend, "model", model or "")), (
-                "run request" if requested else "deployment default")
+            backend = AnthropicBackend(model=model)
     except Exception as exc:  # noqa: BLE001 — re-raised as the run's refusal, naming the provider
         raise ProviderUnbuildable(
-            f"provider={name}: backend could not be constructed ({type(exc).__name__}: {exc}); "
+            f"provider={provider}: backend could not be constructed ({type(exc).__name__}: {exc}); "
             f"the run is refused, no LLM call was made") from exc
-    raise ProviderUnbuildable(
-        f"provider={name!r} is not one of env, openrouter, gemini, anthropic; the run is refused, no LLM call "
-        f"was made")
+    return backend, provider, model, how
 
 
 def resolve_slot(ctx: RunContext, slot: str) -> Tuple[Optional[Any], str, str, str]:
     """``resolve_backend`` for a NAMED model slot (a consensus flow's
     ``model_slot``). ``primary`` is the run request; any other slot must be
     bound in the ``llm_model_slots`` service — a mapping ``{provider, model,
-    upstream}`` or a backend object — or this returns no backend and a reason
-    that names the slot. Never a silent fallback to ``primary``."""
+    upstream}`` or a backend object — or the run is refused naming the slot.
+    Never a silent fallback to ``primary``."""
     if slot == PRIMARY_SLOT:
         return resolve_backend(ctx)
     services = ctx.services if hasattr(ctx, "services") else {}
-    bound = (services.get(LLM_MODEL_SLOTS) or {}).get(slot)
-    if bound is None:
-        return None, "", "", (f"model_slot {slot!r} is not bound at run time (bound: "
-                              f"{sorted([PRIMARY_SLOT] + list(services.get(LLM_MODEL_SLOTS) or {}))}); "
-                              f"a slot other than {PRIMARY_SLOT!r} must be bound by the caller")
+    why = _slot_refusal(services, slot)
+    if why:
+        raise ProviderUnbuildable(f"{why}; the run is refused, no LLM call was made")
+    bound = services[LLM_MODEL_SLOTS][slot]
     if hasattr(bound, "complete"):
-        return bound, "service", str(getattr(bound, "model", "") or ""), f"model_slot {slot!r}: a backend supplied by the caller"
-    if not isinstance(bound, Mapping) or not bound.get("provider"):
-        return None, "", "", f"model_slot {slot!r} is bound to {bound!r}, not {{provider, model, upstream}}"
+        return bound, "service", _supplied_model(bound), f"model_slot {slot!r}: a backend supplied by the caller"
     backend, provider_ran, model_ran, why = resolve_backend(
-        _SlotContext(ctx), provider=str(bound["provider"]), model=bound.get("model") or None,
+        _SlotContext(ctx), provider=str(bound["provider"]), model=str(bound["model"]),
         upstream=bound.get("upstream") or None)
     return backend, provider_ran, model_ran, f"model_slot {slot!r}: {why}"
+
+
+def _note_llm(backend: Any, provider_ran: str, model_ran: str, answers: Sequence[Mapping[str, Any]],
+              slot: Optional[str] = None) -> None:
+    """Put an LLM's answered calls on the run's record of the models that ran. A backend the caller supplied may say
+    which provider it stands for (``provider``) and that its replies are saved ones (``from_saved_record``)."""
+    _models_ran.note_llm(provider=str(getattr(backend, "provider", None) or provider_ran), model=model_ran,
+                         upstream=upstream_pin(backend), slot=slot, answers=answers,
+                         from_saved_record=bool(getattr(backend, "from_saved_record", False)))
+
+
+def _answer(result: Any) -> Dict[str, Any]:
+    """Who answered one call, as the reply says; null where it does not say."""
+    return {"provider": getattr(result, "served_provider", None), "model": getattr(result, "served_model", None)}
 
 
 class _SlotContext:
@@ -397,7 +416,7 @@ class _Prompt:
         sb = _sb()
         ref = str(knobs["template"])
         self.inline = ctx.flow.prompts.get(ref) if ref in ctx.flow.prompts else None
-        self.task = str(knobs.get("task") or "extract")
+        self.task = str(knobs["task"])
         self.library = load_template(TRANSITION_TEMPLATE if self.inline is not None else ref)
         # An INLINE template runs under main a65a214a1's path unless its step
         # names another profile: merging the shared
@@ -409,7 +428,7 @@ class _Prompt:
         self.fields = read_fields(bundle)
         # an artifact that declares no examples at all gets no examples section (the toggle is
         # off for this render) and the ledger says so; before, the pass REFUSED and the graph was empty
-        # on every bundle without examples, the shipped twowiki examples among them.
+        # on every bundle without examples, the shipped twowiki example among them.
         self.examples_withheld = bool(self.toggles.get("include_examples")) and not any(
             s.positive_examples or s.negative_examples
             for s in (*self.fields.types, *self.fields.relationships))
@@ -773,8 +792,7 @@ def agentic_extract(state: FlowState, step: CompiledStep, ctx: RunContext):
     flow_chunks = len(state.get("chunk")) if state.has("chunk") else None
     from_flow = prompt.toggles.get("chunk_source", "template") == "flow"
     prior = list(state.get("agentic_extraction")) if state.has("agentic_extraction") else []
-    # Provider/model come from the RUN REQUEST or the deployment
-    # default — never from the flow (no such knob exists; the compiler refuses one)
+    # Provider/model come from the RUN REQUEST, never from the flow (no such knob exists; the compiler refuses one)
     backend, provider_ran, model_ran, why = resolve_backend(ctx)
     provider_knob, model_knob = provider_ran, model_ran
     if backend is None:
@@ -803,9 +821,11 @@ def agentic_extract(state: FlowState, step: CompiledStep, ctx: RunContext):
              examples_withheld=prompt.examples_withheld,
              upstream_pin=pin, reproducible=_reproducible(provider_ran, pin),
              **({"reasoning": reasoning_setting(backend)} if reasoning_setting(backend) else {}), **stamp)
+    answers: List[Dict[str, Any]] = []
     payloads = _run_pass(prompt=prompt, windows=windows, backend=backend, provider_ran=provider_ran,
-                         model_ran=model_ran, prior=prior, stamp=stamp,
+                         model_ran=model_ran, prior=prior, stamp=stamp, answers=answers,
                          mark=lambda *a, **k: sb._mark(state, step, *a, **k))
+    _note_llm(backend, provider_ran, model_ran, answers)
     return sb._emit(agentic_extraction=state.put("agentic_extraction", payloads))
 
 
@@ -859,7 +879,7 @@ def _is_auth_failure(exc: BaseException) -> bool:
 
 
 def _run_pass(*, prompt: "_Prompt", windows: Sequence[Any], backend: Any, provider_ran: str, model_ran: str,
-              prior: Sequence[Mapping[str, Any]], stamp: Mapping[str, Any], mark: Any,
+              prior: Sequence[Mapping[str, Any]], stamp: Mapping[str, Any], mark: Any, answers: List[Dict[str, Any]],
               shot: Optional[Mapping[str, Any]] = None,
               window_values: Optional[Any] = None, parse_reply: Optional[Any] = None,
               refuse_if_all_failed: bool = True) -> List[Dict[str, Any]]:
@@ -867,7 +887,7 @@ def _run_pass(*, prompt: "_Prompt", windows: Sequence[Any], backend: Any, provid
     carried. ``mark(mechanism, outcome, reason, **inputs)`` records each event;
     a consensus shot passes a buffering ``mark`` (its calls run on a worker
     thread) and names itself in ``shot`` ({shot, group}), which every event and
-    payload then carries."""
+    payload then carries. ``answers`` receives who answered each call."""
     from kgspin_core.execution._agentic_helpers import parse_entities_and_rels, parse_entities_rels_map
 
     template_name = prompt.name
@@ -922,6 +942,7 @@ def _run_pass(*, prompt: "_Prompt", windows: Sequence[Any], backend: Any, provid
                  elapsed_s=round(elapsed, 3), timeout=timed_out, **stamp, **tag)
             payloads.append(payload)
             continue
+        answers.append(_answer(result))
         text = getattr(result, "text", "") or ""
         # A reply that does not carry the stated output structure is asked
         # again ONCE; a persistent failure is a ledgered refusal, never a silent zero
@@ -929,7 +950,7 @@ def _run_pass(*, prompt: "_Prompt", windows: Sequence[Any], backend: Any, provid
         if prompt.check_schema:
             text, repair_tokens = _repair_if_noncompliant(
                 prompt=prompt, prompt_text=prompt_text, text=text, backend=backend, payload=payload,
-                index=index, count=len(windows), where=where, mark=mark, stamp=stamp, tag=tag)
+                index=index, count=len(windows), where=where, mark=mark, stamp=stamp, tag=tag, answers=answers)
         elapsed = time.perf_counter() - started
         payload["elapsed_s"] = round(elapsed, 3)
         parsed = parse_entities_and_rels(text)
@@ -1018,7 +1039,7 @@ def _add_tokens(a: Optional[int], b: Optional[int]) -> Optional[int]:
 
 def _repair_if_noncompliant(*, prompt: "_Prompt", prompt_text: str, text: str, backend: Any,
                             payload: Dict[str, Any], index: int, count: int, where: str, mark: Any,
-                            stamp: Mapping[str, Any], tag: Mapping[str, Any]
+                            stamp: Mapping[str, Any], tag: Mapping[str, Any], answers: List[Dict[str, Any]]
                             ) -> Tuple[str, Tuple[int, Optional[int], Optional[int]]]:
     """The output-schema refusal / repair seam of one chunk.
 
@@ -1059,6 +1080,7 @@ def _repair_if_noncompliant(*, prompt: "_Prompt", prompt_text: str, text: str, b
              f"first reply is parsed as it came",
              reason_code=OUTPUT_SCHEMA_REPAIR_CALL_FAILED, error=record["error"], **common)
         return text, (0, None, None)
+    answers.append(_answer(result))
     second_text = getattr(result, "text", "") or ""
     tokens = (int(getattr(result, "tokens_used", 0) or 0), getattr(result, "prompt_tokens", None),
               getattr(result, "completion_tokens", None))
@@ -1126,7 +1148,7 @@ def agentic_consensus(state: FlowState, step: CompiledStep, ctx: RunContext):
     except ConsensusError as exc:
         mark("agentic_call", "refused", f"consensus: {exc}; the step emitted nothing", refusal=str(exc)[:500])
         return empty()
-    # Every slot is bound BEFORE any call: an unbound slot refuses the step by
+    # Every slot is bound BEFORE any call: an unbound slot refuses the run by
     # name (never a silent fallback to primary, never a partial consensus).
     bound: Dict[str, Tuple[Any, str, str, str]] = {}
     for slot in cfg.slots:
@@ -1141,7 +1163,7 @@ def agentic_consensus(state: FlowState, step: CompiledStep, ctx: RunContext):
     layout = state.one("layout_document")
     prompts, windows = [], []
     for gi, group in enumerate(cfg.groups):
-        knobs = {"template": step.knobs["template"], "task": step.knobs.get("task") or "extract",
+        knobs = {"template": step.knobs["template"], "task": step.knobs["task"],
                  "profile": group.profile, "toggles": dict(group.toggles)}
         try:
             prompt = _Prompt(step, ctx, bundle, knobs=knobs)
@@ -1176,19 +1198,21 @@ def agentic_consensus(state: FlowState, step: CompiledStep, ctx: RunContext):
         gi, group = plan[index]
         backend, provider_ran, model_ran, _ = bound[group.model_slot]
         buffered: List[Tuple[tuple, dict]] = []
+        answers: List[Dict[str, Any]] = []
         started = time.perf_counter()
         payloads = _run_pass(prompt=prompts[gi], windows=windows[gi], backend=_shot_backend(backend, index),
                              provider_ran=provider_ran, model_ran=model_ran, prior=[], stamp=prompts[gi].stamp,
                              mark=lambda *a, **k: buffered.append((a, k)), shot={"shot": index, "group": gi},
-                             refuse_if_all_failed=False)
-        return payloads, buffered, time.perf_counter() - started
+                             answers=answers, refuse_if_all_failed=False)
+        return payloads, buffered, answers, time.perf_counter() - started
 
     with cf.ThreadPoolExecutor(max_workers=cfg.max_parallel) as pool:
         results = list(pool.map(run_shot, range(cfg.total_shots)))
     # the shots' events, in SHOT order (they ran on worker threads)
-    for _payloads, buffered, _elapsed in results:
+    for (_gi, group), (_payloads, buffered, answers, _elapsed) in zip(plan, results):
         for args, kwargs in buffered:
             mark(*args, **kwargs)
+        _note_llm(*bound[group.model_slot][:3], answers, slot=group.model_slot)
     shots = [r[0] for r in results]
     _calls = [p for shot in shots for p in shot]
     if _calls and all(p.get("error") for p in _calls):
@@ -1245,6 +1269,9 @@ def agentic_consensus(state: FlowState, step: CompiledStep, ctx: RunContext):
         for edge, (verdict, reason, text, call) in zip(disputed, verdicts):
             judged += 1
             judge_calls += call is not None
+            if call is not None:
+                _note_llm(jbackend, jprovider, jmodel, [{"provider": call["served_provider"],
+                                                         "model": call["served_model"]}], slot=cfg.judge.model_slot)
             edge.judge_verdict, edge.judge_reason = verdict, reason
             if verdict is not None and verdict in keep_tokens:
                 edge.kept_by = "judge"
@@ -1332,7 +1359,7 @@ def agentic_consensus(state: FlowState, step: CompiledStep, ctx: RunContext):
          schema_repair=_repair_counts([p for payloads in shots for p in payloads]),
          entities=len(merge.entities), kept_entities=len(kept_entities),
          pools_with_object_anchor=anchored, pools_missing_object=object_missing,
-         shot_elapsed_s=[round(r[2], 3) for r in results])
+         shot_elapsed_s=[round(elapsed, 3) for *_, elapsed in results])
     return sb._emit(agentic_extraction=state.put("agentic_extraction", list(merged.values())))
 
 
@@ -1777,15 +1804,17 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
                 triples[key]["evidence_origin"] = "model_positions"
     validate.summarise()
     from kgspin_core.algebra import Derivation, EvidenceMarker
-    from kgspin_core.algebra.calibration import BOOTSTRAP, CalibratedMarker, CalibrationBasis
     from kgspin_core.algebra.observation import STATE_TYPED, Verdict
+    from kgspin_core.flow.bindings import _calibrator
+    calibrator = _calibrator(ctx) if objects else None
     markers = []
     for obj in objects.values():
         # The model's type is ONE settled claim from
         # source_id=agentic — raw_score = the model's confidence when it gave
-        # one, else 1.0 marked uncalibrated in the derivation — attached as the
-        # candidate's only marker, and the verdict carries it. No observation
-        # runs: no pooling, no dominance test, no calibration.
+        # one, else 1.0, marked so in the derivation — attached as the
+        # candidate's only marker, and the verdict carries it, weighed at the
+        # type's `evidence_weights.<T>.agentic`. No observation runs: no pooling,
+        # no dominance test.
         # A name the model claimed as several types is the one it claimed most often; on a tie, the one it gave the
         # name in a relationship's seat (it was read there with what the name does), then the one it gave first.
         said = claims[obj.object_id]
@@ -1798,16 +1827,16 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
         marker = obj.markers.append(EvidenceMarker(
             source_id="agentic", family="agentic", type_name=claim, raw_score=score,
             derivation=Derivation("agentic_claim", detail={
-                "score_source": "model confidence" if given else "absent - uncalibrated 1.0",
-                "calibrated": False, "template": obj.attributes.get("agentic_template", "")})))
+                "score_source": "model confidence" if given else "absent - read as 1.0",
+                "template": obj.attributes.get("agentic_template", "")})))
         markers.append(marker)
-        # the claim is also the verdict's ONE counted typing vote, its mass the same score, so every
-        # site that reads a type's evidence (the admit per-type floor) reads the model's claim, not an empty count.
-        vote = CalibratedMarker(marker=marker, calibrated=score, basis=CalibrationBasis.SCALAR_ONE_BIN,
-                                basis_ref="agentic_claim: model confidence, uncalibrated", lineage=BOOTSTRAP)
+        # the claim is also the verdict's ONE counted typing vote, so every site that reads a type's evidence (the
+        # admit per-type floor) reads the model's claim, not an empty count.
+        vote = calibrator.calibrate(marker)
         obj.verdict = Verdict(state=STATE_TYPED, type_name=claim, reason="agentic_claim",
                               dominance=None, dominance_test="none", active_families=("agentic",),
-                              distribution=((claim, score),), universe=((claim, score),), locked=False,
+                              distribution=((claim, vote.calibrated),), universe=((claim, vote.calibrated),),
+                              locked=False,
                               counted=(vote,))
         state.register(obj)
     sb._mark(state, step, "vocabulary_filter", "applied",
@@ -1831,7 +1860,7 @@ def enforce_schema(state: FlowState, step: CompiledStep, ctx: RunContext):
 # ---------------------------------------------------------------------------
 
 #: ``resolved_by`` on a candidate whose surface is a FULLER FORM of the declared name
-FULLER_FORM = "declared_name_fuller_form"
+FULLER_FORM = f"{_document_names.JOINED_BY}{_document_names.CUT_FORM}"
 #: the evidence-validation detail of a subject edge verified through a declared self-reference token
 SUBJECT_VIA_SELF_REFERENCE = "subject_via_self_reference"
 #: ... and through a declared name of the subject, when the edge's endpoint is a fuller form of it
@@ -1886,7 +1915,8 @@ def _bind_registrant_defined_terms(state: FlowState, step: CompiledStep, sb: Any
     registrant in one sentence). The agentic flows run no such step, so a model
     candidate written as the filer's short name stayed a node of its own and an
     admission gate could refuse it as a heading word. This reads
-    the SAME two forms with the SAME helpers, for the registrant only, and binds
+    the SAME two forms with the SAME helpers, for the registrant only, where its type's record lists ``defined_term``
+    (:mod:`kgspin_core.flow.document_names`), and binds
     each term that names another candidate onto it (``resolves_to``,
     ``resolved_by="doc_alias:defined_term"``) — admission then re-canonicalises
     every edge bound on it, as it does for the fuller forms, under the fuller forms'
@@ -1991,6 +2021,11 @@ def resolve_self_reference(state: FlowState, step: CompiledStep, ctx: RunContext
     tokens = sorted({str(x).strip() for x in read_fields(bundle, require_definitions=False).self_reference
                      if str(x).strip()}, key=len, reverse=True)
 
+    def key_steps(obj: TypedObject) -> Tuple[str, ...]:
+        """The key steps of the declared protagonist type, or of the type the model claimed when none is declared."""
+        claimed = obj.verdict.type_name if obj.verdict is not None and obj.verdict.typed else ""
+        return _document_names.steps_of(bundle, bundle.protagonist.declaration_type or claimed, sb._genre_id(ctx))
+
     lead, trail = sb._strip_sets(bundle)
     # The run's REGISTRANT. The bundle is domain-level, so it cannot name one.
     decl = P.declaration(ctx.services)
@@ -2016,7 +2051,8 @@ def resolve_self_reference(state: FlowState, step: CompiledStep, ctx: RunContext
     # when the model never wrote the declared name as a candidate of its own, its FULLER
     # FORMS of it ("LucasArts Entertainment Company, LLC", "Dr. Sextus Barbour") are its names for the subject. The
     # fewest-words one IS the subject when nothing else is (the birth search refuses an occurrence inside a
-    # candidate); every other one binds to the subject. A fuller form whose claimed type is not the declared
+    # candidate); every other one binds to the subject where the type's document_name_matching lists `cut_form` (the
+    # declared name is the form the model wrote only inside longer ones). A fuller form whose claimed type is not the declared
     # protagonist type does not bind. When the model wrote the name itself, its fuller forms are its own nodes.
     fuller: List[Tuple[int, Tuple[int, int], int, TypedObject]] = []
     if decl.declared and not model_named_it:
@@ -2050,7 +2086,7 @@ def resolve_self_reference(state: FlowState, step: CompiledStep, ctx: RunContext
     if protagonist is not None:
         P.stamp(protagonist, decl, placeholder_=placeholder_obj is not None)
         for _n, _span, _i, obj in fuller:
-            if obj is protagonist:
+            if obj is protagonist or _document_names.CUT_FORM not in key_steps(obj):
                 continue
             obj.attributes = dict(obj.attributes, resolves_to=protagonist.object_id, resolved_by=FULLER_FORM,
                                   referent=protagonist.attributes.get("surface"), mention_id=obj.object_id)
@@ -2061,7 +2097,8 @@ def resolve_self_reference(state: FlowState, step: CompiledStep, ctx: RunContext
                      f"identity is now {protagonist.object_id!r} for admission and every edge bound on it",
                      object_id=obj.object_id, resolved_to=protagonist.object_id, reason_code=FULLER_FORM)
         # The filer's DEFINED short name is the registrant too (a term the filing defines for it).
-        _bind_registrant_defined_terms(state, step, sb, bundle, protagonist, candidates)
+        if _document_names.DEFINED_TERM in key_steps(protagonist):
+            _bind_registrant_defined_terms(state, step, sb, bundle, protagonist, candidates)
     # The born candidate goes on the wire whatever follows (it is a candidate of its
     # own, located by its spans), typed by the declaration.
     wire: List[TypedObject] = []
@@ -2078,8 +2115,8 @@ def resolve_self_reference(state: FlowState, step: CompiledStep, ctx: RunContext
         """``(marker, None)`` or ``(None, refusal reason)``: the declaration's type on
         ``obj`` — marker and verdict, the way enforce_schema sets the model's claim."""
         from kgspin_core.algebra import Derivation, EvidenceMarker
-        from kgspin_core.algebra.calibration import BOOTSTRAP, CalibratedMarker, CalibrationBasis
         from kgspin_core.algebra.observation import STATE_TYPED, Verdict
+        from kgspin_core.flow.bindings import _calibrator
         # A bundle that declares no protagonist type: the type the model CLAIMED for
         # the earliest mention that resolved onto it (its only evidence).
         ptype = bundle.protagonist.declaration_type
@@ -2100,13 +2137,13 @@ def resolve_self_reference(state: FlowState, step: CompiledStep, ctx: RunContext
             source_id="protagonist:declaration_type", family="master_data", type_name=ptype,
             raw_score=1.0, derivation=Derivation("protagonist_declaration",
                                                  detail={"declared": ptype, "typed_by": typed_by})))
-        # the declaration is also the verdict's ONE counted typing vote (mass 1.0), as the agentic type floor made
-        # the model's claim one, so the admit per-type floor reads it instead of an empty count
-        vote = CalibratedMarker(marker=marker, calibrated=1.0, basis=CalibrationBasis.SCALAR_ONE_BIN,
-                                basis_ref="protagonist_declaration: declared, uncalibrated", lineage=BOOTSTRAP)
+        # the declaration is also the verdict's ONE counted typing vote, weighed at the type's
+        # `evidence_weights.<T>.master_data`, so the admit per-type floor reads it instead of an empty count
+        vote = _calibrator(ctx).calibrate(marker)
         obj.verdict = Verdict(state=STATE_TYPED, type_name=ptype, reason="protagonist_declaration",
                               dominance=None, dominance_test="none", active_families=("master_data",),
-                              distribution=((ptype, 1.0),), universe=((ptype, 1.0),), locked=False,
+                              distribution=((ptype, vote.calibrated),), universe=((ptype, vote.calibrated),),
+                              locked=False,
                               counted=(vote,))
         obj.attributes = dict(obj.attributes, agentic_type=ptype)
         return marker, None
@@ -2286,11 +2323,13 @@ def agentic_correct(state: FlowState, step: CompiledStep, ctx: RunContext):
              f"{provider_ran} ({why}), model {model_ran!r}, temperature 0",
              source=prior.path, source_sha256=prior.sha256, sidecar=str(sidecar), prior_edges=len(edges),
              chunks=len(windows), provider=provider_ran, model=model_ran, toggles=dict(prompt.toggles), **stamp)
+    answers: List[Dict[str, Any]] = []
     payloads = _run_pass(prompt=prompt, windows=windows, backend=backend, provider_ran=provider_ran,
-                         model_ran=model_ran, prior=[], stamp=stamp,
+                         model_ran=model_ran, prior=[], stamp=stamp, answers=answers,
                          mark=lambda *a, **k: sb._mark(state, step, *a, **k),
                          window_values=lambda i, _w: {"prior_extraction_block": cr.prior_block(per_window[i])},
                          parse_reply=cr.parse_reply)
+    _note_llm(backend, provider_ran, model_ran, answers)
     unchanged, sha_now = cr.verify_prior(prior)
     if not unchanged:
         return refuse("prior_extraction_changed", f"the prior extract hashed {prior.sha256[:12]} before the run "

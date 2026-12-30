@@ -20,8 +20,8 @@ AUTHORITY: schema v6.3.16
 WHAT THIS READS. A dependency parse, through a duck-typed token interface
 (``i``, ``idx``, ``text``, ``dep_``, ``pos_``, ``head``, ``children``) so the
 rules are testable with hand-built token graphs and no model. The labels are
-grammatical (Universal-Dependencies-style), never words: core names no
-auxiliary, no agent marker, no predicate.
+the language pack's ``dependency_roles``; core names no auxiliary, no agent
+marker, no predicate.
 """
 
 from __future__ import annotations
@@ -41,11 +41,15 @@ CLAUSE_SUBJECT = "clause_subject"
 #: Reason code: a reading suppressed by another predicate's claim on the clause.
 CLAIM_PRECEDENCE = "claim_precedence"
 
-_VERBAL = frozenset({"VERB", "AUX"})
-#: Dependents that mark a PASSIVE construction (the passive auxiliary, the
-#: agent phrase, a passive subject).
-_PASSIVE = frozenset({"auxpass", "agent", "nsubjpass"})
-_ACTIVE_SUBJECT = frozenset({"nsubj"})
+
+def _facts() -> Any:
+    from kgspin_core.surface.parser_facts import active
+    return active(reader="execution._clause_seating")
+
+
+def _verbal(tok: Any) -> bool:
+    dep = _facts().dep
+    return tok.pos_ in dep["verb_tags"] or tok.pos_ in dep["auxiliary_tags"]
 
 
 def token_at(doc: Sequence[Any], offset: int) -> Optional[Any]:
@@ -57,7 +61,10 @@ def token_at(doc: Sequence[Any], offset: int) -> Optional[Any]:
 
 
 def _is_passive(verb: Any) -> bool:
-    return any(c.dep_ in _PASSIVE for c in verb.children)
+    """Does a dependent mark the construction passive: the passive auxiliary, the agent phrase, a passive subject?"""
+    dep = _facts().dep
+    return any(c.dep_ in dep["auxiliary_passive"] | dep["passive_agent"] | dep["passive_subject"]
+               for c in verb.children)
 
 
 def explicit_active_subject(doc: Optional[Sequence[Any]], trigger_at: int,
@@ -70,14 +77,14 @@ def explicit_active_subject(doc: Optional[Sequence[Any]], trigger_at: int,
     if doc is None:
         return False
     verb = token_at(doc, trigger_at)
-    if verb is None or verb.pos_ not in _VERBAL or _is_passive(verb):
+    if verb is None or not _verbal(verb) or _is_passive(verb):
         return False
     governors = {verb.i}
-    if verb.dep_ == "conj" and verb.head.pos_ in _VERBAL and not _is_passive(verb.head):
+    if verb.dep_ in _facts().dep["conjunct"] and _verbal(verb.head) and not _is_passive(verb.head):
         governors.add(verb.head.i)
     lo, hi = subject_span
     for tok in doc:
-        if lo <= tok.idx < hi and tok.dep_ in _ACTIVE_SUBJECT and tok.head.i in governors:
+        if lo <= tok.idx < hi and tok.dep_ in _facts().active_subject and tok.head.i in governors:
             return True
     return False
 
@@ -90,8 +97,8 @@ def clause_bounds(doc: Optional[Sequence[Any]], text_len: int, at: int) -> Tuple
         return 0, text_len
     cuts: List[int] = []
     for tok in doc:
-        if tok.dep_ == "cc" and tok.head.pos_ in _VERBAL and any(
-                c.dep_ == "conj" and c.pos_ in _VERBAL for c in tok.head.children):
+        if tok.dep_ in _facts().dep["coordinator"] and _verbal(tok.head) and any(
+                c.dep_ in _facts().dep["conjunct"] and _verbal(c) for c in tok.head.children):
             cuts.append(tok.idx)
     lo, hi = 0, text_len
     for c in sorted(cuts):

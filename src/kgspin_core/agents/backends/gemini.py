@@ -20,6 +20,7 @@ from ._base import (
     BaseModelBackend,
     _clean_json_markdown,
     register_backend,
+    required_model,
 )
 
 logger = logging.getLogger(__name__)
@@ -83,7 +84,7 @@ class GeminiBackend(BaseModelBackend):
 
     def __init__(
         self,
-        model: str = None,
+        model: str,
         *,
         max_retries: Optional[int] = None,
         base_delay: Optional[float] = None,
@@ -107,7 +108,7 @@ class GeminiBackend(BaseModelBackend):
             )
 
         self.client = genai.Client(api_key=api_key)
-        self.model = model or os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+        self.model = required_model(model, "gemini")
         # Resolution order: explicit ctor kwarg → env var → class default.
         self.max_retries = _resolve_int(
             max_retries, "KGSPIN_GEMINI_MAX_RETRIES", self._DEFAULT_MAX_RETRIES,
@@ -418,6 +419,7 @@ class GeminiBackend(BaseModelBackend):
             tokens_used=tokens_used,
             model=effective_model,
             finish_reason=finish_reason,
+            served_model=str(getattr(response, "model_version", None) or "") or None,
         )
 
     # -- File upload path (Gemini-only) -----------------------------------
@@ -544,4 +546,5 @@ class GeminiBackend(BaseModelBackend):
             tokens_used=tokens_used,
             model=effective_model,
             finish_reason=finish_reason,
+            served_model=str(getattr(response, "model_version", None) or "") or None,
         )

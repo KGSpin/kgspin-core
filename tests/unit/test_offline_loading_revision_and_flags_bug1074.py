@@ -82,7 +82,7 @@ def test_the_relation_model_loader_asks_for_the_cache_only(monkeypatch, tmp_path
             return types.SimpleNamespace(eval=lambda: None)
     monkeypatch.setitem(sys.modules, "gliner", types.SimpleNamespace(GLiNER=FakeGLiNER))
     from kgspin_core.tools.relex_tool import RelexTool
-    RelexTool("acme/rel", "abc123")._load_model()
+    RelexTool("acme/rel", "abc123", entity_threshold=0.3)._load_model()
     assert calls == [("acme/rel", {"revision": "abc123", "local_files_only": True})]
 
 

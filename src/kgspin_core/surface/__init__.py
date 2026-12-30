@@ -1,1 +1,1 @@
-"""The surface layer v2. B5: ``refusal`` (loud failure); B1–B4 follow the design review."""
+"""The surface layer: token index, folds, anchor matcher, span bounds, lists, and the run's refusal record."""

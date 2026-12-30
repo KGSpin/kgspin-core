@@ -209,6 +209,7 @@ def policy_inputs(policy: ObservationPolicy) -> Dict[str, Any]:
         "dominance_threshold": policy.dominance_threshold,
         "protection_rules": list(policy.protection),
         "k_truncation": policy.k_truncation,
+        "cut_name_master_min_families": policy.cut_name_master_min_families,
     }
 
 
@@ -613,6 +614,7 @@ LEGACY_POLICY_VECTOR = ObservationPolicy(
     abstention=(),              # legacy has no abstention verdict
     protection=(),
     k_truncation=0,
+    cut_name_master_min_families=0,     # no readings on the legacy path
 )
 
 

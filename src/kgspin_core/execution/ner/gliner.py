@@ -14,8 +14,6 @@ from kgspin_core.surface.parser_facts import as_read, as_written
 from ..detection_errors import DetectionErrorKind, record_degradation
 
 
-_gliner_tool_cache = None
-
 
 # === THE MODEL'S WINDOW IS A LIMIT, NEVER A SILENT CUT =======================
 #
@@ -116,12 +114,23 @@ def _note_windows(stats: Optional[Dict[str, int]], bounds: List[tuple]) -> None:
 
 
 def _get_gliner_tool():
-    """Get or create cached GLiNER tool singleton."""
-    global _gliner_tool_cache
-    if _gliner_tool_cache is None:
-        from ...tools.gliner_tool import get_gliner_tool
-        _gliner_tool_cache = get_gliner_tool()
-    return _gliner_tool_cache
+    """The tool of the model the running step names (``models.gliner``)."""
+    from ...provenance.models_ran import named_model
+    from ...tools.gliner_tool import get_gliner_tool
+    model = named_model(DETECTOR)
+    return get_gliner_tool(model.name, model.revision)
+
+
+#: This detector's family name, as a step's ``models:`` map writes it.
+DETECTOR = "gliner"
+
+
+def note_model(tool: Any = None, *, from_saved_record: bool = False) -> None:
+    """Record, on the run bound now (if any), that the running step's model answered."""
+    from ...provenance import models_ran
+    if models_ran.recording():
+        models_ran.note(models_ran.DETECTOR, models_ran.named_model(DETECTOR), library="gliner",
+                        device=getattr(tool, "effective_backend", None), from_saved_record=from_saved_record)
 
 
 #: The hard-coded default score threshold (census #44). Declared at its current value as a
@@ -205,6 +214,7 @@ def _gliner_extract_entities(
             detail="GLiNER predict raised; sentence contributed []",
         )
         return []
+    note_model(tool)
     results = []
     for ent in raw:
         results.append({
@@ -297,6 +307,7 @@ def _gliner_extract_entities_batch(
             detail="GLiNER batch predict raised; batch contributed []",
         )
         return [[] for _ in sentence_texts]
+    note_model(tool)
 
     out: List[List[Dict[str, Any]]] = []
     for source, raw in zip(sentence_texts, raw_batches):

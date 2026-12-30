@@ -60,7 +60,7 @@ class _CredibilityMatrix:
 
 CREDIBILITY = _CredibilityMatrix()
 
-POLICY = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 
 
 def tap(tmp_path: Path, **kw) -> CalibrationLogTap:

@@ -12,7 +12,7 @@ from kgspin_core.algebra.markers import Derivation, EvidenceMarker, MarkerArray
 from kgspin_core.algebra.observation import STATE_AMBIGUOUS, STATE_TYPED, observe
 from kgspin_core.capabilities.contracts import DOMINANCE_EPSILON, ObservationPolicy
 
-POLICY = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+POLICY = ObservationPolicy(2, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
 # calibrated mass = weight x raw_score, summed under `family_collapsed`:
 # COMPANY 2 x 0.25 = 0.5 against PERSON 2 x 0.2 = 0.4, a ratio of exactly 1.25.
 WEIGHTS = {"COMPANY": {"spacy": 0.25, "gliner": 0.25},

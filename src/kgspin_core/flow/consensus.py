@@ -11,8 +11,12 @@ The YAML surface (N is configurable in the pipeline YAML):
       shot_groups:                      # one or more; deeper / multiple is a YAML edit
         - {n: 3, model_slot: primary, profile: main_inline}
       keep_if_agreement_at_least: 2
-      judge: {enabled: true, task: grade, model_slot: primary, applies_to: disputed}
+      judge:                            # {enabled: false} writes nothing more
+        {enabled: true, task: grade, model_slot: primary, applies_to: disputed, keep_verdicts: [],
+         evidence_max_sentences: 5, evidence_sentence_max_chars: 400, evidence_max_chars: 2000}
       max_parallel: 3
+
+Every key of it is written; nothing fills one in.
 
 A ``model_slot`` is a NAME bound at run time, never a model id.
 """
@@ -53,14 +57,15 @@ class ShotGroup:
 
 @dataclass(frozen=True)
 class Judge:
+    """The judge's settings, as the flow writes them. A judge that is off has none."""
     enabled: bool
-    task: str = "grade"
-    model_slot: str = "primary"
-    applies_to: str = "disputed"
+    task: str = ""
+    model_slot: str = ""
+    applies_to: str = ""
     keep_verdicts: Tuple[str, ...] = ()      # empty = the template's first (affirmative) verdict
-    evidence_max_sentences: int = 5
-    evidence_sentence_max_chars: int = 400
-    evidence_max_chars: int = 2000
+    evidence_max_sentences: int = 0
+    evidence_sentence_max_chars: int = 0
+    evidence_max_chars: int = 0
 
 
 @dataclass(frozen=True)
@@ -87,12 +92,33 @@ def _int(value: Any, what: str, minimum: int) -> int:
     return value
 
 
+def _written(block: Mapping[str, Any], keys: Sequence[str], where: str) -> None:
+    """Refuse a block that leaves one of its settings out: nothing fills it in."""
+    if left := [k for k in keys if block.get(k) is None]:
+        raise ConsensusError(f"{where} does not write {', '.join(left)}: every setting the engine reads is written in "
+                             f"the flow")
+
+
 def _slot(value: Any, what: str) -> str:
     if not isinstance(value, str) or not _SLOT_RE.match(value):
         raise ConsensusError(
             f"{what} {value!r} is not a slot NAME (a bare identifier such as primary). A model id never "
             f"goes in a flow file: the slot is bound to a model at run time")
     return value
+
+
+def _judge(raw: Mapping[str, Any]) -> Judge:
+    where = "consensus.judge"
+    _written(raw, sorted(_JUDGE_KEYS), where)
+    if raw["applies_to"] not in _APPLIES_TO:
+        raise ConsensusError(f"{where}.applies_to must be one of {list(_APPLIES_TO)}, got {raw['applies_to']!r}")
+    keep = raw["keep_verdicts"]
+    if not isinstance(keep, (list, tuple)) or not all(isinstance(v, str) and v for v in keep):
+        raise ConsensusError(f"{where}.keep_verdicts must be a list of verdict tokens")
+    return Judge(enabled=True, task=str(raw["task"]), model_slot=_slot(raw["model_slot"], f"{where}.model_slot"),
+                 applies_to=raw["applies_to"], keep_verdicts=tuple(keep),
+                 **{name: _int(raw[name], f"{where}.{name}", low) for name, low in (
+                     ("evidence_max_sentences", 1), ("evidence_sentence_max_chars", 20), ("evidence_max_chars", 20))})
 
 
 def parse_consensus(block: Any) -> ConsensusConfig:
@@ -130,33 +156,22 @@ def parse_consensus(block: Any) -> ConsensusConfig:
     if k > total:
         raise ConsensusError(f"consensus.keep_if_agreement_at_least is {k} but the shot groups run {total} shot(s) "
                              f"in total: no edge could ever be kept by agreement (1 <= k <= {total})")
-    raw_judge = block.get("judge") or {"enabled": False}
+    _written(block, ("judge", "max_parallel"), "consensus")
+    raw_judge = block["judge"]
     if not isinstance(raw_judge, Mapping):
         raise ConsensusError("consensus.judge must be a mapping")
     bad = sorted(set(raw_judge) - _JUDGE_KEYS)
     if bad:
         raise ConsensusError(f"consensus.judge: unknown key(s) {bad}; declared: {sorted(_JUDGE_KEYS)}")
-    enabled = raw_judge.get("enabled", False)
+    _written(raw_judge, ("enabled",), "consensus.judge")
+    enabled = raw_judge["enabled"]
     if not isinstance(enabled, bool):
         raise ConsensusError(f"consensus.judge.enabled must be true or false, got {enabled!r}")
-    applies_to = raw_judge.get("applies_to", "disputed")
-    if applies_to not in _APPLIES_TO:
-        raise ConsensusError(f"consensus.judge.applies_to must be one of {list(_APPLIES_TO)}, got {applies_to!r}")
-    keep = raw_judge.get("keep_verdicts") or ()
-    if not isinstance(keep, (list, tuple)) or not all(isinstance(v, str) and v for v in keep):
-        raise ConsensusError("consensus.judge.keep_verdicts must be a list of verdict tokens")
-    judge = Judge(
-        enabled=enabled, task=str(raw_judge.get("task", "grade")),
-        model_slot=_slot(raw_judge.get("model_slot", "primary"), "consensus.judge.model_slot"),
-        applies_to=applies_to, keep_verdicts=tuple(keep),
-        evidence_max_sentences=_int(raw_judge.get("evidence_max_sentences", 5), "consensus.judge.evidence_max_sentences", 1),
-        evidence_sentence_max_chars=_int(raw_judge.get("evidence_sentence_max_chars", 400),
-                                         "consensus.judge.evidence_sentence_max_chars", 20),
-        evidence_max_chars=_int(raw_judge.get("evidence_max_chars", 2000), "consensus.judge.evidence_max_chars", 20))
+    judge = _judge(raw_judge) if enabled else Judge(enabled=False)
     if enabled and k == 1:
         raise ConsensusError("consensus.judge is enabled but keep_if_agreement_at_least is 1: every edge is kept by "
                              "agreement, so no edge is ever disputed (disable the judge, or raise k)")
-    max_parallel = _int(block.get("max_parallel", 1), "consensus.max_parallel", 1)
+    max_parallel = _int(block["max_parallel"], "consensus.max_parallel", 1)
     return ConsensusConfig(groups=tuple(groups), k=k, judge=judge, max_parallel=max_parallel)
 
 

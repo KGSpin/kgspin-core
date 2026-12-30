@@ -323,13 +323,7 @@ def compile_cue_block(raw: Any, *, where: str,
             f"An unrecognised key would parse, arm nothing and never announce "
             f"itself."
         )
-    if "threshold" not in raw:
-        raise ValueError(
-            f"{where} declares no `threshold`. Core holds none: a threshold "
-            f"chosen by the engine is a tuning decision with no home, and this "
-            f"one is the tuning lever."
-        )
-    threshold = _threshold(raw.get("threshold"), where)
+    threshold = _threshold(raw["threshold"], where)
     entries = raw.get("tokens")
     if not isinstance(entries, Sequence) or isinstance(entries, (str, bytes)):
         raise ValueError(f"{where}.tokens is not a list of cue entries.")
@@ -371,7 +365,7 @@ def compile_cue_block(raw: Any, *, where: str,
         if not isinstance(stem, bool):
             raise ValueError(f"{at}.stem is {stem!r}; it is a boolean.")
         tokens.append(CueToken(token=token,
-                               weight=_number(entry.get("weight"), at, "weight"),
+                               weight=_number(entry["weight"], at, "weight"),
                                stem=stem))
     if not tokens:
         raise ValueError(

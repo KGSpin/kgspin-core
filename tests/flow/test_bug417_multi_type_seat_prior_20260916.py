@@ -27,8 +27,9 @@ from kgspin_core.algebra.markers import MarkerArray
 from kgspin_core.algebra.objects import TypedObject
 from kgspin_core.algebra.observation import observe
 from kgspin_core.capabilities import CAPABILITIES
+from tests._starting_values import value
 from kgspin_core.capabilities.contracts import ObservationPolicy
-from kgspin_core.flow.compiler import CompiledStep
+from tests._step import compiled_step
 from kgspin_core.flow.spine_bindings import _cast_seat_priors
 from kgspin_core.flow.state import FlowState
 from tests._native_bundle_double import native_bundle
@@ -55,7 +56,7 @@ SEATS = {"subject_types": ["PERSON", "CORPORATE_LEADER"], "object_types": ["COMP
 def _cast(seats=SEATS, artifact=None):
     artifact = artifact if artifact is not None else _artifact()
     state = FlowState()
-    step = CompiledStep(0, CAPABILITIES["extract_relationships_hmodule"], (), {})
+    step = compiled_step(0, CAPABILITIES["extract_relationships_hmodule"], (), {})
     subject = TypedObject(object_id="default:bob jones", markers=MarkerArray(),
                           attributes={"surface": "Bob Jones"})
     obj = TypedObject(object_id="default:spinco", markers=MarkerArray(),
@@ -90,25 +91,23 @@ def test_a_one_type_seat_keeps_its_source_id():
 
 def test_both_votes_survive_dedupe_and_each_type_is_weighed():
     _out, subject, _obj, _markers, _events = _cast()
-    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5)
+    policy = ObservationPolicy(1, "ratio", 1.25, ("UNKNOWN", "AMBIGUOUS"), (), 5, 1)
     weights = {t: {"seat_prior": w if not isinstance(w, dict) else w["value"]}
                for t, w in ((t, c["seat_prior"]) for t, c in _CELLS.items())}
     verdict = observe(subject.markers, policy, Calibrator(weights))
     assert dict(verdict.distribution) == {"PERSON": 0.5, "CORPORATE_LEADER": 0.4}
 
 
-def test_a_type_without_a_declared_weight_is_refused_by_name_and_the_other_still_votes():
-    # CORPORATE_LEADER and COMPANY are declared types (under their spaCy parents)
-    # that carry no seat_prior cell — the ledger names the missing cell by its
-    # fully-qualified path.
+def test_a_type_votes_at_its_own_written_weight():
+    # the test's bundle builder writes the starting weight on CORPORATE_LEADER, which names none here
     partial = native_bundle(
-        ontology={"PERSON": {"evidence_weights": {"seat_prior": 0.5}},
+        ontology={"PERSON": {"evidence_weights": {"seat_prior": 0.4}},
                   "CORPORATE_LEADER": {}, "COMPANY": {}},
         tiers={"PERSON": ["PERSON", "CORPORATE_LEADER"], "ORG": ["COMPANY"]})
 
     out, subject, _obj, _markers, events = _cast(artifact=partial)
-    assert out["subject"] == {"PERSON": 0.5}
-    assert [m.type_name for m in subject.markers.live()] == ["PERSON"]
-    refused = [e for e in events if e["outcome"] == "refused"]
-    assert any(e["inputs"].get("bundle_key") == "ontology.PERSON.CORPORATE_LEADER.evidence_weights.seat_prior.value"
-               for e in refused)
+    default = value("ontology/<SPACY_TYPE>/<DOMAIN_TYPE>/evidence_weights/seat_prior")["value"]
+    assert out["subject"] == {"PERSON": 0.4, "CORPORATE_LEADER": default}
+    assert {m.type_name for m in subject.markers.live()} == {"PERSON", "CORPORATE_LEADER"}
+    assert not any(str(e["inputs"].get("bundle_key")).endswith("evidence_weights.seat_prior.value")
+                   for e in events if e["outcome"] == "refused")

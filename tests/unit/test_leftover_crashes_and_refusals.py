@@ -23,23 +23,15 @@ from types import SimpleNamespace
 import pytest
 
 from kgspin_core.tools import relation_model as rm
+from tests._starting_values import relation_model
 
 
 # --- relation model ---------------------------------------------------------------------------------------------
 
-def test_the_removed_glirel_backend_is_refused_at_load_with_the_fix():
-    with pytest.raises(rm.RelationModelRefused, match="'glirel' was removed; use 'relex'"):
-        rm.resolve({"backend": "glirel"})
-
-
-def test_relex_is_the_only_backend_and_still_the_default():
-    assert set(rm.RELATION_MODEL_DEFAULTS) == set(rm.BACKEND_KEYS) == {"relex"}
-    assert rm.resolve(None)["backend"] == "relex"
-
-
-def test_an_unknown_backend_is_still_refused_by_name():
-    with pytest.raises(rm.RelationModelRefused, match="not one of"):
-        rm.resolve({"backend": "something-else"})
+@pytest.mark.parametrize("field", ["backend", "model", "revision"])
+def test_a_bundle_that_names_the_relation_model_is_refused_saying_the_flow_does(field):
+    with pytest.raises(rm.RelationModelRefused, match=f"relation_model.{field} is not a bundle setting: the flow names"):
+        rm.resolve({**relation_model(), field: "acme/relations"})
 
 
 def test_the_unavailable_message_names_the_relation_model_not_glirel():
@@ -55,7 +47,7 @@ def test_the_co_member_test_degrades_once_when_the_parser_raises_oserror(monkeyp
     from kgspin_core.algebra.objects import TypedObject
     from kgspin_core.capabilities.registry import CAPABILITIES
     from kgspin_core.flow import spine_bindings as sb
-    from kgspin_core.flow.compiler import CompiledStep
+    from tests._step import compiled_step
     from kgspin_core.flow.state import FlowState
     from kgspin_core.utils import nlp
 
@@ -69,7 +61,7 @@ def test_the_co_member_test_degrades_once_when_the_parser_raises_oserror(monkeyp
     sent = {"index": 0, "start": 0, "end": len(text), "text": text}
     head = TypedObject("h", attributes={"all_spans": [(0, 4)], "surface": "Acme"})
     tail = TypedObject("t", attributes={"all_spans": [(9, 13)], "surface": "Beta"})
-    step = CompiledStep(1, CAPABILITIES["bind_relationships"], (), {})
+    step = compiled_step(1, CAPABILITIES["bind_relationships"], (), {})
     state = FlowState()
     for _ in range(2):
         assert sb._co_member_gap(sent, head, tail, None, "makes", {}, state, step, "test") is None

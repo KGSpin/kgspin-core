@@ -1,0 +1,45 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Dravane Holdings",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    16
+   ]
+  },
+  {
+   "name": "Tovrin",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    17,
+    23
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Dravane Holdings",
+   "predicate": "acquired",
+   "object": "Tovrin",
+   "confidence": 0.6945,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Tovrin",
+   "predicate": "is_subsidiary_of",
+   "object": "Dravane Holdings",
+   "confidence": 0.966,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

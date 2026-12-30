@@ -67,8 +67,9 @@ class _GateBundle(_ArtifactDouble):
             # OUTVOTABLE, not a veto: a `whole_surface` match would hard-veto
             # the candidate at admission and it would never reach the subject
             # pool at all, which tests admission rather than the gate.
-            "stoplist": [{"tokens": ["division"], "match": "compositional"}],
-            "negation": ["not"],
+            "stoplist": {"compositional": [{"tokens": ["division"]}]},
+            "negation": [{"tokens": ["not"], "window": 3}],
+            "evidence_weights": {"spacy": {"value": 0.8, "subtype_prior": {"value": 1.0, "lineage": "bootstrap"}}},
         },
     }
     TIERS = {"ORG": ["COMPANY"]}
@@ -107,7 +108,7 @@ def _run(bundle_cls):
         served_fixture_dir()
         / "discovery_balanced.FLOW.yaml")
     weights = {t: {f: 0.8 for f in ("spacy", "gliner", "keyword", "anchor",
-                                    "master_data")}
+                                    "master_data", "seat_prior")}
                for t in ("COMPANY", "PERSON")}
     bundle = bundle_cls()
     state = Executor(ALGEBRA_BINDINGS.extend(SPINE_BINDINGS)).run(

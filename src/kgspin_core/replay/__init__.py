@@ -65,7 +65,6 @@ SURFACE_FIELDS: Tuple[str, ...] = (
     "ontology.<SPACY_TYPE>.<DOMAIN_TYPE>.negation",
     "relationships.<REL_NAME>.anchors",
     "relationships.<REL_NAME>.cues.tokens",
-    "relationships.<REL_NAME>.negation",
     "protagonist.self_reference",
     "ontology.suppress",
 )

@@ -2,7 +2,7 @@
 
 Span edges are SurfaceIndex token edges. :meth:`SpanBounds.birth` snaps a detector span inward to whole tokens.
 :meth:`SpanBounds.complete` extends a span to the RIGHT, token by token, and only through DECLARED designators: the
-ones the caller passes, i.e. the type's own ``ontology.<T>.span_completion`` designators (F3: core
+ones the caller passes, the language pack's ``corporate_legal_forms`` (F3: this module
 reads no pack block of its own; a mark such as a brand symbol is never an engine default). A comma is taken only
 right before a designator; a connective only inside a declared designator form ("& Co"). A token is never taken
 because it is capitalised, and no type is consulted. Extension stops at:
@@ -11,7 +11,7 @@ because it is capitalised, and no type is consulted. Extension stops at:
 * a token inside another entity's span — ``sibling_entity``;
 * a token that is no designator — ``designator_end``;
 * a caller-declared refused suffix — ``refused_suffix``;
-* ``max_added_tokens`` tokens ADDED past the born span (the bundle's ``safety.max_extension_tokens``, v1's budget;
+* ``max_added_tokens`` tokens ADDED past the born span (the bundle's ``span_completion_max_extension_tokens``;
   F1) — ``max_tokens``, also a ``record_cap``.
 
 A designator's own period that ends the sentence is not taken (F2): the span ends before it. Every
@@ -20,7 +20,7 @@ as born (rule off).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Iterable, Mapping, Optional, Sequence, Tuple, Union
 
@@ -34,16 +34,14 @@ DESIGNATOR_END = "designator_end"
 MAX_TOKENS = "max_tokens"
 REFUSED_SUFFIX = "refused_suffix"
 EMPTY_AFTER_SNAP = "empty_after_snap"
-#: No occurrence to walk from — the v2 spelling of v1's ``_span_completion.STOP_NOT_IN_SOURCE``
+#: No occurrence to walk from — the spelling of ``_span_completion.STOP_NOT_IN_SOURCE``
 #: (the lever seam forbids this package importing it; a test pins the two equal)
 NOT_IN_SOURCE = "not_in_source"
-#: Occurrences of the surface complete differently — the surface is kept (v1's
-#: ``_span_completion.STOP_AMBIGUOUS``; a test pins the two equal)
+#: Occurrences of the surface complete differently — the surface is kept
+#: (``_span_completion.STOP_AMBIGUOUS``; a test pins the two equal)
 AMBIGUOUS = "ambiguous"
 CUT_REASONS = (SIBLING_ENTITY, DESIGNATOR_END, MAX_TOKENS, REFUSED_SUFFIX)
 
-#: v1's ``_span_completion.DEFAULT_MAX_EXTENSION_TOKENS`` (a test pins the two equal)
-DEFAULT_MAX_ADDED_TOKENS = 4
 _STOP_CLASSES = HARD_CLASSES | {BoundaryClass.SENTENCE}
 
 
@@ -72,15 +70,12 @@ class Refusal:
 
 @dataclass(frozen=True)
 class BoundsPolicy:
-    #: tokens the walk may ADD past the born span (``safety.max_extension_tokens``)
-    max_added_tokens: int = DEFAULT_MAX_ADDED_TOKENS
-    #: the designators from the bundle (``ontology.<T>.span_completion``), as written
+    #: tokens the walk may ADD past the born span (``ontology.<T>.span_completion_max_extension_tokens``)
+    max_added_tokens: int
+    #: the declared designators, as written
     designators: Tuple[str, ...] = ()
     #: suffixes the caller refuses to extend over (empty default)
     refused_suffixes: Tuple[str, ...] = ()
-    #: ``span_completion.stop_before_types``: a sibling claim of one of these types stops the walk wherever it starts
-    #: (the v1 walk's typed arm, ``_span_completion._claiming``); empty default = the type-free arm only
-    stop_before_types: Tuple[str, ...] = field(default_factory=tuple)
 
 
 def _key(text: str, abbrev: frozenset) -> str:
@@ -102,9 +97,9 @@ def _forms(values: Tuple[Any, ...], abbrev: frozenset) -> frozenset:
 
 class SpanBounds:
     def __init__(self, index: SurfaceIndex, pack: Optional[Mapping[str, Any]],
-                 policy: Optional[BoundsPolicy] = None):
+                 policy: BoundsPolicy):
         self.index = index
-        self.policy = policy or BoundsPolicy()
+        self.policy = policy
         self._abbrev = abbreviations(pack)
         self._designators = _forms(tuple(self.policy.designators), self._abbrev)
         self._refused = _forms(tuple(self.policy.refused_suffixes), self._abbrev)
@@ -139,18 +134,15 @@ class SpanBounds:
     def complete(self, span: Span, siblings: Sequence[Sequence[Any]] = (),
                  designators: Optional[Iterable[str]] = None) -> Tuple[Span, Cut]:
         """Extend ``span`` right through declared designators. ``siblings``: other entities' ``(start, end[, type])``
-        claims; ``designators``: extra declared forms for this call (e.g. the type's ``span_completion``).
+        claims; ``designators``: extra declared forms for this call.
 
-        A sibling claim stops the walk as the v1 walk's does (``_span_completion._claiming``): when it OPENS
-        at the next token, after the span's own start, or, for a ``stop_before_types`` type, wherever it covers the
-        token. A claim that starts at or before the span (the span's own containing name) is not a sibling.
-        A comma is crossed only right before a designator, as in v1 ("Company X, Inc."). A piece of a
+        A sibling claim stops the walk when it OPENS at the next token, after the span's own start. A claim that starts at or before the span (the span's own containing name) is not a sibling.
+        A comma is crossed only right before a designator ("Company X, Inc."). A piece of a
         hyphen-joined word is never a designator: the walk stops before it, but only when the piece after
         the hyphen starts with a lowercase letter (``_hyphen_piece``). A connective is taken only
         inside a declared form, and a designator's sentence-final period never (F2)."""
         forms = self._designators | (_forms(tuple(designators), self._abbrev) if designators else frozenset())
-        sib = [(int(s[0]), int(s[1]), s[2] if len(s) > 2 else None) for s in siblings]
-        typed = frozenset(self.policy.stop_before_types)
+        sib = [int(s[0]) for s in siblings]
         toks = self.index.tokens
         last = span.last
         while True:
@@ -161,8 +153,7 @@ class SpanBounds:
             if stop:
                 return self._done(span, last), Cut(stop, toks[nxt].start)
             tok = toks[nxt]
-            if any((span.start < a and tok.start <= a < tok.end) or (t in typed and a < tok.end and tok.start < b)
-                   for a, b, t in sib):
+            if any(span.start < a and tok.start <= a < tok.end for a in sib):
                 return self._done(span, last), Cut(SIBLING_ENTITY, tok.start)
             if self._run_at(nxt, self._refused):
                 return self._done(span, last), Cut(REFUSED_SUFFIX, toks[nxt].start)
@@ -171,7 +162,7 @@ class SpanBounds:
             take = self._run_at(nxt, forms)
             if not take and tok.text == "," and nxt + 1 < len(toks) \
                     and not self._stop_between(nxt, nxt + 1) and self._run_at(nxt + 1, forms):
-                # the one comma the v1 walk crosses: a comma right before a designator ("Kestrow Industries, Inc.")
+                # the one comma crossed: a comma right before a designator ("Kestrow Industries, Inc.")
                 take = 1 + self._run_at(nxt + 1, forms)
             if not take:
                 return self._done(span, last), Cut(DESIGNATOR_END, toks[nxt].start)

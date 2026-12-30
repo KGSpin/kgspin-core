@@ -1,0 +1,184 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Dravane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    124,
+    143
+   ]
+  },
+  {
+   "name": "Dravane Corporation Tovrin Suite",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    124,
+    156
+   ]
+  },
+  {
+   "name": "Ombrel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    89,
+    107
+   ]
+  },
+  {
+   "name": "Ombrel Corporation Murell Kit",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    89,
+    118
+   ]
+  },
+  {
+   "name": "Trisken Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    50,
+    69
+   ]
+  },
+  {
+   "name": "Trisken Corporation Kestrine Console",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    50,
+    86
+   ]
+  },
+  {
+   "name": "Velquor Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Velquor Corporation Solvane Engine",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    0,
+    34
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Dravane Corporation",
+   "predicate": "competes_with",
+   "object": "Ombrel Corporation",
+   "confidence": 0.3967,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Dravane Corporation",
+   "predicate": "competes_with",
+   "object": "Trisken Corporation",
+   "confidence": 0.3967,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1,
+   "formation": "enumeration"
+  },
+  {
+   "subject": "Dravane Corporation",
+   "predicate": "competes_with",
+   "object": "Velquor Corporation",
+   "confidence": 0.1361,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Dravane Corporation",
+   "predicate": "offers",
+   "object": "Dravane Corporation Tovrin Suite",
+   "confidence": 0.3,
+   "sources": [
+    "construction"
+   ],
+   "support": 1,
+   "formation": "compound_formation"
+  },
+  {
+   "subject": "Ombrel Corporation",
+   "predicate": "competes_with",
+   "object": "Trisken Corporation",
+   "confidence": 0.42,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Ombrel Corporation",
+   "predicate": "competes_with",
+   "object": "Velquor Corporation",
+   "confidence": 0.183,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Ombrel Corporation",
+   "predicate": "offers",
+   "object": "Ombrel Corporation Murell Kit",
+   "confidence": 0.3,
+   "sources": [
+    "construction"
+   ],
+   "support": 1,
+   "formation": "compound_formation"
+  },
+  {
+   "subject": "Trisken Corporation",
+   "predicate": "competes_with",
+   "object": "Velquor Corporation",
+   "confidence": 0.2285,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Trisken Corporation",
+   "predicate": "offers",
+   "object": "Trisken Corporation Kestrine Console",
+   "confidence": 0.3,
+   "sources": [
+    "construction"
+   ],
+   "support": 1,
+   "formation": "compound_formation"
+  },
+  {
+   "subject": "Velquor Corporation",
+   "predicate": "offers",
+   "object": "Velquor Corporation Solvane Engine",
+   "confidence": 0.3,
+   "sources": [
+    "construction"
+   ],
+   "support": 1,
+   "formation": "compound_formation"
+  }
+ ]
+}

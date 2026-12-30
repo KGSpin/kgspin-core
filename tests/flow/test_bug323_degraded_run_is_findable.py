@@ -35,6 +35,7 @@ import pytest
 
 
 from kgspin_core.capabilities import CAPABILITIES
+from tests._ner_models_double import models
 from _native_bundle_double import NativeBundleDouble  # noqa: E402  (bundle stubs need the full NativeBundle surface)
 
 
@@ -45,8 +46,22 @@ from _native_bundle_double import NativeBundleDouble  # noqa: E402  (bundle stub
 
 def _Step():
     """A real CompiledStep for the step whose binding calls the check."""
-    from kgspin_core.flow.compiler import CompiledStep
-    return CompiledStep(0, CAPABILITIES["evidence_model_ner"], (), {})
+    from tests._ner_models_double import models
+    from tests._step import compiled_step
+    return compiled_step(0, CAPABILITIES["evidence_model_ner"], (), {"models": models("gliner")})
+
+
+@pytest.fixture(autouse=True)
+def _the_step_is_running():
+    """The check asks about the model the running step names; the executor binds the step."""
+    from kgspin_core.provenance.models_ran import stepping
+    with stepping(_Step()):
+        yield
+
+
+def _resident(monkeypatch, tool):
+    import kgspin_core.tools.gliner_tool as gt
+    monkeypatch.setattr(gt, "resident_tool", lambda _name, _revision: tool)
 
 
 def _events(state, mechanism):
@@ -67,12 +82,11 @@ def test_an_unplaced_detector_is_refused_by_name(monkeypatch):
     (``effective_backend is None``), which is precisely what the tuner's
     ``inference_backend.gliner: None`` recorded on every fixture that moved."""
     from kgspin_core.flow import spine_bindings as sb
-    import kgspin_core.tools.gliner_tool as gt
 
     class _Unplaced:
         effective_backend = None
 
-    monkeypatch.setattr(gt, "_gliner_tool", _Unplaced(), raising=False)
+    _resident(monkeypatch, _Unplaced())
     state = _fresh_state()
     sb._assert_detector_placed(state, _STEP, "gliner")
 
@@ -90,29 +104,27 @@ def test_a_placed_detector_is_silent(monkeypatch):
     """No refusal when the model actually ran — otherwise the signal is noise
     and readers learn to filter it out."""
     from kgspin_core.flow import spine_bindings as sb
-    import kgspin_core.tools.gliner_tool as gt
 
     class _Placed:
         effective_backend = "torch-cpu"
 
-    monkeypatch.setattr(gt, "_gliner_tool", _Placed(), raising=False)
+    _resident(monkeypatch, _Placed())
     state = _fresh_state()
     sb._assert_detector_placed(state, _STEP, "gliner")
     assert _events(state, "model_detection") == []
 
 
 def test_a_missing_singleton_is_also_refused(monkeypatch):
-    """`None` singleton = the tool was never constructed. Same consequence for
+    """No tool = the tool was never constructed. Same consequence for
     the reading, so the same refusal."""
     from kgspin_core.flow import spine_bindings as sb
-    import kgspin_core.tools.gliner_tool as gt
 
-    monkeypatch.setattr(gt, "_gliner_tool", None, raising=False)
+    _resident(monkeypatch, None)
     state = _fresh_state()
     sb._assert_detector_placed(state, _STEP, "gliner")
     refusals = [e for e in _events(state, "model_detection") if e["outcome"] == "refused"]
     assert len(refusals) == 1
-    assert "no tool singleton" in refusals[0]["reason"]
+    assert "no tool was constructed for" in refusals[0]["reason"]
 
 
 def test_the_check_never_breaks_a_run(monkeypatch):
@@ -147,7 +159,6 @@ def test_a_degraded_run_is_distinguishable_from_an_empty_document(monkeypatch):
     without re-running anything.
     """
     from kgspin_core.flow import spine_bindings as sb
-    import kgspin_core.tools.gliner_tool as gt
 
     class _Unplaced:
         effective_backend = None
@@ -156,13 +167,13 @@ def test_a_degraded_run_is_distinguishable_from_an_empty_document(monkeypatch):
         effective_backend = "torch-cpu"
 
     degraded = _fresh_state()
-    monkeypatch.setattr(gt, "_gliner_tool", _Unplaced(), raising=False)
+    _resident(monkeypatch, _Unplaced())
     sb._mark(degraded, _STEP, "model_detection", "no_op",
              "GLiNER contributed 0 marker(s)", component="gliner")
     sb._assert_detector_placed(degraded, _STEP, "gliner")
 
     genuinely_empty = _fresh_state()
-    monkeypatch.setattr(gt, "_gliner_tool", _Placed(), raising=False)
+    _resident(monkeypatch, _Placed())
     sb._mark(genuinely_empty, _STEP, "model_detection", "no_op",
              "GLiNER contributed 0 marker(s)", component="gliner")
     sb._assert_detector_placed(genuinely_empty, _STEP, "gliner")
@@ -294,9 +305,8 @@ def test_every_failure_path_in_the_batch_call_now_records(monkeypatch):
 def test_the_rule_checks_attempted_not_declared(monkeypatch):
     """``_assert_attempted_detectors_placed`` is the single rule both sites call."""
     from kgspin_core.flow import spine_bindings as sb
-    import kgspin_core.tools.gliner_tool as gt
 
-    monkeypatch.setattr(gt, "_gliner_tool", None, raising=False)
+    _resident(monkeypatch, None)
 
     # declared but NOT attempted -> silent
     state = _fresh_state()
@@ -323,12 +333,11 @@ def test_declared_gliner_with_no_labels_produces_no_not_placed(monkeypatch, site
     that reintroduces an unconditional check at either site fails here.
     """
     from kgspin_core.flow import spine_bindings as sb
-    from kgspin_core.flow.compiler import CompiledStep
+    from tests._step import compiled_step
     from kgspin_core.flow.state import FlowState
-    import kgspin_core.tools.gliner_tool as gt
 
     # no singleton: if the check were keyed on DECLARATION this would fire
-    monkeypatch.setattr(gt, "_gliner_tool", None, raising=False)
+    _resident(monkeypatch, None)
     # the bundle declares gliner but the vocabulary is empty
     monkeypatch.setattr(sb, "_type_vocabulary", lambda _b: set())
 
@@ -344,9 +353,9 @@ def test_declared_gliner_with_no_labels_produces_no_not_placed(monkeypatch, site
     state = FlowState()
     state.put("document", ["Acme Inc. filed a report."])
     sb.SPINE_BINDINGS.handler("preprocess_layout")(
-        state, CompiledStep(0, CAPABILITIES["preprocess_layout"], (), {}), _Ctx())
+        state, compiled_step(0, CAPABILITIES["preprocess_layout"], (), {}), _Ctx())
 
-    step = CompiledStep(1, CAPABILITIES[site], (), {"components": ("gliner",)})
+    step = compiled_step(1, CAPABILITIES[site], (), {"models": models("gliner")})
     try:
         sb.SPINE_BINDINGS.handler(site)(state, step, _Ctx())
     except Exception:                       # noqa: BLE001

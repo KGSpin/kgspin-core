@@ -52,7 +52,8 @@ def compiled_patterns(entry_effects: Any) -> List[Tuple[str, Tuple[str, ...]]]:
         for path in kind["paths"]:
             parts = tuple(path.split("."))
             if len(parts) >= 3 and parts[0] == EFFECTIVE_LISTS[0] and _is_placeholder(parts[1]):
-                parts = EFFECTIVE_LISTS + ("<TYPE>", parts[-1])
+                tail = parts[3:] if _is_placeholder(parts[2]) else parts[2:]        # the list, or a list inside a block
+                parts = EFFECTIVE_LISTS + ("<TYPE>",) + tail
             pair = (kind["kind"], parts)
             if pair not in out:
                 out.append(pair)

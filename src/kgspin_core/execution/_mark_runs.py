@@ -112,8 +112,7 @@ __all__ = [
 ]
 
 #: How many tokens a mark may carry the run past itself. ``Series 10`` is two;
-#: four is span completion's own default (``DEFAULT_MAX_EXTENSION_TOKENS``) —
-#: the same bound on the same kind of claim, rather than a second constant.
+#: four is a number in code, not a setting.
 MAX_CONTINUATION_TOKENS = 4
 
 #: The role an anchor entry declares when its tokens MARK a name — the same
@@ -154,7 +153,7 @@ def declared_marks(type_vocabulary: Mapping[str, Any]) -> MarkSet:
                 continue
             if str(entry.get("role", "")).lower() != _DELIMITER_ROLE:
                 continue
-            if str(entry.get("position", "trailing")).lower() not in ("trailing", ""):
+            if str(entry.get("position") or "").lower() != "trailing":
                 continue
             tokens = entry.get("tokens") or ()
             tokens = [tokens] if isinstance(tokens, str) else list(tokens)

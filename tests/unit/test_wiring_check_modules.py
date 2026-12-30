@@ -64,6 +64,22 @@ def test_each_kind_of_fact_can_miss():
         assert needle in text
 
 
+def test_an_entitys_other_spellings_are_facts_only_where_a_row_states_them():
+    ideal = {**IDEAL, "relationships": [], "absent_entities": [], "absent_relationships": [],
+             "entities": [{"name": "Talbrin Corporation", "type": "COMPANY", "aliases": ["The Talbrin", "TC"], "passages": ["T1"]}]}
+    ideal.pop("no_other_relationships", None)
+    ideal["passage"] = IDEAL["passage"]
+    ideal["entities"][0]["passages"] = IDEAL["entities"][0]["passages"]
+    g = _g([("Talbrin Corporation", "COMPANY")], [])
+    assert score_graph(g, ideal).misses == ("alias 'The Talbrin' of Talbrin Corporation: not carried",
+                                            "alias 'TC' of Talbrin Corporation: not carried")
+    g["entities"][0]["aliases"] = ["Talbrin", "the talbrin", "TC"]
+    s = score_graph(g, ideal)
+    assert (s.satisfied, s.total) == (3, 4) and s.misses == ("no other alias of Talbrin Corporation: talbrin",)
+    ideal["entities"][0].pop("aliases")
+    assert score_graph(g, ideal).total == 1
+
+
 # ── canonical graph and diff ───────────────────────────────────────────────────────────────────────────────────────
 
 OUTPUT = {
@@ -82,6 +98,13 @@ def test_canonical_graph_drops_run_metadata_resolves_ids_and_rounds():
     assert g["entities"][0] == {"name": "Ruvo", "type": "COMMERCIAL_OFFERING", "confidence": None, "span": [30, 34]}
     assert g["relationships"] == [{"subject": "Talbrin Corporation", "predicate": "offers", "object": "Ruvo",
                                    "confidence": 0.8123, "sources": ["anchor", "cue_claim"], "support": 2}]
+
+
+def test_canonical_graph_keeps_an_entitys_other_spellings():
+    out = json.loads(json.dumps(OUTPUT))
+    out["admitted_entities"][0]["aliases"] = ["The Ruvo"]
+    g = canonical_graph(out)
+    assert g["entities"][0]["aliases"] == ["The Ruvo"] and "aliases" not in g["entities"][1]
 
 
 def test_rounding_hides_last_bit_noise_but_not_a_real_move():
@@ -185,6 +208,21 @@ def _coverage_inputs(tmp: Path, *, tag_floor: bool = True, bundle: bool = True):
     return bp, core
 
 
+#: what a measurement of the toy found, and what it left owed
+TOY_RESPONSES = {"fields": {"rel/floor": {"passage": "P1", "moved": "facts"},
+                            "rel/cue": {"passage": "P2", "moved": "numbers"}}}
+TOY_DEBT = {"max": 1, "fields": ["grp/blocky"]}
+
+
+def _toy_coverage(*, stale=None, **kw):
+    """The check on the toy, whose bed has no passage files: ``stale`` is the answer to whether a record still stands."""
+    from unittest.mock import patch
+    kw = {"responses": TOY_RESPONSES, "debt": TOY_DEBT, **kw}
+    with patch("kgspin_core.wiring_check.bed.load_bed"), \
+            patch("kgspin_core.wiring_check.responses.stale", lambda *_a: stale):
+        return check_coverage(**kw)
+
+
 #: the toy's accepted list for the fields with no passage, read site or path
 TOY_GAPS = {"rel/orphan": "accepted", "rel/unread": {"class": "bundle_unset", "reason": "accepted"},
             "rel/only": {"class": "not_a_lever", "basis": "single_legal_value", "reason": "one legal value"}}
@@ -196,36 +234,85 @@ def test_coverage_refuses_a_bed_with_no_flow_file_under_the_current_name(tmp_pat
     flow = bp / "references/beds/lorem/flow"
     (flow / "lorem_deep.FLOW.yaml").rename(flow / "lorem_deep.FLOW-v1.yaml")
     with pytest.raises(BedError, match=r"no \*\.FLOW\.yaml"):
-        check_coverage(blueprint_root=bp, core_root=core)
+        _toy_coverage(blueprint_root=bp, core_root=core)
 
 
 def test_coverage_classifies_each_failure(tmp_path):
     bp, core = _coverage_inputs(tmp_path)
-    rep = check_coverage(blueprint_root=bp, core_root=core)
+    rep = _toy_coverage(blueprint_root=bp, core_root=core)
     st = {f.field: f for f in rep.fields}
     assert st["prompt"].status == "NOT_ENGINE"
-    assert st["rel/floor"].status == "TAGGED_AND_READ_ON_FLOW"
+    assert st["rel/floor"].status == "MOVES_A_GRAPH"
     assert st["rel/floor"].path[-1] == "kgspin_core.flow.reads:read_floor" and st["rel/floor"].read_level == "field"
-    assert st["rel/cue"].status == "TAGGED_AND_READ_ON_FLOW"
+    assert st["rel/cue"].status == "MOVES_A_GRAPH"
     assert st["rel"].status == "CONTAINER"                                      # its children are the fields
     assert st["rel/orphan"].failures == ["NO_PASSAGE", "NO_PATH"]             # read only on a step the flow lacks
     assert st["rel/unread"].failures == ["NO_PASSAGE", "NO_READ_SITE"]
-    # tagged, and reached only through the key that reads the whole block: reported apart, not read on the flow
-    assert st["grp/blocky"].status == "TAGGED_READ_AT_BLOCK_LEVEL" and st["grp/blocky"].read_level == "block"
+    # tagged, read with the block around it, and no passage is known to move: owed, and counted apart
+    assert st["grp/blocky"].status == "KNOWN_DEBT" and st["grp/blocky"].read_level == "block"
     assert not rep.ok and {f.field for f in rep.failing} == {"rel/orphan", "rel/unread", "rel/only"}
     c = rep.counts()
     assert c["mechanisms_covered"] == 2   # read_floor (rel/floor) and read_cue (rel/cue), not through grp/blocky
     # containers and fields outside the engine are in neither the numerator nor the denominator
     assert (c["schema_fields"], c["not_engine"], c["containers"], c["behavioural_fields"],
-            c["tagged_and_read_on_flow"], c["read_site_block_level_only"]) == (9, 1, 2, 6, 2, 1)
-    assert "6 behavioural fields" in rep.summary() and "2 tagged by a passage and read on the flow" in rep.summary()
-    assert "1 tagged by a passage, read site known only at block level" in rep.summary()
-    assert "assertion" not in rep.summary()
+            c["moves_a_graph"], c["moves_only_a_number"], c["known_debt"]) == (9, 1, 2, 6, 2, 1, 1)
+    assert "6 behavioural fields" in rep.summary() and "2 move a passage's graph when changed (1 of them only a confidence)" in rep.summary()
+    assert "1 known debt" in rep.summary()
+
+
+def test_a_field_is_credited_only_by_a_passage_that_moves(tmp_path):
+    bp, core = _coverage_inputs(tmp_path)
+    run = lambda **kw: _toy_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS, **kw)
+    assert run().ok
+    nothing = run(responses={"fields": {}})                                     # tagged and read, and no graph moved
+    assert {f.field: f.failures for f in nothing.failing} == {"rel/floor": ["NOTHING_MOVES"], "rel/cue": ["NOTHING_MOVES"]}
+    old = run(stale="the text of P1 changed")
+    assert "field responses: rel/floor: the text of P1 changed; measure it again" in old.problems
+    other = run(responses={"fields": {**TOY_RESPONSES["fields"], "rel/floor": {"passage": "P9", "moved": "facts"}}})
+    assert [f.field for f in other.failing] == ["rel/floor"]                    # P9 is not tagged with the field
+
+
+def test_the_debt_list_can_only_shrink(tmp_path):
+    bp, core = _coverage_inputs(tmp_path)
+    problems = lambda **debt: _toy_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS, debt=debt).problems
+    assert problems(max=1, fields=["grp/blocky"]) == []
+    assert any("a new field is proven by a passage, not owed" in p for p in problems(max=0, fields=["grp/blocky"]))
+    assert any("lower `max` to 1" in p for p in problems(max=2, fields=["grp/blocky"]))
+    assert any("rel/floor moves P1: remove it" in p for p in problems(max=2, fields=["grp/blocky", "rel/floor"]))
+    assert any("rel/orphan is ACCEPTED" in p for p in problems(max=2, fields=["grp/blocky", "rel/orphan"]))
+    assert any("nope is not a field" in p for p in problems(max=2, fields=["grp/blocky", "nope"]))
+
+
+def test_the_committed_debt_is_no_larger_than_when_it_was_first_counted():
+    root = Path(__file__).resolve().parents[2] / "tests/wiring_check"
+    debt = json.loads((root / "field-debt.json").read_text(encoding="utf-8"))
+    proven = json.loads((root / "field-responses.json").read_text(encoding="utf-8"))
+    assert len(debt["fields"]) == debt["max"] <= 17
+    assert not set(debt["fields"]) & set(proven["fields"]) and proven["undeclared_reads"] == []
+
+
+def test_a_read_of_a_key_the_schema_does_not_declare_fails_the_check(tmp_path):
+    from kgspin_core.wiring_check.reads import Reads
+    bp, core = _coverage_inputs(tmp_path)
+    run = lambda **kw: _toy_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS, **kw)
+    seen = run(reads=Reads(undeclared={("rel", "*", "ghost")}))
+    kept = run(responses={**TOY_RESPONSES, "undeclared_reads": ["rel/*/ghost"]})
+    for rep in (seen, kept):
+        assert rep.problems == ["the engine asks a bundle for rel/*/ghost, which the schema does not declare"]
+
+
+def test_the_engine_asks_a_bundle_only_for_keys_the_schema_declares(monkeypatch):
+    from kgspin_core.flow import native_bundle
+    from kgspin_core.wiring_check.reads import asked_at_load
+    compiled = CORE / "tests/fixtures/round/twowiki/bundle.json"
+    assert asked_at_load(compiled).undeclared == set()
+    monkeypatch.setattr(native_bundle.TypeView, "ghost", property(lambda self: self._spec().get("ghost")), raising=False)
+    assert asked_at_load(compiled).undeclared == {("ontology", "*", "*", "ghost")}
 
 
 def test_a_missing_lorem_bundle_fails_the_check(tmp_path):
     bp, core = _coverage_inputs(tmp_path, bundle=False)
-    rep = check_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS)
+    rep = _toy_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS)
     assert not rep.ok and any("lorem bundle instance is missing" in p for p in rep.problems)
     assert any("compiled lorem bundle is missing" in p for p in rep.problems)
 
@@ -234,20 +321,20 @@ def test_the_list_table_import_error_is_not_swallowed(tmp_path, monkeypatch):
     bp, core = _coverage_inputs(tmp_path)
     monkeypatch.setitem(sys.modules, "kgspin_core.flow.list_fields", None)
     with pytest.raises(ImportError):
-        check_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS)
+        _toy_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS)
 
 
 def test_an_empty_list_reader_table_fails_the_check(tmp_path):
     bp, core = _coverage_inputs(tmp_path)
-    assert check_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS).ok
-    rep = check_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS, list_table={})
+    assert _toy_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS).ok
+    rep = _toy_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS, list_table={})
     assert not rep.ok and any("list-reader table is empty" in p for p in rep.problems)
 
 
 def test_not_a_lever_needs_a_basis_the_schema_bears_out(tmp_path):
     bp, core = _coverage_inputs(tmp_path)
-    assert check_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS).ok
-    probs = lambda gaps: "\n".join(check_coverage(blueprint_root=bp, core_root=core, known_gaps=gaps).problems)
+    assert _toy_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS).ok
+    probs = lambda gaps: "\n".join(_toy_coverage(blueprint_root=bp, core_root=core, known_gaps=gaps).problems)
     assert "basis '' is not one of" in probs({**TOY_GAPS, "rel/only": {"class": "not_a_lever", "reason": "x"}})
     # `rel/unread` is BOOTSTRAP_ONLY, has two legal values and a read_site that says core reads it: no basis holds
     for basis in ("single_legal_value", "no_extraction_read", "deployment_pin", "prose", "identity", "retired",
@@ -263,11 +350,11 @@ def test_relabelling_every_gap_not_a_lever_is_refused(tmp_path):
     for basis in (None, "single_legal_value", "no_extraction_read", "deployment_pin", "identity"):
         gaps = {**TOY_GAPS, **{f: {"class": "not_a_lever", "reason": "laundered", **({"basis": basis} if basis else {})}
                                for f in failing_fields}}
-        rep = check_coverage(blueprint_root=bp, core_root=core, known_gaps=gaps)
+        rep = _toy_coverage(blueprint_root=bp, core_root=core, known_gaps=gaps)
         assert not rep.ok, basis
         refused = {f for f in failing_fields if any(p.startswith(f"accepted {f} (not_a_lever)") for p in rep.problems)}
         assert refused == set(failing_fields), (basis, rep.problems)
-    rep = check_coverage(blueprint_root=bp, core_root=core, known_gaps={
+    rep = _toy_coverage(blueprint_root=bp, core_root=core, known_gaps={
         **TOY_GAPS, "rel/floor": {"class": "not_a_lever", "basis": "single_legal_value", "reason": "x"}})
     assert any("TUNABLE surface, a declared lever" in p for p in rep.problems)
 
@@ -275,8 +362,8 @@ def test_relabelling_every_gap_not_a_lever_is_refused(tmp_path):
 def test_the_known_gaps_list_accepts_a_gap_and_refuses_a_stale_or_unknown_entry(tmp_path):
     bp, core = _coverage_inputs(tmp_path)
     gaps = dict(TOY_GAPS)
-    assert check_coverage(blueprint_root=bp, core_root=core, known_gaps=gaps).ok
-    stale = check_coverage(blueprint_root=bp, core_root=core, known_gaps={**gaps, "rel/floor": "x", "nope": "y"})
+    assert _toy_coverage(blueprint_root=bp, core_root=core, known_gaps=gaps).ok
+    stale = _toy_coverage(blueprint_root=bp, core_root=core, known_gaps={**gaps, "rel/floor": "x", "nope": "y"})
     assert not stale.ok
     assert any("rel/floor now has a passage, a read site and a path" in p for p in stale.problems)
     assert any("nope is not a field" in p for p in stale.problems)
@@ -287,20 +374,20 @@ def test_accepted_entries_carry_a_class_and_are_checked_against_what_the_check_c
     ok = {"rel/orphan": {"class": "not_on_flow", "reason": "read only by other", "step": "other"},
           "rel/unread": {"class": "bundle_unset", "reason": "the bundle does not set it"},
           "rel/only": TOY_GAPS["rel/only"]}
-    rep = check_coverage(blueprint_root=bp, core_root=core, known_gaps=ok)
+    rep = _toy_coverage(blueprint_root=bp, core_root=core, known_gaps=ok)
     assert rep.ok, rep.problems
     assert rep.counts()["accepted_by_class"]["not_on_flow"] == 1 and rep.counts()["accepted"] == 3
     # a field read on the flow may be accepted only to say its tag grades nothing; the entry then moves it out
-    demoted = check_coverage(blueprint_root=bp, core_root=core, known_gaps={
+    demoted = _toy_coverage(blueprint_root=bp, core_root=core, known_gaps={
         **ok, "rel/floor": {"class": "exercised_not_asserted", "reason": "no fact depends on it", "overrides": ["P1"]}})
-    assert demoted.ok and demoted.counts()["tagged_and_read_on_flow"] == 1, demoted.problems
-    unnamed = check_coverage(blueprint_root=bp, core_root=core, known_gaps={
+    assert demoted.ok and demoted.counts()["known_debt"] == 1, demoted.problems
+    unnamed = _toy_coverage(blueprint_root=bp, core_root=core, known_gaps={
         **ok, "rel/floor": {"class": "exercised_not_asserted", "reason": "no fact depends on it"}})
     assert any("rel/floor now has a passage, a read site and a path" in p for p in unnamed.problems)   # a demotion must name the tags it overrides
-    partial = check_coverage(blueprint_root=bp, core_root=core, known_gaps={
+    partial = _toy_coverage(blueprint_root=bp, core_root=core, known_gaps={
         **ok, "rel/cue": {"class": "no_passage", "reason": "x", "overrides": ["P9"]}})
     assert any("the bed manifest tags ['P2'], the entry overrides ['P9']" in p for p in partial.problems)
-    bad = check_coverage(blueprint_root=bp, core_root=core, known_gaps={
+    bad = _toy_coverage(blueprint_root=bp, core_root=core, known_gaps={
         "rel/orphan": {"class": "bundle_unset", "reason": "x"},                 # but the bundle sets it
         "rel/unread": {"class": "invented", "reason": ""},                       # unknown class, no reason
         "rel": {"class": "no_passage", "reason": "x"},                           # a container
@@ -309,14 +396,14 @@ def test_accepted_entries_carry_a_class_and_are_checked_against_what_the_check_c
     assert "rel/orphan (bundle_unset): the lorem bundle sets it" in probs
     assert "class 'invented'" in probs and "rel/unread: no reason" in probs
     assert "accepted rel is a container" in probs and "accepted rel/cue now has a passage, a read site and a path" in probs
-    wrong_step = check_coverage(blueprint_root=bp, core_root=core, known_gaps={
+    wrong_step = _toy_coverage(blueprint_root=bp, core_root=core, known_gaps={
         **ok, "rel/orphan": {"class": "not_on_flow", "reason": "x", "step": "admit"}})
     assert any("admit is a step of the lorem flow" in p for p in wrong_step.problems)
 
 
 def test_a_field_loses_its_passage_and_fails(tmp_path):
     bp, core = _coverage_inputs(tmp_path, tag_floor=False)
-    rep = check_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS)
+    rep = _toy_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS)
     assert [f.field for f in rep.failing] == ["rel/floor"]
 
 
@@ -326,7 +413,7 @@ def test_a_stale_field_step_map_is_refused(tmp_path):
     fsm = json.loads(fsm_path.read_text())
     fsm["fields"]["floor"]["sites"][0]["seam"] = "kgspin_core.flow.reads:renamed_away"
     fsm_path.write_text(json.dumps(fsm))
-    rep = check_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS)
+    rep = _toy_coverage(blueprint_root=bp, core_root=core, known_gaps=TOY_GAPS)
     assert any("renamed_away, which is not in the code" in p for p in rep.problems)
 
 
@@ -694,7 +781,7 @@ def test_a_passage_naming_a_flow_variant_runs_on_it_in_its_own_batch(tmp_path, m
     _with_flow_variant(bed, "P2", "lorem_fan_out")
     bed = load_bed(bed.blueprint_root)
     assert (bed.passage("P1").flow_variant, bed.passage("P2").flow_variant) == (None, "lorem_fan_out")
-    assert sorted(runner._batches(bed.passages)) == [("", "", "", ""), ("", "", "", "lorem_fan_out")]
+    assert sorted(runner._batches(bed.passages)) == [("", "", "", "", ""), ("", "", "", "lorem_fan_out", "")]
     assert "flow/variants/lorem_fan_out.FLOW.yaml" in bed.digests()
     seen = []
 

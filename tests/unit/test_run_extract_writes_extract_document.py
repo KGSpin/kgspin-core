@@ -25,7 +25,8 @@ class _State:
     objects = [1, 2]
     ledger: list = []
 
-    def __init__(self, events=(), rows=None):
+    def __init__(self, events=(), rows=None, ran=()):
+        self.models_ran = SimpleNamespace(records=list(ran))
         def named(oid, surface):
             return SimpleNamespace(object_id=oid, attributes={"surface": surface},
                                    verdict=SimpleNamespace(typed=True, type_name="COMPANY", state_label="COMPANY"))
@@ -34,7 +35,7 @@ class _State:
                       "admitted_relationship": rows if rows is not None else [
                           {"subject": "m1", "predicate": "acquired", "object": "m2", "confidence": 0.9,
                            "evidence": TEXT, "evidence_offsets": {"char_start": 0, "char_end": len(TEXT)}}],
-                      "children_by_parent": []}
+                      "children_by_parent": [], "entity_candidate": []}
 
     def get(self, kind):
         return self.kinds[kind]
@@ -54,13 +55,13 @@ def run(monkeypatch, tmp_path):
     (tmp_path / "f.yaml").write_text("flow")
     monkeypatch.setattr(rx, "feature_states", lambda *_: {})
     monkeypatch.setattr(rx, "genre_digest", lambda *_: "g" * 64)
-    bundle = SimpleNamespace(compile_provenance=SimpleNamespace(digest="b" * 64), protagonist=SimpleNamespace(self_reference=[]),
+    bundle = SimpleNamespace(compile_provenance=SimpleNamespace(digest="b" * 64, tuned_with=None), protagonist=SimpleNamespace(self_reference=[]),
                              identity=SimpleNamespace(domain="d", bundle_schema_version="6.3"))
     ctx = {"bundle": bundle, "bundle_sha256": "c" * 64, "weights": {}, "type_paths": {}, "ontology": None, "pipeline": None,
-           "flow_path": tmp_path / "f.yaml", "flow": SimpleNamespace(name="f", identity={"name": "f", "version": "2"}, surface="v1"),
+           "flow_path": tmp_path / "f.yaml", "flow": SimpleNamespace(name="f", identity={"name": "f", "version": "2"}),
            "genre": None, "master_data": {}, "md_header": "master_data: none", "master_version": None,
            "master_stoplist": None, "master_services": {}, "lexicon_services": {},
-           "ner_set": SimpleNamespace(digest="n", provenance=lambda: []), "run_services": {}, "replay_backend": None}
+           "run_services": {}, "replay_backend": None}
     seen = {}
 
     def go(*, state=None, found=True, **over):
@@ -81,7 +82,7 @@ def run(monkeypatch, tmp_path):
         status = rx._run_doc(ctx, args, None, "Doc-1", TEXT, "" if found else "Nobody Corporation")
         files = {f.name.removeprefix("doc-1-"): f for f in sorted((tmp_path / "out").glob("*"))}
         return status, files
-    go.seen, go.rx = seen, rx
+    go.seen, go.rx, go.bundle = seen, rx, bundle
     return go
 
 
@@ -163,3 +164,23 @@ def test_each_document_of_a_list_has_its_own_date_and_genre(run):
 def test_the_extract_names_its_engine(engine, code):
     header = {"engine_sha": engine, "source_digest": "5d", "bundle_digest": hashlib.sha256(b"").hexdigest(), "flow_id": "f@1"}
     assert run_triple(header).code_sha == code
+
+
+RAN = {"role": "detector", "step": "detect_entities", "model": "acme/detector", "named_revision": "r7", "revision": "c7"}
+
+
+@pytest.mark.parametrize("tuned,result,line", [
+    (None, "no_stamp", "models: no tuned record in the bundle"),
+    ("c7", "same", "models: the same as the bundle's tuning record"),
+    ("c6", "different", "models: detector differs (tuned with acme/detector@c6, ran acme/detector@c7)")])
+def test_the_models_that_ran_and_their_difference_from_the_tuning_record_are_reported_and_change_no_status(
+        run, capsys, tuned, result, line):
+    run.bundle.compile_provenance.tuned_with = tuned and {
+        "models": [{"role": "detector", "model": "acme/detector", "revision": tuned, "flows": ["f"]}]}
+    status, files = run(state=_State(ran=[RAN]))
+    assert status == run(state=_State())[0] and status["rc"] == 0, "the same status whatever the difference"
+    status, files = run(state=_State(ran=[RAN]))
+    header = json.loads(files["ledger.jsonl"].read_text().splitlines()[0])
+    for where in (_output(files)["provenance"], header):
+        assert where["models_ran"] == [RAN] and [r["result"] for r in where["model_differences"]] == [result]
+    assert f"Doc-1: {line}" in capsys.readouterr().out and "extract.json" in files

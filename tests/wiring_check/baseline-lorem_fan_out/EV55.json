@@ -11,11 +11,11 @@
    ]
   },
   {
-   "name": "Chairman Dana Quillon",
+   "name": "Dana Quillon",
    "type": "CORPORATE_LEADER",
    "confidence": null,
    "span": [
-    27,
+    36,
     48
    ]
   },
@@ -31,14 +31,15 @@
  ],
  "relationships": [
   {
-   "subject": "Chairman Dana Quillon",
+   "subject": "Dana Quillon",
    "predicate": "holds_position_at",
    "object": "Ostrevan Corporation",
-   "confidence": 0.8852,
+   "confidence": 0.9706,
    "sources": [
+    "anchor",
     "model_proposal"
    ],
-   "support": 1
+   "support": 2
   },
   {
    "subject": "Ostrevan Corporation",

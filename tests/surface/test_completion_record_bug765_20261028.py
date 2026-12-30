@@ -1,4 +1,4 @@
-"""Under surface v2 the completion record always holds its own name.
+"""The completion record always holds its own name.
 
 Birth snaps a span inward to whole SurfaceIndex tokens, and a pack abbreviation keeps its period on the token
 ("Corp." is one token). A name that ends before that period ("Quorvex Corp" in "Quorvex Corp. in 2021") was born as
@@ -17,7 +17,6 @@ import pytest
 
 from kgspin_core.execution import _endpoint_provenance as EP
 from kgspin_core.surface import dispatch
-from kgspin_core.surface.folds import FoldSet
 from tests._adr110 import legal_block
 
 # RE-PINNED: the retired suffix blocks become one corporate_legal_forms block
@@ -30,12 +29,11 @@ SRAX = "The officer joined SRAX, Inc. in 2019 as a director."
 
 def _complete(text, surface, designators=(), pack=PACK):
     pytest.importorskip("spacy")
-    flow = SimpleNamespace(surface="v2", surface_identity_fold=FoldSet().kinds)
     services = {"bundle": SimpleNamespace(lists=ListFieldsView.of(declared_empty(pack)), relationships={})}
     at = text.index(surface)
     detail: dict = {}
-    with dispatch.bind(flow, services):
-        done, _by, _at = dispatch.complete_span_v2(dispatch.active(), surface, text, anchor=(at, at + len(surface)),
+    with dispatch.bind(services):
+        done, _by, _at = dispatch.complete_span(dispatch.active(), surface, text, anchor=(at, at + len(surface)),
                                                    occurrences=[], designators=designators, siblings=[],
                                                    max_added_tokens=12, detail=detail)
     return done, detail
