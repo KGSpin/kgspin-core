@@ -186,6 +186,20 @@ def test_the_packs_condition_on_a_title_decides_its_anchor_vote(monkeypatch, req
     assert _title_votes(obj) == [*anchor_votes, ("keyword", "CORPORATE_LEADER", "name_decoration")]
 
 
+def test_the_list_an_anchor_entry_came_from_is_told_once_for_all_names(monkeypatch):
+    """Telling it compares whole lists, so a pass over the names does it once per entry, not per name and token."""
+    import kgspin_core.flow.spine_bindings as sb
+    passes, begin, tell = [], sb._adjacency_requirements, sb._adjacency_block
+    monkeypatch.setattr(sb, "_adjacency_requirements", lambda bundle: passes.append([]) or begin(bundle))
+    monkeypatch.setattr(sb, "_adjacency_block", lambda entry, *lists: passes[-1].append(id(entry)) or tell(entry, *lists))
+    art = _artifact()
+    art["list_fields"].update(office_titles=list(TITLES), **NAME_EVIDENCE)
+    st = run("f", "Pellwater Limited reported results.\n\nChairman Cedar Marlowe counsels Orvik Corporation. President "
+                  "Wren Adair counsels Pellwater Limited.\n\n", artifact=art)
+    assert len(st.get("entity_candidate")) > 1 and any(passes)
+    assert all(len(told) == len(set(told)) for told in passes)
+
+
 def test_a_title_seats_a_name_only_spacy_reads_where_no_name_detector_runs():
     """The whole path: the title is no keyword, so its anchor vote alone makes the name a leader for the relationship."""
     art = _artifact()

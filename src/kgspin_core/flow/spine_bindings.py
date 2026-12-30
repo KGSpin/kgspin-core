@@ -5559,6 +5559,9 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
     # — empty below 6.3.18, and then every assert below is byte-identical.
     _adj_requires = _adjacency_requirements(bundle)
     _adj_lists = _adjacency_list_values(bundle, _adj_requires) if _adj_requires else {}
+    #: the list each anchor entry came from, by (type, place in its anchors): the same for every name and token, so
+    #: it is told once per entry (telling it compares whole lists)
+    _entry_blocks: Dict[Tuple[str, int], str] = {}
     _names_by = _name_family(ctx)
     _has_name_evidence = (_name_evidence_test(bundle, _cands, _layout_name_cells(state), name_family=_names_by)
                           if _adj_requires else None)
@@ -6185,7 +6188,9 @@ def _anchor_evidence(state: FlowState, step: CompiledStep, ctx: RunContext,
                               reason_code="positional_not_capitalised",
                               **_bundle_input(f"{_type_key(bundle, type_name)}.anchors", token))
                         continue
-                    _block = _adjacency_block(eff, _adj_lists, _adj_requires)
+                    if (type_name, _entry_i) not in _entry_blocks:
+                        _entry_blocks[type_name, _entry_i] = _adjacency_block(eff, _adj_lists, _adj_requires)
+                    _block = _entry_blocks[type_name, _entry_i]
                     _evidence = (_has_name_evidence(obj)
                                  if hit.matched and _wants_adjacent and _block in _adj_requires
                                  else None)
