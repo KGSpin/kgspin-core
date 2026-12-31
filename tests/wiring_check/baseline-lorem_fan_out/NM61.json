@@ -11,6 +11,15 @@
    ]
   },
   {
+   "name": "Boris Tannek",
+   "type": "PERSON",
+   "confidence": null,
+   "span": [
+    28,
+    40
+   ]
+  },
+  {
    "name": "Eva Novik",
    "type": "PERSON",
    "confidence": null,

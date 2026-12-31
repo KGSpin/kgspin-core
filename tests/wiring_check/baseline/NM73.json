@@ -1,0 +1,56 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brask Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    40,
+    57
+   ]
+  },
+  {
+   "name": "Halden Works",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    12
+   ]
+  },
+  {
+   "name": "Morvane Mills",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    17,
+    30
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Halden Works",
+   "predicate": "acquired",
+   "object": "Brask Corporation",
+   "confidence": 0.9932,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Morvane Mills",
+   "predicate": "acquired",
+   "object": "Brask Corporation",
+   "confidence": 0.9942,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

@@ -9,7 +9,66 @@
     0,
     19
    ]
+  },
+  {
+   "name": "Nimbrel Scanner",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    73,
+    88
+   ]
+  },
+  {
+   "name": "Sarnet Suite",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    52,
+    64
+   ]
   }
  ],
- "relationships": []
+ "relationships": [
+  {
+   "subject": "Corvane Corporation",
+   "predicate": "offers",
+   "object": "Nimbrel Scanner",
+   "confidence": 1.0,
+   "sources": [
+    "cue_claim",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "includes",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Corvane Corporation",
+   "predicate": "offers",
+   "object": "Sarnet Suite",
+   "confidence": 1.0,
+   "sources": [
+    "cue_claim",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "includes",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
 }

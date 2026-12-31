@@ -11,6 +11,15 @@
    ]
   },
   {
+   "name": "Halden Works",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    15,
+    27
+   ]
+  },
+  {
    "name": "Morvane Mills",
    "type": "COMPANY",
    "confidence": null,

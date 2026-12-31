@@ -11,6 +11,15 @@
    ]
   },
   {
+   "name": "Karl Lorre",
+   "type": "PERSON",
+   "confidence": null,
+   "span": [
+    17,
+    27
+   ]
+  },
+  {
    "name": "Lorre",
    "type": "CORPORATE_LEADER",
    "confidence": null,

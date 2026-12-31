@@ -1900,7 +1900,7 @@ def _proper_search(text: str) -> Optional[_ProperRun]:
 #: plus the punctuation constant `&`; see `_connective_res`)
 #: A connective INSIDE a run: the segment after it is born as its own slug too
 #: ("&" is a continuation, not a connective, and is not split).
-#: (and the inner split reads `name_connectives` only: `&` continues a name and is never a split point)
+#: (and the inner split reads `name_connectives` only: `&` continues a name at birth; `_split_named_parts` parts two legal names)
 _NAME_CONNECTIVES_BLOCK = "name_connectives"
 _CONNECTIVE_RES: Dict[Tuple[str, ...], Tuple["re.Pattern[str]", "re.Pattern[str]", frozenset]] = {}
 
@@ -1919,6 +1919,15 @@ def _connective_res() -> Tuple["re.Pattern[str]", "re.Pattern[str]", frozenset]:
                                   re.compile(rf"\s+(?:{alt})\s+"), frozenset(words))
     return _CONNECTIVE_RES[words]
 
+
+def _past_connectives(words: str) -> str:
+    """``words`` from its first word that is none of the pack's connectives on; empty where there is no such word."""
+    words = words.lstrip()
+    while words and words.split(None, 1)[0].lower() in _connective_res()[2]:
+        words = words[len(words.split(None, 1)[0]):].lstrip()
+    return words
+
+
 #: The ampersand-continuation rule, for MODEL-born spans (
 #: STRUCTURAL: no token could express it — a tokenizer's span boundary is not
 #: content). spaCy births "Johnson & [Johnson]": the second word only, with
@@ -1935,6 +1944,8 @@ def _connective_res() -> Tuple["re.Pattern[str]", "re.Pattern[str]", frozenset]:
 _AMP_BEFORE = re.compile(r"(?<![\w&.'-])([A-Z][\w.'-]*)[ \t]*&[ \t]*$")
 _AMP_AFTER = re.compile(r"^[ \t]*&[ \t]*([A-Z][\w.'-]*)")
 _AMP_TAIL = re.compile(r"^[ \t]*([A-Z][\w.'-]*)")
+_AMP_BETWEEN = re.compile(r"[ \t]+&[ \t]+")
+_AMP_END = re.compile(r"\s*&\s*$")
 
 
 def _name_token(token: str) -> bool:
@@ -1980,6 +1991,34 @@ def _ampersand_extend(text: str, start: int, end: int) -> Tuple[int, int]:
         if m2:
             end = end + m2.end(1)
     return start, end
+
+
+#: ``extra`` key of a detection :func:`_ampersand_extend` grew: ``(start, end)`` of what the model read
+_AMP_READ = "_ampersand_read"
+
+
+def _undo_ampersand(detections: Sequence[Tuple[Any, ...]], text: str) -> Tuple[List[Tuple[Any, ...]], int]:
+    """``detections`` without the growth across an ampersand that took a PIECE of another name, and how many were undone.
+
+    The word on the other side of ``&`` is the rest of one name ("<A> & <B>"), unless a model reads a longer name there
+    ("<A> <B> & <C> <D>"): then the word is a piece of that name, and the two are two names. Each stands as it was read,
+    with its vote. A reading that ended on the ampersand stands without it, and without the vote, which was cast on the
+    longer text."""
+    if not any(_AMP_READ in (d[6] or {}) for d in detections):
+        return list(detections), 0
+    read = [tuple(d[6].get(_AMP_READ) or d[6].get(_AT) or (0, 0)) for d in detections]
+    out: List[Tuple[Any, ...]] = []
+    undone = 0
+    for det, (a, b) in zip(detections, read):
+        extra = {k: v for k, v in det[6].items() if k != _AMP_READ}
+        start, end = _ampersand_extend(text, a, b) if _AMP_READ in det[6] else (a, b)
+        if any(s < start < e <= a or b <= s < end < e for s, e in read):
+            own = _AMP_END.sub("", text[a:b])
+            out.append((det[0], own, det[2], det[3], own != text[a:b], det[5], {**extra, _AT: (a, a + len(own))}))
+            undone += 1
+        else:
+            out.append((*det[:6], extra))
+    return out, undone
 
 
 #: Per-sentence code for a synthetic layout sentence (signature / officer row).
@@ -2259,11 +2298,13 @@ def birth_slugs(state: FlowState, step: CompiledStep, ctx: RunContext):
             # its own candidate when the whole run is a title (and is barred as
             # the anchor). "Bank of America" still births whole; its tail is a
             # junk slug that carries no evidence and seats nowhere.
+            # A segment starts past EVERY connective there: "Associate Justice of the <Name>" holds "<Name>", as "Director of
+            # <Name>" does.
             for cm in _connective_res()[1].finditer(surface):
-                tail = surface[cm.end():].strip()
+                tail = _past_connectives(surface[cm.end():])
                 if len(tail.split()) < 2 or not tail[:1].isupper():
                     continue
-                tail_start = start + cm.end() + (len(surface[cm.end():]) - len(surface[cm.end():].lstrip()))
+                tail_start = start + len(surface) - len(tail)
                 slugs.append({
                     "surface": tail,
                     "span": (tail_start, tail_start + len(tail)),
@@ -10216,6 +10257,7 @@ class _Readings:
         self._legal = legal_forms
         spans: List[Tuple[int, int]] = []
         begins: List[int] = []
+        self._from: Dict[int, int] = {}             # where a reading ends -> where the longest one ending there starts
         self._typed: List[Tuple[int, int, str]] = []
         for d in detections:
             if d[0] == _PROPER_RUN_FAMILY:
@@ -10227,6 +10269,7 @@ class _Readings:
             if at:
                 spans.append(at)
                 self._typed.append((*at, str(d[2])))
+                self._from[at[1]] = min(at[0], self._from.get(at[1], at[0]))
                 if name not in legal_forms:         # a bare legal form is no name
                     begins.append(at[0])
         spans.sort()
@@ -10269,6 +10312,19 @@ class _Readings:
         ended = bisect.bisect_left(self._ends, left_end)
         return (ended < len(self._ends) and self._ends[ended] <= right_start) or (
             right not in self._legal and any(o and right_start <= o[0] < end for o in self.places.get(right, ())))
+
+    def names_listed_at(self, start: int, left_end: int, right_start: int, end: int) -> bool:
+        """Do the models read two names on either side of the list word ``[left_end, right_start)`` of a capitals run?
+
+        They do when one reading covers all of the run before the word and ends there, another begins after it, and none
+        runs across it. A reading across it is one name that holds the word ("<A> School of <X> and <Y>"), and so may be a
+        run whose first part is read only in part ("Duke of <X> and <Y>", where "<X>" is read)."""
+        before = bisect.bisect_left(self._starts, left_end)
+        if before and self._reach[before - 1] > right_start:
+            return False
+        first = bisect.bisect_left(self._begins, right_start)
+        return first < len(self._begins) and self._begins[first] < end and any(
+            self._from.get(b, start + 1) <= start for b in range(left_end, right_start + 1))
 
 
 def _kept_names(surface: str, declared: frozenset, at: int) -> List[Tuple[int, int]]:
@@ -10349,6 +10405,13 @@ def _split_named_parts(detections: Sequence[Tuple[Any, ...]], text: str,
     chunk, or the run's declared protagonist: "<Registrant> and <B> Laboratories
     Limited" is a coordination, and its right conjunct stands.
 
+    **Two names in a list.** A capitals run crosses a connector word whatever stands beside it, so "<A> and <B>" is one
+    run. It is cut at the word where the models read a name on each side of it and none across it
+    (:meth:`_Readings.names_listed_at`). Otherwise it stays whole. A detection is not asked: a model read it as one name.
+
+    **An ampersand** stands inside a firm's name ("<A> & <B>", "<A> & <B> Corporation") far more often than between two
+    names, so it parts only two complete legal names ("<A> Corporation & <B> Corporation"), a detection's or a run's.
+
     The pieces are born vote-less (the model typed the glued text, not either
     name: the list-separator rule), each at the place it was cut from.
     Orthography, the pack's connector words and the artifact's legal forms only.
@@ -10401,6 +10464,19 @@ def _split_named_parts(detections: Sequence[Tuple[Any, ...]], text: str,
                 if len(left) >= 2 and len(right.split()) >= 2 and (
                         lk and (lk in own or lk in readings.places) or left_legal):
                     pieces, why = [(left, s.index(left)), (right, m.end())], SPAN_NAMED_CONJUNCT
+                    break
+        if not pieces:
+            for m in _AMP_BETWEEN.finditer(s):
+                left, right = s[:m.start()], s[m.end():]
+                if _closes_on_form(left, legal_forms) and _closes_on_form(right, legal_forms) and not any(
+                        a < m.start() < b for a, b in kept):
+                    pieces, why = [(left, 0), (right, m.end())], SPAN_NAMED_CONJUNCT
+                    break
+        if not pieces and is_run and conj is not None:
+            for m in conj.finditer(s):
+                if not any(a < m.start() < b for a, b in kept) and readings.names_listed_at(
+                        int(at[0]), int(at[0]) + m.start(), int(at[0]) + m.end(), int(at[1])):
+                    pieces, why = [(s[:m.start()], 0), (s[m.end():], m.end())], SPAN_NAMED_CONJUNCT
                     break
         if not pieces:
             out.append(det)
@@ -12185,6 +12261,8 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
                     # The detection's OWN position, carried to the
                     # mention index (never written to a marker; see `_AT`)
                     _sx = {**_sx, _AT: _locate(chunk["text"], text_, int(ent["start"]))}
+                    if (a, b) != (int(ent["start"]), int(ent["end"])):
+                        _sx[_AMP_READ] = (int(ent["start"]), int(ent["end"]))
                 if ent.get("spacy_distribution"):
                     # The hit's spread rides with the detection
                     # and is cast one vote per type where its vote is cast
@@ -12295,6 +12373,9 @@ def detect_entities(state: FlowState, step: CompiledStep, ctx: RunContext):
                            rule="chunk_text.context_spans")
                 for d in detections if not any(d is k for k in _kept))
             detections = _kept
+        # an ampersand between two names the models read is no part of either
+        detections, _undone = _undo_ampersand(detections, chunk["text"])
+        amp_merged -= _undone
         # Items 5–7: a candidate
         # never spans a boundary the layout or the orthography marks. Split
         # BEFORE birth, so the pieces are the candidates.

@@ -1,0 +1,45 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Edmund Treece",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    13
+   ]
+  },
+  {
+   "name": "Halden Works",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    47,
+    59
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Edmund Treece",
+   "predicate": "holds_position_at",
+   "object": "Halden Works",
+   "confidence": 0.9843,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

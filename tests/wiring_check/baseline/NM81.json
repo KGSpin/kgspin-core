@@ -1,0 +1,63 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Clara Moyle",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    11
+   ]
+  },
+  {
+   "name": "Company of the Golden Heron",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    38,
+    65
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Clara Moyle",
+   "predicate": "holds_position_at",
+   "object": "Company of the Golden Heron",
+   "confidence": 0.9867,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 3,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "director",
+     "raw": "director",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Company of the Golden Heron",
+   "predicate": "bound_leader",
+   "object": "Clara Moyle",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  }
+ ]
+}

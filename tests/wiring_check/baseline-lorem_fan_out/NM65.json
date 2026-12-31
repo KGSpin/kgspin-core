@@ -2,21 +2,24 @@
  "format": "kgspin-wiring-graph/1",
  "entities": [
   {
+   "name": "Anna Lorre",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    17,
+    27
+   ],
+   "aliases": [
+    "Lorre"
+   ]
+  },
+  {
    "name": "Boris Tannek",
    "type": "PERSON",
    "confidence": null,
    "span": [
     32,
     44
-   ]
-  },
-  {
-   "name": "Lorre",
-   "type": "CORPORATE_LEADER",
-   "confidence": null,
-   "span": [
-    46,
-    51
    ]
   },
   {
@@ -31,7 +34,7 @@
  ],
  "relationships": [
   {
-   "subject": "Lorre",
+   "subject": "Anna Lorre",
    "predicate": "holds_position_at",
    "object": "Quorral Corporation",
    "confidence": 0.9896,

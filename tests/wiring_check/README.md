@@ -365,3 +365,22 @@ matched without its title and before an alias. The person types keep titles in t
 on the engine before: the alias took the seat (MT01, MT04), or the run was refused (MT02). MT03 and MT05 are controls
 and read the same on both. All five meet their ideal graphs but MT05 on `lorem_deep`, which does not form the purchase its second sentence
 states, with or without this change. No other baseline moves.
+
+Baselines recorded on both flows with the passages on a list of names (NM73, NM74), for a run of capitals cut at a connector
+word between two names the models read. The rule is on the fan-out flows. NM60 to NM68, which run on `lorem_fan_out` on both
+beds, gain the name at the head of their list (NM62: its first mention) and meet their ideal graphs. Six more move on
+`lorem_fan_out`: EV06 and NW05 gain the first company of two, NW05 with its purchase; GS0605 gains "Sarnet Suite" and its
+offer; CR02 gains "Ombrel Murell" and its statement, on the type it has on `lorem_deep`; in TM02 the fragment "Index and
+the Tamsin" is "the Tamsin". EV53 gains "Ostrevan Corporation" and, with it, a post the sentence does not state, which
+`lorem_deep` forms too. NM74 is a control: the title is not cut, and it has too little evidence to be an entity. No other
+baseline moves.
+
+Baselines recorded on both flows with the passages on an ampersand between names (NM75 to NM78). On the engine before,
+NM76's two legal names were one company on both flows, and NM75 lost a person on both. NM75 is right on `lorem_deep` now; on
+`lorem_fan_out` it shows a known limit and still misses her. NM77 and NM78 are controls: a company whose name holds an
+ampersand reads the same. No other baseline moves.
+
+Baselines recorded on both flows with the passages on a name behind two connectives (NM79 to NM82). NM79, NM80 and NM82 fail
+on `lorem_fan_out` on the engine before, which never took the name behind "of the", "for the" or "and the" as a candidate.
+NM81 is a control: a company whose name holds "of the" stays whole. All four meet their ideal graphs. GS0605 gains
+"Nimbrel Scanner" and its offer on `lorem_fan_out`. No other baseline moves.

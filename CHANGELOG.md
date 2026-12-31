@@ -548,6 +548,18 @@
 
 ### Fixed
 
+- **Every name of a list is found on the fan-out flows.** "Boris Tannek and Anna Lorre" is one run of capitals, and only its
+  last name was a candidate: the first was lost unless the text also wrote it alone. The run is now cut at a connector word
+  where the models read a name on each side of it and none across it. A name the models read whole ("Kelmouth School of
+  Mines and Forestry"), one whose first part they read only in part ("Duke of Halden and Orvik") and the declared main
+  entity stay whole.
+- **An ampersand between two legal names parts them.** "Halden Corporation & Morvane Corporation" was one company; it is two
+  on every flow. On the discovery flows a reading no longer grows across an ampersand into a piece of a longer name: of
+  "Pia Dunlin & Boris Tannek" both people are found. Where a side ends in no legal form the name stays whole
+  ("Brask & Harvell Corporation").
+- **The name behind a capitalised post is found where "of the" stands between.** From "Director of Halden Works" the fan-out
+  flows took "Halden Works" as a candidate; from "Deputy Governor of the Halden Works" they took nothing, as the words
+  after "of" open with "the". Every connective there is now passed, so "Halden Works and the Morvane Mills" gives both too.
 - **The declared main entity is found behind a title.** Where a type keeps titles in its names (`surface_policy: whole`),
   the text's "Dr. Halvor Quenby" was not matched with the declared "Halvor Quenby": a declared alias ("Quenby") took the
   seat on a bare word that was often refused, and with no alias the run was refused although the text writes the name. The main name now also

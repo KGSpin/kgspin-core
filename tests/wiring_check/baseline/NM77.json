@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Brask & Harvell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    27
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    37,
+    55
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Brask & Harvell Corporation",
+   "predicate": "acquired",
+   "object": "Pellam Corporation",
+   "confidence": 0.9812,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

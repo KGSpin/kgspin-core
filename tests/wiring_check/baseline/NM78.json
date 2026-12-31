@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Orvik Railway & Navigation Company",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    34
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    44,
+    62
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Orvik Railway & Navigation Company",
+   "predicate": "acquired",
+   "object": "Pellam Corporation",
+   "confidence": 0.9842,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

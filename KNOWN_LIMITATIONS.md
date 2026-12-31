@@ -97,8 +97,11 @@ These are known and documented, not fixed, in this release.
   - *A name that holds a list word (`list_delimiters`: "and", "or") takes no shorter form without that word.* "Osmund and
     Lisette Moyle", one opera, stays whole, and "Lisette Moyle" or "Moyle" beside it is a second name: the words alone do
     not say whether "and" stands inside one name or between two.
-  - *Two people joined by "and" may leave only the second.* Where no detector votes for the whole of "Boris Tannek and Anna
-    Lorre", `fan_out_deep` keeps "Anna Lorre", and "Boris Tannek" only where the text also writes him alone.
+  - *Two names joined by "and" are one where a model reads them as one.* `fan_out_deep` parts "Boris Tannek and Anna Lorre"
+    only where the models read each name and none reads both together.
+  - *Two names joined by "&" may stay one.* They are parted where both end in a legal form. "Halden Works & Morvane Mills",
+    read as one company, stays whole. On the fan-out flows "Pia Dunlin & Boris Tannek" is one run, and the first person is
+    found only where the text also writes her alone.
 - **What a sentence denies or only supposes is read from its parse and a short word list.** With `precision.assertion` enabled:
   - *A question is read as a statement.* "Did Orvik acquire Harvell?" gives the acquisition.
   - *A condition with no listed word is not seen*: "agreed to acquire Harvell, subject to approval" is a planned

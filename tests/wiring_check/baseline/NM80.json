@@ -1,0 +1,76 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Edmund Treece",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    0,
+    13
+   ]
+  },
+  {
+   "name": "Orvik Trading Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    46,
+    71
+   ]
+  },
+  {
+   "name": "Pellam Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    108,
+    126
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Edmund Treece",
+   "predicate": "holds_position_at",
+   "object": "Orvik Trading Corporation",
+   "confidence": 0.918,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "title",
+     "value": "Director",
+     "raw": "Director",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Orvik Trading Corporation",
+   "predicate": "acquired",
+   "object": "Pellam Corporation",
+   "confidence": 0.9827,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Orvik Trading Corporation",
+   "predicate": "bound_leader",
+   "object": "Edmund Treece",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  }
+ ]
+}

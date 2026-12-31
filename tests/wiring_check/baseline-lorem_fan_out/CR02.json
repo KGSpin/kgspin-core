@@ -11,6 +11,15 @@
    ]
   },
   {
+   "name": "Ombrel Murell",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    48,
+    61
+   ]
+  },
+  {
    "name": "Trisken Kestrine",
    "type": "COMPANY",
    "confidence": null,
@@ -36,9 +45,32 @@
    "object": "Velquor Solvane",
    "confidence": 0.9941,
    "sources": [
+    "anchor",
     "model_proposal"
    ],
-   "support": 1,
+   "support": 2,
+   "formation": "enumeration",
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "competes",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Ombrel Murell",
+   "predicate": "competes_with",
+   "object": "Velquor Solvane",
+   "confidence": 0.9922,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "formation": "enumeration",
    "fields": [
     {
      "field": "tense",

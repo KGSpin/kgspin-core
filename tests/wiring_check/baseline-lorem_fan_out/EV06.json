@@ -1,5 +1,15 @@
 {
  "format": "kgspin-wiring-graph/1",
- "entities": [],
+ "entities": [
+  {
+   "name": "Orvik Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  }
+ ],
  "relationships": []
 }

@@ -11,14 +11,35 @@
    ]
   },
   {
-   "name": "Ostrevan Corporation and Chairman Dana Quillon",
-   "type": "CORPORATE_LEADER",
+   "name": "Ostrevan Corporation",
+   "type": "COMPANY",
    "confidence": null,
    "span": [
     0,
-    46
+    20
    ]
   }
  ],
- "relationships": []
+ "relationships": [
+  {
+   "subject": "Dana Quillon",
+   "predicate": "holds_position_at",
+   "object": "Ostrevan Corporation",
+   "confidence": 0.9798,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2,
+   "fields": [
+    {
+     "field": "title",
+     "value": "Chairman",
+     "raw": "Chairman",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
 }

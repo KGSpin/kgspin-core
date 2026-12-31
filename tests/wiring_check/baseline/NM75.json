@@ -1,0 +1,81 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Boris Tannek",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    41,
+    53
+   ]
+  },
+  {
+   "name": "Eva Novik",
+   "type": "PERSON",
+   "confidence": null,
+   "span": [
+    17,
+    26
+   ]
+  },
+  {
+   "name": "Pia Dunlin",
+   "type": "PERSON",
+   "confidence": null,
+   "span": [
+    28,
+    38
+   ]
+  },
+  {
+   "name": "Quorral Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    90,
+    109
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Boris Tannek",
+   "predicate": "holds_position_at",
+   "object": "Quorral Corporation",
+   "confidence": 0.9927,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 3,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "serves",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    },
+    {
+     "field": "title",
+     "value": "director",
+     "raw": "director",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Quorral Corporation",
+   "predicate": "bound_leader",
+   "object": "Boris Tannek",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  }
+ ]
+}
