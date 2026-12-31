@@ -36,7 +36,7 @@ more family under the agreeing-mass rule and never alone.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional, Sequence, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
 from kgspin_core.execution._cue_claim import (
     is_proper_noun_shaped, possessive_after, proper_noun_runs,
@@ -101,12 +101,15 @@ class Construction:
 def _possessed_at(text: str, at: int,
                   occupied: Sequence[Tuple[int, int]],
                   runs: Sequence[Tuple[int, int, str]],
+                  behind_title: Optional[Callable[[str], int]] = None,
                   ) -> Optional[Tuple[int, int, str, Optional[Tuple[int, int]]]]:
     """The name-shaped span starting at ``at``, or ``None``.
 
     A candidate starting exactly there wins (the longest), because birth is the
     FLOOR under detection and never a second opinion about it. Otherwise the
-    proper-noun run covering ``at``, cut to start there.
+    proper-noun run covering ``at``, cut to start there. Where that run opens on a person's title and a candidate is
+    the rest of it ("X's Chairman <Name>"), the candidate is the possessed: the run is that name again, not a second
+    person. ``behind_title`` says how far into a run its name starts (0: no title is read off).
     """
     starting = [span for span in occupied if span[0] == at and span[1] > at]
     if starting:
@@ -123,6 +126,9 @@ def _possessed_at(text: str, at: int,
     for start, end, _surface in runs:
         if start <= at < end:
             surface = text[at:end].strip()
+            named = (at + behind_title(surface), at + len(text[at:end].rstrip())) if behind_title else (at, at)
+            if named[0] > at and named in occupied:
+                return *named, text[slice(*named)], named
             if surface and is_proper_noun_shaped(surface.split()[0]):
                 return at, at + len(text[at:end].rstrip()), surface, None
     return None
@@ -131,6 +137,7 @@ def _possessed_at(text: str, at: int,
 def find_constructions(text: str,
                        possessors: Sequence[Tuple[int, int]],
                        occupied: Sequence[Tuple[int, int]] = (),
+                       behind_title: Optional[Callable[[str], int]] = None,
                        ) -> List[Construction]:
     """Every possessive / attributive construction a possessor span opens.
 
@@ -139,7 +146,7 @@ def find_constructions(text: str,
     every candidate span in the sentence. A possessor inside a LONGER candidate
     ("Google Cloud" detected whole) opens no attributive construction: the
     detectors read the adjacency as one name, and splitting it would be a
-    second opinion about detection.
+    second opinion about detection. ``behind_title`` is :func:`_possessed_at`'s.
     """
     runs = proper_noun_runs(text)
     out: List[Construction] = []
@@ -166,7 +173,7 @@ def find_constructions(text: str,
         if construction == CONSTRUCTION_ATTRIBUTIVE and any(
                 s <= a and e > b for s, e in occupied if (s, e) != (a, b)):
             continue
-        found = _possessed_at(text, gap + 1, occupied, runs)
+        found = _possessed_at(text, gap + 1, occupied, runs, behind_title)
         if found is None:
             continue
         start, end, surface, span = found

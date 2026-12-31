@@ -22,6 +22,17 @@
  ],
  "relationships": [
   {
+   "subject": "Brassvane Corporation",
+   "predicate": "bound_leader",
+   "object": "Dana Quillon",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
    "subject": "Dana Quillon",
    "predicate": "holds_position_at",
    "object": "Brassvane Corporation",

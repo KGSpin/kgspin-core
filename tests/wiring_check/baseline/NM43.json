@@ -40,6 +40,17 @@
  ],
  "relationships": [
   {
+   "subject": "Quorral Corporation",
+   "predicate": "bound_leader",
+   "object": "Tobin Rell Quarle",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
    "subject": "Tobin Rell Quarle",
    "predicate": "holds_position_at",
    "object": "Quorral Corporation",

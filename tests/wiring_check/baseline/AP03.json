@@ -1,0 +1,33 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Karnwell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    67,
+    87
+   ]
+  },
+  {
+   "name": "Ostmere Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    42,
+    61
+   ]
+  },
+  {
+   "name": "Velbrin Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    21,
+    40
+   ]
+  }
+ ],
+ "relationships": []
+}

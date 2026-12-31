@@ -1,0 +1,15 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Karnwell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    16,
+    36
+   ]
+  }
+ ],
+ "relationships": []
+}

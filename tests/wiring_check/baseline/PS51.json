@@ -1,0 +1,57 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Merrin Oakes",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    53,
+    65
+   ]
+  },
+  {
+   "name": "Velbrin Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    16,
+    35
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Merrin Oakes",
+   "predicate": "holds_position_at",
+   "object": "Velbrin Corporation",
+   "confidence": 0.9837,
+   "sources": [
+    "construction",
+    "model_proposal"
+   ],
+   "support": 2,
+   "formation": "possessive_fixed_point",
+   "fields": [
+    {
+     "field": "title",
+     "value": "Vice President",
+     "raw": "Vice President",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  },
+  {
+   "subject": "Velbrin Corporation",
+   "predicate": "bound_leader",
+   "object": "Merrin Oakes",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  }
+ ]
+}

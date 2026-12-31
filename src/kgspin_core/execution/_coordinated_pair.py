@@ -42,6 +42,12 @@ inside the first mention (the antecedent) and whose subtree holds the second
 mention. Then the gap is relational. Read from the parse, never from a word list
 (no relative pronoun is named here); a list nested INSIDE a relative clause is
 still a list, because that clause's antecedent is not its first member.
+
+NOR IS AN APPOSITION THAT NAMES THE OTHER. ``<A>, the <B> subsidiary, …`` and ``<A>, a supplier of <B>, …`` say what
+``<A>`` is, in a noun that ``<B>`` belongs to. The parse says so: a token with an ``apposition`` label whose head is
+inside the first mention, written as a common noun, and the second mention among the words that depend on it. Then the
+gap is relational. A name in apposition is still read as a list member (``<A>, <B>``: a parser gives a short list that
+label too), and so is a name reached through a conjunct or a further apposition (``<A>, a maker of tools, <B> and <C>``).
 """
 
 from __future__ import annotations
@@ -109,7 +115,8 @@ def _has_phrase(text: str, phrase: str) -> bool:
 def co_member_gap(sentence: str, first: Tuple[int, int], second: Tuple[int, int], *,
                   separators: Sequence[str], anchors: Sequence[str],
                   token_pos: Sequence[Tuple[int, int, str]],
-                  relative_clauses: Sequence[Tuple[int, int, int, int]] = ()
+                  relative_clauses: Sequence[Tuple[int, int, int, int]] = (),
+                  appositions: Sequence[Tuple[int, int, int, int, int, int]] = ()
                   ) -> Optional[str]:
     """The gap text when the two mentions are co-members, else ``None``.
 
@@ -120,7 +127,8 @@ def co_member_gap(sentence: str, first: Tuple[int, int], second: Tuple[int, int]
     anchor phrase of the predicate), and it must not open a relative clause on
     the first mention. ``relative_clauses`` is ``(antecedent_start,
     antecedent_end, clause_start, clause_end)`` per relative-clause token of the parse;
-    empty — no parse of dependencies — is the pre-fix reading.
+    empty — no parse of dependencies — is the pre-fix reading. ``appositions`` is ``(antecedent_start, antecedent_end,
+    noun_start, noun_end, word_start, word_end)`` per word that belongs to a common noun in apposition.
     """
     lo, hi = int(first[1]), int(second[0])
     if hi <= lo:
@@ -140,5 +148,9 @@ def co_member_gap(sentence: str, first: Tuple[int, int], second: Tuple[int, int]
         return None
     if any(first[0] <= a0 and a1 <= first[1] and c0 <= second[0] and second[1] <= c1
            for a0, a1, c0, c1 in relative_clauses):
+        return None
+    if any(first[0] <= a0 and a1 <= first[1] and second[0] <= w0 and w1 <= second[1]
+           and not (second[0] <= n0 and n1 <= second[1])
+           for a0, a1, n0, n1, w0, w1 in appositions):
         return None
     return " ".join(gap.split())

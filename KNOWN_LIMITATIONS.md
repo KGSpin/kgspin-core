@@ -102,6 +102,10 @@ These are known and documented, not fixed, in this release.
   - *Two names joined by "&" may stay one.* They are parted where both end in a legal form. "Halden Works & Morvane Mills",
     read as one company, stays whole. On the fan-out flows "Pia Dunlin & Boris Tannek" is one run, and the first person is
     found only where the text also writes her alone.
+  - *A person behind a title of several words may be lost on the fan-out flows.* From "Halden Corporation's Vice President
+    Anna Lorre" they take no person, and in "Senior Vice President Boris Tannek and Vice President Anna Lorre" they lose the
+    first. "Chairman Anna Lorre" is found.
+  - *"Anna Lorre of Halden Corporation" is one company on the fan-out flows where a model reads it as one.*
 - **What a sentence denies or only supposes is read from its parse and a short word list.** With `precision.assertion` enabled:
   - *A question is read as a statement.* "Did Orvik acquire Harvell?" gives the acquisition.
   - *A condition with no listed word is not seen*: "agreed to acquire Harvell, subject to approval" is a planned

@@ -1,0 +1,45 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Ostmere Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    37,
+    56
+   ]
+  },
+  {
+   "name": "Velbrin Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    12,
+    31
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Ostmere Corporation",
+   "predicate": "bound_subsidiary",
+   "object": "Velbrin Corporation",
+   "confidence": 0.9409,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Velbrin Corporation",
+   "predicate": "is_subsidiary_of",
+   "object": "Ostmere Corporation",
+   "confidence": 0.9971,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

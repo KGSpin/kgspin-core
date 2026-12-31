@@ -40,6 +40,17 @@
  ],
  "relationships": [
   {
+   "subject": "Brask Corporation",
+   "predicate": "bound_leader",
+   "object": "Orla Vennick",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
    "subject": "Orla Vennick",
    "predicate": "holds_position_at",
    "object": "Brask Corporation",
@@ -58,6 +69,17 @@
      "by": "rules:fields/relationship-fields-en@0.2.0"
     }
    ]
+  },
+  {
+   "subject": "Quorral Corporation",
+   "predicate": "bound_leader",
+   "object": "Vennick Orla",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
   },
   {
    "subject": "Vennick Orla",

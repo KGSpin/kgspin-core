@@ -40,6 +40,17 @@
  ],
  "relationships": [
   {
+   "subject": "Brask Corporation",
+   "predicate": "bound_leader",
+   "object": "John Marrow III",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
    "subject": "John Adam Marrow",
    "predicate": "holds_position_at",
    "object": "Quorral Corporation",
@@ -78,6 +89,17 @@
      "by": "rules:fields/relationship-fields-en@0.2.0"
     }
    ]
+  },
+  {
+   "subject": "Quorral Corporation",
+   "predicate": "bound_leader",
+   "object": "John Adam Marrow",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
   }
  ]
 }

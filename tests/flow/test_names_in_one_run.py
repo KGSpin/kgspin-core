@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from kgspin_core.execution._name_core import title_length
 from kgspin_core.flow import spine_bindings as sb
 from tests.flow.test_fan_out_reads_seats_as_discovery import _reads, _surfaces, run
 
@@ -15,12 +16,12 @@ def _part(family, text, surface):
     return (family, surface, "", 0.0, False, surface, {sb._AT: (at, at + len(surface))})
 
 
-def _runs(written, read, declared=()):
+def _runs(written, read, declared=(), titles=()):
     text = f"Yesterday {written} met Castrel Corporation."
     dets = [_part(sb._PROPER_RUN_FAMILY, text, written), *(_part("model", text, r) for r in read)]
     if declared:
         dets[0][6][sb._KEPT_AT] = sb._kept_names(written, sb._declared_identities(declared, LEGAL), text.index(written))
-    out = sb._split_named_parts(dets, text, ("and",), LEGAL, (), declared)[0]
+    out = sb._split_named_parts(dets, text, ("and",), LEGAL, (), declared, None, frozenset(titles))[0]
     return [d[1] for d in out if d[0] == sb._PROPER_RUN_FAMILY]
 
 
@@ -44,6 +45,37 @@ def test_a_declared_name_that_holds_a_list_word_is_whole():
     written, read = "Tannek Mills and Lorre Works", ("Tannek Mills", "Lorre Works")
     assert _runs(written, read) == ["Tannek Mills", "Lorre Works"]
     assert _runs(written, read, declared=(written,)) == [written]
+
+
+TITLES = ("chairman", "vice president", "dr")
+A, B, C = "Boris Tannek", "Anna Lorre", "Halden Corporation"
+
+
+@pytest.mark.parametrize("written, read, names", [
+    # the models read each name without its title
+    (f"Chairman {A} and Chairman {B}", (A, B), [f"Chairman {A}", f"Chairman {B}"]),
+    (f"Vice President {A} and Dr. {B}", (A, B), [f"Vice President {A}", f"Dr. {B}"]),
+    # one cut per call; the caller judges each part again
+    (f"Chairman {A} and Chairman {B} of {C}", (A, B, C), [f"Chairman {A}", f"Chairman {B} of {C}"]),
+    (f"Chairman {A} of {C}", (A, C), [f"Chairman {A}", C]),
+    # a reading across the word, a side nobody read, a title with no name behind it
+    (f"Chairman {A} of {C}", (A, C, f"{A} of {C}"), None),
+    (f"Chairman {A} of {C}", (C,), None),
+    (f"Chairman of {C}", (C,), None),
+    # with no title in front, "of" stands inside a name
+    ("Halden of Orvik", ("Halden", "Orvik"), None),
+])
+def test_a_title_in_front_is_no_part_of_the_name_the_models_read(monkeypatch, written, read, names):
+    monkeypatch.setattr(sb, "_connective_res", lambda: (None, None, frozenset({"of", "the", "and"})))
+    assert _runs(written, read, titles=TITLES) == (names or [written])
+
+
+@pytest.mark.parametrize("surface, name", [
+    ("Chairman Anna Lorre", "Anna Lorre"), ("Dr. Anna Lorre", "Anna Lorre"), ("Vice President Anna Lorre", "Anna Lorre"),
+    ("Dr. Vice President Anna Lorre", "Anna Lorre"), ("Anna Lorre", None), ("Vice Anna Lorre", None), ("Chairman", None),
+])
+def test_where_a_name_starts_behind_its_titles(surface, name):
+    assert title_length(surface, frozenset(TITLES)) == (surface.index(name) if name else 0)
 
 
 @pytest.mark.parametrize("name", ("f", "d"))

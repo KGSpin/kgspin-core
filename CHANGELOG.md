@@ -548,6 +548,18 @@
 
 ### Fixed
 
+- **A noun in apposition opens no list.** In "Halden Corporation, the Orvik Corporation subsidiary, opened a plant" the comma
+  was read as the comma of a list, so "is a subsidiary of" was refused between the two. Where the parse has a common noun in
+  apposition with the first name, and the second name belongs to that noun, the pair is now judged like any other. Names in
+  a list, and names that follow such a noun in a list ("Halden Corporation, a tools maker, Orvik Corporation and ..."), are
+  still members of it.
+- **A title makes no second person of a possessed name.** With `possessive_is_rel_marker` on, "Halden Corporation's Chairman
+  Anna Lorre" gave "Anna Lorre" and "Chairman Anna Lorre", each with the post. The person already found behind the title is
+  now the one the construction names. A type that keeps titles in its names (`surface_policy: whole`) is read as before.
+- **People behind titles are cut apart on the fan-out flows.** "Chairman Boris Tannek and Chairman Anna Lorre of Halden
+  Corporation" was cut into "Boris Tannek and Chairman Anna" and "Lorre of Halden Corporation": the models read each name
+  without its title, so the run was not seen to hold two names. A declared title in front is now passed, and behind one the
+  run is also cut at a name connective such as "of", under the same test: a name read on each side and none across.
 - **Every name of a list is found on the fan-out flows.** "Boris Tannek and Anna Lorre" is one run of capitals, and only its
   last name was a candidate: the first was lost unless the text also wrote it alone. The run is now cut at a connector word
   where the models read a name on each side of it and none across it. A name the models read whole ("Kelmouth School of

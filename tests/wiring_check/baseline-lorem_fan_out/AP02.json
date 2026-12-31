@@ -1,0 +1,45 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Dorvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    59,
+    78
+   ]
+  },
+  {
+   "name": "Karnwell Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    21,
+    41
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Dorvane Corporation",
+   "predicate": "bound_subsidiary",
+   "object": "Karnwell Corporation",
+   "confidence": 0.8941,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Karnwell Corporation",
+   "predicate": "is_subsidiary_of",
+   "object": "Dorvane Corporation",
+   "confidence": 0.9987,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

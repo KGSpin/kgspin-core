@@ -40,6 +40,28 @@
  ],
  "relationships": [
   {
+   "subject": "Brask Corporation",
+   "predicate": "bound_leader",
+   "object": "Rene Vennick",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Quorral Corporation",
+   "predicate": "bound_leader",
+   "object": "René Vennick",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
    "subject": "Rene Vennick",
    "predicate": "holds_position_at",
    "object": "Brask Corporation",

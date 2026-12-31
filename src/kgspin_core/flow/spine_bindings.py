@@ -3520,6 +3520,7 @@ def _split_runs_at_named_parts(state: FlowState, step: CompiledStep, ctx: RunCon
     legal = _legal_strip_tokens(bundle, _normalize)
     form_types = _legal_form_types(bundle)
     connectors = tuple(bundle.lists.require("list_delimiters", reader="evidence_model_ner") or ())
+    titles = _declared_titles(bundle)
     from kgspin_core.execution._mark_runs import declared_marks
     _declared_marks_ = declared_marks(_type_vocabulary(bundle))
     marks = _declared_marks_.glyphs if _declared_marks_ else ()
@@ -3576,7 +3577,7 @@ def _split_runs_at_named_parts(state: FlowState, step: CompiledStep, ctx: RunCon
                 at = part[6][_AT]
                 stretch = (at, tuple(sorted(k for k in part[6][_KEPT_AT] if at[0] <= k[0] and k[1] <= at[1])))
                 judged = [first_of[stretch]] if stretch in first_of else _split_named_parts(
-                    [part], text, connectors, legal, marks, declared, readings)[0]
+                    [part], text, connectors, legal, marks, declared, readings, titles)[0]
                 if len(judged) == 1:
                     parts += judged
                 else:
@@ -8556,6 +8557,8 @@ def _co_member_gap(sent: Mapping[str, Any], head: TypedObject, tail: TypedObject
             # The relative clauses the parse found, so a comma that opens
             # one ("<A>, of which <B> is …") is not read as a list separator
             pos_cache[("relcl", idx)] = _relative_clauses(doc)
+            # ... and the common nouns in apposition with the names each belongs to ("<A>, the <B> subsidiary")
+            pos_cache[("appos", idx)] = _appositions(doc)
         except OSError as exc:
             pos_cache[idx] = None
             _err = f"{type(exc).__name__}: {exc}"
@@ -8572,7 +8575,8 @@ def _co_member_gap(sent: Mapping[str, Any], head: TypedObject, tail: TypedObject
     return co_member_gap(str(sent["text"]), pair[0], pair[1],
                          separators=policy.separators, anchors=anchors,
                          token_pos=pos_cache[idx],
-                         relative_clauses=pos_cache.get(("relcl", idx), ()))
+                         relative_clauses=pos_cache.get(("relcl", idx), ()),
+                         appositions=pos_cache.get(("appos", idx), ()))
 
 
 def _relative_clauses(doc: Any) -> List[Tuple[int, int, int, int]]:
@@ -8590,6 +8594,26 @@ def _relative_clauses(doc: Any) -> List[Tuple[int, int, int, int]]:
             continue
         out.append((head.idx, head.idx + len(head.text),
                     subtree[0].idx, subtree[-1].idx + len(subtree[-1].text)))
+    return out
+
+
+def _appositions(doc: Any) -> List[Tuple[int, int, int, int, int, int]]:
+    """``(antecedent_start, antecedent_end, noun_start, noun_end, word_start, word_end)`` per word that depends on a
+    common noun in apposition, sentence-relative: in "<A>, a unit of <B>" the noun is "unit" and "<B>" one of its words.
+    A word behind a conjunct or another apposition belongs to that one, not to the noun."""
+    from kgspin_core.execution._cue_claim import is_proper_noun_shaped
+    dep = _parser_facts("spine_bindings._appositions").dep
+    apposition, stop = dep["apposition"], dep["apposition"] | dep["conjunct"]
+    out: List[Tuple[int, int, int, int, int, int]] = []
+    for noun in doc:
+        if getattr(noun, "dep_", "") not in apposition or is_proper_noun_shaped(noun.text):
+            continue
+        left = [c for c in noun.children if c.dep_ not in stop]
+        while left:
+            word = left.pop()
+            out.append((noun.head.idx, noun.head.idx + len(noun.head.text), noun.idx, noun.idx + len(noun.text),
+                        word.idx, word.idx + len(word.text)))
+            left += [c for c in word.children if c.dep_ not in stop]
     return out
 
 
@@ -10379,10 +10403,17 @@ _PROPER_RUN_FAMILY = "proper_run"
 _KEPT_AT = "kept_at"
 
 
+def _connective_runs() -> "re.Pattern[str]":
+    """One or more of the pack's name connectives between two words of a run ("of", "of the", "and the")."""
+    words = "|".join(sorted((re.escape(str(w)) for w in _connective_res()[2]), key=len, reverse=True))
+    return re.compile(rf"\s+(?:(?:{words})\s+)+", re.IGNORECASE)
+
+
 def _split_named_parts(detections: Sequence[Tuple[Any, ...]], text: str,
                        connectors: Sequence[str], legal_forms: frozenset,
                        mark_glyphs: Sequence[str], declared: Sequence[str],
-                       readings: Optional["_Readings"] = None
+                       readings: Optional["_Readings"] = None,
+                       titles: frozenset = frozenset()
                        ) -> Tuple[List[Tuple[Any, ...]], List[str], List[str]]:
     """A detection that glues two NAMES is born as them.
 
@@ -10408,6 +10439,8 @@ def _split_named_parts(detections: Sequence[Tuple[Any, ...]], text: str,
     **Two names in a list.** A capitals run crosses a connector word whatever stands beside it, so "<A> and <B>" is one
     run. It is cut at the word where the models read a name on each side of it and none across it
     (:meth:`_Readings.names_listed_at`). Otherwise it stays whole. A detection is not asked: a model read it as one name.
+    A declared title (``titles``) that opens the run is no part of the name the models read behind it. It also says that
+    this name is a person's, so there the run is cut at any name connective under the same test ("Chairman <A> of <B>").
 
     **An ampersand** stands inside a firm's name ("<A> & <B>", "<A> & <B> Corporation") far more often than between two
     names, so it parts only two complete legal names ("<A> Corporation & <B> Corporation"), a detection's or a run's.
@@ -10420,6 +10453,7 @@ def _split_named_parts(detections: Sequence[Tuple[Any, ...]], text: str,
     """
     if not detections:
         return list(detections), [], []
+    from kgspin_core.execution._name_core import title_length
     readings = readings or _Readings(detections, legal_forms)
     own = _declared_identities(declared, legal_forms)
     words = sorted({c.strip().lower() for c in connectors if c and c.strip()},
@@ -10473,9 +10507,10 @@ def _split_named_parts(detections: Sequence[Tuple[Any, ...]], text: str,
                     pieces, why = [(left, 0), (right, m.end())], SPAN_NAMED_CONJUNCT
                     break
         if not pieces and is_run and conj is not None:
-            for m in conj.finditer(s):
-                if not any(a < m.start() < b for a, b in kept) and readings.names_listed_at(
-                        int(at[0]), int(at[0]) + m.start(), int(at[0]) + m.end(), int(at[1])):
+            lead = title_length(s, titles)
+            for m in (*conj.finditer(s), *(_connective_runs().finditer(s) if lead else ())):
+                if m.start() > lead and not any(a < m.start() < b for a, b in kept) and readings.names_listed_at(
+                        int(at[0]) + lead, int(at[0]) + m.start(), int(at[0]) + m.end(), int(at[1])):
                     pieces, why = [(s[:m.start()], 0), (s[m.end():], m.end())], SPAN_NAMED_CONJUNCT
                     break
         if not pieces:
@@ -10835,6 +10870,14 @@ def _place_vote(index: Any, span: Tuple[int, int], section: str, text: str,
 def _declared_role_titles(lists: Any) -> List[str]:
     """The language pack's ``office_titles``; not declared is none. Core holds no title."""
     return [str(t) for t in (lists.get("office_titles", reader="_declared_role_titles") or ()) if str(t).strip()]
+
+
+def _declared_titles(bundle: Any) -> frozenset:
+    """The words written in front of a person's name: the pack's honorifics and ``office_titles``, normalised."""
+    from kgspin_core.execution._honorific_coalescence import get_bundle_honorifics
+    from kgspin_core.execution._name_core import Decorations
+    decl = Decorations.of(get_bundle_honorifics(bundle), _declared_role_titles(bundle.lists))
+    return decl.honorifics | decl.roles
 
 
 def _declared_decorations(bundle: Any, honorifics: Sequence[str]) -> Any:
@@ -22679,6 +22722,17 @@ def _possessive_fixed_points(state: FlowState, step: CompiledStep, bundle: Any, 
               **_bundle_input(_formation_key(predicate, "possessor_seat"), None))
     if not armed:
         return []
+    titles, tctx = _declared_titles(bundle), None
+
+    def _behind_title(run: str) -> int:
+        """Where the name in ``run`` starts behind the titles it opens on; 0 where the bundle keeps a title in the name."""
+        from kgspin_core.execution._name_core import title_length
+        nonlocal tctx
+        n = title_length(run, titles)
+        if not n:
+            return 0
+        tctx = tctx or _title_context(bundle, _legal_strip_tokens(bundle, _normalize), {})
+        return 0 if _title_policy([run[:n].strip()], tctx) == "whole" else n
     records: List[Dict[str, Any]] = []
     norms = _registrant_norms(protagonist, main_entity)
     found_n = born_n = refused_self = refused_gate = 0
@@ -22775,7 +22829,7 @@ def _possessive_fixed_points(state: FlowState, step: CompiledStep, bundle: Any, 
                      for rec in o.attributes.get("compound_occurrences") or () if rec.get("read_apart")}
             spans = [(sp, o) for sp, o in spans if sp not in apart]
             _occupied = sorted({s for s, _ in spans})
-            constructions = find_constructions(text, possessors, _occupied) if possessors else []
+            constructions = find_constructions(text, possessors, _occupied, _behind_title) if possessors else []
             # p22: the possessed side's looks, less any construction the possessor side already found (one rule:
             # a construction is found once, whichever side opened it)
             _have = {(c.possessor_start, c.possessor_end, c.possessed_start, c.possessed_end) for c in constructions}

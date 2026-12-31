@@ -1,0 +1,24 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Bram Tolliver",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    34,
+    47
+   ]
+  },
+  {
+   "name": "Lysa Harrow",
+   "type": "CORPORATE_LEADER",
+   "confidence": null,
+   "span": [
+    9,
+    20
+   ]
+  }
+ ],
+ "relationships": []
+}

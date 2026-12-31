@@ -125,6 +125,20 @@ def decompose(variant: str, decl: Decorations) -> NameCore:
     return NameCore(text, a, b, honorific, role, suffix, tuple(generic))
 
 
+def title_length(surface: str, titles: frozenset) -> int:
+    """How far into ``surface`` its name starts, behind the declared ``titles`` it opens on ("Dr.", "Vice President");
+    0 where it opens on none, or holds nothing else. ``titles`` are normalised, and one may be several words."""
+    toks = [(_norm_token(m.group(0)), m.start()) for m in _TOKEN.finditer(surface)]
+    longest, i = max((len(t.split()) for t in titles), default=0), 0
+    while i < len(toks):
+        n = next((n for n in range(min(longest, len(toks) - i), 0, -1)
+                  if " ".join(t for t, _at in toks[i:i + n]) in titles), 0)
+        if not n:
+            return toks[i][1]
+        i += n
+    return 0
+
+
 def leading_spans(core: str) -> List[Tuple[str, str, int]]:
     """Every (leading part, remainder, remainder offset) split of a core at a
     token boundary, longest leading part first. A remainder must open and close

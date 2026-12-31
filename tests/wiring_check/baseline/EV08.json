@@ -20,5 +20,26 @@
    ]
   }
  ],
- "relationships": []
+ "relationships": [
+  {
+   "subject": "Castrel Corporation",
+   "predicate": "is_subsidiary_of",
+   "object": "Darvale Corporation",
+   "confidence": 0.9917,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Darvale Corporation",
+   "predicate": "bound_subsidiary",
+   "object": "Castrel Corporation",
+   "confidence": 0.7765,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
 }

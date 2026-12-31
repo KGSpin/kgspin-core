@@ -45,6 +45,17 @@
    "formation": "type_signature"
   },
   {
+   "subject": "Quorral Corporation",
+   "predicate": "bound_leader",
+   "object": "Thomas Adam Quarle",
+   "confidence": 0.5,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
    "subject": "Thomas Adam Quarle",
    "predicate": "holds_position_at",
    "object": "Brask Corporation",

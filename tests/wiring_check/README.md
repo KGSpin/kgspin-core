@@ -384,3 +384,22 @@ Baselines recorded on both flows with the passages on a name behind two connecti
 on `lorem_fan_out` on the engine before, which never took the name behind "of the", "for the" or "and the" as a candidate.
 NM81 is a control: a company whose name holds "of the" stays whole. All four meet their ideal graphs. GS0605 gains
 "Nimbrel Scanner" and its offer on `lorem_fan_out`. No other baseline moves.
+
+Baselines recorded on both flows with the passages on a noun in apposition (AP01 to AP05). On the engine before, AP01 and AP02
+had no relationship on either flow: the comma was read as a list's. AP03 to AP05 are controls, two lists and an apposition that
+states no relationship of the bundle, and read the same on both. All five meet their ideal graphs. Twenty-seven existing
+baselines move on `lorem_deep`, each by a gain that its sentence states: EV08 finds its subsidiary, a known miss until now, and
+NM32, NM33, NM35 to NM41, NM43, NM44, NM46 to NM56, RF08, RF24, ST13 and ST14 ("<Name>, chief executive officer of
+<Company>, ...") gain the leader edge of a post they had. On `lorem_fan_out` EV08 moves the same way, and OF06 gains that
+"our subsidiary" is one of the main entity. No other baseline moves.
+
+Baselines recorded on both flows with the passages on a possessive before a title and a name (PS50 to PS52). On the engine
+before, PS50 on both flows and PS51 on `lorem_deep` gave a second person, title and name, with a second post. PS51 shows a known
+limit on `lorem_fan_out`, which finds no person behind a title of two words, with or without this change. PS52 is a control: a
+title alone is no person. No other baseline moves.
+
+Baselines recorded on both flows with the passages on people behind titles (NM83 to NM86). The rule is on the fan-out flows,
+where NM83, NM84 and NM85 lost people on the engine before; `lorem_deep` reads the same. NM86 is a control: a title alone is no
+person. All four meet their ideal graphs. RF33 gains its person and his post on `lorem_fan_out`. So do NT12 and NT13, the
+same sentence on two fan-out flows, and with them a post at the company that sued, at 0.3, which the sentence does not
+state. No other baseline moves.
