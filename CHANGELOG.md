@@ -554,6 +554,12 @@
 
 ### Fixed
 
+- **A list ends with the member its first joining word brings in.** In "A vies with B, C and D, and E opened the doors" the
+  second "and" was read as one more joint of the list, so E became a rival, and took part in the vote on the type of B, C
+  and D. The comma and the words of the bundle's `list_delimiters` were read as the same thing; now the item behind the
+  first of its words is the list's last. A joining word inside a name the engine has whole ("Norrick Foundry and Steel Works")
+  ends nothing. It holds for every list the engine's list reader finds: under a cue, an anchor or a colon, on rows, or under
+  none of these. The cost is a list with two joining words, "B and C and D" (see `KNOWN_LIMITATIONS.md`).
 - **A noun in apposition opens no list.** In "Halden Corporation, the Orvik Corporation subsidiary, opened a plant" the comma
   was read as the comma of a list, so "is a subsidiary of" was refused between the two. Where the parse has a common noun in
   apposition with the first name, and the second name belongs to that noun, the pair is now judged like any other. Names in

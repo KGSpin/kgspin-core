@@ -141,6 +141,49 @@ def _pieces(text: str, start: int, stop: int, connectors: Sequence[str]) -> List
     return out
 
 
+#: ``several(start, end, obj)``: is this recorded span one stretch over several names ("<A> and <B>" read as one),
+#: not one name? The caller's own rule; without it every recorded span is one name.
+Several = Callable[[int, int, Any], bool]
+
+
+class _Items(NamedTuple):
+    """One list's pieces: ``pieces[:stop]`` are its items; what stands behind ``stop`` is read only for a member that
+    re-enters on the list's own signature (:func:`_resume_after_gloss`). ``last``: the list ends with this segment."""
+    pieces: List[Tuple[int, int]]
+    stop: int
+    last: bool = False
+
+
+def _items(text: str, start: int, stop: int, connectors: Sequence[str], spans: Sequence[Tuple[int, int, Any]],
+           several: Optional[Several] = None) -> _Items:
+    """A LIST ENDS WITH THE ITEM ITS FIRST JOINING WORD BRINGS IN: in "<A>, <B> and <C>, and <D> attended" the first
+    "and" brings in <C>, so <D> belongs to the next statement. A joining word is a delimiter written with letters; a
+    mark (the comma) joins nothing. One inside a recorded name ("<Marrow and Velt Corporation>") is part of the name."""
+    pieces = _pieces(text, start, stop, connectors)
+    joined, seen = False, 0
+    for i, (a, b) in enumerate(pieces):
+        if i and not joined:
+            x = pieces[i - 1][1]                       # the delimiter that opens this piece is text[x:a]
+            joined = text[x].isalpha() and not any(
+                s <= x and a <= e and not (several is not None and several(s, e, o)) for s, e, o in spans)
+        if text[a:b].strip():
+            seen += 1
+            if joined:
+                # a segment the joining word opens ("<A>; <B>; and <C>") is the list's last
+                return _Items(pieces, i + 1, seen == 1)
+    return _Items(pieces, len(pieces))
+
+
+def _segments(text: str, start: int, connectors: Sequence[str], spans: Sequence[Tuple[int, int, Any]],
+              several: Optional[Several] = None) -> Iterable[Tuple[int, _Items]]:
+    """The ``;`` segments of a list from ``start``, up to its last: ``(segment start, its items)``."""
+    for seg in re.finditer(r"[^;]+", text[start:]):
+        items = _items(text, start + seg.start(), start + seg.end(), connectors, spans, several)
+        yield start + seg.start(), items
+        if items.last:
+            return
+
+
 #: A list piece a BIRTH refused (not instance-shaped) still stands between two
 #: separators; the chain walks past it only while it is this short — a longer
 #: piece is prose, and prose closes a list (item 1).
@@ -217,7 +260,8 @@ def _chain(text: str, pieces: Sequence[Tuple[int, int]],
            signature: bool = True,
            abbreviations: Collection[str] = (),
            lead_titles: Collection[str] = (),
-           skipped: Optional[List[Skipped]] = None) -> List[Tuple[int, int, Any]]:
+           skipped: Optional[List[Skipped]] = None,
+           ends: Optional[int] = None) -> List[Tuple[int, int, Any]]:
     """Members from consecutive pieces: each must OPEN on a recorded span; the chain
     continues only while a piece holds nothing but its member (and one
     parenthetical).
@@ -234,16 +278,22 @@ def _chain(text: str, pieces: Sequence[Tuple[int, int]],
     chain), and the skipped piece is never a member
     and births nothing (no birth on comma lists); each one is
     appended to ``skipped`` as ``(start, end, tokens)`` for the caller to ledger —
-    this module writes no ledger."""
+    this module writes no ledger. ``ends``: how many pieces the list has (:func:`_items`); None = all."""
     members: List[Tuple[int, int, Any]] = []
     covered = -1
     live = [(a, b) for a, b in pieces if text[a:b].strip()]
-    for a, b in pieces:
+    for i, (a, b) in enumerate(pieces):
         if not text[a:b].strip():
             continue                 # "; and X": the connector opened the segment
         lead = a + (len(text[a:b]) - len(text[a:b].lstrip()))
         if lead < covered:
             continue                 # inside the previous member's own span (a nested span is not a second member)
+        if ends is not None and i >= ends:
+            # the list has had its last item; only a member behind a gloss re-enters, on the list's own signature
+            if birth is not None and signature and lead not in spans_at and \
+                    not _short_inner_piece(text, (a, b), lead, live):
+                _resume_after_gloss(text, pieces, (a, b), members, spans_at, birth, live)
+            break
         hit = spans_at.get(lead)
         if hit is None and lead_titles:
             # A declared title before the member ("Chairman <Name>", "Dr. <Name>") is not prose;
@@ -377,19 +427,20 @@ def _resume_after_gloss(text: str, pieces: Sequence[Tuple[int, int]], current: T
 def members_in_region(text: str, region: int, spans: Iterable[Tuple[int, int, Any]],
                       connectors: Sequence[str],
                       birth: Optional[Birth] = None,
-                      abbreviations: Collection[str] = ()) -> List[Tuple[int, int, Any]]:
+                      abbreviations: Collection[str] = (),
+                      several: Optional[Several] = None) -> List[Tuple[int, int, Any]]:
     """The members of ONE list row: from ``region`` (after the row's own label
     colon, if any), each ``;``-segment chained exactly as a colon list's
     segments are in :func:`find_list_unit`. Sentence-relative."""
+    spans = list(spans)
     spans_at: Dict[int, Tuple[int, int, Any]] = {}
     for s, e, o in spans:
         if s not in spans_at or e > spans_at[s][1]:
             spans_at[s] = (s, e, o)
     members: List[Tuple[int, int, Any]] = []
-    for seg in re.finditer(r"[^;]+", text[region:]):
-        a, b = region + seg.start(), region + seg.end()
-        members.extend(_chain(text, _pieces(text, a, b, connectors), spans_at, birth,
-                              abbreviations=abbreviations))
+    for _at, items in _segments(text, region, connectors, spans, several):
+        members.extend(_chain(text, items.pieces, spans_at, birth, abbreviations=abbreviations,
+                              ends=items.stop))
     return members
 
 
@@ -398,16 +449,18 @@ def find_list_unit(text: str, cue_hits: Iterable[Tuple[int, int]],
                    connectors: Sequence[str],
                    birth: Optional[Birth] = None,
                    copulas: Sequence[str] = (),
-                   abbreviations: Collection[str] = ()) -> Optional[ListUnit]:
+                   abbreviations: Collection[str] = (),
+                   several: Optional[Several] = None) -> Optional[ListUnit]:
     """The cue-headed list in one sentence, or ``None``.
 
     ``cue_hits`` are ``(start, end)`` of the declared cues present;
     ``spans`` are every recorded occurrence ``(start, end, obj)``, sentence-relative.
-    A list needs two members.
+    A list needs two members, and ends with the item its first joining word brings in (:func:`_items`).
     """
     hits = sorted(cue_hits)
     if not hits:
         return None
+    spans = list(spans)
     spans_at: Dict[int, Tuple[int, int, Any]] = {}
     for s, e, o in spans:
         if s not in spans_at or e > spans_at[s][1]:
@@ -417,10 +470,9 @@ def find_list_unit(text: str, cue_hits: Iterable[Tuple[int, int]],
     if colon >= 0 and not _clause_breaks(text[first:colon], abbreviations):
         members: List[Tuple[int, int, Any]] = []
         seg_start = colon + 1
-        for seg in re.finditer(r"[^;]+", text[seg_start:]):
-            a, b = seg_start + seg.start(), seg_start + seg.end()
-            members.extend(_chain(text, _pieces(text, a, b, connectors), spans_at, birth,
-                                  abbreviations=abbreviations))
+        for _at, items in _segments(text, seg_start, connectors, spans, several):
+            members.extend(_chain(text, items.pieces, spans_at, birth, abbreviations=abbreviations,
+                                  ends=items.stop))
         if len(members) >= 2:
             return ListUnit(LIST_UNIT_COLON, seg_start, tuple(members))
         # a colon that heads no list (fewer than two members after it) is not the list's header: the cue's own
@@ -437,8 +489,8 @@ def find_list_unit(text: str, cue_hits: Iterable[Tuple[int, int]],
             if cop is not None:
                 stop = text.find(";", cop)
                 stop = len(text) if stop < 0 else stop
-                members = _chain(text, _pieces(text, cop, stop, connectors), spans_at, birth,
-                                 abbreviations=abbreviations)
+                items = _items(text, cop, stop, connectors, spans, several)
+                members = _chain(text, items.pieces, spans_at, birth, abbreviations=abbreviations, ends=items.stop)
                 if len(members) >= 2:
                     return ListUnit(LIST_UNIT_COMMA, cop, tuple(members))
         if lead not in spans_at:
@@ -450,8 +502,8 @@ def find_list_unit(text: str, cue_hits: Iterable[Tuple[int, int]],
             continue
         stop = text.find(";", lead)
         stop = len(text) if stop < 0 else stop
-        members = _chain(text, _pieces(text, lead, stop, connectors), spans_at, birth,
-                         abbreviations=abbreviations)
+        items = _items(text, lead, stop, connectors, spans, several)
+        members = _chain(text, items.pieces, spans_at, birth, abbreviations=abbreviations, ends=items.stop)
         if len(members) >= 2:
             return ListUnit(LIST_UNIT_COMMA, lead, tuple(members))
         if birth is None:
@@ -670,15 +722,17 @@ SIBLING_COLLAPSED = "sibling_collapsed"
 def find_list_units_without_cue(text: str, spans: Iterable[Tuple[int, int, Any]],
                                 connectors: Sequence[str],
                                 abbreviations: Collection[str] = (),
-                                lead_titles: Collection[str] = ()) -> List[ListUnit]:
+                                lead_titles: Collection[str] = (),
+                                several: Optional[Several] = None) -> List[ListUnit]:
     """Every enumerated list in one sentence — :func:`find_list_unit`'s colon and
     comma shapes with the cue requirement removed (schema recogniser
     ``find_list_unit_without_cue``). A colon list reads the members after the
     sentence's first colon (no clause break before it); otherwise each chain of
-    two or more recorded spans joined by ``,`` or a connector word is a unit.
+    two or more recorded spans joined by ``,`` or a connector word is a unit; each ends as a cue-headed one does.
     ``lead_titles``: declared titles a member may be written behind ("Chairman <Name>"); the member
     is the recorded span after them. Empty: byte-identical to before.
     Sentence-relative offsets; O(characters + spans)."""
+    spans = list(spans)
     spans_at: Dict[int, Tuple[int, int, Any]] = {}
     for s, e, o in spans:
         if s not in spans_at or e > spans_at[s][1]:
@@ -688,11 +742,10 @@ def find_list_units_without_cue(text: str, spans: Iterable[Tuple[int, int, Any]]
         members: List[Tuple[int, int, Any]] = []
         skipped: List[Skipped] = []
         segments: List[Tuple[int, List[Tuple[int, int, Any]], List[Skipped]]] = []
-        for seg in re.finditer(r"[^;]+", text[colon + 1:]):
-            a, b = colon + 1 + seg.start(), colon + 1 + seg.end()
+        for a, items in _segments(text, colon + 1, connectors, spans, several):
             seg_skipped: List[Skipped] = []
-            got = _chain(text, _pieces(text, a, b, connectors), spans_at,
-                         abbreviations=abbreviations, lead_titles=lead_titles, skipped=seg_skipped)
+            got = _chain(text, items.pieces, spans_at, abbreviations=abbreviations, lead_titles=lead_titles,
+                         skipped=seg_skipped, ends=items.stop)
             members.extend(got)
             skipped.extend(seg_skipped)
             segments.append((a, got, seg_skipped))
@@ -713,8 +766,9 @@ def find_list_units_without_cue(text: str, spans: Iterable[Tuple[int, int, Any]]
         stop = text.find(";", start)
         stop = len(text) if stop < 0 else stop
         skipped = []
-        members = _chain(text, _pieces(text, start, stop, connectors), spans_at,
-                         abbreviations=abbreviations, lead_titles=lead_titles, skipped=skipped)
+        items = _items(text, start, stop, connectors, spans, several)
+        members = _chain(text, items.pieces, spans_at, abbreviations=abbreviations, lead_titles=lead_titles,
+                         skipped=skipped, ends=items.stop)
         if len(members) >= 2:
             out.append(ListUnit(LIST_UNIT_COMMA, start, tuple(members), _inside(skipped, members)))
             consumed = members[-1][1]

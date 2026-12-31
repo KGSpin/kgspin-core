@@ -1,0 +1,65 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Altrine Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Halvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    29,
+    48
+   ]
+  },
+  {
+   "name": "Morrick Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    53,
+    72
+   ]
+  },
+  {
+   "name": "Quarrin Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    78,
+    97
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Altrine Corporation",
+   "predicate": "acquired",
+   "object": "Halvane Corporation",
+   "confidence": 0.9985,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Altrine Corporation",
+   "predicate": "acquired",
+   "object": "Morrick Corporation",
+   "confidence": 0.996,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

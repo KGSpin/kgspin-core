@@ -60,17 +60,6 @@
    ],
    "support": 1,
    "formation": "list_unit"
-  },
-  {
-   "subject": "Altrine Corporation",
-   "predicate": "competes_with",
-   "object": "Quarrin Corporation",
-   "confidence": 1.0,
-   "sources": [
-    "cue_claim"
-   ],
-   "support": 1,
-   "formation": "list_unit"
   }
  ]
 }

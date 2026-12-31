@@ -26614,6 +26614,16 @@ def _list_unit_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predica
                             producer=_RP.PRODUCER_CUE_CLAIM, read=read, filer_at=filer_at)
 
 
+def _several_among(spans: Iterable[Tuple[int, int, TypedObject]], canonical: Mapping[str, TypedObject]
+                   ) -> Callable[[int, int, TypedObject], bool]:
+    """``several(start, end, obj)`` for the list recogniser, over one row's ``spans``: is this a span over several
+    candidates (`_several_inside`)? Then a joining word in it ends the list, as it would between two members."""
+    def key(o: TypedObject) -> str:
+        return identity_of(canonical.get(identity_of(o), o))
+    ids = sorted((int(a), int(b), key(o)) for a, b, o in spans)
+    return lambda a, b, o: bool(_several_inside(int(a), int(b), key(o), ids, o.attributes.get(NAME_READINGS) or ()))
+
+
 def _list_unit_without_spans_over_several(
         state: FlowState, step: CompiledStep,
         unit_members: Sequence[Tuple[int, int, TypedObject, Mapping[str, Any]]],
@@ -26851,7 +26861,7 @@ def _form_list_units(state: FlowState, step: CompiledStep, bundle: Any, *,
                 text, [(h.at, h.at + len(h.spelling or h.token)) for h in score.hits],
                 spans, connectors, birth=_birth_for(sent),
                 copulas=tuple(_lists.require("copulas", reader=_rd) or ()),
-                abbreviations=_list_abbreviations(bundle))
+                abbreviations=_list_abbreviations(bundle), several=_several_among(spans, canonical))
             #: (start, end, obj, the sentence the member was written in)
             unit_members: List[Tuple[int, int, TypedObject, Mapping[str, Any]]] = []
             #: (label, row) of every labelled row of a colon-row unit
@@ -26883,9 +26893,11 @@ def _form_list_units(state: FlowState, step: CompiledStep, bundle: Any, *,
                 category_labels = row_category_labels(rows)
                 for row, region in rows:
                     row_text = str(row.get("text", ""))
-                    for a, b, o in members_in_region(row_text, region, _spans_of(row),
+                    row_spans = _spans_of(row)
+                    for a, b, o in members_in_region(row_text, region, row_spans,
                                                      connectors, birth=_birth_for(row),
-                                                     abbreviations=_list_abbreviations(bundle)):
+                                                     abbreviations=_list_abbreviations(bundle),
+                                                     several=_several_among(row_spans, canonical)):
                         unit_members.append((a, b, o, row))
                 unit_kind = LIST_UNIT_COLON_ROWS
                 if not rows:
@@ -26901,7 +26913,8 @@ def _form_list_units(state: FlowState, step: CompiledStep, bundle: Any, *,
                         spans_in = [(a, b, o) for a, b, o in _spans_of(row) if b <= cell_end]
                         for a, b, o in members_in_region(cell, 0, spans_in, connectors,
                                                          birth=_birth_for(row),
-                                                         abbreviations=_list_abbreviations(bundle)):
+                                                         abbreviations=_list_abbreviations(bundle),
+                                                         several=_several_among(spans_in, canonical)):
                             unit_members.append((a, b, o, row))
                     unit_kind = LIST_UNIT_TABLE_UNDER_HEADER
                 if len(unit_members) < 2:
@@ -27394,8 +27407,8 @@ def _index_list_units(state: FlowState, step: CompiledStep, bundle: Any, *,
             continue
         _bound_at = {(a, b): o for a, b, o in _bound_segs}
         for n, unit in enumerate(find_list_units_without_cue(text, spans, connectors,
-                                                             _list_abbreviations(bundle),
-                                                             lead_titles)):
+                                                             _list_abbreviations(bundle), lead_titles,
+                                                             several=_several_among(spans, canonical))):
             _bound_here = [(a, b, o) for a, b, o in unit.members if _bound_at.get((a, b)) is o]
             if _bound_here:
                 _mark(state, step, "list_unit", "applied",

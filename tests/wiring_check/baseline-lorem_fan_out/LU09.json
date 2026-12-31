@@ -1,0 +1,62 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Altrine Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Halvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    111,
+    130
+   ]
+  },
+  {
+   "name": "Norrick Foundry and Steel Works",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    30,
+    61
+   ]
+  },
+  {
+   "name": "Quarrin Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    63,
+    82
+   ]
+  },
+  {
+   "name": "Sorvel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    87,
+    105
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Altrine Corporation",
+   "predicate": "competes_with",
+   "object": "Norrick Foundry and Steel Works",
+   "confidence": 0.9963,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1
+  }
+ ]
+}

@@ -407,6 +407,12 @@ state. No other baseline moves.
 Baselines recorded on both flows with the passages on the two switches of a cue (LU02 to LU07, blueprint schema 6.3.56):
 `formation.list_unit_claim` arms the list a cue heads, `formation.type_signature` the pairs of a sentence. LU02 to LU05 are one
 sentence under the four combinations. On `lorem_deep` LU02 meets its ideal graph; LU03 and LU04 record the pairs' false edges,
-LU05 finds the first rival only, and LU07 records a known limit of the list, which reads the subject of a second statement as one
+LU05 finds the first rival only, and LU07 recorded a limit of the list, which read the subject of a second statement as one
 more member. On `lorem_fan_out` neither switch forms an edge by itself: a claimed list gives its members their type, and the
 edges come from the model and the anchors, so LU02 to LU05 read the same there. No other baseline moves.
+
+Baselines recorded on both flows with the passages on where a list ends (LU07 to LU14): behind the item its first joining word
+brings in. LU07 meets its ideal graph on `lorem_deep`, and so do LU08 (a comma before the joining word), LU09 (a joining word
+inside a name), LU12 ("or"), LU14 and the controls LU10 and LU11. LU13 records the cost: of "B and C and D" the list has B and C.
+On `lorem_fan_out`, where a claimed list forms no edge, the model's edges are all there is. LU14 is the same fault under an anchor:
+"A acquired B and C, and D hired a stand" gave a weak `acquired` to D on `lorem_deep`, and no longer does. No other baseline moves.

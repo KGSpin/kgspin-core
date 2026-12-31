@@ -117,10 +117,21 @@ These are known and documented, not fixed, in this release.
   - *A sentence the parser takes apart wrongly is read wrongly*, as in "The sale announced last year did not occur".
   - *Tables, headings and lists are not asked.* A marker in a header says nothing of the rows or the list below it.
   - *A plan told by a participle under a noun has no tense*: "agreed to a transaction acquiring Harvell" is kept, unmarked.
-- **A list that a cue heads ends where its names end, not where its statement ends.** With `formation.list_unit_claim` on,
-  "Altrine Corporation vies with Halvane Corporation and Morrick Corporation, and Quarrin Corporation opened the doors" makes
-  Quarrin a rival too: "and" before a name reads as one more member. The lorem passage LU07 records it. The list switch
-  forms edges on the discovery flows only; on the fan-out flows a claimed list gives its members their type and no edge.
+- **A list ends with the member its first joining word brings in.** The joining words are the words of the bundle's
+  `list_delimiters` ("and", "or", "as well as"). In "A vies with B and C, and D opened the doors" D is no rival. The cost is a
+  list written with more than one of them: "B and C and D" and "B and C, as well as D" list B and C, and D is found only if
+  another reading finds it. The lorem passage LU13 records it. A joining word inside a name ends nothing where the engine
+  has the name whole; a name it reads as two ("Marrow" and "Velt Corporation" for "Marrow and Velt Corporation") ends the list
+  there. A second statement behind the first joining word is still read as a member: in "A vies with B in the north, and D
+  supplies the paper" D is a rival.
+- **The end of a list does not bind the relation model.** The model reads each pair by itself, so a name behind the list can
+  still take an edge from it alone. In "A competes with H, M and S, and Q attended" the model may propose Q as a rival. In "A
+  acquired H, M and S, and Q attended" it may propose that A divested Q. Where a bundle's `excludes` says that `acquired` and
+  `divested` cannot both hold, the relationship listed first stands, whatever the two confidences, so a weak wrong `acquired`
+  hides such a proposal and its removal shows it. `relationships.<REL>.confidence_floor.model_proposal` is the setting that
+  judges it; a floor high enough to refuse a confident wrong proposal refuses right ones of that confidence too.
+- **On the fan-out flows a claimed list forms no edge.** `formation.list_unit_claim` gives its members their type there;
+  the edges come from the model and the anchors.
 - **Self-reference keys keep letters and digits only.** The key the `self_reference_key` setting of
   `register_doc_aliases` compares is lower-cased letters and digits, so "U.S.", "US" and "us" all have the key `us`:
   on a bundle that declares the pronoun "us" as a self-reference word, a candidate written "U.S." can resolve onto
