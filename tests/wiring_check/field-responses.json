@@ -1,6 +1,6 @@
 {
  "format": "kgspin-field-responses/1",
- "schema_version": "6.3.55",
+ "schema_version": "6.3.56",
  "_why": "Written by `python -m kgspin_core.wiring_check responses`. Each field was changed alone, from `written` to `changed_to`, and the passage's graph moved.",
  "undeclared_reads": [],
  "reads": [
@@ -218,6 +218,7 @@
   "relationships/*/formation/acquirer_clause_licence",
   "relationships/*/formation/clause_licence_weight",
   "relationships/*/formation/enumeration",
+  "relationships/*/formation/list_unit_claim",
   "relationships/*/formation/object_seat",
   "relationships/*/formation/object_typing_by_role",
   "relationships/*/formation/possessive_is_rel_marker",
@@ -1722,6 +1723,19 @@
     "~ relationship Larkspan Corporation -acquired-> Quenby Ipsum Corp (0.9977, anchor,model_proposal) -> Larkspan Corporation -acquired-> Quenby Ipsum Corp (0.9977,"
    ]
   },
+  "relationships/<REL_NAME>/formation/list_unit_claim": {
+   "passage": "LU04",
+   "flow": "lorem_deep",
+   "setting": "relationships.competes_with.formation.list_unit_claim",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:3fce941660b46320",
+   "difference": [
+    "- relationship Altrine Corporation -competes_with-> Morrick Corporation (1.0, cue_claim)",
+    "- relationship Altrine Corporation -competes_with-> Sorvel Corporation (1.0, cue_claim)"
+   ]
+  },
   "relationships/<REL_NAME>/formation/object_typing_by_role": {
    "passage": "NM25",
    "flow": "lorem_deep",
@@ -1781,6 +1795,19 @@
    "text": "sha256:3f51b81db9f4dfd0",
    "difference": [
     "- relationship Talbrin Corporation -acquired-> Orvel Corporation (0.9918, anchor,model_proposal)"
+   ]
+  },
+  "relationships/<REL_NAME>/formation/type_signature": {
+   "passage": "LU04",
+   "flow": "lorem_deep",
+   "setting": "relationships.competes_with.formation.type_signature",
+   "written": true,
+   "changed_to": false,
+   "moved": "facts",
+   "text": "sha256:3fce941660b46320",
+   "difference": [
+    "- relationship Halvane Corporation -competes_with-> Quarrin Corporation (1.0, cue_claim)",
+    "- relationship Morrick Corporation -competes_with-> Quarrin Corporation (1.0, cue_claim)"
    ]
   },
   "relationships/<REL_NAME>/precision/assertion/denial_weight": {

@@ -43,7 +43,7 @@ _VOCABULARY = {
 
 
 def _formation(**over: Any) -> Dict[str, Any]:
-    base = {"type_signature": False, "enumeration": "disabled", "subject_gate": "disabled",
+    base = {"type_signature": False, "list_unit_claim": False, "enumeration": "disabled", "subject_gate": "disabled",
             "object_typing_by_role": "disabled", "subject_coreference": "disabled",
             "possessive_is_rel_marker": False, "object_seat": "first_typed_after_trigger",
             "acquirer_clause_licence": False, "possessor_parent": False,
@@ -105,7 +105,7 @@ def build_artifact(kinds: Optional[Dict[str, Optional[str]]] = None) -> Dict[str
             "One company gains control of another.", "COMPANY", "acquired", kind="standard",
             anchors=("acquired", "purchased"),
             cues={"threshold": 1.0, "tokens": [{"token": "took over", "weight": 1.0}]},
-            formation=_formation(type_signature=True, acquirer_clause_licence=True)),
+            formation=_formation(type_signature=True, list_unit_claim=True, acquirer_clause_licence=True)),
         # trigger rule only; a symmetric pair with no cue block
         "competes_with": _predicate(
             "Two companies are rivals.", "COMPANY", "competes with", kind="cross_hub",
@@ -117,7 +117,7 @@ def build_artifact(kinds: Optional[Dict[str, Optional[str]]] = None) -> Dict[str
             cues={"threshold": 1.0, "tokens": [
                 {"token": "sells", "weight": 1.0}, {"token": "product", "weight": 0.2},
                 {"token": "clients", "weight": 0.2}]},
-            formation=_formation(type_signature=True, object_seat="typed_offerings_in_span",
+            formation=_formation(type_signature=True, list_unit_claim=True, object_seat="typed_offerings_in_span",
                                  enumeration="enabled", possessive_is_rel_marker=True,
                                  possessor_seat="subject", subject_coreference=["COMPANY"])),
         # two predicates the cue-refusal probes arm (or leave unarmed) per test

@@ -94,17 +94,17 @@ BIND_NOT_ADMITTED = "bind_not_admitted_for_cue_predicate"
 #: other declared word is the pre-sprint rule and arms nothing.
 OBJECT_SEAT_TYPED_OFFERINGS = "typed_offerings_in_span"
 
-#: Load-time refusal reason code: a cue block on a predicate that arms neither seat that
+#: Load-time refusal reason code: a cue block on a predicate that arms no seat that
 #: scores a cue vector.
 CUE_BLOCK_UNREAD = "cue_block_unread_by_any_flow"
 
-#: The ONLY two formation switches under which a cue vector is scored: the
-#: ent-first type signature (``extract_relationships_trigger`` — the signature
-#: and list-unit arms) and the rel-first claimed-span seat (``claim_spans``).
+#: The ONLY three formation switches under which a cue vector is scored: the
+#: ent-first type signature (``extract_relationships_trigger``), the cue-headed
+#: list (``list_unit_claim``) and the rel-first claimed-span seat (``claim_spans``).
 #: Every scoring read is gated by one of them on the PREDICATE, so a predicate
 #: arming neither has a ``threshold`` and ``tokens[].weight`` no flow can read,
 #: whatever flow it runs on.
-CUE_SCORING_FORMATIONS = ("type_signature", "object_seat")
+CUE_SCORING_FORMATIONS = ("type_signature", "list_unit_claim", "object_seat")
 
 
 def unread_cue_blocks(bundle: Any) -> Tuple[Tuple[str, Tuple[str, ...]], ...]:

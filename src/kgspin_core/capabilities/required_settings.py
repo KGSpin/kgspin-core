@@ -236,6 +236,7 @@ ROWS: Tuple[Row, ...] = (
     ('relationships/<REL_NAME>/formation/possessor_seat', {}),
     ('relationships/<REL_NAME>/formation/object_seat', {}),
     ('relationships/<REL_NAME>/formation/type_signature', {}),
+    ('relationships/<REL_NAME>/formation/list_unit_claim', {}),
     ('relationships/<REL_NAME>/formation/acquirer_clause_licence', {}),
     ('relationships/<REL_NAME>/formation/subject_clause_gap_tokens', {'when': {'acquirer_clause_licence': [True]}}),
     ('relationships/<REL_NAME>/formation/clause_licence_weight', {'when': {'acquirer_clause_licence': [True]}}),

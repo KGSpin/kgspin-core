@@ -2223,11 +2223,12 @@ class NativeBundle:
     def _validate_cue_blocks_have_a_scoring_seat(self) -> None:
         """Gap (b) — a ``cues`` block must be on a predicate a seam can score it on.
 
-        A cue vector (weights against a ``threshold``) is scored on exactly two
+        A cue vector (weights against a ``threshold``) is scored on exactly three
         seams, each armed on the PREDICATE: ``formation.type_signature`` (the
-        ent-first signature, ``extract_relationships_trigger``) and
+        ent-first signature, ``extract_relationships_trigger``),
+        ``formation.list_unit_claim`` (the list a cue heads) and
         ``formation.object_seat: typed_offerings_in_span`` (the claimed span,
-        ``claim_spans``). A predicate arming neither has a block no flow of any
+        ``claim_spans``). A predicate arming none has a block no flow of any
         composition can score. It used to load, and the trigger step wrote
         ``cue_block_unread_on_flow ... compiled and inert`` into every run —
         seven of the nine cue blocks of the lorem conformance artifact
@@ -2251,20 +2252,21 @@ class NativeBundle:
             f"{len(unread)} predicate(s) declare a `cues` block that no flow can "
             f"score — {CUE_BLOCK_UNREAD}:",
             *[f"relationships.{name}.cues  tokens {list(tokens)}  — "
-              f"formation.type_signature not armed, formation.object_seat is not "
+              f"formation.type_signature and formation.list_unit_claim not armed, formation.object_seat is not "
               f"{OBJECT_SEAT_TYPED_OFFERINGS!r}"
               for name, tokens in unread],
             "A cue vector is scored only by the ent-first type signature "
-            "(formation.type_signature, extract_relationships_trigger) or the "
+            "(formation.type_signature, extract_relationships_trigger), the list "
+            "a cue heads (formation.list_unit_claim) or the "
             "claimed-span seat (formation.object_seat: "
-            f"{OBJECT_SEAT_TYPED_OFFERINGS}, claim_spans). Neither is armed, so "
+            f"{OBJECT_SEAT_TYPED_OFFERINGS}, claim_spans). None is armed, so "
             "`threshold` and every `tokens[].weight` are compiled and inert on "
             "every flow: a declared lever that cannot act is a malformed bundle.",
             "Still read without them: the cue TOKENS stand as relation triggers "
             "when evidence_anchors binds a type-level negation cue, "
             "for a predicate declaring its own `negation`.",
             fix=("Fix: in the domain instance, either arm a scoring seat on the\n"
-                 "       predicate (formation.type_signature, or formation.object_seat:\n"
+                 "       predicate (formation.type_signature, formation.list_unit_claim, or formation.object_seat:\n"
                  f"       {OBJECT_SEAT_TYPED_OFFERINGS}) or remove its `cues` block, and\n"
                  "       recompile through kgspin-blueprint's generator\n"
                  "       (scripts/compiler/compile.py). Core never edits a compiled\n"

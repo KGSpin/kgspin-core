@@ -1,9 +1,9 @@
 {
   "artifact": "compiled_domain_bundle",
   "artifact_format": 5,
-  "bundle_schema_version": "6.3.55",
+  "bundle_schema_version": "6.3.56",
   "identity": {
-    "bundle_schema_version": "6.3.55",
+    "bundle_schema_version": "6.3.56",
     "name": "twowiki",
     "domain": "twowiki",
     "domain_version": "6.3.48",
@@ -1952,6 +1952,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -2052,6 +2053,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -2153,6 +2155,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -2257,6 +2260,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -2357,6 +2361,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -2457,6 +2462,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -2561,6 +2567,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -2662,6 +2669,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -2766,6 +2774,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -2866,6 +2875,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -2966,6 +2976,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -3066,6 +3077,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -3170,6 +3182,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -3270,6 +3283,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -3373,6 +3387,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -3489,6 +3504,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -3593,6 +3609,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -3694,6 +3711,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -3802,6 +3820,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -3902,6 +3921,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -4002,6 +4022,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -4104,6 +4125,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -4212,6 +4234,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -4316,6 +4339,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -4416,6 +4440,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -4516,6 +4541,7 @@
         "possessor_seat": "none",
         "object_seat": "first_typed_after_trigger",
         "type_signature": false,
+        "list_unit_claim": false,
         "acquirer_clause_licence": false,
         "possessor_parent": false,
         "structural_token_min_lower_occurrences": 3
@@ -5369,7 +5395,7 @@
     "relationships.spouse_of.timeline"
   ],
   "compile_provenance": {
-    "source_digest": "196ff6c3931f2d63",
+    "source_digest": "dacd20ba9a1453f2",
     "list_fields": {
       "files": {
         "linguistic/en-defaults@1.1.0": {

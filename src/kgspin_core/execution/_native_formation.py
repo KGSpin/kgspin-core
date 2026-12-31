@@ -70,7 +70,7 @@ FORMATION_FEATURES_C7: tuple = (
 )
 
 #: DESIGN-20260911-offers-formation-two-modes §2.2.
-#: THREE MORE, in the SAME block and for
+#: FOUR MORE, in the SAME block and for
 #: exactly decision C7's reason: they decide the same thing the four decide —
 #: which construction forms an edge for THIS predicate — and a second home
 #: would put the coverage question back out of reach.
@@ -84,10 +84,15 @@ FORMATION_FEATURES_C7: tuple = (
 #: Opt-in per predicate because the alternative (whichever predicate happens to
 #: admit the pair) is a hidden global dependency — a later predicate declaring
 #: the same pair would silently change this one.
+#: ``list_unit_claim`` — a cue that heads a list claims the whole list: its
+#: members take the object seat. It is armed apart from ``type_signature``, which
+#: pairs candidates of the right types that stand in one sentence; each may be on
+#: alone, both, or neither.
 FORMATION_FEATURES_TWO_MODES: tuple = (
     "possessive_is_rel_marker",
     "object_seat",
     "type_signature",
+    "list_unit_claim",
 )
 
 #: BR-6 (formation landing,
@@ -196,6 +201,7 @@ FORMATION_VOCABULARY: Mapping[str, Mapping[str, bool]] = {
     "object_seat": {"typed_offerings_in_span": True,
                     "first_typed_after_trigger": False},
     "type_signature": {"true": True, "false": False},
+    "list_unit_claim": {"true": True, "false": False},
     "acquirer_clause_licence": {"true": True, "false": False},
     "possessor_parent": {"true": True, "false": False},
     "structural_token_endpoint": {"true": True, "false": False},

@@ -220,8 +220,8 @@ cannot tell whether a fact depends on a field. An empty list-reader table fails 
 | `not_on_flow` | a real gap: core does not read it on the lorem flow (the entry names the step that does) |
 | `no_passage` | a real gap: the lorem bundle sets it and no passage tests it |
 
-Of the 238 behavioural fields of schema 6.3.55, 103 move a passage's graph (2 of them only a confidence), 17 are on the
-debt list and 118 are accepted without a passage of their own.
+Of the 259 behavioural fields of schema 6.3.56, 128 move a passage's graph (2 of them only a confidence), 15 are on the
+debt list and 116 are accepted without a passage of their own.
 
 - The code is the library `kgspin_core.wiring_check` (bed, coverage, reads, responses, codegraph, graph,
   score, runner, report). Another
@@ -403,3 +403,10 @@ where NM83, NM84 and NM85 lost people on the engine before; `lorem_deep` reads t
 person. All four meet their ideal graphs. RF33 gains its person and his post on `lorem_fan_out`. So do NT12 and NT13, the
 same sentence on two fan-out flows, and with them a post at the company that sued, at 0.3, which the sentence does not
 state. No other baseline moves.
+
+Baselines recorded on both flows with the passages on the two switches of a cue (LU02 to LU07, blueprint schema 6.3.56):
+`formation.list_unit_claim` arms the list a cue heads, `formation.type_signature` the pairs of a sentence. LU02 to LU05 are one
+sentence under the four combinations. On `lorem_deep` LU02 meets its ideal graph; LU03 and LU04 record the pairs' false edges,
+LU05 finds the first rival only, and LU07 records a known limit of the list, which reads the subject of a second statement as one
+more member. On `lorem_fan_out` neither switch forms an edge by itself: a claimed list gives its members their type, and the
+edges come from the model and the anchors, so LU02 to LU05 read the same there. No other baseline moves.

@@ -114,16 +114,18 @@ REL_EVIDENCE_SOURCES: Mapping[str, RelSourceSpec] = {
             "`relationships.<p>.cues` block scored: the claimed-span seat "
             "(`typed_offerings_in_span`) and the ent-first type signature "
             "(`type_signature`), which triangulates a cue with the types that "
-            "co-occur and never binds on co-occurrence alone.\n\n"
+            "co-occur and never binds on co-occurrence alone; and the list a "
+            "cue heads (`list_unit_claim`).\n\n"
             "THE CUE CONTRACT (B9).  A cue token is matched as a LITERAL, word-bounded "
             "phrase over the lower-cased sentence, with detected entity spans "
             "and proper-noun runs masked first: no tokenisation, no lemmas, no "
             "stopword stripping, no phrase-length limit, and internal spacing "
             "must match (`head to head` does not match `head-to-head`); "
             "`stem: true` makes it a word-initial prefix.  Cues are read on "
-            "exactly two seams — the claimed-span seat (`claim_spans` + "
-            "`formation.object_seat`) and the type-signature formation "
-            "(`formation.type_signature`, discovery trigger step) — and nowhere "
+            "exactly three seams — the claimed-span seat (`claim_spans` + "
+            "`formation.object_seat`), the type-signature formation "
+            "(`formation.type_signature`, discovery trigger step) and the list a "
+            "cue heads (`formation.list_unit_claim`) — and nowhere "
             "else.  The `keyword_capture` 'trigger keyword(s) matched' event "
             "counts ANCHOR hits, not cues.  Where a predicate's seats share a "
             "type, the type-signature seam orients the edge by the first cue "
@@ -145,6 +147,7 @@ REL_EVIDENCE_SOURCES: Mapping[str, RelSourceSpec] = {
         produced_by=(
             "kgspin_core/flow/spine_bindings.py::_seat_claimed_spans",
             "kgspin_core/flow/spine_bindings.py::_form_by_type_signature",
+            "kgspin_core/flow/spine_bindings.py::_form_list_units",
         ),
     ),
     SOURCE_ANCHOR: RelSourceSpec(

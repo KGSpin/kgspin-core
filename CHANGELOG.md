@@ -4,6 +4,12 @@
 
 ### Added
 
+- **`relationships.<REL>.formation.list_unit_claim` arms the list a cue heads, and `type_signature` only the pairs.** In "At
+  the fair where E hired a stand, A vies with B, C and D", the list gives A's three rivals; the pairs tie E to all three.
+  One switch, `type_signature`, armed both, and a bundle that wrote `list_unit_claim`, which its schema declares, was
+  refused at load. Now each works alone, both together, and a relationship may arm neither. The setting is written on every
+  relationship (bundle schema 6.3.56) and one without it is refused by name. Written with the value of `type_signature` it
+  extracts as before. A `cues` block on a relationship that arms the list alone is read, and is accepted at load.
 - **How a list's words are compared with the text is read from the bundle's `entry_matching` block**, one required line for
   each kind of token list (`type_anchors`, `keywords`, `stoplist`, `suppress`, `self_reference`, `negation`). The engine no
   longer fills in a `match`, a `case` or a negation cue's `position` that an entry leaves out: a bundle without a line is refused

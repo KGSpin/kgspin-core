@@ -14861,10 +14861,11 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                              or getattr(h, "anchor_span", "") or "").lower()
                          for h in hits} - {""}))
     # B9 — A DECLARED CUE
-    # BLOCK NO SEAM READS. Cues are read on exactly two seams: the ent-first
-    # type signature (`formation.type_signature`, this step) and the claimed-span
+    # BLOCK NO SEAM READS. Cues are read on exactly three seams: the ent-first
+    # type signature (`formation.type_signature`, this step), the list a cue heads
+    # (`formation.list_unit_claim`, this step) and the claimed-span
     # seat (`claim_spans` + `formation.object_seat`). A predicate that declares
-    # `cues` and arms neither on the running flow has a block nothing will ever
+    # `cues` and arms none on the running flow has a block nothing will ever
     # score — the lorem grid read it as "the cue does not match" (P84, `joined`
     # added to holds_position_at: compiled, present verbatim, matched by the
     # scorer, and never scored because no seam asked). Said once per predicate
@@ -14883,14 +14884,14 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
         if _cs is None or _pred in _said_cues:
             continue
         _said_cues.add(_pred)
-        _ts = _formation_enabled(bundle, _pred, "type_signature")
+        _here = any(_formation_enabled(bundle, _pred, f) for f in ("type_signature", "list_unit_claim"))
         _seat = _formation_enabled(bundle, _pred, "object_seat") and "claim_spans" in _flow_steps
-        if _ts or _seat:
+        if _here or _seat:
             continue
         _mark(state, step, "keyword_capture", "refused",
               f"{_pred!r} declares cue token(s) "
               f"{[t.token for t in _cs.tokens]} and arms NO seam that reads them "
-              f"on this flow: no formation.type_signature, and no claimed-span "
+              f"on this flow: no formation.type_signature, no formation.list_unit_claim, and no claimed-span "
               f"seat (formation.object_seat with a claim_spans step). The cues "
               f"are compiled and inert — nothing will score them",
               predicate=_pred, reason_code="cue_block_unread_on_flow",
@@ -26683,7 +26684,8 @@ def _form_list_units(state: FlowState, step: CompiledStep, bundle: Any, *,
     subject on final types and forms the edges, birthing and casting nothing. ``"both"`` is the pre-amendment
     walk, kept for a direct caller.
 
-    For each predicate armed with ``formation.type_signature`` and declaring cues:
+    For each predicate armed with ``formation.list_unit_claim`` and declaring cues
+    (``formation.type_signature`` arms the pairwise former, and says nothing here):
     a sentence whose cue sum CLAIMS (reaches the threshold) and whose cues head a
     list (:func:`find_list_unit`) is one unit. When no named subject-typed
     candidate stands before the cue and the predicate's
@@ -26714,7 +26716,7 @@ def _form_list_units(state: FlowState, step: CompiledStep, bundle: Any, *,
     )
 
     flagged = [name for name in sorted(bundle.relationships)
-               if _formation_enabled(bundle, name, "type_signature")
+               if _formation_enabled(bundle, name, "list_unit_claim")
                and bundle.relationships[name].cues is not None]
     if not flagged:
         return 0
@@ -26728,7 +26730,7 @@ def _form_list_units(state: FlowState, step: CompiledStep, bundle: Any, *,
     made = 0
     for predicate in flagged:
         # The list
-        # unit is gated only on what it requires (type signature + cues, `flagged`); its members are typed without
+        # unit is gated only on what it requires (`list_unit_claim` + cues, `flagged`); its members are typed without
         # any switch. `subject_coreference` now governs only whether the FILER takes the seat on the old rule; under
         # the weighted choice that is the `filer_unwritten` weight (0 = the G behaviour).
         coref_on = _formation_enabled(bundle, predicate, "subject_coreference")

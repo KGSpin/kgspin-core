@@ -117,6 +117,10 @@ These are known and documented, not fixed, in this release.
   - *A sentence the parser takes apart wrongly is read wrongly*, as in "The sale announced last year did not occur".
   - *Tables, headings and lists are not asked.* A marker in a header says nothing of the rows or the list below it.
   - *A plan told by a participle under a noun has no tense*: "agreed to a transaction acquiring Harvell" is kept, unmarked.
+- **A list that a cue heads ends where its names end, not where its statement ends.** With `formation.list_unit_claim` on,
+  "Altrine Corporation vies with Halvane Corporation and Morrick Corporation, and Quarrin Corporation opened the doors" makes
+  Quarrin a rival too: "and" before a name reads as one more member. The lorem passage LU07 records it. The list switch
+  forms edges on the discovery flows only; on the fan-out flows a claimed list gives its members their type and no edge.
 - **Self-reference keys keep letters and digits only.** The key the `self_reference_key` setting of
   `register_doc_aliases` compares is lower-cased letters and digits, so "U.S.", "US" and "us" all have the key `us`:
   on a bundle that declares the pronoun "us" as a self-reference word, a candidate written "U.S." can resolve onto

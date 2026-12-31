@@ -1,0 +1,42 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Altrine Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    19
+   ]
+  },
+  {
+   "name": "Halvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    41,
+    60
+   ]
+  },
+  {
+   "name": "Morrick Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    62,
+    81
+   ]
+  },
+  {
+   "name": "Sorvel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    86,
+    104
+   ]
+  }
+ ],
+ "relationships": []
+}

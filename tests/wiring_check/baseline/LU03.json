@@ -1,0 +1,96 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Altrine Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    53,
+    72
+   ]
+  },
+  {
+   "name": "Halvane Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    83,
+    102
+   ]
+  },
+  {
+   "name": "Morrick Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    104,
+    123
+   ]
+  },
+  {
+   "name": "Quarrin Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    18,
+    37
+   ]
+  },
+  {
+   "name": "Sorvel Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    128,
+    146
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Altrine Corporation",
+   "predicate": "competes_with",
+   "object": "Halvane Corporation",
+   "confidence": 1.0,
+   "sources": [
+    "cue_claim",
+    "model_proposal"
+   ],
+   "support": 2
+  },
+  {
+   "subject": "Halvane Corporation",
+   "predicate": "competes_with",
+   "object": "Quarrin Corporation",
+   "confidence": 1.0,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Morrick Corporation",
+   "predicate": "competes_with",
+   "object": "Quarrin Corporation",
+   "confidence": 1.0,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  },
+  {
+   "subject": "Quarrin Corporation",
+   "predicate": "competes_with",
+   "object": "Sorvel Corporation",
+   "confidence": 1.0,
+   "sources": [
+    "cue_claim"
+   ],
+   "support": 1,
+   "formation": "type_signature"
+  }
+ ]
+}

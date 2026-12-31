@@ -105,6 +105,7 @@
  "relationships/<REL_NAME>/formation/possessor_seat": "none",
  "relationships/<REL_NAME>/formation/object_seat": "first_typed_after_trigger",
  "relationships/<REL_NAME>/formation/type_signature": false,
+ "relationships/<REL_NAME>/formation/list_unit_claim": false,
  "relationships/<REL_NAME>/formation/acquirer_clause_licence": false,
  "relationships/<REL_NAME>/formation/subject_clause_gap_tokens": 4,
  "relationships/<REL_NAME>/formation/clause_licence_weight": "refuse",
