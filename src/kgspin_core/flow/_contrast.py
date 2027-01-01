@@ -13,8 +13,7 @@ wholly outside is not touched, and both keep what they are worth.
 * "... rather than Orvik Corporation's parent Pellam Corporation": that Pellam is the parent stands inside.
 
 It is asked of every reading, whichever producer formed it, at admission (:mod:`._reading_worth`). A flow that does not
-parse gives it nothing to read; the licensing window's own count of words before a trigger word
-stays there, for the trigger word alone.
+parse gives it nothing to read, and a phrase denies nothing there.
 """
 
 from __future__ import annotations
@@ -164,7 +163,7 @@ class Contrasts:
         """The relationship's phrases in the sentence; None where one stands there and nothing parses it."""
         from kgspin_core.execution._word_edges import lower_in_place, search_whole
         policy = self.at.policy(predicate)
-        if not policy.enabled or not policy.inversion_markers:
+        if not policy.inversion_markers:
             return []
         key = (int(sentence["index"]), policy.inversion_markers)
         if key not in self._read:
@@ -176,10 +175,6 @@ class Contrasts:
         if self._read[key] is None:
             self.unread.add(predicate)
         return self._read[key]
-
-    def reads(self, reading: Mapping[str, Any], predicate: str) -> bool:
-        """Is every phrase in the reading's sentences read by a parse?"""
-        return all(self.in_sentence(s, predicate) is not None for s in self.at.sentences_of(reading))
 
     def denies(self, rel: Mapping[str, Any], reading: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
         """The contrast the reading stands across, or None: the phrase, the words it introduces, and the reading's own

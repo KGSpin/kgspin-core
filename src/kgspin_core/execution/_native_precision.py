@@ -25,14 +25,14 @@ THE NEW HOME, AND WHY IT IS SHAPED THIS WAY
 ---------------------------------------------
 ``ontology.<T>.span_completion``      — per TYPE.      Entity side, at ``admit``.
 ``relationship_defaults.precision``   — every PREDICATE. Edge side, at ``bind_relationships``.
-``relationships.<REL>.precision``     — the keys in which one PREDICATE differs.
+``relationships.<REL>.precision``     — the keys in which one PREDICATE differs, of those the schema lets it write.
 
 Per type and per predicate, where the legacy home was per BUNDLE. That is the
 substantive gain and not a cosmetic one: completing ``Tensor`` to ``Tensor
-Processing Unit`` is right for an offering and wrong for a surname, and an
-inverted-cue guard that is right for ``licensed_from`` is wrong for
-``competes_with``. One global switch could only ever be correct for one of
-them, which is a second reason nobody turned it on.
+Processing Unit`` is right for an offering and wrong for a surname, and a word
+that is generic as the object of one predicate names a real endpoint of another.
+What a sentence says of its own statement (a contrast, a denial, a supposition)
+and the shape of a citation are facts of the language: those are written once.
 
 **THE ORDER IS PRESERVED**, and it is load-bearing:
 
@@ -45,9 +45,9 @@ The licensing-cue clause window refuses no pair: it lowers what one reading is w
 ``_precision_levers.apply_levers`` still owns that order. This module owns only
 WHERE THE BLOCKS COME FROM, so the two concerns cannot drift into each other.
 
-ABSENT ⇒ UNARMED ⇒ BYTE-IDENTICAL (AC-6 arm C). Every accessor returns an empty
-mapping for an artifact with no v6.3.2 blocks, every gate then reads ``False``,
-and the engine does precisely what it did before this sprint.
+NO SWITCH: "off" is said by the settings themselves. A sieve whose list is empty
+judges no edge; a contrast, a licence, a denial or a supposition whose weight is 0
+costs nothing. Every setting is written; the load refuses a bundle without one.
 """
 
 from __future__ import annotations
@@ -58,6 +58,7 @@ __all__ = [
     "HARD_BOUNDARY_CHARS",
     "PRECISION_BLOCKS",
     "SIEVE_BLOCKS",
+    "SIEVE_LISTS",
     "SPAN_COMPLETION_KEY",
     "bundle_key_for_span_completion",
     "edge_precision_block",
@@ -78,6 +79,9 @@ PRECISION_BLOCKS: tuple = (
 #: The sub-blocks that refuse a pair at the edge sieves. ``licensing_cue`` and ``assertion`` are none: they are
 #: judged per reading at admission (``flow/_reading_worth``).
 SIEVE_BLOCKS: tuple = ("generic_endpoint_sieve", "citation_shape_sieve")
+
+#: Each sieve and its list. An empty list is the sieve off.
+SIEVE_LISTS: tuple = (("generic_endpoint_sieve", "generic_noun_lexicon"), ("citation_shape_sieve", "reject_pattern"))
 
 #: The per-type entity-side key, as the schema spells it.
 SPAN_COMPLETION_KEY = "span_completion"
@@ -116,11 +120,8 @@ def edge_precision_block(bundle: Any, predicate: Optional[str],
                          block: str) -> Mapping[str, Any]:
     """One sub-block of ``relationships.<REL>.precision``, or ``{}``.
 
-    ``{}`` is what an unarmed lever reads, and every lever's master gate is
-    ``block.get("enabled", False)`` — so an artifact with no ``precision``
-    block, a predicate with none, or a predicate whose block omits this lever
-    all converge on the same unarmed answer without any of them needing a
-    special case.
+    ``{}`` is for a predicate the bundle does not hold (a model may propose one): it has no settings, and no lever
+    judges it.
     """
     if not predicate:
         return {}
@@ -129,14 +130,8 @@ def edge_precision_block(bundle: Any, predicate: Optional[str],
 
 
 def any_edge_lever_enabled(bundle: Any, predicate: Optional[str]) -> bool:
-    """Fast path: does this predicate arm ANY edge lever?
+    """Fast path: has ANY edge sieve of this predicate something to look for?
 
-    The seams call this before assembling policies. On an artifact with no
-    ``precision`` blocks it is one attribute read and one ``.get``, which is
-    what keeps "the levers exist" from costing anything on a run that does not
-    use them.
+    The seams call this before assembling policies, so sieves with empty lists cost a run nothing.
     """
-    return any(
-        bool(edge_precision_block(bundle, predicate, block).get("enabled", False))
-        for block in SIEVE_BLOCKS
-    )
+    return any(bool(edge_precision_block(bundle, predicate, block).get(key)) for block, key in SIEVE_LISTS)

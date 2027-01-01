@@ -102,7 +102,7 @@ def test_the_lever_carries_no_d1_vocabulary_of_its_own(lever, content_key, modul
     assert not offences, (
         f"{lever} carries D1 vocabulary in core: {offences}. The list is the "
         f"DOMAIN's (decision of 2026-09-07) and reaches the engine only through "
-        f"`relationships.<REL>.precision.{lever}.{content_key}`. A default here "
+        f"the precision settings (`{lever}.{content_key}`). A default here "
         f"would make every consumer inherit one customer's corpus."
     )
 
@@ -120,8 +120,8 @@ def test_the_content_defaults_empty_so_an_artifact_that_says_nothing_arms_nothin
     from _native_bundle_double import native_bundle
 
     def _Bare():
-        """An artifact that arms the lever and supplies NO content."""
-        return native_bundle(relationships={"p": {"precision": {lever: {"enabled": "enabled"}}}},
+        """An artifact whose lever has NO content."""
+        return native_bundle(relationships={"p": {"precision": {}}},
                              identity={"bundle_schema_version": "6.3.3"})
 
     if lever == "generic_endpoint_sieve":
@@ -132,7 +132,7 @@ def test_the_content_defaults_empty_so_an_artifact_that_says_nothing_arms_nothin
         assert citation.policy_from_bundle(_Bare(), "p").patterns == ()
 
 
-def test_an_armed_lever_with_no_content_is_REPORTED_not_silently_admitting():
+def test_a_lever_with_no_content_is_REPORTED_not_silently_admitting():
     """The other half of "defaults empty": it must not default QUIETLY.
 
     The v6.8 sweep measured 3 256 admitted / 0 refused and read it as a feature
@@ -147,11 +147,8 @@ def test_an_armed_lever_with_no_content_is_REPORTED_not_silently_admitting():
     from _native_bundle_double import native_bundle
 
     def _Armed():
-        return native_bundle(relationships={"p": {"precision": {
-            "generic_endpoint_sieve": {"enabled": "enabled"},
-            "licensing_cue": {"enabled": "enabled"},
-            "citation_shape_sieve": {"enabled": "enabled"},
-        }}}, identity={"bundle_schema_version": "6.3.3"})
+        return native_bundle(relationships={"p": {"precision": {}}},
+                             identity={"bundle_schema_version": "6.3.3"})
 
     reported = dict(empty_content_levers(_Armed(), "p"))
     assert reported == {lever: key for lever, key, _ in D1_LEVERS}

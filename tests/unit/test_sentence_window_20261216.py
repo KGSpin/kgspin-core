@@ -222,7 +222,7 @@ def _licence(text, subj, obj, cue):
     reading = FM.record(producer="anchor", element=FM.ANCHOR_TOKEN, reason="governance", confidence=0.3,
                         basis=FM.MEASURED, support_span=(0, len(text)), sentence_index=[0, 1], subject=at(subj),
                         object=at(obj), spans=[at(cue)])
-    return licence(reading, text, 0, LicensingWindowPolicy(enabled=True))
+    return licence(reading, text, 0, LicensingWindowPolicy(weight=None))
 
 
 def test_a_sentence_end_inside_the_stretch_is_not_a_clause_cut():

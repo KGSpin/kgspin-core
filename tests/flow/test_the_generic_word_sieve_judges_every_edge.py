@@ -19,7 +19,7 @@ def _run(flow, words):
     art = build_artifact()
     if words is not None:
         art["relationships"]["offers"]["precision"] = {
-            "generic_endpoint_sieve": {"enabled": True, "generic_noun_lexicon": words}}
+            "generic_endpoint_sieve": {"generic_noun_lexicon": words}}
     return seats.run(flow, TEXT, MAIN, art)
 
 

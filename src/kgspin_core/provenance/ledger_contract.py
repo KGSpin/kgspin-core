@@ -182,8 +182,7 @@ def input_provenance(*, bundle_key: Optional[str] = None,
 #: ``input_provenance`` gives an event ONE home, and that rule stays: the
 #: top-level ``bundle_key`` is the leaf whose CONTENT decided the event. But a
 #: decision often consults more than one TUNABLE field — the licensing window
-#: refuses on ``inversion_cues`` only because ``enabled`` armed it and only
-#: inside ``cue_window_tokens`` — and a field the decision consulted but the
+#: refuses on ``inversion_cues`` at the price ``contrast_weight`` sets — and a field the decision consulted but the
 #: event does not name is a field the exercise gate cannot see (rubric v22: 63
 #: candidates reported INSTRUMENT-BLIND-SUSPECT for exactly that reason). So the
 #: other reads travel beside the home, each with its own ``value_used``, on the

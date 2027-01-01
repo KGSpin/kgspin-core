@@ -1,9 +1,9 @@
 {
  "files": [
   {
-   "bytes": 2055498,
+   "bytes": 2056617,
    "path": "bundle/twowiki.compiled.json",
-   "sha256": "a1db4972e0d22888a75953e585033f9b0b42e50b38694629ef40e0c220c79ae0",
+   "sha256": "a2ce28cac62bdcc9168c4ffcc234167943ce903376291893652e3ca7eccf12be",
    "source": {
     "commit": "6e015a81157ea0238bb00aae6f0319645c976d38",
     "path": "examples/twowiki.compiled.json",

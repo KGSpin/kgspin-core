@@ -50,10 +50,9 @@ CONFIG — ``entity_constraints.precision_pass.generic_endpoint_sieve``
 ---------------------------------------------------------------------
 Shape adopted from a consumer's schema proposal, §3.
 
-``enabled``                              bool, default False (⇒ byte-identical parity)
 ``scope``                                str, must be ``relationship_endpoints_only``;
                                          any other value FAILS LOUD (see below)
-``generic_noun_lexicon``                 list[str] — bundle CONTENT
+``generic_noun_lexicon``                 list[str] — bundle CONTENT; empty ⇒ the sieve judges nothing
 ``policy.fire_when_all_content_tokens_generic``  bool, default True — the §1.4 conservative
                                          reading; ``false`` fires when ANY content token is generic
 ``policy.refuse_type_pairs``             list[[str, str]] — cells the sieve is armed on;
@@ -140,7 +139,6 @@ _TOKEN_SPLIT_RE = re.compile(r"[^0-9A-Za-z\-']+")
 class GenericEndpointPolicy:
     """The compiled, immutable form of the bundle's lever-2 config."""
 
-    enabled: bool = False
     lexicon: frozenset = frozenset()
     function_words: frozenset = frozenset()
     #: Empty ⇒ every type pair is armed, unless ``type_pairs_declared``.
@@ -214,8 +212,8 @@ ADMITTED = SieveVerdict(True)
 
 
 def generic_endpoint_sieve_enabled(bundle: Any, predicate: Optional[str] = None) -> bool:
-    """The lever-2 master gate — absent ⇒ OFF ⇒ byte-identical parity."""
-    return bool(_precision_block(bundle, predicate, "generic_endpoint_sieve").get("enabled", False))
+    """Does the predicate list a generic noun? With none the sieve has nothing to refuse and is not asked."""
+    return bool(_precision_block(bundle, predicate, "generic_endpoint_sieve").get("generic_noun_lexicon"))
 
 
 def _parse_type_pairs(raw: Any) -> tuple:
@@ -314,7 +312,6 @@ def policy_from_bundle(bundle: Any, predicate: Optional[str] = None) -> GenericE
     # through the list-field view; an absent field on a declared-shape bundle is refused by name
     function_words = frozenset(bundle.lists.require("function_words", reader="generic_endpoint_sieve") or ())
     return GenericEndpointPolicy(
-        enabled=bool(block.get("enabled", False)),
         lexicon=_as_frozenset(block.get("generic_noun_lexicon")),
         function_words=frozenset(str(w).lower() for w in function_words),
         type_pairs=_parse_type_pairs(policy_block.get("refuse_type_pairs")),
@@ -423,12 +420,10 @@ def admit_relationship(
 ) -> SieveVerdict:
     """Admit or refuse a relationship on generic-endpoint grounds.
 
-    Returns :data:`ADMITTED` unchanged whenever the sieve is off, unarmed on
-    this type pair, or finds no generic endpoint — so a caller that always
-    consults it is byte-identical to one that never did while the flag is
-    off.
+    Returns :data:`ADMITTED` unchanged whenever the lexicon is empty, the
+    sieve is unarmed on this type pair, or it finds no generic endpoint.
     """
-    if not policy.enabled or not policy.lexicon:
+    if not policy.lexicon:
         return ADMITTED
 
     require_all = policy.fire_when_all_content_tokens_generic

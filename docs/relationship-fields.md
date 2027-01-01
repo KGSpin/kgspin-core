@@ -148,7 +148,7 @@ gets a date.
   alone writes no tense: "A joined B" begins a role that still holds. "A acquired B in 2019" is past from its date
   when a document date (`--document-date`) is given, and has no tense without one. An ended role is kept, marked
   past. The tense reader never decides whether an edge is admitted: a bundle's
-  `relationships.<REL>.precision.assertion` does that, before, for what a sentence denies or only supposes.
+  `relationship_defaults.precision.assertion` does that, before, for what a sentence denies or only supposes.
 
 ## The mentions record
 

@@ -43,9 +43,8 @@ THE ORDER IS LOAD-BEARING
 The licensing cue is not in this order: it refuses no pair. It is judged per reading at admission
 (``flow/_reading_worth``).
 
-Every lever is independently flag-gated and every gate defaults OFF, so a
-bundle that opts into none of them pays four dict lookups and gets
-byte-identical behavior.
+A sieve with an empty list has nothing to refuse and is not asked, so a bundle
+that lists nothing pays the lookups and no more.
 
 THE SECOND SEAM: PAIRWISE PREDICATE EXCLUSION (2026-09-06)
 ----------------------------------------------------------
@@ -60,7 +59,7 @@ different shape. The mechanism itself lives in
 owns only the read of the spec off the bundle and the C0b trace of the drops.
 
 It has NO ``precision_pass`` flag, deliberately, and that is not an oversight:
-the four levers above are core-invented heuristics that a domain opts into,
+the levers above are core-invented heuristics whose content a domain supplies,
 while ``excludes`` is DECLARED CONTENT in the compiled artifact. A declared
 lever acts (the determinism doctrine); an empty list is the off switch and
 is an exact identity.
@@ -165,11 +164,11 @@ def any_lever_enabled(bundle: Any, predicate: Optional[str] = None,
 #: is "the levers were never given anything to do", and NOTHING IN THE RUN SAID
 #: WHICH.
 #:
-#: So an ARMED lever with EMPTY content announces itself, once per run per
-#: predicate, and the seam ledgers it as `lexicon_empty`. It still admits — the
-#: alternative, refusing on an empty list, would refuse everything — but it
-#: never admits SILENTLY again. "Armed and empty" and "armed and satisfied" are
-#: different facts about a run and they must not produce the same ledger.
+#: So a lever with EMPTY content announces itself, once per run per
+#: predicate, and the seam ledgers it as `lexicon_empty`. An empty list is how a
+#: bundle switches the lever off; "nothing to look for" and "looked and found
+#: nothing" are different facts about a run and they must not produce the same
+#: ledger.
 #: The LEAF coordinate a refusal names.
 #:
 #: The seam used to stamp `relationships.<REL>.precision`, the SUBTREE ROOT, on
@@ -187,17 +186,10 @@ def any_lever_enabled(bundle: Any, predicate: Optional[str] = None,
 REFUSAL_LEAF_KEYS: dict = {
     "generic_endpoint": "generic_endpoint_sieve.generic_noun_lexicon",
     "citation_shape": "citation_shape_sieve.reject_pattern",
-    # `no_licensing_cue` and `cross_clause` are decided before any
-    # inversion cue or cue window is looked at — the first by the cue list
-    # (the formation's own anchor tokens), the second by clause
-    # sharing alone. The schema declares no clause-boundary leaf, so the one
-    # TUNABLE whose change can move either refusal is the lever's switch.
-    # Naming `cue_window_tokens` here sent round 13 to sweep a window that
-    # cannot reach a cross-clause refusal.
-    "no_licensing_cue": "licensing_cue.enabled",
-    "inverted_licensing_cue": "licensing_cue.inversion_cues",
+    # each of the two ways to lose a licence has a setting of its own
+    "no_licensing_cue": "licensing_cue.require_cue_in_clause",
     "contrast_denied": "licensing_cue.inversion_cues",
-    "cross_clause": "licensing_cue.enabled",
+    "cross_clause": "licensing_cue.refuse_cross_clause",
 }
 
 
@@ -218,21 +210,12 @@ LEVER_CONTENT_KEYS: tuple = (
 
 
 def empty_content_levers(bundle: Any, predicate: Optional[str] = None) -> tuple:
-    """Armed edge levers whose CONTENT list is empty, as ``(lever, key)`` pairs.
-
-    Cheap by construction: it asks each lever's own master gate first, so a
-    predicate that arms nothing pays three dict lookups. A lever that is NOT
-    armed is not reported — an empty list on a disarmed lever is not a defect,
-    it is a domain that did not opt in.
-    """
+    """The levers whose CONTENT list is empty, as ``(lever, key)`` pairs."""
     from ._native_precision import edge_precision_block
 
     out = []
     for lever, content_key in LEVER_CONTENT_KEYS:
-        block = edge_precision_block(bundle, predicate, lever)
-        if not block.get("enabled", False):
-            continue
-        content = block.get(content_key)
+        content = edge_precision_block(bundle, predicate, lever).get(content_key)
         if isinstance(content, (str, bytes)):
             content = [content] if str(content).strip() else []
         if not content:

@@ -13,16 +13,15 @@ each at a weight the bundle declares:
 * ``contrast``: the reading stands across a contrast ("rather than", "instead of"), its parts partly among the words
   the phrase introduces and partly not (:mod:`._contrast`). Asked of every reading.
 * ``licensing_cue``: a declared trigger word formed the reading and does not license it: the word and both endpoints do
-  not stand in one clause (:func:`licence`). In a flow with no parse, where no contrast can be read, a contrast phrase
-  right before the word costs it the licence too. A reading no trigger word
-  formed (a model's, an LLM's, a possessive, two types in one sentence) has no licence to lose.
+  not stand in one clause (:func:`licence`). A reading no trigger word
+  formed (a model's, an LLM's, a possessive, two types in one sentence) has no licence to lose. A weight of 0 asks nothing.
 * ``clause_licence``: the clause the reading stands in gives the relationship another subject, or its object to another
   statement. Read of every reading but the anchor's own, which seated its subject by that rule.
 * ``contradictor``: a declared contradictor stands among the words that join the reading's names, or hangs on one of
   them (:mod:`._contradictors`). Where no parse can say so, one anywhere in the sentences of its support counts.
 * ``sentence_distance``: how many sentences its support crosses.
 
-The two licences take the reading to 0 where the bundle declares no weight for them. A list member stands where its
+The two licences take the reading to 0 where the bundle writes ``refuse`` for their weight. A list member stands where its
 list's header stands (the record's ``list_cue_at``), in the header's clause and in the header's sentence.
 
 A reading something took to 0 adds nothing and reaches no floor, a floor of 0 included.
@@ -58,20 +57,16 @@ def _sb() -> Any:
     return spine_bindings
 
 
-def licence(reading: Mapping[str, Any], text: str, start: int, policy: Any, contrasts_read: bool = False
-            ) -> Optional[str]:
+def licence(reading: Mapping[str, Any], text: str, start: int, policy: Any) -> Optional[str]:
     """Why a trigger-formed reading loses its licence, or None where it keeps it (or has none to lose).
 
     Read at the reading's own words: its trigger and both endpoints stand in one clause of ``text`` (which starts at the
-    document offset ``start``), and no inversion cue stands right before the trigger; that last test is only for a text
-    whose contrasts no parse reads (``contrasts_read``: :mod:`._contrast` has judged them). An endpoint nothing wrote
-    stands with the other one. One licensed trigger word is enough."""
+    document offset ``start``). An endpoint nothing wrote stands with the other one. One licensed trigger word is
+    enough. Not asked where its loss costs nothing."""
     from kgspin_core.execution import _licensing_clause_window as W
-    from kgspin_core.execution._word_edges import lower_in_place
-    if not policy.enabled or reading["formation_reason"]["element"] not in TRIGGER_ELEMENTS or not text:
+    if not policy.asks_licence or reading["formation_reason"]["element"] not in TRIGGER_ELEMENTS or not text:
         return None
     clauses = W.split_clauses(text, policy)
-    low = lower_in_place(text)
 
     def clause(at: int) -> Optional[Span]:
         return next(((a, b) for a, b in clauses if a <= at - start < b), None)
@@ -80,15 +75,11 @@ def licence(reading: Mapping[str, Any], text: str, start: int, policy: Any, cont
             [clause(int(span[0])) for span in reading["endpoint_spans"].values() if span])
     if len(set(ends)) > 1 and policy.refuse_cross_clause:
         return W.CROSS_CLAUSE_REASON
-    why = W.NO_LICENSING_CUE_REASON if policy.require_cue_in_clause else None
     for span in reading["element"]["spans"]:
         here = clause(int(span[0]))
-        if here is None or (ends and here not in ends):
-            continue
-        if contrasts_read or W.is_inverted(low[here[0]:here[1]], int(span[0]) - start - here[0], policy) is None:
+        if here is not None and (not ends or here in ends):
             return None
-        why = W.INVERTED_CUE_REASON
-    return why
+    return W.NO_LICENSING_CUE_REASON if policy.require_cue_in_clause else None
 
 
 class Text:
@@ -156,8 +147,8 @@ class Judge:
         self._clause = sb._clause_licence_reader(state, bundle, predicates)
 
     def weights_against(self, predicate: str) -> Dict[str, Optional[float]]:
-        """The declared weight of each term; None for a licence the bundle gives no weight,
-        which takes the reading to 0."""
+        """The declared weight of each term; None for a licence whose weight is ``refuse``, which takes the reading
+        to 0."""
         spec = self._sb._seat_spec_of(self.bundle, predicate)
         said, window = self.assertions.policy(predicate), self.at.policy(predicate)
         return {DENIAL: said.denial_weight, SPECULATION: said.speculation_weight,
@@ -183,8 +174,7 @@ class Judge:
             across = self.contrasts.denies(rel, reading)
             if across is not None:
                 out[CONTRAST] = 1, across
-            why = licence(reading, self.at.text[start:end], start, self.at.policy(predicate),
-                          self.contrasts.reads(reading, predicate))
+            why = licence(reading, self.at.text[start:end], start, self.at.policy(predicate))
             if why is not None:
                 out[LICENSING] = 1, why
             if self._clause is not None and reading["formation_reason"]["element"] != _FM.ANCHOR_TOKEN:

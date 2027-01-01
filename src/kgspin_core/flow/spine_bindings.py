@@ -197,7 +197,6 @@ from kgspin_core.execution._coordinated_pair import COORDINATED_MEMBERS, NESTED_
 from kgspin_core.execution import _name_readings
 from kgspin_core.execution._name_readings import NAME_READINGS
 from kgspin_core.execution._precision_levers import (
-    LEVER_CONTENT_KEYS as _LEVER_CONTENT_KEYS,
     refusal_bundle_key as _refusal_bundle_key,
 )
 from kgspin_core.flow import document_names as _document_names, protagonist as _protagonist
@@ -17674,25 +17673,11 @@ def _formation_spans(obj: TypedObject) -> List[Tuple[int, int]]:
 
 
 def _armed_precision_leaves(bundle: Any, predicate: Optional[str]) -> List[Tuple[str, Any]]:
-    """The LEAF coordinate and content of every armed edge lever.
+    """The coordinate and content of every edge sieve that has something to look for."""
+    from kgspin_core.execution._native_precision import SIEVE_LISTS, edge_precision_block
 
-    Reads only what the lever's own master gate already reads, so a predicate
-    that arms nothing pays three dict lookups — the same budget
-    ``empty_content_levers`` keeps, and for the same reason: an admitting event
-    must not cost more than the admission.
-    """
-    from kgspin_core.execution._native_precision import SIEVE_BLOCKS, edge_precision_block
-
-    out: List[Tuple[str, Any]] = []
-    for lever, content_key in _LEVER_CONTENT_KEYS:
-        if lever not in SIEVE_BLOCKS:
-            continue
-        block = edge_precision_block(bundle, predicate, lever)
-        if not block.get("enabled", False):
-            continue
-        out.append((bundle.precision_key(predicate, f"{lever}.{content_key}"),
-                    block.get(content_key)))
-    return out
+    return [(bundle.precision_key(predicate, f"{lever}.{key}"), content) for lever, key in SIEVE_LISTS
+            if (content := edge_precision_block(bundle, predicate, lever).get(key))]
 
 
 #: The number of characters of the anchor sentence a relationship producer
@@ -17737,58 +17722,21 @@ ALIAS_DESIGNATION_AMBIGUOUS: str = "designation_ambiguous"
 
 def _announce_levers(state: FlowState, step: CompiledStep, bundle: Any, predicate: Optional[str],
                      levers: Collection[str], announced: set, at: Mapping[str, Any]) -> None:
-    """Of ``levers``, say once per run which this relationship arms with nothing to look for, and which it declares
-    switched off."""
-    from kgspin_core.execution._native_precision import edge_precision_block
+    """Of ``levers``, say once per run which have an empty list for this relationship.
+
+    "Nothing to look for" and "looked and found nothing" look the same in the output; this event is the difference."""
     from kgspin_core.execution._precision_levers import empty_content_levers
 
-    # === F1 CONTENT · AN ARMED LEVER WITH AN EMPTY LIST SAYS SO ===
-    #
-    # The levers' lists are DOMAIN vocabulary, tuned
-    # like a stoplist. v6.3.2 shipped the SWITCHES and left the CONTENT behind,
-    # and a sieve with an empty lexicon admits everything — the v6.8 sweep
-    # measured 3 256 admitted and 0 refused across every passage, three levers
-    # that never once reached a refusing branch. That reads as "the levers do
-    # nothing"; the truth was "the levers were never given anything to do", and
-    # NOTHING IN THE RUN SAID WHICH.
-    #
-    # It still admits — refusing on an empty list would refuse everything — but
-    # it never admits SILENTLY again. Once per run per predicate per lever,
-    # because a lever armed on six predicates is six declarations and one event
-    # would name only one of them.
     for _lever, _content_key in empty_content_levers(bundle, predicate):
         if _lever not in levers or (predicate, _lever) in announced:
             continue
         announced.add((predicate, _lever))
         _mark(state, step, "precision_lever", "no_op",
-              f"{predicate!r} arms the {_lever} lever and its "
-              f"{_content_key!r} is EMPTY, so it can refuse nothing and "
-              f"admits every edge it sees. An armed lever with no content "
-              f"and a satisfied lever look identical in the output; this "
-              f"event is the difference. The list is DOMAIN vocabulary "
-              f"— supply it in the instance, or "
-              f"disarm the lever",
+              f"the {_content_key!r} that {predicate!r} reads is empty, so {_lever} has nothing to look for on this run",
               predicate=predicate, **at,
               reason_code="lexicon_empty", lever=_lever,
               **_bundle_input(
                   bundle.precision_key(predicate, f"{_lever}.{_content_key}"), []))
-
-    # A DECLARED-AND-DISARMED lever reads its switch: the value is what kept
-    # the lever out of this edge's judgement. Once per run per predicate.
-    for _lever in levers:
-        _block = edge_precision_block(bundle, predicate, _lever)
-        if "enabled" not in _block or _block.get("enabled"):
-            continue
-        if (predicate, _lever, "disabled") in announced:
-            continue
-        announced.add((predicate, _lever, "disabled"))
-        _mark(state, step, "precision_lever", "no_op",
-              f"{predicate!r} declares the {_lever} lever DISARMED, so it judges "
-              f"no edge of this predicate on this run",
-              predicate=predicate, **at,
-              reason_code="lever_disabled", lever=_lever,
-              **_bundle_input(
-                  bundle.precision_key(predicate, f"{_lever}.enabled"), False))
 
 
 def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
@@ -17822,17 +17770,12 @@ def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
     ledger reads the same whichever seam ran it.
 
     THE ORDER IS PRESERVED and it is load-bearing (see ``_precision_levers``):
-    the empty-content announcements first — unconditionally, before the arm
-    check, because an armed lever with an empty list is a fact about the
+    the empty-list announcements first, because an empty list is a fact about the
     ARTIFACT and must be said on a run where nothing refuses — then span
     completion, generic endpoint, citation shape. The
     licensing cue refuses no pair: it is judged per reading at admission.
 
-    THE READ KEYS (read-key instrumentation). Every decision event names, beside
-    the leaf that decided it, the lever SWITCHES that armed it
-    (``<lever>.enabled``). A lever the predicate declares and
-    DISARMS reads its switch too: once per run per predicate per lever, as an
-    ``entered`` record (``lever_disabled``).
+    Every decision event names the list that decided it.
     """
     from kgspin_core.execution._native_precision import SIEVE_BLOCKS, any_edge_lever_enabled
     from kgspin_core.execution._precision_levers import apply_levers
@@ -17848,9 +17791,6 @@ def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
 
     _announce_levers(state, step, bundle, predicate, SIEVE_BLOCKS, announced_empty, _at)
 
-    def _switch(lever: str) -> Tuple[str, Any]:
-        return (bundle.precision_key(predicate, f"{lever}.enabled"), True)
-
     if not any_edge_lever_enabled(bundle, predicate):
         return None
 
@@ -17864,10 +17804,6 @@ def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
         predicate=predicate,
     )
     if not _outcome.admitted:
-        _refusal_key = _refusal_bundle_key(bundle, predicate, _outcome.refusal)
-        _lever_of = _REFUSAL_LEVER.get(str(_outcome.refusal))
-        _refusal_switch = (_switch(_lever_of) if _lever_of
-                           and _switch(_lever_of)[0] != _refusal_key else (None, None))
         _mark(state, step, "precision_lever", "refused",
               f"{predicate!r} {subject_text!r} -> "
               f"{object_text!r} refused by the "
@@ -17890,13 +17826,8 @@ def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
               # at once, which answers a different question from the
               # one 1.3 was added for.
               **_bundle_input(
-                  _refusal_key,
-                  # A refusal named by its switch (no content leaf decides
-                  # it) quotes the switch's value; the matched cue,
-                  # if any, travels as context.
-                  True if _refusal_key.endswith(".enabled") else _outcome.matched,
-                  precision_block=dict(_rel_precision(bundle, predicate)),
-                  **_reads(_refusal_switch)))
+                  _refusal_bundle_key(bundle, predicate, _outcome.refusal), _outcome.matched,
+                  precision_block=dict(_rel_precision(bundle, predicate))))
         return _outcome
     # The ADMITTING side. One event per ARMED lever, each
     # naming its own leaf: "which documents did the generic-endpoint sieve
@@ -17904,36 +17835,15 @@ def _sieve_edge(state: FlowState, step: CompiledStep, bundle: Any, *,
     # unanswerable while a single event named the subtree root. The
     # cardinality is bounded by the three levers, and only for edges that
     # reached here.
-    _armed_leaves = _armed_precision_leaves(bundle, predicate)
-    for _leaf_key, _leaf_value in _armed_leaves:
+    for _leaf_key, _leaf_value in _armed_precision_leaves(bundle, predicate):
         _lever = _leaf_key.rsplit('.', 2)[-2]
         _mark(state, step, "precision_lever", "applied",
               f"{predicate!r} cleared the armed "
               f"{_lever} lever",
               predicate=predicate, **_at,
               reason_code="admitted",
-              **_bundle_input(_leaf_key, _leaf_value,
-                              **_reads(_switch(_lever))))
-    if not _armed_leaves:
-        # Armed by a lever this map has no content leaf for. The block is what decided it and
-        # the block is what the event names.
-        _mark(state, step, "precision_lever", "applied",
-              f"{predicate!r} cleared every armed precision lever",
-              predicate=predicate, **_at,
-              reason_code="admitted",
-              **_bundle_input(
-                  f"relationships.{predicate}.precision",
-                  dict(_rel_precision(bundle, predicate))))
+              **_bundle_input(_leaf_key, _leaf_value))
     return None
-
-
-#: The edge lever each precision refusal reason belongs to, so a refusal event
-#: can name the SWITCH that armed the lever that spoke (read-key
-#: instrumentation).
-_REFUSAL_LEVER: Dict[str, str] = {
-    "generic_endpoint": "generic_endpoint_sieve",
-    "citation_shape": "citation_shape_sieve",
-}
 
 
 def _list_abbreviations(bundle: Any) -> frozenset:
@@ -19228,27 +19138,23 @@ ONE_EDGE_PER_TRIPLE = "one_edge_per_triple"
 def _record_terms(state: FlowState, step: CompiledStep, bundle: Any, rel: Mapping[str, Any],
                   judged: Sequence[_RW.Judged], judge: _RW.Judge, announced: set) -> None:
     """What spoke against the readings of one edge, in the ledger: one event per term and reason, naming each reading it
-    lowered; and, where the relationship's licensing cue is armed, the readings that kept their licence."""
+    lowered; and, where a lost licence costs something, the readings that kept theirs."""
     predicate = str(rel.get("predicate") or "")
     who = {"predicate": predicate, "subject": rel.get("subject"), "object": rel.get("object")}
     named = f"{predicate!r} {rel.get('subject')!r} -> {rel.get('object')!r}"
     base = f"relationships.{predicate}"
     policy = judge.at.policy(predicate)
     _announce_levers(state, step, bundle, predicate, ("licensing_cue",), announced, {})
-    looked = ((bundle.precision_key(predicate, "licensing_cue.cue_window_tokens"), policy.inversion_lookback_tokens)
-              if policy.inversion_markers else (None, None))
-    switch = (bundle.precision_key(predicate, "licensing_cue.enabled"), True)
-    if policy.enabled:
+    if policy.asks_licence:
         kept = [j.record_of() for j in judged if j.record is not None and not {_RW.CONTRAST, _RW.LICENSING} & j.against.keys()
                 and j.record["formation_reason"]["element"] in _RW.TRIGGER_ELEMENTS]
         if kept:
-            # the window is looked through only for a reading whose contrasts no parse read
-            windowed = any(j.record is not None and not judge.contrasts.reads(j.record, predicate) for j in judged)
             _mark(state, step, "precision_lever", "applied",
                   f"{named}: {len(kept)} reading(s) a trigger formed are licensed by it", **who, readings=kept,
                   reason_code="admitted",
-                  **_bundle_input(bundle.precision_key(predicate, "licensing_cue.inversion_cues"), list(policy.inversion_markers),
-                                  **_reads(switch, looked if windowed else (None, None))))
+                  **_bundle_input(bundle.precision_key(predicate, "licensing_cue.refuse_cross_clause"), policy.refuse_cross_clause,
+                                  **_reads((bundle.precision_key(predicate, "licensing_cue.require_cue_in_clause"),
+                                            policy.require_cue_in_clause))))
     found: Dict[Tuple[str, str], List[_RW.Judged]] = {}
     for j in judged:
         for term, why in j.why.items():
@@ -19265,23 +19171,19 @@ def _record_terms(state: FlowState, step: CompiledStep, bundle: Any, rel: Mappin
             words = said_by.denial_words if term == _RW.DENIAL else said_by.speculation_words
             _mark(state, step, "assertion", "applied", said, **who, readings=readings, marker=why, reason_code=reason,
                   **_bundle_input(bundle.precision_key(predicate, f"{at}.{term}_weight"), by, **_reads(
-                      (bundle.precision_key(predicate, f"{at}.enabled"), True),
                       (bundle.precision_key(predicate, f"{at}.{term}_words"), list(words)),
                       (bundle.precision_key(predicate, f"{at}.marker_links"), said_by.marker_links),
                       (bundle.precision_key(predicate, f"{at}.statement_links"), said_by.statement_links))))
         elif term == _RW.CONTRAST:
             _mark(state, step, "precision_lever", "applied", said, **who, readings=readings, contrast=why, reason_code=reason,
                   **_bundle_input(_refusal_bundle_key(bundle, predicate, reason), list(policy.inversion_markers),
-                                  **_reads(switch, (bundle.precision_key(predicate, "licensing_cue.contrast_weight"),
-                                                    policy.contrast_weight))))
+                                  **_reads((bundle.precision_key(predicate, "licensing_cue.contrast_weight"),
+                                            policy.contrast_weight))))
         elif term == _RW.LICENSING:
-            key = _refusal_bundle_key(bundle, predicate, reason)
-            read = switch if key != switch[0] else (None, None)
             weight = ((bundle.precision_key(predicate, "licensing_cue.weight"), policy.weight) if policy.weight is not None
                       else (None, None))
             _mark(state, step, "precision_lever", "applied", said, **who, readings=readings, reason_code=reason,
-                  **_bundle_input(key, True if key == switch[0] else list(policy.inversion_markers),
-                                  **_reads(read, looked if reason == "inverted_licensing_cue" else (None, None), weight)))
+                  **_bundle_input(_refusal_bundle_key(bundle, predicate, reason), True, **_reads(weight)))
         elif term == _RW.CLAUSE_LICENCE:
             at = why[1]
             where = ({"sentence_index": at[0], "licensed": sorted(at[1])} if reason == AGENT_UNLICENSED else

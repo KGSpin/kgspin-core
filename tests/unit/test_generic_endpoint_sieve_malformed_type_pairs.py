@@ -7,7 +7,7 @@ from kgspin_core.execution import _generic_endpoint_sieve as sieve
 
 
 def _policy(monkeypatch, pairs):
-    block = {"enabled": True, "generic_noun_lexicon": ["platform"], "policy": {"refuse_type_pairs": pairs}}
+    block = {"generic_noun_lexicon": ["platform"], "policy": {"refuse_type_pairs": pairs}}
     monkeypatch.setattr(sieve, "_precision_block", lambda bundle, predicate, name: block)
     bundle = SimpleNamespace(lists=SimpleNamespace(require=lambda *a, **k: ()))
     return sieve.policy_from_bundle(bundle, "uses")

@@ -1,6 +1,6 @@
 {
  "format": "kgspin-field-responses/1",
- "schema_version": "6.3.56",
+ "schema_version": "6.3.57",
  "_why": "Written by `python -m kgspin_core.wiring_check responses`. Each field was changed alone, from `written` to `changed_to`, and the passage's graph moved.",
  "undeclared_reads": [],
  "reads": [
@@ -1340,18 +1340,6 @@
     "+ relationship Castrel Corporation -competes_with-> Orvik Corporation (0.3, anchor) [tense=present]"
    ]
   },
-  "relationship_defaults/precision/assertion/enabled": {
-   "passage": "AS77",
-   "flow": "lorem_deep",
-   "setting": "relationship_defaults.precision.assertion.enabled",
-   "written": "disabled",
-   "changed_to": "enabled",
-   "moved": "facts",
-   "text": "sha256:66d9d994d798f517",
-   "difference": [
-    "- relationship Orvik Corporation -acquired-> Castrel Corporation (0.9548, model_proposal)"
-   ]
-  },
   "relationship_defaults/precision/assertion/marker_links": {
    "passage": "AS02",
    "flow": "lorem_deep",
@@ -1404,18 +1392,6 @@
     "+ relationship Pellam Corporation -acquired-> Castrel Corporation (0.997, model_proposal)"
    ]
   },
-  "relationship_defaults/precision/generic_endpoint_sieve/enabled": {
-   "passage": "OF12",
-   "flow": "lorem_deep",
-   "setting": "relationship_defaults.precision.generic_endpoint_sieve.enabled",
-   "written": "enabled",
-   "changed_to": "disabled",
-   "moved": "facts",
-   "text": "sha256:d03c569f9384b093",
-   "difference": [
-    "+ relationship Orvik Corporation -offers-> GPU (1.0, cue_claim,model_proposal) [tense=present]"
-   ]
-  },
   "relationship_defaults/precision/generic_endpoint_sieve/generic_noun_lexicon": {
    "passage": "OF12",
    "flow": "lorem_deep",
@@ -1440,6 +1416,21 @@
     "+ relationship Orvik Corporation -offers-> GPU (1.0, cue_claim,model_proposal) [tense=present]"
    ]
   },
+  "relationship_defaults/precision/licensing_cue/clause_separators": {
+   "passage": "LW03",
+   "flow": "lorem_deep",
+   "setting": "relationship_defaults.precision.licensing_cue.clause_separators",
+   "written": [
+    "whereas"
+   ],
+   "changed_to": [],
+   "moved": "facts",
+   "text": "sha256:eb66e4a38c69837f",
+   "difference": [
+    "+ relationship Orvik Corporation -offers-> Vessal Kit (1.0, cue_claim) [tense=present]",
+    "+ relationship Pellam Corporation -offers-> Quellor Suite (1.0, cue_claim) [tense=present]"
+   ]
+  },
   "relationship_defaults/precision/licensing_cue/contrast_weight": {
    "passage": "AS78",
    "flow": "lorem_deep",
@@ -1450,19 +1441,6 @@
    "text": "sha256:8a65c214928b895a",
    "difference": [
     "- relationship Orvik Corporation -acquired-> Harvell Corporation (0.9347, anchor,model_proposal)"
-   ]
-  },
-  "relationship_defaults/precision/licensing_cue/enabled": {
-   "passage": "CT01",
-   "flow": "lorem_deep",
-   "setting": "relationship_defaults.precision.licensing_cue.enabled",
-   "written": "enabled",
-   "changed_to": "disabled",
-   "moved": "facts",
-   "text": "sha256:89651fa6828117dc",
-   "difference": [
-    "+ relationship Orvik Corporation -acquired-> Harvell Corporation (0.9502, anchor,model_proposal)",
-    "- relationship Orvik Corporation -divested-> Harvell Corporation (0.6145, anchor)"
    ]
   },
   "relationship_defaults/precision/licensing_cue/inversion_cues": {
@@ -1810,92 +1788,19 @@
     "- relationship Morrick Corporation -competes_with-> Quarrin Corporation (1.0, cue_claim)"
    ]
   },
-  "relationships/<REL_NAME>/precision/assertion/denial_weight": {
-   "passage": "AS79",
+  "relationships/<REL_NAME>/precision/generic_endpoint_sieve/generic_noun_lexicon": {
+   "passage": "CU03",
    "flow": "lorem_deep",
-   "setting": "relationships.acquired.precision.assertion.denial_weight",
-   "written": 1.0,
-   "changed_to": 0.0,
-   "moved": "facts",
-   "text": "sha256:3c777b2927468eaf",
-   "difference": [
-    "+ relationship Orvik Corporation -acquired-> Castrel Corporation (0.9548, model_proposal)"
-   ]
-  },
-  "relationships/<REL_NAME>/precision/assertion/denial_words": {
-   "passage": "AS87",
-   "flow": "lorem_deep",
-   "setting": "relationships.acquired.precision.assertion.denial_words",
+   "setting": "relationships.offers.precision.generic_endpoint_sieve.generic_noun_lexicon",
    "written": [
-    "failed to"
+    "starter",
+    "kit"
    ],
    "changed_to": [],
    "moved": "facts",
-   "text": "sha256:cfe11d4c81b9fd64",
+   "text": "sha256:dd4cd9c942dcf235",
    "difference": [
-    "+ relationship Orvik Corporation -acquired-> Harvell Corporation (0.9653, model_proposal) [tense=future]"
-   ]
-  },
-  "relationships/<REL_NAME>/precision/assertion/enabled": {
-   "passage": "AS79",
-   "flow": "lorem_deep",
-   "setting": "relationships.acquired.precision.assertion.enabled",
-   "written": "enabled",
-   "changed_to": "disabled",
-   "moved": "facts",
-   "text": "sha256:3c777b2927468eaf",
-   "difference": [
-    "+ relationship Orvik Corporation -acquired-> Castrel Corporation (0.9548, model_proposal)"
-   ]
-  },
-  "relationships/<REL_NAME>/precision/assertion/marker_links": {
-   "passage": "AS79",
-   "flow": "lorem_deep",
-   "setting": "relationships.acquired.precision.assertion.marker_links",
-   "written": 1,
-   "changed_to": 0,
-   "moved": "facts",
-   "text": "sha256:3c777b2927468eaf",
-   "difference": [
-    "+ relationship Orvik Corporation -acquired-> Castrel Corporation (0.9548, model_proposal)"
-   ]
-  },
-  "relationships/<REL_NAME>/precision/assertion/speculation_weight": {
-   "passage": "AS88",
-   "flow": "lorem_deep",
-   "setting": "relationships.acquired.precision.assertion.speculation_weight",
-   "written": 1.0,
-   "changed_to": 0.0,
-   "moved": "facts",
-   "text": "sha256:a9d36d9fc97bc56c",
-   "difference": [
-    "+ relationship Orvik Corporation -acquired-> Castrel Corporation (0.9745, model_proposal)"
-   ]
-  },
-  "relationships/<REL_NAME>/precision/assertion/speculation_words": {
-   "passage": "AS88",
-   "flow": "lorem_deep",
-   "setting": "relationships.acquired.precision.assertion.speculation_words",
-   "written": [
-    "may"
-   ],
-   "changed_to": [],
-   "moved": "facts",
-   "text": "sha256:a9d36d9fc97bc56c",
-   "difference": [
-    "+ relationship Orvik Corporation -acquired-> Castrel Corporation (0.9745, model_proposal)"
-   ]
-  },
-  "relationships/<REL_NAME>/precision/assertion/statement_links": {
-   "passage": "AS91",
-   "flow": "lorem_deep",
-   "setting": "relationships.acquired.precision.assertion.statement_links",
-   "written": 1,
-   "changed_to": 0,
-   "moved": "facts",
-   "text": "sha256:cde17939b5efa89b",
-   "difference": [
-    "+ relationship Orvik Corporation -acquired-> Harvell Corporation (0.988, anchor,model_proposal)"
+    "+ relationship Orvik Corporation -offers-> Starter Kit (1.0, cue_claim,model_proposal) [tense=present]"
    ]
   },
   "relationships/<REL_NAME>/precision/licensing_cue/bare_and_is_a_boundary": {
@@ -1911,39 +1816,12 @@
     "~ relationship Pellam Corporation -offers-> Vessal Kit (0.9274, cue_claim,model_proposal) [tense=present] -> Pellam Corporation -offers-> Vessal Kit (1.0, cue_c"
    ]
   },
-  "relationships/<REL_NAME>/precision/licensing_cue/clause_separators": {
-   "passage": "LW03",
-   "flow": "lorem_deep",
-   "setting": "relationships.offers.precision.licensing_cue.clause_separators",
-   "written": [
-    "whereas"
-   ],
-   "changed_to": [],
-   "moved": "facts",
-   "text": "sha256:eb66e4a38c69837f",
-   "difference": [
-    "+ relationship Orvik Corporation -offers-> Vessal Kit (1.0, cue_claim) [tense=present]",
-    "+ relationship Pellam Corporation -offers-> Quellor Suite (1.0, cue_claim) [tense=present]"
-   ]
-  },
-  "relationships/<REL_NAME>/precision/licensing_cue/contrast_weight": {
-   "passage": "AS89",
-   "flow": "lorem_deep",
-   "setting": "relationships.acquired.precision.licensing_cue.contrast_weight",
-   "written": 0.0,
-   "changed_to": 1.0,
-   "moved": "facts",
-   "text": "sha256:8a65c214928b895a",
-   "difference": [
-    "- relationship Orvik Corporation -acquired-> Harvell Corporation (0.9347, anchor,model_proposal)"
-   ]
-  },
   "relationships/<REL_NAME>/precision/licensing_cue/weight": {
    "passage": "LW05",
    "flow": "lorem_deep",
    "setting": "relationships.acquired.precision.licensing_cue.weight",
    "written": 0.1,
-   "changed_to": 1.0,
+   "changed_to": 0.99,
    "moved": "facts",
    "text": "sha256:c64e3f3e9475673d",
    "difference": [

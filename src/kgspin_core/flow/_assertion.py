@@ -40,20 +40,24 @@ from kgspin_core.flow._contrast import _begins
 Span = Tuple[int, int]
 DENIAL = "denial"
 SPECULATION = "speculation"
-#: The block of ``relationships.<REL>.precision`` these settings stand in.
+#: The block of ``relationship_defaults.precision`` these settings stand in.
 BLOCK = "assertion"
 
 
 class Policy(NamedTuple):
-    """The ``assertion`` block of one relationship; ``enabled`` False: nothing is asked and no other setting is read."""
+    """The ``assertion`` settings a relationship reads."""
 
-    enabled: bool = False
     denial_words: Tuple[str, ...] = ()
     denial_weight: float = 0.0
     speculation_words: Tuple[str, ...] = ()
     speculation_weight: float = 0.0
     marker_links: int = 0
     statement_links: int = 0
+
+    @property
+    def asks(self) -> bool:
+        """Can what a sentence says cost a reading anything? Where it cannot, nothing is asked and nothing parsed."""
+        return bool(self.denial_weight or self.speculation_weight)
 
 
 class Marker(NamedTuple):
@@ -65,11 +69,11 @@ class Marker(NamedTuple):
 
 
 def policy_from_bundle(bundle: Any, predicate: str) -> Policy:
-    """The relationship's own settings, every one as the bundle writes it (the load refuses a missing one by name)."""
+    """The settings the relationship reads, as the bundle writes them (the load refuses a missing one by name)."""
     from kgspin_core.execution._native_precision import edge_precision_block
     block = edge_precision_block(bundle, predicate, BLOCK)
-    if not block.get("enabled"):
-        return Policy()
+    if not block:
+        return Policy()                              # a predicate the bundle does not hold
 
     def words(key: str) -> Tuple[str, ...]:
         return tuple(sorted({str(w).strip().lower() for w in block[key]}, key=lambda w: (-len(w), w)))
@@ -80,7 +84,7 @@ def policy_from_bundle(bundle: Any, predicate: str) -> Policy:
             raise ValueError(f"{bundle.precision_key(predicate, f'{BLOCK}.{key}')} is {value!r}; it is a "
                              f"{'whole ' if whole else ''}number of 0 or more")
         return value
-    return Policy(True, words("denial_words"), number("denial_weight", False), words("speculation_words"),
+    return Policy(words("denial_words"), number("denial_weight", False), words("speculation_words"),
                   number("speculation_weight", False), number("marker_links", True), number("statement_links", True))
 
 
@@ -248,7 +252,7 @@ def against(doc: Any, text: str, names: Sequence[Sequence[int]], own: Sequence[S
             declared: Sequence[Sequence[int]] = ()) -> Optional[Marker]:
     """What the sentence says against a reading of ``names`` resting on its ``own`` words (spans of the text), or None.
     ``declared``: the relationship's words written in the sentence."""
-    if doc is None or not policy.enabled:
+    if doc is None or not policy.asks:
         return None
     first: Optional[Marker] = None
     for word in relating(doc, names, own, declared) or [None]:
@@ -298,7 +302,7 @@ class Assertions:
              ) -> Optional[Marker]:
         """:func:`against` for spans of one sentence."""
         policy = self.policy(predicate)
-        if not policy.enabled or not self.contrasts.parses:
+        if not policy.asks or not self.contrasts.parses:
             return None
         from kgspin_core.flow.spine_bindings import _seat_parse
         text, s0 = str(sentence.get("text") or ""), int(sentence["start"])

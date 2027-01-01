@@ -7,7 +7,9 @@ import pytest
 from kgspin_core.execution import _citation_shape_sieve as citation
 from kgspin_core.execution import _generic_endpoint_sieve as generic
 from kgspin_core.execution import _licensing_clause_window as licence
+from kgspin_core.execution._native_precision import any_edge_lever_enabled
 from kgspin_core.execution._precision_levers import refusal_bundle_key
+from kgspin_core.flow import _assertion as assertion
 from kgspin_core.flow.native_bundle import MalformedArtifact, NativeBundle
 from kgspin_core.replay.fields import deltas
 from tests._starting_values import with_starting_values
@@ -15,15 +17,19 @@ from tests.fixtures.unread_levers.synthetic import build_artifact
 
 ET_AL = {"key": "et_al", "pattern": r"\bet\s+al\b\.?", "meaning": "a citation", "enabled": True}
 SHARED = {
-    "generic_endpoint_sieve": {"enabled": "enabled", "generic_noun_lexicon": ["memory", "model"]},
-    "licensing_cue": {"enabled": "enabled", "cue_window_tokens": 4, "inversion_cues": ["rather than", "without"],
+    "generic_endpoint_sieve": {"generic_noun_lexicon": ["memory", "model"]},
+    "licensing_cue": {"inversion_cues": ["rather than", "without"],
                       "weight": 0.5, "refuse_cross_clause": True, "require_cue_in_clause": True,
                       "clause_separators": [], "bare_and_is_a_boundary": False, "contrast_weight": 1.0},
-    "assertion": {"enabled": "enabled", "denial_words": [], "denial_weight": 1.0, "speculation_words": [],
+    "assertion": {"denial_words": [], "denial_weight": 1.0, "speculation_words": [],
                   "speculation_weight": 1.0, "marker_links": 1, "statement_links": 1},
-    "citation_shape_sieve": {"enabled": "enabled", "reject_pattern": [ET_AL]},
+    "citation_shape_sieve": {"reject_pattern": [ET_AL]},
 }
 ONE = "acquired"
+#: the keys one relationship may write itself; every other key of the block is written once for all
+OWN = {("generic_endpoint_sieve", "generic_noun_lexicon"), *(("licensing_cue", key) for key in (
+    "weight", "refuse_cross_clause", "require_cue_in_clause", "bare_and_is_a_boundary"))}
+KEYS = [(lever, key) for lever, body in SHARED.items() for key in body]
 
 
 def _art(own=None, shared=SHARED):
@@ -59,15 +65,11 @@ def test_only_the_key_a_relationship_writes_is_its_own():
     assert generic.policy_from_bundle(bundle, ONE) == generic.policy_from_bundle(bundle, "other")
 
 
-def test_a_list_a_relationship_writes_replaces_the_shared_one():
-    bundle = NativeBundle(_art({"licensing_cue": {"inversion_cues": ["instead of"]}}))
-    assert licence.policy_from_bundle(bundle, ONE).inversion_markers == ("instead of",)
-    assert licence.policy_from_bundle(bundle, "other").inversion_markers == ("rather than", "without")
-
-
-def test_an_empty_list_a_relationship_writes_is_a_value():
-    bundle = NativeBundle(_art({"licensing_cue": {"inversion_cues": []}}))
-    assert licence.policy_from_bundle(bundle, ONE).inversion_markers == ()
+def test_a_list_a_relationship_writes_replaces_the_shared_one_an_empty_one_too():
+    for words in (["platform"], []):
+        bundle = NativeBundle(_art({"generic_endpoint_sieve": {"generic_noun_lexicon": words}}))
+        assert generic.policy_from_bundle(bundle, ONE).lexicon == set(words)
+        assert generic.policy_from_bundle(bundle, "other").lexicon == {"memory", "model"}
 
 
 def test_refuse_takes_the_place_of_a_shared_number():
@@ -76,24 +78,59 @@ def test_refuse_takes_the_place_of_a_shared_number():
     assert licence.policy_from_bundle(bundle, "other").weight == 0.5
 
 
-@pytest.mark.parametrize("off", ["disabled", {"enabled": "disabled"}])
-def test_one_relationship_switches_a_lever_off_in_either_spelling(off):
-    bundle = NativeBundle(_art({"licensing_cue": off}))
-    assert not licence.policy_from_bundle(bundle, ONE).enabled
-    assert licence.policy_from_bundle(bundle, "other").enabled
+def test_an_empty_list_and_a_cost_of_nothing_ask_nothing():
+    quiet = copy.deepcopy(SHARED)
+    quiet["generic_endpoint_sieve"]["generic_noun_lexicon"] = quiet["citation_shape_sieve"]["reject_pattern"] = []
+    quiet["licensing_cue"].update(inversion_cues=[], weight=0.0)
+    quiet["assertion"].update(denial_weight=0.0, speculation_weight=0.0)
+    for shared, asks in ((SHARED, True), (quiet, False)):
+        bundle = NativeBundle(_art(shared=shared))
+        assert any_edge_lever_enabled(bundle, ONE) is generic.generic_endpoint_sieve_enabled(bundle, ONE) is asks
+        assert citation.citation_shape_sieve_enabled(bundle, ONE) is asks
+        assert licence.policy_from_bundle(bundle, ONE).asks_licence is asks
+        assert assertion.policy_from_bundle(bundle, ONE).asks is asks
 
 
-@pytest.mark.parametrize("lever, key", [(lever, key) for lever, body in SHARED.items() for key in body])
-def test_a_key_written_at_neither_level_is_refused_naming_it_and_the_relationship(lever, key):
+@pytest.mark.parametrize("lever, key", KEYS)
+def test_a_key_that_is_not_written_is_refused_naming_it(lever, key):
     shared = copy.deepcopy(SHARED)
     value = shared[lever].pop(key)
+    names = [f"relationships.{name}" for name in (ONE, "other")] if (lever, key) in OWN else ["relationship_defaults"]
     with pytest.raises(MalformedArtifact) as refused:
         NativeBundle(_art(shared=shared))
-    for name in (ONE, "other"):
-        assert f"relationships.{name}.precision.{lever}.{key}" in str(refused.value)
-    with pytest.raises(MalformedArtifact) as refused:
-        NativeBundle(_art({lever: {key: value}}, shared))
-    assert f"1 setting(s) are not written: relationships.other.precision.{lever}.{key}" in str(refused.value)
+    assert all(f"{name}.precision.{lever}.{key}" in str(refused.value) for name in names)
+    if (lever, key) in OWN:
+        with pytest.raises(MalformedArtifact) as refused:
+            NativeBundle(_art({lever: {key: value}}, shared))
+        assert f"1 setting(s) are not written: relationships.other.precision.{lever}.{key}" in str(refused.value)
+
+
+@pytest.mark.parametrize("lever, key", KEYS)
+def test_a_relationship_writes_only_what_can_differ_by_relationship(lever, key):
+    own = _art({lever: {key: copy.deepcopy(SHARED[lever][key])}})
+    if (lever, key) in OWN:
+        NativeBundle(own)
+        return
+    with pytest.raises(MalformedArtifact, match=rf"relationships\.{ONE}\.precision\S*{key if lever == 'licensing_cue' else lever}"):
+        NativeBundle(own)
+
+
+@pytest.mark.parametrize("level", ["shared", "own"])
+@pytest.mark.parametrize("lever, key", [*((lever, "enabled") for lever in SHARED), ("licensing_cue", "cue_window_tokens")])
+def test_a_switch_and_a_cue_window_are_refused_by_name(level, lever, key):
+    shared, own = copy.deepcopy(SHARED), {lever: {key: "enabled"}}
+    if level == "shared":
+        shared[lever][key], own = "enabled", None
+    with pytest.raises(MalformedArtifact, match=rf"precision\.{lever}(\.{key})?\b"):
+        NativeBundle(_art(own, shared))
+
+
+@pytest.mark.parametrize("level", ["shared", "own"])
+@pytest.mark.parametrize("lever", SHARED)
+def test_a_lever_written_as_one_word_is_refused(level, lever):
+    art = _art({lever: "disabled"}) if level == "own" else _art(shared={**SHARED, lever: "disabled"})
+    with pytest.raises(MalformedArtifact, match=rf"precision\.{lever}"):
+        NativeBundle(art)
 
 
 @pytest.mark.parametrize("level", ["shared", "own"])
@@ -103,10 +140,10 @@ def test_a_block_that_is_no_mapping_is_refused(level):
 
 
 def test_the_ledger_names_the_level_the_value_is_written_at():
-    bundle = NativeBundle(_art({"licensing_cue": {"inversion_cues": ["without"]}}))
+    bundle = NativeBundle(_art({"licensing_cue": {"refuse_cross_clause": True}}))
     own, shared = "relationships.acquired.precision.", "relationship_defaults.precision."
-    assert refusal_bundle_key(bundle, ONE, "contrast_denied") == own + "licensing_cue.inversion_cues"
-    assert refusal_bundle_key(bundle, "other", "contrast_denied") == shared + "licensing_cue.inversion_cues"
+    assert refusal_bundle_key(bundle, ONE, "cross_clause") == own + "licensing_cue.refuse_cross_clause"
+    assert refusal_bundle_key(bundle, "other", "cross_clause") == shared + "licensing_cue.refuse_cross_clause"
     assert refusal_bundle_key(bundle, ONE, "citation_shape") == shared + "citation_shape_sieve.reject_pattern"
 
 
@@ -123,8 +160,9 @@ def test_the_compilers_records_beside_a_list_are_not_settings():
 
 
 def test_a_pattern_switched_off_matches_nothing_and_a_bare_string_is_refused():
-    off = {"citation_shape_sieve": {"reject_pattern": [{**ET_AL, "enabled": False}]}}
-    assert citation.policy_from_bundle(NativeBundle(_art(off)), ONE).patterns == ()
-    bare = {"citation_shape_sieve": {"reject_pattern": [ET_AL["pattern"]]}}
+    def patterns(entry):
+        shared = {**SHARED, "citation_shape_sieve": {"reject_pattern": [entry]}}
+        return citation.policy_from_bundle(NativeBundle(_art(shared=shared)), ONE).patterns
+    assert patterns({**ET_AL, "enabled": False}) == ()
     with pytest.raises(citation.CitationPatternError, match="record"):
-        citation.policy_from_bundle(NativeBundle(_art(bare)), ONE)
+        patterns(ET_AL["pattern"])

@@ -220,8 +220,8 @@ cannot tell whether a fact depends on a field. An empty list-reader table fails 
 | `not_on_flow` | a real gap: core does not read it on the lorem flow (the entry names the step that does) |
 | `no_passage` | a real gap: the lorem bundle sets it and no passage tests it |
 
-Of the 259 behavioural fields of schema 6.3.56, 128 move a passage's graph (2 of them only a confidence), 15 are on the
-debt list and 116 are accepted without a passage of their own.
+Of the 239 behavioural fields of schema 6.3.57, 118 move a passage's graph (2 of them only a confidence), 12 are on the
+debt list and 109 are accepted without a passage of their own.
 
 - The code is the library `kgspin_core.wiring_check` (bed, coverage, reads, responses, codegraph, graph,
   score, runner, report). Another
@@ -416,3 +416,11 @@ brings in. LU07 meets its ideal graph on `lorem_deep`, and so do LU08 (a comma b
 inside a name), LU12 ("or"), LU14 and the controls LU10 and LU11. LU13 records the cost: of "B and C and D" the list has B and C.
 On `lorem_fan_out`, where a claimed list forms no edge, the model's edges are all there is. LU14 is the same fault under an anchor:
 "A acquired B and C, and D hired a stand" gave a weak `acquired` to D on `lorem_deep`, and no longer does. No other baseline moves.
+
+CU03 is recorded again on both flows, for a new text: the relationship `offers` writes its own list of generic words, which
+replaces the bundle-wide list. AS79, AS87, AS88, AS89 and AS91 are gone from the bed with their baselines: each showed one
+relationship writing its own `assertion` or `contrast_weight`, which schema 6.3.57 writes for the whole bundle. AS02, AS07,
+AS27, AS75 and AS78 hold the same sentences. EV12 moves on `lorem_deep`: "Rather than Jane Pell, Castrel Corporation is ..."
+loses a `bound_person` edge to Jane Pell, which its ideal graph names as absent. The contrast phrases are written for the whole
+bundle now, so they are asked of the seven relationships that had switched them off, and of `bound_person` with them. No other
+baseline moves.

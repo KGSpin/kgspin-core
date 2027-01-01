@@ -33,7 +33,7 @@ NUMBERS = ("evidence_weights/COMPANY/sibling", "evidence_weights/COMPANY/spacy/s
 RELATIONSHIPS = tuple(RELATIONSHIP + key for key in (
     "direction", "protagonist_role", "reading_order_first_seat", "relation_kind", "embedded_master", "self_loop",
     "seat_prior_seeding_floor/subject", "formation/possessor_seat", "formation/structural_token_endpoint",
-    "precision/licensing_cue/enabled", "precision/assertion/enabled", "seat_choice/passive_voice"))
+    "precision/licensing_cue/weight", "seat_choice/passive_voice"))
 TYPES = ("ontology/effective_lists/COMPANY/span_completion",)
 LISTS = tuple(RELATIONSHIP + key for key in ("subject_types", "object_types", "excludes", "anchors",
                                              "contradictors", "cue_fold")) + (

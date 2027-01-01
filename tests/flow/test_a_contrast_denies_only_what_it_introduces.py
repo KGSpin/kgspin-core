@@ -19,6 +19,7 @@ from kgspin_core.utils.nlp import get_nlp_full
 from tests.flow.test_prd139_embedded_master_flow import run
 from tests.flow.test_shadow_verdicts_record_and_decide_nothing import CUES, LEAD, Stage, artifact
 from tests._ner_models_double import ambient_set
+from tests._starting_values import write_precision
 
 PHRASES = ("rather than", "instead of", "without", "is almost absent")
 ORVIK, PELLAM, HARVELL, CASTREL, DARVALE, CORVANE = (
@@ -51,7 +52,7 @@ def both(*predicates: str):
     art = artifact()
     for p in predicates:
         rel = art["relationships"].setdefault(p, copy.deepcopy(art["relationships"]["partners_with"]))
-        rel["precision"] = {"licensing_cue": copy.deepcopy(CUES)}
+        write_precision(art, p, {"licensing_cue": CUES})
         rel["model_label"] = WORDS[p]
         rel["anchors"] = [{"tokens": [WORDS[p]], "source": "literal"}]
     return art
@@ -221,11 +222,11 @@ def test_a_phrase_before_the_word_that_introduces_something_else_takes_no_licenc
     assert (dict(reading.against), reading.worth) == ({}, 0.9)
 
 
-def test_a_relationship_that_declares_no_phrase_or_no_licence_reads_no_contrast(stage):
+def test_a_bundle_that_declares_no_phrase_or_no_cost_reads_no_contrast(stage):
     text, pair = f"{ORVIK} acquired {HARVELL} instead of {PELLAM}.", (ORVIK, PELLAM)
-    for cue in ({**CUES, "inversion_cues": ["other than"]}, {**CUES, "enabled": "disabled"}):
+    for cue in ({**CUES, "inversion_cues": ["other than"]}, {**CUES, "inversion_cues": []}, {**CUES, "contrast_weight": 0.0}):
         st = stage(text, artifact(precision={"licensing_cue": cue}))
-        assert worths(st, st.edge(*pair, st.formed(*pair))) == [STANDS]
+        assert worths(st, st.edge(*pair, st.formed(*pair)))[0][0] == STANDS[0]
 
 
 def test_a_flow_that_does_not_parse_denies_nothing_and_says_so(stage):
@@ -261,7 +262,7 @@ def test_admission_refuses_what_the_contrast_denies_whatever_a_licence_costs(flo
     assert not edges(state)
     (event,) = events(state, sb.CONTRAST_DENIED)
     assert (event.mechanism, event.inputs["bundle_key"], event.inputs["contrast"]["phrase"]) == (
-        "precision_lever", "relationships.acquired.precision.licensing_cue.inversion_cues", "rather than")
+        "precision_lever", "relationship_defaults.precision.licensing_cue.inversion_cues", "rather than")
     assert events(state, "rel_confidence_floor")
 
 

@@ -79,17 +79,6 @@
      "by": "rules:fields/relationship-fields-en@0.2.0"
     }
    ]
-  },
-  {
-   "subject": "Darvale Corporation",
-   "predicate": "bound_person",
-   "object": "Jane Pell",
-   "confidence": 0.5,
-   "sources": [
-    "cue_claim"
-   ],
-   "support": 1,
-   "formation": "type_signature"
   }
  ]
 }

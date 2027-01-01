@@ -51,7 +51,7 @@ def test_what_a_sentence_says_is_read_from_its_parse_and_a_short_word_list():
     from tests._ner_models_double import ambient_set
 
     _stated("What a sentence denies or only supposes is read from its parse and a short word list.")
-    policy = _assertion.Policy(True, ("failed to",), 1.0, ("may",), 1.0, 1, 1)
+    policy = _assertion.Policy(("failed to",), 1.0, ("may",), 1.0, 1, 1)
     orvik, harvell = "Orvik Corporation", "Harvell Corporation"
     with bind_model_set(ambient_set()):
         nlp = get_nlp_full()

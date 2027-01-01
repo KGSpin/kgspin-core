@@ -92,13 +92,10 @@ def test_a_licence_weight_that_is_no_number_of_zero_or_more_is_refused(stage, we
         policy_of(stage(TWO_CLAUSES, artifact(precision={"licensing_cue": {**CUES, "weight": weight}})))
 
 
-def test_where_no_parse_reads_the_contrast_an_inverted_trigger_loses_its_licence_and_an_endpoint_nothing_wrote_does_not(stage):
-    pair = ("Corvane Corporation", "Harvell Corporation")
+def test_a_contrast_before_the_trigger_and_an_endpoint_nothing_wrote_cost_no_licence(stage):
+    pair, a = ("Corvane Corporation", "Harvell Corporation"), len(LEAD)
     st = stage("Corvane Corporation leased, rather than acquired, Harvell Corporation.")
-    a, b = len(LEAD), len(st.text)
-    f = st.formed(*pair, word="acquired")
-    assert RW.licence(f, st.text[a:b], a, policy_of(st)) == W.INVERTED_CUE_REASON
-    assert RW.licence(f, st.text[a:b], a, policy_of(st), contrasts_read=True) is None
+    assert RW.licence(st.formed(*pair, word="acquired"), st.text[a:], a, policy_of(st)) is None    # the contrast's own cost
     st = stage("Corvane Corporation acquired Harvell Corporation.")
     f = st.formed(*pair, word="acquired")
     f["endpoint_spans"]["subject"] = None
@@ -115,30 +112,28 @@ def test_a_list_member_stands_in_its_headers_clause(stage):
 
 
 def test_the_licence_is_read_in_the_triggers_own_clause_and_as_declared(stage):
-    st = stage("Orvik Corporation grew; Corvane Corporation leased and, rather than acquired, Harvell Corporation.")
+    st = stage("Orvik Corporation grew; Corvane Corporation acquired Harvell Corporation.")
     policy, a = policy_of(st), len(LEAD)
     own = st.formed("Corvane Corporation", "Harvell Corporation", word="acquired")
-    assert RW.licence(own, st.text[a:], a, policy) == W.INVERTED_CUE_REASON
+    assert RW.licence(own, st.text[a:], a, policy) is None
     across = st.formed(*PAIR, word="acquired")
     assert RW.licence(across, st.text[a:], a, policy) == W.CROSS_CLAUSE_REASON
-    allowed = dataclasses.replace(policy, refuse_cross_clause=False)
-    assert RW.licence(across, st.text[a:], a, allowed) == W.INVERTED_CUE_REASON
-    assert RW.licence(own, st.text[a:], a, dataclasses.replace(policy, enabled=False)) is None
+    for free in ({"refuse_cross_clause": False}, {"weight": 0.0}):
+        assert RW.licence(across, st.text[a:], a, dataclasses.replace(policy, **free)) is None
 
 
 def test_one_licensed_trigger_word_is_enough_and_a_word_outside_the_clause_is_none(stage):
-    st = stage("Corvane Corporation acquired, rather than acquired, Harvell Corporation; Orvik Corporation acquired "
-               "nobody.")
+    st = stage("Corvane Corporation acquired Harvell Corporation; Orvik Corporation acquired nobody.")
     policy, a = policy_of(st), len(LEAD)
-    first, inverted, elsewhere = (st.span("acquired", n) for n in range(3))
+    first, elsewhere = (st.span("acquired", n) for n in range(2))
 
-    def why(*spans, enabled=policy):
+    def why(*spans, read=policy):
         f = st.formed("Corvane Corporation", "Harvell Corporation", word="acquired")
         f["element"]["spans"] = list(spans)
-        return RW.licence(f, st.text[a:], a, enabled)
-    assert why(inverted) == W.INVERTED_CUE_REASON and why(first, inverted) is why(inverted, first) is None
+        return RW.licence(f, st.text[a:], a, read)
+    assert why(first) is why(first, elsewhere) is why(elsewhere, first) is None
     assert why(elsewhere) == W.NO_LICENSING_CUE_REASON
-    assert why(elsewhere, enabled=dataclasses.replace(policy, require_cue_in_clause=False)) is None
+    assert why(elsewhere, read=dataclasses.replace(policy, require_cue_in_clause=False)) is None
 
 
 # ------------------------------------------------------------------ the clause licence
@@ -281,7 +276,7 @@ def test_a_lost_licence_costs_the_reading_and_the_floor_refuses_the_edge(flow_na
     state = run(flow_name, art, text=text)
     (edge,) = [r for r in state.get("admitted_relationship") if r["predicate"] == "acquired"]
     front = edge[FM.FORMATIONS_KEY][0]
-    assert front["against"] == {RW.LICENSING: 0.0} and front["stands"]
+    assert front["against"] == {} and front["stands"]            # a loss that costs nothing is not asked
 
 
 # ------------------------------------------------------------------ a proposal is met, never replaced

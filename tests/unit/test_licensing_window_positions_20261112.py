@@ -9,7 +9,7 @@ from kgspin_core.execution._licensing_clause_window import CROSS_CLAUSE_REASON, 
 from kgspin_core.flow import _formations as FM
 from kgspin_core.flow._reading_worth import licence
 
-POLICY = LicensingWindowPolicy(enabled=True)
+POLICY = LicensingWindowPolicy(weight=None)
 S = ("The Company's major competitors include: Arrow Electronics, Future Electronics, World Peace Group for EC; "
      "Mouser Electronics, Digi-Key Electronics for Farnell.")
 CUE = S.index("competitors")

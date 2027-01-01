@@ -338,30 +338,12 @@ KEYS: Mapping[str, Any] = {
             'contradictors': {'tokens': None},
             'extraction_hints': {'*': None},
             'precision': {
-                'generic_endpoint_sieve': {'enabled': None, 'generic_noun_lexicon': None},
+                'generic_endpoint_sieve': {'generic_noun_lexicon': None},
                 'licensing_cue': {
-                    'enabled': None,
-                    'cue_window_tokens': None,
-                    'inversion_cues': None,
-                    'contrast_weight': None,
                     'weight': None,
                     'refuse_cross_clause': None,
                     'require_cue_in_clause': None,
-                    'clause_separators': None,
                     'bare_and_is_a_boundary': None,
-                },
-                'assertion': {
-                    'enabled': None,
-                    'denial_words': None,
-                    'denial_weight': None,
-                    'speculation_words': None,
-                    'speculation_weight': None,
-                    'marker_links': None,
-                    'statement_links': None,
-                },
-                'citation_shape_sieve': {
-                    'enabled': None,
-                    'reject_pattern': {'enabled': None, 'key': None, 'meaning': None, 'pattern': None},
                 },
             },
             'self_loop': None,
@@ -460,10 +442,8 @@ KEYS: Mapping[str, Any] = {
     },
     'relationship_defaults': {
         'precision': {
-            'generic_endpoint_sieve': {'enabled': None, 'generic_noun_lexicon': None},
+            'generic_endpoint_sieve': {'generic_noun_lexicon': None},
             'licensing_cue': {
-                'enabled': None,
-                'cue_window_tokens': None,
                 'inversion_cues': None,
                 'contrast_weight': None,
                 'weight': None,
@@ -473,7 +453,6 @@ KEYS: Mapping[str, Any] = {
                 'bare_and_is_a_boundary': None,
             },
             'assertion': {
-                'enabled': None,
                 'denial_words': None,
                 'denial_weight': None,
                 'speculation_words': None,
@@ -482,7 +461,6 @@ KEYS: Mapping[str, Any] = {
                 'statement_links': None,
             },
             'citation_shape_sieve': {
-                'enabled': None,
                 'reject_pattern': {'enabled': None, 'key': None, 'meaning': None, 'pattern': None},
             },
         },

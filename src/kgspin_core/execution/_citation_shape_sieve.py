@@ -24,14 +24,13 @@ name". It is also **arXiv-scoped**: 0 hits on EDGAR.
 
 CONFIG — ``entity_constraints.precision_pass.citation_shape_sieve``
 -------------------------------------------------------------------
-``enabled``            bool, default False (⇒ byte-identical parity)
 ``reject_pattern``     list of ``{key, pattern, meaning, enabled}`` records, the
                        shape every pattern list has (a language-pack list is
                        referenced with ``{ref}``, one entry of it is switched
                        off with ``{not: <key>}``). A relationship endpoint an
                        enabled pattern matches, ignoring case, is refused.
-                       EMPTY (or absent) with the lever ARMED is announced as
-                       ``lexicon_empty`` — see :mod:`._precision_levers`.
+                       EMPTY: the sieve judges nothing, and the run says so once
+                       (``lexicon_empty``) — see :mod:`._precision_levers`.
 ``observed_surfaces``  list[str] — FIXTURES, not a shipping list. The proposal
                        says so explicitly, so core does not treat them as a
                        reject list; they are available to tests via
@@ -81,7 +80,6 @@ class CitationPatternError(ValueError):
 class CitationShapePolicy:
     """The compiled, immutable form of the bundle's lever-4 citation block."""
 
-    enabled: bool = False
     #: Compiled patterns, in the order the domain declared them. A tuple rather
     #: than one pattern since schema v6.3.3: a citation shape is not one shape
     #: (``et al``, ``ibid``, a bracketed numeric cite), and one regex holding
@@ -100,8 +98,8 @@ class CitationShapePolicy:
 
 
 def citation_shape_sieve_enabled(bundle: Any, predicate: Optional[str] = None) -> bool:
-    """The lever-4 citation gate — absent ⇒ OFF ⇒ byte-identical parity."""
-    return bool(_precision_block(bundle, predicate, "citation_shape_sieve").get("enabled", False))
+    """Does the bundle list a citation shape? With none the sieve has nothing to refuse and is not asked."""
+    return bool(_precision_block(bundle, predicate, "citation_shape_sieve").get("reject_pattern"))
 
 
 def policy_from_bundle(bundle: Any, predicate: Optional[str] = None) -> CitationShapePolicy:
@@ -128,7 +126,6 @@ def policy_from_bundle(bundle: Any, predicate: Optional[str] = None) -> Citation
         str(item) for item in (block.get("observed_surfaces") or ()) if str(item)
     )
     return CitationShapePolicy(
-        enabled=bool(block.get("enabled", False)),
         patterns=tuple(patterns),
         observed_surfaces=surfaces,
     )
@@ -167,7 +164,7 @@ def admit_relationship(
     may well be a legitimate mention in the document; it is not a legitimate
     endpoint of an extracted fact.
     """
-    if not policy.enabled or not policy.patterns:
+    if not policy.patterns:
         return True
     return not (
         is_citation_shape(subject_text, policy)

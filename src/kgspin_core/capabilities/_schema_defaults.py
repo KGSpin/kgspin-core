@@ -5,8 +5,8 @@ A setting of a bundle is never here: a bundle writes it, or the load refuses the
 schema row it reads.
 """
 
-SCHEMA = "kgspin-blueprint references/schemas/v6.3.56.yaml"
-SCHEMA_PIN = "aeb31ef8"
+SCHEMA = "kgspin-blueprint references/schemas/v6.3.57.yaml"
+SCHEMA_PIN = "566b684b"
 
 #: evidence_family_defaults.sibling.applies_when.type_source (declared_since 6.3.42; read_site schema_default:sibling_vote; read_events ['sibling_vote/list_type_disagrees_with_seat', 'sibling_vote/list_member_typed_against_list', 'sibling_vote/below_min_margin', 'sibling_vote/no_observation_step'])
 SIBLING_TYPE_SOURCE = 'list_expected_value'

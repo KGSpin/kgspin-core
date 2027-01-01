@@ -244,10 +244,10 @@
     ]
   ],
   "stats": {
-    "keys": 74,
-    "on_flow_sites": 278,
+    "keys": 73,
+    "on_flow_sites": 276,
     "sites_by_mode": {
-      "value": 203,
+      "value": 201,
       "iteration": 69,
       "cells": 3,
       "keys": 3
@@ -455,32 +455,6 @@
             "agentic_extract",
             "enforce_schema",
             "resolve_self_reference"
-          ],
-          "mode": "value"
-        }
-      ]
-    },
-    "identity.bundle_schema_version": {
-      "schema_paths": [
-        "identity.bundle_schema_version"
-      ],
-      "placement_sources": [],
-      "steps": [
-        "bind_relationships",
-        "sieve_relationships"
-      ],
-      "sites": [
-        {
-          "seam": "kgspin_core.execution._licensing_clause_window:_cue_window",
-          "steps": [
-            "admit"
-          ],
-          "mode": "value"
-        },
-        {
-          "seam": "kgspin_core.execution._licensing_clause_window:_schema_at_least",
-          "steps": [
-            "admit"
           ],
           "mode": "value"
         }
@@ -4069,10 +4043,6 @@
           "earliest_reading_step": "agentic_extract",
           "class": "rerun:agentic_extract"
         },
-        "identity.bundle_schema_version": {
-          "earliest_reading_step": null,
-          "class": "not_read"
-        },
         "identity.description": {
           "earliest_reading_step": "agentic_extract",
           "class": "rerun:agentic_extract"
@@ -4393,10 +4363,6 @@
         "identity.analyst_persona": {
           "earliest_reading_step": "agentic_extract",
           "class": "rerun:agentic_extract"
-        },
-        "identity.bundle_schema_version": {
-          "earliest_reading_step": null,
-          "class": "not_read"
         },
         "identity.description": {
           "earliest_reading_step": "agentic_extract",
@@ -4728,10 +4694,6 @@
         "identity.analyst_persona": {
           "earliest_reading_step": null,
           "class": "not_read"
-        },
-        "identity.bundle_schema_version": {
-          "earliest_reading_step": "sieve_relationships",
-          "class": "replay@pretyping"
         },
         "identity.description": {
           "earliest_reading_step": null,
@@ -5065,10 +5027,6 @@
           "earliest_reading_step": null,
           "class": "not_read"
         },
-        "identity.bundle_schema_version": {
-          "earliest_reading_step": "sieve_relationships",
-          "class": "replay@post_relation_model"
-        },
         "identity.description": {
           "earliest_reading_step": null,
           "class": "not_read"
@@ -5399,10 +5357,6 @@
         "identity.analyst_persona": {
           "earliest_reading_step": null,
           "class": "not_read"
-        },
-        "identity.bundle_schema_version": {
-          "earliest_reading_step": "sieve_relationships",
-          "class": "replay@pretyping"
         },
         "identity.description": {
           "earliest_reading_step": null,
@@ -5735,10 +5689,6 @@
         "identity.analyst_persona": {
           "earliest_reading_step": null,
           "class": "not_read"
-        },
-        "identity.bundle_schema_version": {
-          "earliest_reading_step": "bind_relationships",
-          "class": "replay@pretyping"
         },
         "identity.description": {
           "earliest_reading_step": null,
@@ -6073,10 +6023,6 @@
           "earliest_reading_step": null,
           "class": "not_read"
         },
-        "identity.bundle_schema_version": {
-          "earliest_reading_step": "bind_relationships",
-          "class": "replay@pretyping"
-        },
         "identity.description": {
           "earliest_reading_step": null,
           "class": "not_read"
@@ -6408,10 +6354,6 @@
         "identity.analyst_persona": {
           "earliest_reading_step": null,
           "class": "not_read"
-        },
-        "identity.bundle_schema_version": {
-          "earliest_reading_step": "bind_relationships",
-          "class": "replay@pretyping"
         },
         "identity.description": {
           "earliest_reading_step": null,

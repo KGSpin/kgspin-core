@@ -89,6 +89,22 @@
 
 ### Changed
 
+- **The precision levers have no switch** (bundle schema 6.3.57). `enabled` is no longer read in `generic_endpoint_sieve`,
+  `licensing_cue`, `assertion` and `citation_shape_sieve`, nor a lever written as the bare word `enabled` or `disabled`: a
+  bundle that writes one is refused at load, by name, and so is one that leaves out a list or a cost. A lever does nothing
+  where its list is empty or its cost is 0, and then nothing is asked: no sieve reads a name, no contrast, denial or
+  supposition is looked for, no clause is cut. The ledger's reason code `lever_disabled` is gone with the switch.
+- **`licensing_cue.cue_window_tokens` is gone**, and with it the reason code `inverted_licensing_cue`. The words before a
+  trigger word were counted only in a text with no parse, and no shipped flow that reads trigger words leaves its text
+  unparsed. A contrast is read from the parse alone.
+- **What is a fact of the language is read from `relationship_defaults.precision` alone**: all of `assertion`,
+  `citation_shape_sieve.reject_pattern`, and `inversion_cues`, `contrast_weight` and `clause_separators` of `licensing_cue`. A
+  relationship that writes one is refused by name. It may still write its own `generic_noun_lexicon`, `weight`,
+  `refuse_cross_clause`, `require_cue_in_clause` and `bare_and_is_a_boundary`.
+- The ledger names the setting that decided a lost licence: `licensing_cue.require_cue_in_clause` for a trigger outside the
+  clause, `licensing_cue.refuse_cross_clause` for endpoints in two clauses.
+- Wiring check: EV12 loses, on `lorem_deep`, a `bound_person` edge that its ideal graph names as absent. The contrast phrases
+  are asked of the seven relationships of the lorem bundle that had switched them off.
 - **A relationship step may be told to ask no model.** `claim_spans`, `discover_relationship_candidates` and
   `extract_relationships_trigger` take `models: {}`: the step asks no detector about the names in its seats. A step that
   leaves `models` out is refused as before, and so is an empty map on a step whose work is detection. A flow written this
@@ -287,7 +303,7 @@
   read by either look.
 - **A document date that cannot be compared is refused** before any model loads. It is `YYYY`, `YYYY-MM`, `YYYY-MM-DD`, or a
   date and time with its time zone. Until now any text was taken, and a tense could be read against it.
-- **A contrast phrase denies the words it introduces, and nothing else.** The phrases are the relationship's
+- **A contrast phrase denies the words it introduces, and nothing else.** The phrases are
   `precision.licensing_cue.inversion_cues` ("rather than", "instead of", "without"); the words one introduces are read
   from the sentence's parse. A reading whose parts (its two names and its relationship word) stand on both sides of them
   is worth 0, whichever producer formed it; a reading that names no word of its own, a relation model's, is read with
@@ -296,8 +312,7 @@
   gives one purchase, and "divested, instead of acquired, Harvell Corporation" the sale and no purchase. The ledger says
   what was denied and by which phrase (`precision_lever`, reason code `contrast_denied`). Until now a phrase within
   `cue_window_tokens` before a trigger word cost that word its licence, whatever it introduced, and a relation model's
-  reading was never asked; that window is now read only in a flow that does not parse. Such a flow reads no contrast,
-  and its ledger says so (`contrast_unread`).
+  reading was never asked. A flow that does not parse reads no contrast, and its ledger says so (`contrast_unread`).
 - **Every reading of a relationship is judged on its own evidence.** A reading is worth its confidence (times its
   producer's weight on a summed floor) less what speaks against that reading, never below 0. On a floor per source each
   reading meets its own source's floor, and the edge stands if any of them reaches it; on a summed floor each producer
@@ -621,9 +636,7 @@
   asks whether the name is already read as the record's type. It asked for a settled type, and nothing has settled when
   master data is read, so the answer was always "no". It now reads the name's own evidence against the type's
   `confidence_floor`.
-- **The ledger no longer says two things that did not happen.** `cue_window_tokens` is named as read only where the
-  licensing window was consulted (not where the parse read the contrast), and an object seated by its role with no vote
-  cast on it is no longer said to receive evidence.
+- **The ledger no longer says that an object seated by its role with no vote cast on it receives evidence.**
 - **A name written with a comma before its legal form is one name on the fan-out flows** ("Tarnoq Systems, Inc."). A
   capitals run ended at every comma, so the name lost its legal form, its type evidence and most of its relationships,
   and the form could open a name of its own ("Inc. and Pravik Corporation"). A run now crosses a comma when what follows

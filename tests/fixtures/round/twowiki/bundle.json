@@ -1,9 +1,9 @@
 {
   "artifact": "compiled_domain_bundle",
   "artifact_format": 5,
-  "bundle_schema_version": "6.3.56",
+  "bundle_schema_version": "6.3.57",
   "identity": {
-    "bundle_schema_version": "6.3.56",
+    "bundle_schema_version": "6.3.57",
     "name": "twowiki",
     "domain": "twowiki",
     "domain_version": "6.3.48",
@@ -5211,16 +5211,37 @@
   "relationship_defaults": {
     "precision": {
       "generic_endpoint_sieve": {
-        "enabled": "disabled"
+        "generic_noun_lexicon": [],
+        "generic_noun_lexicon__origins": [],
+        "generic_noun_lexicon__removed": []
       },
       "licensing_cue": {
-        "enabled": "disabled"
+        "inversion_cues": [],
+        "contrast_weight": 0.0,
+        "weight": 0.0,
+        "refuse_cross_clause": true,
+        "require_cue_in_clause": true,
+        "clause_separators": [],
+        "bare_and_is_a_boundary": false,
+        "inversion_cues__origins": [],
+        "inversion_cues__removed": []
       },
       "assertion": {
-        "enabled": "disabled"
+        "denial_words": [],
+        "denial_weight": 0.0,
+        "speculation_words": [],
+        "speculation_weight": 0.0,
+        "marker_links": 1,
+        "statement_links": 1,
+        "denial_words__origins": [],
+        "denial_words__removed": [],
+        "speculation_words__origins": [],
+        "speculation_words__removed": []
       },
       "citation_shape_sieve": {
-        "enabled": "disabled"
+        "reject_pattern": [],
+        "reject_pattern__origins": [],
+        "reject_pattern__removed": []
       }
     },
     "seat_choice": {
@@ -5384,6 +5405,11 @@
   },
   "experimental_fields": [
     "mentions_record",
+    "relationship_defaults.precision.licensing_cue.bare_and_is_a_boundary",
+    "relationship_defaults.precision.licensing_cue.clause_separators",
+    "relationship_defaults.precision.licensing_cue.refuse_cross_clause",
+    "relationship_defaults.precision.licensing_cue.require_cue_in_clause",
+    "relationship_defaults.precision.licensing_cue.weight",
     "relationship_defaults.seat_choice.sentence_window",
     "relationship_defaults.seat_choice.weights.sentence_distance",
     "relationships.based_in.timeline",
@@ -5395,12 +5421,12 @@
     "relationships.spouse_of.timeline"
   ],
   "compile_provenance": {
-    "source_digest": "dacd20ba9a1453f2",
+    "source_digest": "4c97959c54808c69",
     "list_fields": {
       "files": {
         "linguistic/en-defaults@1.1.0": {
           "path": "linguistic/en-defaults@1.1.0.yaml",
-          "sha256": "21b9d51b6a507a62ad0eb03172b6d5443ba886a4a6be299103cb8f6389227893"
+          "sha256": "efcc17efddaf31cab83b764740675af9f37f068dc3f936c7fadee0882d460b78"
         },
         "linguistic/en@7.0.0": {
           "path": "linguistic/en@7.0.0.yaml",

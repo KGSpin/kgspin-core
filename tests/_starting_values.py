@@ -108,6 +108,18 @@ def _language_facts() -> Dict[str, Any]:
     return {name: v for name, v in lists.items() if not isinstance(v, list)}
 
 
+def write_precision(data: Dict[str, Any], name: str, precision: Dict[str, Any]) -> Dict[str, Any]:
+    """Write ``precision`` into the bundle ``data``, each key at its own level: a key the schema lets a relationship write
+    on the relationship ``name``, any other once for every relationship."""
+    own = {row for row, _ in required_settings.ROWS if row.startswith("relationships/<REL_NAME>/precision/")}
+    for lever, body in precision.items():
+        for key, written in body.items():
+            at = ("relationships", name) if f"relationships/<REL_NAME>/precision/{lever}/{key}" in own else (
+                "relationship_defaults",)
+            _put(data, (*at, "precision", lever, key), written)
+    return data
+
+
 def relation_model(**block: Any) -> Dict[str, Any]:
     """A bundle's ``relation_model`` block: what the test names, beside the settings every bundle writes."""
     return {**{key: value(f"relation_model/{key}") for key in WRITTEN_KEYS}, **block}

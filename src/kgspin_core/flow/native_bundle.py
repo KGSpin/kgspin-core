@@ -590,32 +590,11 @@ class RelationshipView(_View):
         key the predicate writes in place of the bundle-wide one (``capabilities/relationship_precision``).
 
         The block the D1 levers read: ``generic_endpoint_sieve``,
-        ``licensing_cue``, ``assertion``, ``citation_shape_sieve``. A predicate can write any
-        key of its own: an inverted-cue guard that is right for
-        ``licensed_from`` may be wrong for ``competes_with``.
-
-        TWO AUTHORED SHAPES PER LEVER, and the schema declares both — a bare
-        ENUM STRING (``generic_endpoint_sieve: enabled``) and a BLOCK
-        (``licensing_cue: {enabled: enabled, cue_window_tokens: 4}``). Both are
-        normalised to the block form where the two levels are merged, so the
-        MECHANISM modules never learn that a schema field has two spellings.
-
-        **The enum goes through :func:`_enabled`, not through ``bool()``.**
-        ``bool("disabled")`` is ``True``, and these levers REMOVE things.
-        Found by AC-6b: the first reader treated all three as blocks, so on
-        the landed ``financial-v6.3.2`` artifact two of the three levers read
-        UNARMED while the domain had enabled them on all six predicates.
+        ``licensing_cue``, ``assertion``, ``citation_shape_sieve``. Which keys a predicate may write itself is the
+        schema's to say: the generic nouns and the licence, whose right value depends on what the predicate means.
         """
         block = self._spec().get("precision")
-        if not isinstance(block, Mapping):
-            return None
-        levers: Dict[str, Any] = {}
-        for lever, raw in block.items():
-            entry = dict(raw)
-            if "enabled" in entry:
-                entry["enabled"] = _enabled(entry["enabled"], self._b.precision_key(self._name, f"{lever}.enabled"))
-            levers[str(lever)] = entry
-        return levers
+        return {str(lever): dict(settings) for lever, settings in block.items()} if isinstance(block, Mapping) else None
 
     @property
     def self_loop(self) -> Optional[str]:

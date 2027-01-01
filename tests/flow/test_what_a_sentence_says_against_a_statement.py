@@ -23,10 +23,10 @@ from tests.flow.test_shadow_verdicts_record_and_decide_nothing import CUES, LEAD
 from tests.unit.test_relationship_fields_experimental import DATA, GRAMMAR
 
 ORVIK, PELLAM, HARVELL, CASTREL = (f"{n} Corporation" for n in ("Orvik", "Pellam", "Harvell", "Castrel"))
-SAID = {"enabled": "enabled", "denial_words": ["no", "neither", "failed to", "denied", "abandoned", "at no time"],
+SAID = {"denial_words": ["no", "neither", "failed to", "denied", "abandoned", "at no time"],
         "denial_weight": 1.0, "speculation_words": ["may", "would", "considering", "if"], "speculation_weight": 1.0,
         "marker_links": 1, "statement_links": 1}
-POLICY = AS.Policy(True, tuple(SAID["denial_words"]), 1.0, tuple(SAID["speculation_words"]), 1.0, 1, 1)
+POLICY = AS.Policy(tuple(SAID["denial_words"]), 1.0, tuple(SAID["speculation_words"]), 1.0, 1, 1)
 D, S = AS.DENIAL, AS.SPECULATION
 
 
@@ -88,7 +88,7 @@ def test_the_reaches_are_the_bundles(parser):
     assert said(parser, plain, "O.", "H.", "acquire", POLICY._replace(marker_links=0)) is None
     assert said(parser, above, "O.", "H.", "acquired") == (D, "not")
     assert said(parser, above, "O.", "H.", "acquired", POLICY._replace(statement_links=0)) is None
-    assert said(parser, plain, "O.", "H.", "acquire", POLICY._replace(enabled=False)) is None
+    assert said(parser, plain, "O.", "H.", "acquire", POLICY._replace(denial_weight=0.0, speculation_weight=0.0)) is None
 
 
 # ------------------------------------------------------------------ what a denial costs a reading
@@ -110,7 +110,7 @@ FACT = {("pellam", "acquired", "harvell")}
 @pytest.mark.parametrize("text, over, expected", [
     ("has not acquired", {}, set()), ("has not acquired", {"denial_weight": 0.0}, FACT),
     ("may have acquired", {}, set()), ("may have acquired", {"speculation_weight": 0.0}, FACT),
-    ("may have acquired", {"speculation_words": []}, FACT), ("has not acquired", {"enabled": "disabled"}, FACT),
+    ("may have acquired", {"speculation_words": []}, FACT), ("has not acquired", {"denial_weight": 0.0, "speculation_weight": 0.0}, FACT),
     ("has acquired", {}, FACT)])
 def test_admission_weighs_what_the_sentence_says(flow_name, text, over, expected):
     state = run(flow_name, written(**over), text=LEAD + f"{PELLAM} {text} {HARVELL}.\n\n")
@@ -121,7 +121,7 @@ def test_admission_weighs_what_the_sentence_says(flow_name, text, over, expected
     code = sb.STATEMENT_DENIED if "not" in text else sb.STATEMENT_SUPPOSED
     event = told[code]
     kind = D if "not" in text else S
-    assert event.inputs["bundle_key"] == f"relationships.acquired.precision.assertion.{kind}_weight"
+    assert event.inputs["bundle_key"] == f"relationship_defaults.precision.assertion.{kind}_weight"
     assert event.inputs["marker"]["word"] == ("not" if "not" in text else "may")
 
 
@@ -141,15 +141,15 @@ def test_a_flow_that_does_not_parse_asks_nothing(monkeypatch):
 # ------------------------------------------------------------------ the settings are written
 
 
-@pytest.mark.parametrize("key", [k for k in SAID if k != "enabled"])
+@pytest.mark.parametrize("key", list(SAID))
 def test_a_missing_setting_is_refused_by_name(key):
     art = written()
     from tests._starting_values import with_starting_values
     from kgspin_core.flow.native_bundle import NativeBundle
     whole = with_starting_values(art)
     NativeBundle(whole)
-    del whole["relationships"]["acquired"]["precision"]["assertion"][key]
-    with pytest.raises(MalformedArtifact, match=f"acquired.precision.assertion.{key}"):
+    del whole["relationship_defaults"]["precision"]["assertion"][key]
+    with pytest.raises(MalformedArtifact, match=f"relationship_defaults.precision.assertion.{key}"):
         NativeBundle(whole)
 
 

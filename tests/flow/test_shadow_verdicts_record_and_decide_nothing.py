@@ -15,20 +15,21 @@ from kgspin_core.flow import _formations as FM
 from kgspin_core.flow import _rel_producers as RP
 from kgspin_core.flow import _shadow_verdicts as SV
 from kgspin_core.flow import spine_bindings as sb
+from tests._starting_values import write_precision
 from tests.fixtures.unread_levers.synthetic import build_artifact
 from tests.flow.test_prd139_embedded_master_flow import run
 
 LEAD = "Pellwater Corporation reported results.\n\n"
-CUES = {"enabled": "enabled", "cue_window_tokens": 4, "inversion_cues": ["rather than", "instead of", "without"]}
+CUES = {"weight": "refuse", "inversion_cues": ["rather than", "instead of", "without"], "contrast_weight": 1.0}
 
 
 def artifact(**fields: Any) -> Dict[str, Any]:
     art = build_artifact()
     acquired = art["relationships"]["acquired"]
-    acquired["precision"] = {"licensing_cue": copy.deepcopy(CUES)}
     acquired["formation"]["acquirer_clause_licence"] = False
+    precision = fields.pop("precision", {"licensing_cue": CUES})
     acquired.update(copy.deepcopy(fields))
-    return art
+    return write_precision(art, "acquired", precision)
 
 
 class Stage:

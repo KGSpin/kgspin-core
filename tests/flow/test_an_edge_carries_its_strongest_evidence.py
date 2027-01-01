@@ -17,7 +17,7 @@ from tests.flow import test_fan_out_reads_seats_as_discovery as seats
 from tests.flow.test_every_formation_records_its_evidence import SOLD, edge
 from tests.flow.test_prd139_embedded_master_flow import run
 from tests.unit import test_bug1070_agentic_subject_seat_20261204 as agentic
-from tests._starting_values import complete_bundle, with_starting_values
+from tests._starting_values import complete_bundle, with_starting_values, write_precision
 
 def _rec(producer="cue_claim", confidence=0.5, sentence=0, reason="type_signature", element=FM.CUE_TOKENS, **over):
     return FM.record(**{**dict(producer=producer, element=element, reason=reason, confidence=confidence,
@@ -270,8 +270,7 @@ def test_a_bundle_that_leaves_a_producer_out_is_refused_by_its_name(slot, cell):
 def test_the_licensing_window_reads_its_declared_settings(settings, sentence, admitted):
     from kgspin_core.execution import _licensing_clause_window as LW
     art = seats._artifact()
-    art["relationships"]["acquired"]["precision"] = {"licensing_cue": {
-        "enabled": "enabled", "cue_window_tokens": 4, "inversion_cues": [], **settings}}
+    write_precision(art, "acquired", {"licensing_cue": {"weight": "refuse", **settings}})
     policy = LW.policy_from_bundle(complete_bundle(art), "acquired")
     word = "acquired" if "acquired" in sentence else "elsewhere"
     at = sentence.find(word) if word in sentence else len(sentence) + 5
