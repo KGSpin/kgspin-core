@@ -1,0 +1,33 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Fennel",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    58,
+    64
+   ]
+  },
+  {
+   "name": "Sorrel",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    43,
+    49
+   ]
+  },
+  {
+   "name": "Tarnwick Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    20
+   ]
+  }
+ ],
+ "relationships": []
+}

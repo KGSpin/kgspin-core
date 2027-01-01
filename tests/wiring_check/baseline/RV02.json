@@ -1,0 +1,64 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Dunmore Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    43,
+    62
+   ]
+  },
+  {
+   "name": "Fennel™",
+   "type": "COMMERCIAL_OFFERING",
+   "confidence": null,
+   "span": [
+    70,
+    77
+   ]
+  },
+  {
+   "name": "Tarnwick Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    20
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Dunmore Corporation",
+   "predicate": "bound_offering",
+   "object": "Fennel™",
+   "confidence": 0.3,
+   "sources": [
+    "anchor",
+    "bind"
+   ],
+   "support": 1
+  },
+  {
+   "subject": "Dunmore Corporation",
+   "predicate": "offers",
+   "object": "Fennel™",
+   "confidence": 0.9263,
+   "sources": [
+    "model_proposal"
+   ],
+   "support": 1,
+   "fields": [
+    {
+     "field": "tense",
+     "value": "present",
+     "raw": "offers",
+     "status": "parsed",
+     "by": "rules:fields/relationship-fields-en@0.2.0"
+    }
+   ]
+  }
+ ]
+}

@@ -423,6 +423,12 @@ PF10), a main entity of the object's type took no seat where the two seats diffe
 the seat empty (PF05, PF11, PF17), gave it to the second name of the object's list (PF09), or to a name of a type beside the
 seat's (PF16). PF02, PF04, PF06, PF07, PF08, PF12, PF13 and PF15 are controls. No other baseline moves.
 
+Baselines recorded on both flows with the passages on denials of denials (DN01 to DN09), on the seat reading order may give
+(RO01 to RO07) and on the votes a possessive casts (RV01, RV02). On the engine before, DN01 lost its fact and DN09 kept one it
+denies, on both flows; RO04 and RO05 had a weak wrong edge on `lorem_fan_out`; and both RV passages ended that flow's run. The
+others are controls. Two passages record a known miss: RO06 on `lorem_fan_out` and RO07 on `lorem_deep`, as their notes say. No
+other baseline moves.
+
 CU03 is recorded again on both flows, for a new text: the relationship `offers` writes its own list of generic words, which
 replaces the bundle-wide list. AS79, AS87, AS88, AS89 and AS91 are gone from the bed with their baselines: each showed one
 relationship writing its own `assertion` or `contrast_weight`, which schema 6.3.57 writes for the whole bundle. AS02, AS07,

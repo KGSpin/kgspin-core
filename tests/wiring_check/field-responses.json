@@ -191,12 +191,21 @@
   "relation_model/relation_threshold",
   "relationship_defaults",
   "relationship_defaults/precision",
+  "relationship_defaults/precision/assertion",
+  "relationship_defaults/precision/assertion/denial_weight",
   "relationship_defaults/precision/assertion/denial_words",
+  "relationship_defaults/precision/assertion/marker_links",
+  "relationship_defaults/precision/assertion/speculation_weight",
   "relationship_defaults/precision/assertion/speculation_words",
+  "relationship_defaults/precision/assertion/statement_links",
+  "relationship_defaults/precision/citation_shape_sieve",
   "relationship_defaults/precision/citation_shape_sieve/reject_pattern",
   "relationship_defaults/precision/citation_shape_sieve/reject_pattern/enabled",
   "relationship_defaults/precision/citation_shape_sieve/reject_pattern/pattern",
   "relationship_defaults/precision/generic_endpoint_sieve/generic_noun_lexicon",
+  "relationship_defaults/precision/licensing_cue",
+  "relationship_defaults/precision/licensing_cue/clause_separators",
+  "relationship_defaults/precision/licensing_cue/contrast_weight",
   "relationship_defaults/precision/licensing_cue/inversion_cues",
   "relationship_defaults/seat_choice",
   "relationships",
@@ -235,6 +244,7 @@
   "relationships/*/precision",
   "relationships/*/precision/assertion/denial_words",
   "relationships/*/precision/assertion/speculation_words",
+  "relationships/*/precision/generic_endpoint_sieve/generic_noun_lexicon",
   "relationships/*/precision/licensing_cue/inversion_cues",
   "relationships/*/seat_choice",
   "relationships/*/seat_choice/anchor_attachment_seat",
@@ -1838,6 +1848,18 @@
    "text": "sha256:0860ede2a6fc58b5",
    "difference": [
     "- relationship Orvik Corporation -is_subsidiary_of-> Larkspan Corporation (0.4393, anchor)"
+   ]
+  },
+  "relationships/<REL_NAME>/reading_order_first_seat": {
+   "passage": "RO01",
+   "flow": "lorem_deep",
+   "setting": "relationships.derives_from.reading_order_first_seat",
+   "written": "none",
+   "changed_to": "subject",
+   "moved": "facts",
+   "text": "sha256:2f4b8328556065d6",
+   "difference": [
+    "+ relationship Sorrel™ -derives_from-> Fennel™ (0.3, anchor)"
    ]
   },
   "relationships/<REL_NAME>/seat_choice/anchor_complement_seat": {

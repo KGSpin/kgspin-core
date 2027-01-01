@@ -1,7 +1,7 @@
 {
  "format": "kgspin-field-debt/1",
  "_why": "Passages are tagged with these fields and none is known to answer when the field is changed. The list may only shrink: a field leaves it with a passage that moves, `max` goes down with it, and a new field never enters.",
- "max": 12,
+ "max": 11,
  "fields": [
   "relationship_defaults/precision/citation_shape_sieve/reject_pattern",
   "relationships/<REL_NAME>/formation/object_seat",
@@ -12,7 +12,6 @@
   "relationships/<REL_NAME>/object_types",
   "relationships/<REL_NAME>/precision/licensing_cue/refuse_cross_clause",
   "relationships/<REL_NAME>/precision/licensing_cue/require_cue_in_clause",
-  "relationships/<REL_NAME>/reading_order_first_seat",
   "relationships/<REL_NAME>/seat_choice/list_member_seat",
   "relationships/<REL_NAME>/subject_types"
  ]

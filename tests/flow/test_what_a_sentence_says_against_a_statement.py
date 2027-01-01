@@ -189,3 +189,19 @@ def test_a_name_written_twice_is_placed_by_the_mention_nearest_the_other():
     assert sb._closest_pair([(0, 5), (40, 45)], [(50, 55)]) == ((40, 45), (50, 55))
     assert sb._closest_pair([(10, 15)], [(0, 5), (20, 25)]) == ((10, 15), (0, 5))
     assert sb._closest_pair([(0, 10)], [(5, 8)]) is None
+
+
+@pytest.mark.parametrize("text, a, b, expected", [
+    ("It is not true that O. never acquired H.", "O.", "H.", None),                       # one statement inside the other
+    ("It is not true that O. acquired H.", "O.", "H.", (D, "not")), ("O. never acquired H.", "O.", "H.", (D, "never")),
+    ("O. never, not once, acquired H.", "O.", "H.", (D, "never")),                        # one verb, two words
+    ("O. did not and never will acquire H.", "O.", "H.", (D, "never")),                     # verbs side by side
+    ("O. has not bought and has never acquired H.", "O.", "H.", (D, "never")),
+    ("O. did not acquire P., not even H.", "O.", "H.", (D, "not")),                       # a mark on a name adds none
+    ("O. did not acquire P., not even H.", "O.", "P.", (D, "not")),
+    ("It is not true that O. did not fail to acquire H.", "O.", "H.", (D, "not")),        # three
+    ("O. did not fail to complete the acquisition of H.", "O.", "H.", None), ("No one denied that O. acquired H.", "O.", "H.", None)])
+def test_a_denial_counts_by_the_verb_it_denies(parser, text, a, b, expected):
+    policy = POLICY._replace(denial_words=("no", "denied", "fail to"), marker_links=2)
+    word = next(w for w in ("acquisition", "acquired", "acquire") if w in text)
+    assert said(parser, text, a, b, word, policy) == expected

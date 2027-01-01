@@ -5,7 +5,7 @@
   "version": "0.3.3"
  },
  "blueprint": {
-  "commit": "d713035357b30c574a3fcdfdfbde5500dc88e6e1"
+  "commit": "87d5b370c49c8859a37d8b0f3b91b1c33b772ef2"
  },
  "bundle_sha256": "d414dee5640c8e0056303b19c8ebb9804f875572084843c381c066ee6bb17fc7",
  "flow": "lorem_fan_out",
@@ -109,9 +109,13 @@
   "bundle/variants/possessive-none.yaml": "9d869861fca6d43ab368e4681c0c08de4815338e53a792c9b092ac695f3989a6",
   "bundle/variants/possessive-object.yaml": "f308803c5e9a86b1e7d26d18333c6f1dc2b8e4fa99b9cf96f7a8cec8c3b05b55",
   "bundle/variants/prototype-reaches-far.yaml": "33603413aeb81fec5c76d572704438d2829927333629273afe759ac7d3af2fa3",
+  "bundle/variants/reading-order-none.yaml": "08169e979319cb9134d46b020bb7edb0076aaf8db2f4ff5963ce968b08e35766",
+  "bundle/variants/reading-order-object.yaml": "49e76fe39f2ebd82d3d41643401c34c63a03fcfe66e14065dc6ebad0411f3f9c",
+  "bundle/variants/reading-order-subject.yaml": "9d9196fa272310640e9dcc0ad00583e92c31b9b413e6eb74a13f18a65da57ce7",
   "bundle/variants/rivals-by-list-and-pairs.yaml": "995503ee88fa611ec6e1d409f56df2a5892b78aed03437ba2a33089d75f7f331",
   "bundle/variants/rivals-by-list.yaml": "c8d51347fe9e5bc1a12ecf7eedbebaf73624a7d3f08cf43e253b577fa6d4ee1b",
   "bundle/variants/rivals-by-pairs.yaml": "84cda3a88f717a0c2a8a5498d270a6516d2c59a937e20f790cd2a7edd76514f2",
+  "bundle/variants/role-votes-possessive.yaml": "d939a6600d0f75ee4f0659022cd36df53913591bdb6e794bf1d9c421c0b328e9",
   "bundle/variants/self-reference-as-written.yaml": "75ddd1d0ee16e4e79cd670ac24c182773c0c2b58d3b51c4261b52bfe97c7a27b",
   "bundle/variants/speculation-weight-zero.yaml": "5281af60042b86bc3687675a58f6bf3dae24a88f7b18050bf10a901793f81729",
   "bundle/variants/speculation-words-none.yaml": "7886b11775f523c60a514cb2fd7e2b7ce2b493ab51939c6bb67a3eb8b03a2c47",
@@ -145,5 +149,5 @@
  "confidence_dp": 4,
  "ordinary_lexicon": "wordnet-3.0@sha256:640db279c949a88f61f851dd54ebbb22d003f8b90b85267042ef85a3781d3a52+morphy-detach.json@sha256:23609b82da340729d00fa8cc5fae58ef1852f23518e165c3e6918b76b21c0ca1",
  "relationship_fields_data": "relationship-fields-en-0.2.0@sha256:c0a3673b194556e126be278041006220d0e3b9abc28784bbd4ee82ce0dfced51",
- "passages": 645
+ "passages": 663
 }

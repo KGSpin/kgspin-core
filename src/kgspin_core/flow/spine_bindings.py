@@ -28359,6 +28359,21 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
                     _t(refusal="the parse seats one side and no second type-eligible "
                                "participant stands in scope", basis="dependency")
                     return None, None
+                if ((not before or not after) and not seats.get("symmetric") and seats.get("direction") != "undirected"
+                        and _reading_order_first_seat(bundle, hit.predicate) is None):
+                    # Every candidate on one side: reading order alone would seat the second name, and the relationship
+                    # declares `reading_order_first_seat: none`, as `_bind_one_side` reads it
+                    _mark(state, step, "endpoint_direction", "refused",
+                          f"{hit.predicate!r} has identical seat types, the parse seats the "
+                          f"{'subject' if _open == 'object' else 'object'} only and every type-eligible candidate stands "
+                          f"on one side of the anchor; the relationship declares no `reading_order_first_seat`, so "
+                          f"nothing says that another of them is the {_open} and no edge is bound",
+                          predicate=hit.predicate, sentence_index=hit.sentence_index, seat=_open, determined=False,
+                          symmetric=False, reason_code=DIRECTION_UNDETERMINED_PARSE_ONE_SIDE, module="anchor_binder",
+                          **_bundle_input(f"relationships.{hit.predicate}.reading_order_first_seat", None))
+                    _t(refusal=f"the parse seats one side, every candidate stands on one side of the anchor and "
+                               f"`reading_order_first_seat` names no seat: the {_open} stays empty", basis="dependency")
+                    return None, None
                 if _open == "object":
                     _obj = _partner[1]
                 else:

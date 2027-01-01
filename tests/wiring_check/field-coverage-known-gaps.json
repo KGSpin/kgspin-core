@@ -265,7 +265,7 @@
   },
   "relationships/<REL_NAME>/anchors/bind/role_types": {
    "class": "exercised_not_asserted",
-   "reason": "Set (true) on four binds; E021, E104, E114 and E115 fire a bind that carries it, but no ideal fact depends on the bound object's own type vote."
+   "reason": "Set (true) on four binds; E021, E104, E114, E115 and RV02 fire a bind that carries it, and RV01 a possessive of such a relationship, but no ideal fact depends on the bound object's own type vote."
   },
   "relationships/<REL_NAME>/cue_fold": {
    "class": "no_passage",

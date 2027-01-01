@@ -23,7 +23,10 @@ aside are H's. The reading is denied where its parts stand on both sides of them
 (:mod:`._contrast`), so in "O competes with H and P, but not C" only C is denied. A listed word on a name ("neither H nor
 C") denies the readings with that name.
 
-A denying verb that is itself denied states the fact ("did not fail to acquire").
+A denial that is itself denied states the fact: a denying verb ("did not fail to acquire"), or a marked verb whose
+statement hangs on another marked verb ("it is not true that O never acquired H"). Marks on one verb, or on verbs joined
+side by side ("did not and never will"), say one denial. A mark on a name is no second denial: in "O did not acquire H,
+not even P" nothing is acquired.
 
 A reading that rests on several words is read with the one that frees it. Past and future are not asked here: they
 leave the fact and mark it (:mod:`kgspin_core.relationship_fields.fillers`, ``tense``).
@@ -215,6 +218,14 @@ def _set_aside(doc: Any, mark: Any, parts: Sequence[Sequence[int]]) -> bool:
     return any(inside) and not all(inside)
 
 
+def _marked_verb(token: Any) -> int:
+    """The verb a mark that hangs on ``token`` denies: past the auxiliaries and the words joined to the first of a list."""
+    aside = _dep("auxiliary") | _dep("conjunct")
+    while token.head.i != token.i and (token.dep_ in aside or not _verbal(token)):
+        token = token.head
+    return token.i
+
+
 def _read(doc: Any, text: str, names: Sequence[Sequence[int]], word: Optional[Sequence[int]], policy: Policy
           ) -> Optional[Marker]:
     said = statement(doc, names, word, policy.statement_links)
@@ -224,13 +235,15 @@ def _read(doc: Any, text: str, names: Sequence[Sequence[int]], word: Optional[Se
     def found(kind: str, word: str, own: Sequence[Any]) -> Marker:
         return Marker(kind, word, (own[0].idx, own[-1].idx + len(own[-1].text)))
     marks: List[Marker] = []
+    marked: Set[int] = set()                         # the verbs the marks deny
     verbs: List[Marker] = []
     listed = _written(doc, text, policy.denial_words)
     for phrase, own in listed:
         if said & {t.i for t in own}:
             verbs.append(found(DENIAL, phrase, own))
-        elif _attached(own, said, held, policy.marker_links) is not None:
+        elif (on := _attached(own, said, held, policy.marker_links)) is not None:
             marks.append(found(DENIAL, phrase, own))
+            marked |= set() if on in held else {_marked_verb(doc[on])}
     in_phrase = {t.i for _p, own in listed for t in own}
     for t in doc:
         if t.dep_ not in _dep("negation") or t.i in in_phrase:
@@ -238,9 +251,10 @@ def _read(doc: Any, text: str, names: Sequence[Sequence[int]], word: Optional[Se
         if t.head.pos_ in _dep("noun_tags"):
             if policy.marker_links and _set_aside(doc, t, parts):
                 marks.append(found(DENIAL, t.text, [t]))
-        elif _attached([t], said, set(), policy.marker_links) is not None:
+        elif (on := _attached([t], said, set(), policy.marker_links)) is not None:
             marks.append(found(DENIAL, t.text, [t]))
-    if bool(marks) != bool(len(verbs) % 2):
+            marked.add(_marked_verb(doc[on]))
+    if ((len(marked) or bool(marks)) + len(verbs)) % 2:
         return (marks or verbs)[0]
     for phrase, own in _written(doc, text, policy.speculation_words):
         if said & {t.i for t in own} or _attached(own, said, set(), policy.marker_links) is not None:

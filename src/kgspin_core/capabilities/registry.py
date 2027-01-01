@@ -1465,6 +1465,8 @@ _TABLE: Tuple[Capability, ...] = (
          # The possessive fixed point BIRTHS its possessed member
          # here on fan-out, before the observation, like the span claim.
          "possessive_fixed_point",
+         # ... and votes on both its names, the role vote with them where the relationship's anchors arm it
+         "role_vote",
          # A claimed run overlapping a candidate is ITS mention
          "mention_index",
          # The mention_index knob set OFF says so

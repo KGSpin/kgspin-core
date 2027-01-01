@@ -569,6 +569,21 @@
 
 ### Fixed
 
+- **A possessive whose cue votes on its names no longer stops a fan-out run.** Where a relationship arms
+  `formation.possessive_is_rel_marker` and one of its anchors `bind.role_types`, the step `claim_spans` casts the same votes on
+  the two names as the discovery flows' step does. Its registry entry did not name the `role_vote`, so the run ended with a
+  `ContractBreach`. The entry names it now.
+- **`reading_order_first_seat: none` holds on the fan-out flows where the parse fills one seat.** In "Last week, acquired B and
+  C" the parse makes B the object, both names stand behind the cue, and the binder gave the empty subject to C: a weak
+  "C acquired B". The schema says of `none` that no edge is formed where every candidate stands on one side of the
+  anchor, and that is now read to hold there too, as on the discovery flows. With `subject` or `object`, and for an undirected
+  relationship, nothing changes.
+- **Two denials of which one stands inside the other state the fact.** "It is not true that Orvik never acquired Harvell" was
+  read as one denial, because every negation word of a statement counted once together. Now each verb they negate counts, as
+  a listed denying verb ("failed to") always did, and an even count denies nothing. Two negation words on one verb, or on
+  verbs joined side by side ("did not and never will acquire"), are still one denial, and so is a mark on a name beside the
+  verb's ("did not acquire Pellam, not even Harvell"). "It is not true that Orvik did not fail to acquire Harvell" has three
+  and is denied; it was read as a fact.
 - **`protagonist_role: either` seats the main entity.** The schema allows the value and the engine read it as `none`. Now, in
   "Halden Corporation filed the plan. Last week, acquired Orvik Corporation." the main entity takes the empty subject, and in
   "Last week, Orvik Corporation acquired." the empty object: whichever one seat the sentence leaves open. Where both are

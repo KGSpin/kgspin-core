@@ -110,7 +110,7 @@ These are known and documented, not fixed, in this release.
   - *A question is read as a statement.* "Did Orvik acquire Harvell?" gives the acquisition.
   - *A condition with no listed word is not seen*: "agreed to acquire Harvell, subject to approval" is a planned
     acquisition, and nothing says it hangs on the approval. A verb that denies and is not listed ("refused to") denies nothing.
-  - *Two denials are one denial unless both are listed*: "it is not untrue that Orvik acquired Harvell" and "never stopped
+  - *A denying word that is not listed is not counted*: "it is not untrue that Orvik acquired Harvell" and "never stopped
     offering" lose the fact. So does "had not acquired Harvell until May", which says that it did.
   - *An exclusion behind a colon is not read* ("These are competitors: A, B but not C"): the parser gives the words there
     no clause to hang on.
@@ -135,8 +135,10 @@ These are known and documented, not fixed, in this release.
 - **A noun cue reads `protagonist_role: either` as `none`.** In "Halden's purchase of Orvik" the value also says which seat the
   possessor takes, and `either` names none. The reading of a noun cue that finds its agent needs `subject` or `object`.
 - **With no main entity for it, the fan-out binder can pair two names of one list.** In "Last week, acquired B and C" nobody is
-  named as the buyer. Where `protagonist_role` is `none`, or names the other seat, the binder fills the empty subject by
-  reading order and gives a weak "B acquired C". The edge says its direction is not determined.
+  named as the buyer. Where `protagonist_role` is `none`, or names the other seat, and `reading_order_first_seat` is `subject`
+  or `object`, the binder fills the empty subject by reading order and gives a weak edge between B and C. The edge says its
+  direction is not determined. `reading_order_first_seat: none` forms no edge there; an undirected relationship pairs the two whatever
+  the setting says.
 - **Self-reference keys keep letters and digits only.** The key the `self_reference_key` setting of
   `register_doc_aliases` compares is lower-cased letters and digits, so "U.S.", "US" and "us" all have the key `us`:
   on a bundle that declares the pronoun "us" as a self-reference word, a candidate written "U.S." can resolve onto
