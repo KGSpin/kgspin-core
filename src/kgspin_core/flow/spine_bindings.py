@@ -35,7 +35,7 @@ import unicodedata
 from dataclasses import dataclass, field, replace as _dc_replace
 from types import MappingProxyType
 from typing import (Any, Callable, Collection, Dict, Hashable, Iterable, Iterator, List, Mapping, MutableMapping, Optional,
-                    Sequence, Tuple)
+                    Sequence, Set, Tuple)
 
 from kgspin_core.algebra import Derivation, EvidenceMarker, MarkerArray, TypedObject
 from kgspin_core.algebra import attribution as _attr
@@ -8858,19 +8858,17 @@ def _clause_claimed_by_other(*, hit: Any, seats: Mapping[str, Any], sent: Mappin
             continue
         o_seats = rel_seats(other.predicate)
         role = o_seats.get("protagonist_role")
-        if role not in ("subject", "object") or set(o_seats["subject_types"]) != types \
+        if role not in ("subject", "object", "either") or set(o_seats["subject_types"]) != types \
                 or set(o_seats["object_types"]) != types:
             continue
         o_trig = int(other.anchor_start)
         o_after = int(getattr(other, "anchor_end", 0) or o_trig)
         before, after = occurrences(sent, types, o_trig, o_after)
-        if role == "subject":
-            seat = [o for p_, o in before if p_ - start >= lo]
-            pick = seat[-1] if seat else None
-        else:
-            seat = [o for p_, o in after if p_ - start < hi]
-            pick = seat[0] if seat else None
-        if pick is None or identity_of(pick) == identity_of(protagonist):
+        picks = {"subject": next((o for p_, o in reversed(before) if p_ - start >= lo), None),
+                 "object": next((o for p_, o in after if p_ - start < hi), None)}
+        if _protagonist_seat(role, [s for s, o in picks.items() if o is None]) is not None or any(
+                o is not None and role in (s, "either") and identity_of(o) == identity_of(protagonist)
+                for s, o in picks.items()):
             return str(other.predicate)
     return None
 
@@ -15441,7 +15439,7 @@ def extract_relationships_trigger(state: FlowState, step: CompiledStep,
                 bundle=bundle, decl=_seat_decl(bundle, hit.predicate), pos_cache=_trig_pos_cache,
                 clause_licence=_k_on,
                 nominal_of=_nominal_of,
-                filer=(protagonist if protagonist is not None and protagonist_fits(subj_types) else None),
+                filer=protagonist,
                 prior={"bundle": bundle, "basis": BASIS_DECLARED_ANCHOR, "markers_out": markers,
                        "detail": {"trigger_token": (getattr(hit, "declared_token", "")
                                                     or getattr(hit, "anchor_span", "") or "")}},
@@ -17950,9 +17948,11 @@ _UNVERSIONED_GENRE = "(unversioned — the artifact declares no identity.version
 def _promotable(ontology: Any, settled: str, declared_types: Sequence[str]) -> bool:
     """Could the seat's declared type still be reached from the settled one?
 
-    True when a declared seat type is a CHILD of the settled type's family in
-    the two-tier ontology — the ``PERSON -> CORPORATE_LEADER`` case, which is a
-    promotion in flight rather than a violated constraint. True also when there
+    True when one of the two is the HEAD of the other's family in the two-tier
+    ontology — the ``PERSON -> CORPORATE_LEADER`` case, which is a promotion in
+    flight rather than a violated constraint, and its converse, a leader in a
+    person's seat. Two types BESIDE each other in a family do not refine one
+    another, so neither takes the other's seat. True also when there
     is NO ontology on the wire: with nothing to consult, refusing would be an
     assertion the engine cannot support, and F9's job is to enforce a DECLARED
     constraint, not to invent one from an absent ontology.
@@ -17969,8 +17969,8 @@ def _promotable(ontology: Any, settled: str, declared_types: Sequence[str]) -> b
         # can be said about what it refines, so nothing is refused on that
         # basis — the same reason as the no-ontology case above.
         return True
-    siblings = set(children_by_parent.get(family) or ())
-    return any(t in siblings for t in declared_types)
+    return family in declared_types or (
+        settled == family and any(t in (children_by_parent.get(family) or ()) for t in declared_types))
 
 
 
@@ -20586,7 +20586,8 @@ def _seat_officer_table_rows(state: FlowState, step: CompiledStep, bundle: Any,
             continue
         for predicate in predicates:
             seats = _rel_seats(bundle, predicate)
-            if seats.get("protagonist_role") != "object" or protagonist is None:
+            # the row writes the person, the subject, so the object's seat is the empty one
+            if protagonist is None or _protagonist_seat(seats.get("protagonist_role"), ("object",)) is None:
                 refused += 1
                 _once("officer_table_direction", "no_op",
                       f"{predicate!r} declares the row's title token but its "
@@ -25753,16 +25754,13 @@ def _trigger_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predicate
     def _here(c: Any) -> bool:
         return window is None or _s0 <= c.start < _s1
     # the UNWRITTEN filer (no token) keeps its behaviour: `filer_unwritten` toward the declared protagonist seat (c43 (5))
-    self_seat = decl.get("protagonist")
     cands, sp, op = _seat_candidates(
         occurrences, canonical=canonical, subj_types=subj_types, obj_types=obj_types,
         self_ref=lambda p, o: (p, o.object_id) in self_ref_hits, negatives=negatives,
         open_unsettled=True, bundle=bundle,
         # c43: the token AS WRITTEN (the finder reads the folded text): the sentence's own characters at the offsets
         written=lambda p, o: _as_written(text, int(sent["start"]), p, self_ref_hits.get((p, o.object_id))))
-    _add_unwritten_filer(cands, sp, op, filer=filer, seat=self_seat, canonical=canonical, cue_start=cue_start,
-                         cue_end=cue_end, here=_here)
-    if not cands:
+    if not cands and filer is None:
         return 0
     _span_len = len(text) if window is None else (int(window[-1].get("end", 0)) - int(window[0].get("start", 0)))
     for c in cands:
@@ -25781,6 +25779,11 @@ def _trigger_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predicate
     else:
         SC.apply_list_groups(_cue_cands, _detected_lists(_cue_cands, text=text, sent_start=int(sent["start"]),
                                                          cue_start=cue_start, cue_end=cue_end, bundle=bundle))
+    _add_unwritten_filer(cands, sp, op, filer=filer, seat=decl.get("protagonist"),
+                         types={SC.SUBJECT: subj_types, SC.OBJECT: obj_types}, canonical=canonical,
+                         cue_start=cue_start, cue_end=cue_end, here=_here)
+    if not cands:
+        return 0
     # The list unit's own rule at the trigger site — a member of a detected list votes object
     SC.mark_detected_list_members(cands, spec.list_member_seat)       # the declared seat
     SC.orient_by_type(cands)
@@ -25973,25 +25976,67 @@ def _licence_with_nominal(licensed: Sequence[str], nominal: Any) -> List[str]:
     return sorted(set(licensed) | {identity_of(nominal.agent[2])})
 
 
-def _add_unwritten_filer(cands: List[Any], sp: set, op: set, *, filer: Optional[TypedObject], seat: Optional[str],
-                         canonical: Mapping[str, TypedObject], cue_start: int, cue_end: int,
-                         here: Callable[[Any], bool]) -> None:
-    """The UNWRITTEN filer at a trigger, one rule on both flows: where the predicate's protagonist ``seat`` is not
-    WRITTEN on its side of the cue, the filer competes through ``filer_unwritten`` alone (weight 0: formed, at no
-    confidence). Adds nothing where it is already a candidate of the cue's sentence (``here``)."""
+def _protagonist_seat(declared: Optional[str], empty: Collection[str]) -> Optional[str]:
+    """The seat ``protagonist_role`` gives the main entity among the seats the text leaves ``empty``, or None. The seat
+    the role names, where it is empty; for ``either``, the one empty seat. With both empty there is no pair to complete,
+    and with neither there is no seat to take."""
     from kgspin_core.execution import _seat_choice as SC
-    if filer is None or seat not in (SC.SUBJECT, SC.OBJECT):
-        return
-    pool = sp if seat == SC.SUBJECT else op
-    if any(c.key in pool and c.start >= 0 and here(c)
-           and (c.start < cue_start if seat == SC.SUBJECT else c.start >= cue_end) for c in cands):
-        return
-    held = canonical.get(identity_of(filer), filer)
-    f = SC.SeatCandidate(identity_of(held), held)
-    if not any(_same_entity(f, c) for c in cands if here(c)):
-        f.put(seat, "filer_unwritten", 1.0)
-        cands.append(f)
-        pool.add(f.key)
+    if declared == SC.EITHER:
+        return next(iter(empty)) if len(empty) == 1 else None
+    return declared if declared in empty else None
+
+
+def _fits_seat(obj: Optional[TypedObject], types: Collection[str]) -> bool:
+    """Is ``obj`` settled in one of a seat's ``types`` (any settled type where the seat declares none)?"""
+    verdict = getattr(obj, "verdict", None)
+    return verdict is not None and verdict.typed and (not types or verdict.type_name in types)
+
+
+def _seats_held(c: Any, pools: Mapping[str, Collection[str]], cue_start: int) -> Set[str]:
+    """The seats a written candidate leaves no room in at a cue. One its type admits to a single seat holds that one,
+    wherever it stands. Another holds the seat on its side of the cue, and the seat its role in the parse speaks for:
+    in "<X> was acquired" X stands in the subject's place and is the object, and nobody is named as the subject."""
+    from kgspin_core.execution import _seat_choice as SC
+    admitted = {s for s in SC.SEATS if c.key in pools[s]}
+    if len(admitted) < 2:
+        return admitted
+    role = c.raw[SC.SUBJECT].get("role", 0.0)
+    return {SC.SUBJECT if c.start < cue_start else SC.OBJECT} | (
+        {SC.SUBJECT if role > 0 else SC.OBJECT} if role else set())
+
+
+def _add_unwritten_filer(cands: List[Any], sp: set, op: set, *, filer: Optional[TypedObject], seat: Optional[str],
+                         types: Mapping[str, Collection[str]],
+                         canonical: Mapping[str, TypedObject], cue_start: int, cue_end: int,
+                         here: Callable[[Any], bool]) -> Optional[str]:
+    """The UNWRITTEN filer at a trigger, one rule on both flows: where the seat the predicate's ``protagonist_role``
+    (``seat``) gives the filer is not WRITTEN (:func:`_protagonist_seat`), the filer competes for it through
+    ``filer_unwritten`` alone (weight 0: formed, at no confidence). A seat the role names is written where a candidate
+    of it stands on its side of the cue. ``either`` names none, so the seats the written candidates hold are read
+    first (:func:`_seats_held`, on the parse's role: called after the parse's signals). Adds nothing where the filer is
+    already a candidate of the cue's sentence (``here``), or is not of the seat's ``types``. Returns the seat it was
+    added to, or None."""
+    from kgspin_core.execution import _seat_choice as SC
+    if filer is None:
+        return None
+    pools = {SC.SUBJECT: sp, SC.OBJECT: op}
+    written = [c for c in cands if c.start >= 0 and here(c)]
+    if seat == SC.EITHER:
+        held = {s for c in written for s in _seats_held(c, pools, cue_start)}
+    else:
+        held = {s for s in SC.SEATS for c in written if c.key in pools[s]
+                and (c.start < cue_start if s == SC.SUBJECT else c.start >= cue_end)}
+    seat = _protagonist_seat(seat, [s for s in SC.SEATS if s not in held])
+    entity = canonical.get(identity_of(filer), filer)
+    if seat is None or not _fits_seat(entity, types[seat]):
+        return None
+    f = SC.SeatCandidate(identity_of(entity), entity)
+    if any(_same_entity(f, c) for c in cands if here(c)):
+        return None
+    f.put(seat, "filer_unwritten", 1.0)
+    cands.append(f)
+    pools[seat].add(f.key)
+    return seat
 
 
 def _is_suppressed(obj: TypedObject, canonical: Mapping[str, TypedObject]) -> bool:
@@ -26109,7 +26154,7 @@ def _seat_decl(bundle: Any, predicate: str) -> Dict[str, Any]:
     (`seats.<seat>.dominance_ratio`) and the contradictor tokens (`contradictors`). No new reading of words."""
     seats = _rel_seats(bundle, predicate)
     prot = seats.get("protagonist_role")
-    prot = prot if prot in ("subject", "object") else None
+    prot = prot if prot in ("subject", "object", "either") else None
     # The `possessive` flag's seat is DECLARED (`formation.possessor_seat`); like
     # its siblings, undeclared casts nothing - no derivation from `protagonist_role`
     poss = _possessor_seat(bundle, predicate)
@@ -26489,7 +26534,9 @@ def _list_unit_pairs(state: FlowState, step: CompiledStep, spec: Any, *, predica
                     cands.append(f)
                     sp.update(fsp)
                     op.update(fop)
-        elif not named and fseat in (SC.SUBJECT, SC.OBJECT):
+        elif not named and fseat is not None:
+            # nothing is named before the cue, so the unit's members hold the object's seat and the subject's is empty
+            fseat = _protagonist_seat(fseat, (SC.SUBJECT,)) or fseat
             filer = SC.SeatCandidate(identity_of(protagonist), protagonist)
             filer.put(fseat, "filer_unwritten", 1.0)   # its only signal: weight 0 = the G behaviour
             if not any(_same_entity(filer, c) for c in cands):
@@ -28054,7 +28101,70 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
     if floors.get("object") == 0.0:
         obj_pool = _zero_mass_extension(obj_pool, scope, canonical)
 
+    # A candidate settled in a type the seat neither declares nor could still promote is not a candidate of that seat,
+    # whatever mass it also carries for the seat's type: left in the pool it took the seat its own verdict denies it.
+    def _may_sit(entry: Tuple[float, int, TypedObject], types: Sequence[str]) -> bool:
+        verdict = canonical.get(identity_of(entry[2]), entry[2]).verdict
+        return (not types or verdict is None or not verdict.typed or verdict.type_name in types
+                or _promotable(ontology, verdict.type_name, types))
+    _carried = {"subject": len(subj_pool), "object": len(obj_pool)}
+    subj_pool = [e for e in subj_pool if _may_sit(e, subj_types)]
+    obj_pool = [e for e in obj_pool if _may_sit(e, obj_types)]
+    settled_elsewhere = {"subject": _carried["subject"] - len(subj_pool), "object": _carried["object"] - len(obj_pool)}
+
+    seat_pools = {"subject": subj_pool, "object": obj_pool}
+
+    def _weighted(pool: Sequence[Tuple[float, int, TypedObject]], empty: Collection[str] = ()):
+        """The weighted seat choice's pair, or None where that choice does not decide this hit. ``empty``: the
+        seats the caller found empty; it then decides only where the unwritten main entity takes one of them
+        (:func:`_add_unwritten_filer`)."""
+        if sent is None or bundle is None:
+            return None
+        registrant = canonical.get(protagonist_id) if protagonist_id else None
+        _wp = _seat_pair_pick(state, step, hit, bundle=bundle, sent=sent, pool=pool,
+                              canonical=canonical, subj_types=subj_types, obj_types=obj_types,
+                              anchor_at=anchor_at,
+                              parse=(dep.parse if dep is not None and dep.picker.on else None),
+                              protagonist=registrant, main_entity=main_entity, window=window, pos_cache=pos_cache,
+                              empty=empty)
+        if _wp is None:
+            return None
+        _ws, _wo, _formed, _wpairs = _wp
+        if _ws is None:
+            # the weighted choice formed no pair: no edge, as on discovery's trigger (position never stands in)
+            _t(refusal="the weighted seat choice formed no pair")
+            return None, None
+        _t(basis="seat_choice", subject_rule="the weighted seat choice (discovery's trigger signals)",
+           object_rule="the weighted seat choice (discovery's trigger signals)")
+        if direction is not None:
+            direction.clear()
+        # the unwritten main entity stands in no pool: it is held to the seat's declared floor like any candidate
+        _pools = {seat: list(entries) for seat, entries in seat_pools.items()}
+        for _seat, _types in (("subject", subj_types), ("object", obj_types)):
+            if _fits_seat(registrant, _types):
+                _own = [(0.0, -1, registrant)]
+                _pools[_seat] += (_own if floors.get(_seat) is None
+                                  else _floor_pool(_own, floors[_seat], _types, canonical)[0])
+
+        def _checked(pair: Tuple[TypedObject, TypedObject]):
+            return _floor_checked(state, step, hit, pair, floors, _pools, _t,
+                                  {"subject": subj_types, "object": obj_types}, canonical)
+        if seat_conf is not None:
+            seat_conf["pairs"] = _wpairs
+            # each under its own seat's declared floor, as the head pair is below
+            seat_conf["formed"] = [pr for pr in _formed if not floors or _checked(pr)[0] is not None]
+        return _checked((_ws, _wo))
+
     _t(subject_pool=list(subj_pool), object_pool=list(obj_pool))
+    same_types = set(subj_types) == set(obj_types)
+    if not same_types:
+        # The seats' types say who holds which. A seat nothing in scope is settled for is empty, and the unwritten main
+        # entity may take it, by the rule of discovery's trigger, before a name that only might be of its type does
+        _empty = tuple(seat for seat, entries in seat_pools.items() if not any(
+            (v := canonical.get(identity_of(o), o).verdict) is not None and v.typed for _m, _p, o in entries))
+        _filled = _weighted(_union_pool(subj_pool, obj_pool), empty=_empty) if _empty else None
+        if _filled is not None:
+            return _filled
     if not subj_pool or not obj_pool:
         empty = "subject" if not subj_pool else "object"
         want = subj_types if not subj_pool else obj_types
@@ -28075,6 +28185,17 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
                   reason_code=SEEDING_FLOOR_REFUSED,
                   **_bundle_input(_key, floors[empty]))
             return None, None
+        if settled_elsewhere[empty]:
+            _t(refusal=f"the {empty} seat wants {'/'.join(_ordered(want))}: every candidate that carries such mass "
+                       f"is settled in another type",
+               empty_seat=empty)
+            _mark(state, step, "endpoint_type_binding", "refused",
+                  f"{hit.predicate!r} needs {'/'.join(_ordered(want))} in its {empty} seat: the "
+                  f"{settled_elsewhere[empty]} candidate(s) in scope that carry such mass are SETTLED in a type the "
+                  f"seat does not declare, so none takes it",
+                  predicate=hit.predicate, sentence_index=hit.sentence_index, seat=empty, required=list(want),
+                  settled_elsewhere=settled_elsewhere[empty], reason_code="endpoint_type")
+            return None, None
         _t(refusal=f"the {empty} seat wants {'/'.join(_ordered(want)) or 'any'} and NO "
                    f"candidate among the {len(scope)} in scope carries any such "
                    f"mass in its universe (after anchor projection). Not a refusal "
@@ -28089,7 +28210,6 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
               seat=empty, required=list(want))
         return None, None
 
-    same_types = set(subj_types) == set(obj_types)
     if not same_types:
         # STRUCTURALLY DETERMINED: the seats want different types, so each
         # candidate's own verdict says which seat it can occupy. Position is
@@ -28220,6 +28340,12 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
                 # and that seat's basis says it is not determined.
                 _seated_pick = _sp if _sp.status == "seated" else _op
                 _open = "object" if _seated_pick is _sp else "subject"
+                # A main entity written in none of the hit's sentences comes first: another name on the seated one's side
+                # is its list's member or stands in another phrase, and never held the empty seat
+                _filled = (None if protagonist_id in {identity_of(o) for _m, _p, o in subj_pool}
+                           else _weighted(subj_pool, empty=(_open,)))
+                if _filled is not None:
+                    return _filled
                 _partner = _parse_reading_order_partner(
                     _seated_pick.obj, _s0 + int(_seated_pick.span[0]),
                     [(p, o) for _m, p, o in subj_pool])
@@ -28282,29 +28408,9 @@ def _seat_endpoints(state: FlowState, step: CompiledStep, hit: Any,
     # its seat-choice confidence, so admission judges the same evidence on both flows. A predicate whose bundle
     # arms no weighted choice keeps reading order, as discovery keeps its rule there.
     # Every pair is seated so, on whichever side of the anchor its members stand ("X's Y subsidiary").
-    if sent is not None and bundle is not None:
-        _wp = _seat_pair_pick(state, step, hit, bundle=bundle, sent=sent, pool=subj_pool,
-                              canonical=canonical, subj_types=subj_types, obj_types=obj_types,
-                              anchor_at=anchor_at,
-                              parse=(dep.parse if dep is not None and dep.picker.on else None),
-                              protagonist=canonical.get(protagonist_id) if protagonist_id else None,
-                              main_entity=main_entity, window=window, pos_cache=pos_cache)
-        if _wp is not None:
-            _ws, _wo, _formed, _wpairs = _wp
-            if _ws is None:
-                # the weighted choice formed no pair: no edge, as on discovery's trigger (position never stands in)
-                _t(refusal="the weighted seat choice formed no pair")
-                return None, None
-            _t(basis="seat_choice", subject_rule="the weighted seat choice (discovery's trigger signals)",
-               object_rule="the weighted seat choice (discovery's trigger signals)")
-            if direction is not None:
-                direction.clear()
-            if seat_conf is not None:
-                seat_conf["pairs"] = _wpairs
-                # each under its own seat's declared floor, as the head pair is below
-                seat_conf["formed"] = [pr for pr in _formed if not floors or _floor_checked(
-                    state, step, hit, pr, floors, pools, _t, seat_types_of, canonical)[0] is not None]
-            return _floor_checked(state, step, hit, (_ws, _wo), floors, pools, _t, seat_types_of, canonical)
+    _picked = _weighted(subj_pool)
+    if _picked is not None:
+        return _picked
     if not before or not after:
         # A pair on one side of its anchor ("X and Y are compared") is still a pair;
         # `reading_order_first_seat` says which of the two is the subject.
@@ -28333,7 +28439,7 @@ def _seat_pair_pick(state: FlowState, step: CompiledStep, hit: Any, *, bundle: A
                     subj_types: Any, obj_types: Any, anchor_at: int, parse: Any,
                     protagonist: Optional[TypedObject] = None, main_entity: str = "",
                     window: Optional[Sequence[Mapping[str, Any]]] = None,
-                    pos_cache: Optional[Dict[Any, Any]] = None
+                    pos_cache: Optional[Dict[Any, Any]] = None, empty: Collection[str] = ()
                     ) -> Optional[Tuple[Optional[TypedObject], Optional[TypedObject],
                                         List[Tuple[TypedObject, TypedObject]], Dict[Tuple[str, str], float]]]:
     """The fan-out binder's pairs by the WEIGHTED SEAT CHOICE, on the inputs discovery's trigger passes
@@ -28347,8 +28453,9 @@ def _seat_pair_pick(state: FlowState, step: CompiledStep, hit: Any, *, bundle: A
     the other pairs the choice formed, strongest first (an undirected predicate's in both orders), and
     every pair's confidence by ``(subject, object)`` identity: each is judged on its own, as on
     discovery's trigger. ``parse`` None (the binder's ``dependency_first`` off): the parse's signals are absent, as on
-    discovery's trigger. None where the predicate arms no weighted choice (``_seat_spec_of``) or fewer than two
-    candidates stand in the anchor's sentence (the caller's reading order stands); ``(None, None, [], {})`` where no
+    discovery's trigger. None where the predicate arms no weighted choice (``_seat_spec_of``), where fewer than two
+    candidates stand in the anchor's sentence and the unwritten filer is not the second, or where the caller
+    found a seat ``empty`` and the filer does not take it: the caller's own rule stands. ``(None, None, [], {})`` where no
     pair forms, which forms no edge, as on discovery's trigger."""
     from kgspin_core.execution import _seat_choice as SC
     spec = _seat_spec_of(bundle, hit.predicate)
@@ -28360,15 +28467,14 @@ def _seat_pair_pick(state: FlowState, step: CompiledStep, hit: Any, *, bundle: A
               if s0 <= int(p) < s1 or any(a <= int(p) < b for a, b in stretch)}
     occ = [(p, o) for (p, _i), o in sorted(placed.items(), key=lambda t: t[0])]
     here = [(p, o) for p, o in occ if s0 <= p < s1]
-    if len(here) < 2:
+    if len(here) < 2 and protagonist is None:
         return None
     text = str(sent.get("text", ""))
     cue_start = s0 + int(hit.anchor_start)
     cue_end = s0 + int(getattr(hit, "anchor_end", 0) or hit.anchor_start)
     subj, obj = set(subj_types), set(obj_types)
     decl = _seat_decl(bundle, hit.predicate)
-    fits = (protagonist is not None and protagonist.verdict is not None and protagonist.verdict.typed
-            and (not subj or protagonist.verdict.type_name in subj))
+    fits = _fits_seat(protagonist, subj)
     gated = ((lambda o: _is_suppressed(o, canonical) or (_is_segment_of(o, main_entity) and fits))
              if _formation_enabled(bundle, hit.predicate, "subject_gate") else None)
     negatives = _subject_seat_negatives(
@@ -28392,9 +28498,6 @@ def _seat_pair_pick(state: FlowState, step: CompiledStep, hit: Any, *, bundle: A
     cands, sp, op = _seat_candidates(occ, canonical=canonical, subj_types=subj, obj_types=obj,
                                      self_ref=_is_self_reference, negatives=negatives, open_unsettled=True,
                                      bundle=bundle, written=_written)
-    _add_unwritten_filer(cands, sp, op, filer=protagonist if fits else None, seat=decl.get("protagonist"),
-                         canonical=canonical, cue_start=cue_start, cue_end=cue_end,
-                         here=lambda c: not stretch or s0 <= c.start < s1)
     span = len(text) if not window else int(window[-1]["end"]) - int(window[0]["start"])
     for c in cands:
         SC.position(c, cue_start, cue_end, max(1, span))
@@ -28405,6 +28508,12 @@ def _seat_pair_pick(state: FlowState, step: CompiledStep, hit: Any, *, bundle: A
     else:
         SC.apply_list_groups(cue_cands, _detected_lists(cue_cands, text=text, sent_start=s0, cue_start=cue_start,
                                                         cue_end=cue_end, bundle=bundle))
+    filled = _add_unwritten_filer(cands, sp, op, filer=protagonist, seat=decl.get("protagonist"),
+                                  types={SC.SUBJECT: subj, SC.OBJECT: obj}, canonical=canonical,
+                                  cue_start=cue_start, cue_end=cue_end,
+                                  here=lambda c: not stretch or s0 <= c.start < s1)
+    if len(cands) < 2 or (filled not in empty if empty else filled is None and len(here) < 2):
+        return None
     SC.mark_detected_list_members(cands, spec.list_member_seat)
     SC.orient_by_type(cands)
     pairs, record = SC.all_pairs(
@@ -28416,8 +28525,10 @@ def _seat_pair_pick(state: FlowState, step: CompiledStep, hit: Any, *, bundle: A
                                            abs(pr.object.start - anchor_at), pr.subject.key, pr.object.key))
     best = ranked[0] if ranked else None
     _mark(state, step, SC.SEAT_CHOICE_MECHANISM, "applied" if best is not None else "no_op",
-          f"{hit.predicate!r} on sentence {hit.sentence_index}: the verb frame names no role, so the weighted seat "
-          f"choice seats the pair (fan-out binder): "
+          f"{hit.predicate!r} on sentence {hit.sentence_index}: "
+          + (f"the {filled} seat is empty and the main entity may take it" if filled is not None
+             else "the verb frame names no role")
+          + ", so the weighted seat choice seats the pair (fan-out binder): "
           + (f"{best.subject.key} -> {best.object.key} at {best.confidence}" if best is not None else "no pair"),
           predicate=hit.predicate, sentence_index=hit.sentence_index, site="fan_out_binder",
           seat_choice=record, module="anchor_binder", reason_code=SC.SEAT_CHOICE)

@@ -1,0 +1,45 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Calloway Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    54,
+    74
+   ]
+  },
+  {
+   "name": "Dunmore Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    84,
+    103
+   ]
+  },
+  {
+   "name": "Tarnwick Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    20
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Calloway Corporation",
+   "predicate": "acquired",
+   "object": "Dunmore Corporation",
+   "confidence": 0.9897,
+   "sources": [
+    "anchor",
+    "model_proposal"
+   ],
+   "support": 2
+  }
+ ]
+}

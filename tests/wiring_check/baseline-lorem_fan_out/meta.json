@@ -5,7 +5,7 @@
   "version": "0.3.3"
  },
  "blueprint": {
-  "commit": "566b684b0aec4b0aa8afc4ec87bab0ae1078071c"
+  "commit": "d713035357b30c574a3fcdfdfbde5500dc88e6e1"
  },
  "bundle_sha256": "d414dee5640c8e0056303b19c8ebb9804f875572084843c381c066ee6bb17fc7",
  "flow": "lorem_fan_out",
@@ -57,6 +57,11 @@
   "bundle/variants/licence-clause-words.yaml": "057295718ba60700da3ac58c3e48d9886d2933e12b75c71f257240e82e030080",
   "bundle/variants/licence-weight.yaml": "cba386a940ebce79ed12f7c641b1182fca00f92f0847816bfca9f4b8a2c3ffcb",
   "bundle/variants/licence-without-a-cue.yaml": "a8b7a95625979cbc6256826331d7230634b8634b8e885800a650ddd2846785cb",
+  "bundle/variants/main-entity-alpha.yaml": "4035c6fbe46777eddc1824643020de2a7884d5dfb200d3391b1a1efb1a00d56a",
+  "bundle/variants/main-entity-either.yaml": "203856e5267dc8f71e6b0d675e8b6b320f02a654c1d645114eaddc3b3d9f3af1",
+  "bundle/variants/main-entity-none.yaml": "22534b78bbefd11adb2d19d153a76d58894278086e51797ee0e3876df4722d50",
+  "bundle/variants/main-entity-object.yaml": "6f929d6a54e0e23bcc7b6944a339bc7244eca3425447e8e465973be7067cda9d",
+  "bundle/variants/main-entity-subject.yaml": "cce07a90620b5444a4f9f605290914ad448967b5270965a9edcb34df6be6eac6",
   "bundle/variants/marker-links-two.yaml": "434858ecf1f731d37dd48d01e47879f111c6d7de6695eae3ee3024e26c9aefec",
   "bundle/variants/marker-links-zero.yaml": "d40de313051553c576143692fbefe215635ccf9e7354d0493a87c288df0262c3",
   "bundle/variants/member-seat-none.yaml": "94f31fdd27af5f6aa9fa24d8af1fe1159522287704658dc744c0e28a7dbce97c",
@@ -140,5 +145,5 @@
  "confidence_dp": 4,
  "ordinary_lexicon": "wordnet-3.0@sha256:640db279c949a88f61f851dd54ebbb22d003f8b90b85267042ef85a3781d3a52+morphy-detach.json@sha256:23609b82da340729d00fa8cc5fae58ef1852f23518e165c3e6918b76b21c0ca1",
  "relationship_fields_data": "relationship-fields-en-0.2.0@sha256:c0a3673b194556e126be278041006220d0e3b9abc28784bbd4ee82ce0dfced51",
- "passages": 628
+ "passages": 645
 }

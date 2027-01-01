@@ -569,6 +569,21 @@
 
 ### Fixed
 
+- **`protagonist_role: either` seats the main entity.** The schema allows the value and the engine read it as `none`. Now, in
+  "Halden Corporation filed the plan. Last week, acquired Orvik Corporation." the main entity takes the empty subject, and in
+  "Last week, Orvik Corporation acquired." the empty object: whichever one seat the sentence leaves open. Where both are
+  written or neither is, nothing is added, nor in a passive sentence that names no agent. An officer table's rows and
+  `formation.claim_precedence` read the value too.
+- **The fan-out flows fill an empty seat as the discovery flows do.** Their binder asked the weighted seat choice, where an
+  unwritten main entity competes (`seat_choice.weights.filer_unwritten`), only after its own rule: with seats of two types it
+  refused the sentence before that ("can only fill both seats with the same candidate"), and with seats of one type it gave
+  the empty subject of "acquired B and C" to B or C. Now a seat that is empty is offered to the main entity first. A name
+  whose type is not settled does not hold a seat against it. A relationship with no `seat_choice` reads as before.
+- **The main entity's type is asked of the seat it takes**, not always of the subject's. With `protagonist_role: object` and
+  seats of two types ("Anna Lorre was appointed controller." says the post is at the main entity) it never took its seat.
+- **A name takes no seat of a type beside its own.** In the fan-out binder a name settled in one type of a family could take
+  the seat of another type of that family, if it carried any evidence for it. Only the family's head reaches the types below
+  it, and they it: a person may still fill a leader's seat, and a leader a person's.
 - **A list ends with the member its first joining word brings in.** In "A vies with B, C and D, and E opened the doors" the
   second "and" was read as one more joint of the list, so E became a rival, and took part in the vote on the type of B, C
   and D. The comma and the words of the bundle's `list_delimiters` were read as the same thing; now the item behind the

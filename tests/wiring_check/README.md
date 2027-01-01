@@ -417,6 +417,12 @@ inside a name), LU12 ("or"), LU14 and the controls LU10 and LU11. LU13 records t
 On `lorem_fan_out`, where a claimed list forms no edge, the model's edges are all there is. LU14 is the same fault under an anchor:
 "A acquired B and C, and D hired a stand" gave a weak `acquired` to D on `lorem_deep`, and no longer does. No other baseline moves.
 
+Baselines recorded on both flows with the passages on the seat a sentence leaves empty (PF01 to PF17), under the four values of
+`protagonist_role`. All meet their ideal graphs on both flows. On the engine before, `either` was read as `none` (PF01, PF03,
+PF10), a main entity of the object's type took no seat where the two seats differ in type (PF14), and `lorem_fan_out` left
+the seat empty (PF05, PF11, PF17), gave it to the second name of the object's list (PF09), or to a name of a type beside the
+seat's (PF16). PF02, PF04, PF06, PF07, PF08, PF12, PF13 and PF15 are controls. No other baseline moves.
+
 CU03 is recorded again on both flows, for a new text: the relationship `offers` writes its own list of generic words, which
 replaces the bundle-wide list. AS79, AS87, AS88, AS89 and AS91 are gone from the bed with their baselines: each showed one
 relationship writing its own `assertion` or `contrast_weight`, which schema 6.3.57 writes for the whole bundle. AS02, AS07,

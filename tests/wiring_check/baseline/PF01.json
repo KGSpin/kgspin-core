@@ -1,0 +1,36 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Dunmore Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    63,
+    82
+   ]
+  },
+  {
+   "name": "Tarnwick Corporation",
+   "type": "COMPANY",
+   "confidence": null,
+   "span": [
+    0,
+    20
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Tarnwick Corporation",
+   "predicate": "acquired",
+   "object": "Dunmore Corporation",
+   "confidence": 0.3333,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1,
+   "formation": "seat_pair"
+  }
+ ]
+}

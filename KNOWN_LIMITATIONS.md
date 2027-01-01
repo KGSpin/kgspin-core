@@ -132,6 +132,11 @@ These are known and documented, not fixed, in this release.
   judges it; a floor high enough to refuse a confident wrong proposal refuses right ones of that confidence too.
 - **On the fan-out flows a claimed list forms no edge.** `formation.list_unit_claim` gives its members their type there;
   the edges come from the model and the anchors.
+- **A noun cue reads `protagonist_role: either` as `none`.** In "Halden's purchase of Orvik" the value also says which seat the
+  possessor takes, and `either` names none. The reading of a noun cue that finds its agent needs `subject` or `object`.
+- **With no main entity for it, the fan-out binder can pair two names of one list.** In "Last week, acquired B and C" nobody is
+  named as the buyer. Where `protagonist_role` is `none`, or names the other seat, the binder fills the empty subject by
+  reading order and gives a weak "B acquired C". The edge says its direction is not determined.
 - **Self-reference keys keep letters and digits only.** The key the `self_reference_key` setting of
   `register_doc_aliases` compares is lower-cased letters and digits, so "U.S.", "US" and "us" all have the key `us`:
   on a bundle that declares the pronoun "us" as a self-reference word, a candidate written "U.S." can resolve onto

@@ -1,0 +1,56 @@
+{
+ "format": "kgspin-wiring-graph/1",
+ "entities": [
+  {
+   "name": "Calloway League",
+   "type": "BETA",
+   "confidence": null,
+   "span": [
+    81,
+    96
+   ]
+  },
+  {
+   "name": "Dunmore League",
+   "type": "BETA",
+   "confidence": null,
+   "span": [
+    62,
+    76
+   ]
+  },
+  {
+   "name": "Marlow Consortium",
+   "type": "ALPHA",
+   "confidence": null,
+   "span": [
+    0,
+    17
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "subject": "Marlow Consortium",
+   "predicate": "overlap_floor_high",
+   "object": "Calloway League",
+   "confidence": 0.3333,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1,
+   "formation": "seat_pair"
+  },
+  {
+   "subject": "Marlow Consortium",
+   "predicate": "overlap_floor_high",
+   "object": "Dunmore League",
+   "confidence": 0.3333,
+   "sources": [
+    "anchor"
+   ],
+   "support": 1,
+   "formation": "seat_pair"
+  }
+ ]
+}
