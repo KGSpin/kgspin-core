@@ -569,6 +569,12 @@
 
 ### Fixed
 
+- **A relationship's date, amount and tense are read from the verb that states it.** In "A paid $5 million in 2021 to B, which it
+  acquired in 2019" they were read from "paid", the verb between the two names: the acquisition got the date 2021 and the amount
+  $5 million. Now the relationship's own cues in the sentence say which verb states it. Where that verb stands in a relative
+  clause on one of the names, whose pronouns stand for the two, the values are read there: 2019, and no amount. Where no verb can
+  be tied to the relationship, no value is written. The mentions record names the same verb. `docs/relationship-fields.md` has
+  the rule and its limits.
 - **A possessive whose cue votes on its names no longer stops a fan-out run.** Where a relationship arms
   `formation.possessive_is_rel_marker` and one of its anchors `bind.role_types`, the step `claim_spans` casts the same votes on
   the two names as the discovery flows' step does. Its registry entry did not name the `role_vote`, so the run ended with a

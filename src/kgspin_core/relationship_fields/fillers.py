@@ -6,7 +6,7 @@ candidates that belong to the relationship. No reader calls a model; the sentenc
 ``office_titles``, the pack's parser facts); no word is written here.
 
 THE RELATIONSHIP'S FRAME. The tokens on the dependency path between the subject's and the object's head tokens
-(the head of a span is its token whose parent lies outside it). The edge's cue is not read: the path alone says which
+(the head of a span is its token whose parent lies outside it): the path says which
 words relate the two ("the divestiture of Y by X" runs through its noun). The frame's **governing verb** is the
 deepest token of the frame tagged as a verb or an auxiliary (the pack's ``dependency_roles.verb_tags`` /
 ``auxiliary_tags``), except a SEE-THROUGH participle: a word of the data's ``membership_participles`` ("including",
@@ -28,6 +28,19 @@ written. The participle is not a clause boundary for rule 4. A frame with no oth
 director of Y"). An **auxiliary** of the governing
 verb is a child of it tagged as an auxiliary that has no dependent of its own (a tagged child with dependents heads a
 clause of its own: "..., and the manual is due").
+
+THE FRAME STATES THE RELATIONSHIP, OR NO VALUE IS READ. The path runs through whatever verb joins the two names, and
+that verb may say something else: in "A paid $5 million in 2021 to B, which it acquired in 2019" it is "paid", while the
+relationship stands in the clause on B. The relationship's own cues, where the sentence writes them, tell the two apart
+(``StatingSentence.cues``). A cue belongs to the verb above it (itself, when it is one), or to the path where it stands in
+the phrase of a word on it ("Chairman A of B", "A's majority-owned unit is B"). Where a cue belongs to the path, the path is
+the frame. Else, where its verb stands in a relative clause on one of the names, and that clause speaks of both
+(its relative pronoun stands for the one, its one other pronoun in a subject's or an object's place for the other), the
+frame is the path between those two pronouns, and the clause's verb governs. A cue in any other clause leaves no
+frame, as does a clause that speaks of both names where neither it nor the path holds a cue: nothing ties a verb to the
+relationship, and no value is written. A cue whose statement names somebody else says nothing of this relationship ("A
+bought B in 2019 and acquired C in 2021"). A sentence that writes no cue, and a relationship that declares none, is read
+from the path.
 
 THE ATTACHMENT RULE (one rule, read by ``when``, ``amount`` and the tense markers). A span belongs to the
 relationship when every head token of it reaches the frame by its parents, and:
@@ -152,6 +165,15 @@ class Grammar:
     subject_labels: FrozenSet[str]
     #: the labels of a verb that completes the statement of another ("ceased to <compete>": ``statement_complement``)
     complement_labels: FrozenSet[str]
+    #: the labels of a verb's object (``object``) and of the word that holds a passive's agent (``passive_agent``)
+    object_labels: FrozenSet[str]
+    agent_labels: FrozenSet[str]
+    #: the labels of a relative clause's verb (``relative_clause``)
+    relative_clause_labels: FrozenSet[str]
+    pronoun_tags: FrozenSet[str]
+    adposition_tags: FrozenSet[str]
+    #: what the morphology writes on a relative pronoun (the pack's ``relative_pronoun``: feature -> values)
+    relative_pronoun: Mapping[str, FrozenSet[str]]
 
     @property
     def clause_tags(self) -> FrozenSet[str]:
@@ -161,12 +183,14 @@ class Grammar:
 @dataclass(frozen=True)
 class StatingSentence:
     """One admitted relationship's stating sentence: its text, where it starts in the document, and the spans of the
-    subject and the object in document offsets (``None`` when the edge carries none)."""
+    subject and the object in document offsets (``None`` when the edge carries none). ``cues``: where the document writes
+    the relationship's cues, in document offsets; ``None`` for a relationship that declares no cue."""
     predicate: str
     text: str
     start: int
     subject: Optional[Span]
     object: Optional[Span]
+    cues: Optional[Tuple[Span, ...]] = None
 
     @property
     def end(self) -> int:
@@ -246,16 +270,94 @@ class Frame:
 
 def frame_of(toks: Sequence[Tok], sentence: StatingSentence, grammar: Grammar,
              see_through: FrozenSet[str]) -> Optional[Frame]:
-    """The frame, or ``None`` when an endpoint is not in the parsed sentence or the two are not connected.
+    """The frame, or ``None`` when an endpoint is not in the parsed sentence, the two are not connected, or no verb can be
+    tied to the relationship (the module docstring).
     ``see_through``: the data's ``membership_participles``, case-folded (the module docstring)."""
     s, o = _span_root(toks, sentence.subject), _span_root(toks, sentence.object)
     if s is None or o is None:
         return None
-    path = _path(toks, s, o)
+    ends = _tokens_in(toks, sentence.subject) | _tokens_in(toks, sentence.object)
+    frame = _frame_on(toks, _path(toks, s, o), ends, grammar, see_through)
+    if frame is None or sentence.cues is None:
+        return frame
+    written = [held for held in (_tokens_in(toks, c) - ends for c in sentence.cues) if held]
+    if any(_belongs(toks, cue, frame, grammar) for cue in written):
+        return frame
+    untied, elsewhere = False, set()
+    for cue in written:
+        if _names_another(toks, cue, ends, grammar):
+            continue
+        verb = _verb_above(toks, min(cue, key=lambda i: (_depth(toks, i), i)), grammar)
+        clause = None if verb is None else _clause_on_a_name(toks, verb, ends, grammar)
+        clause_frame = clause and _frame_on(toks, _path(toks, *clause), ends, grammar, see_through)
+        if clause_frame and _belongs(toks, cue, clause_frame, grammar):
+            elsewhere.add(clause_frame)
+        else:
+            untied = True
+    if untied or elsewhere:
+        return elsewhere.pop() if len(elsewhere) == 1 and not untied else None
+    for t in toks:      # no cue says which of the two states it: the path, or a clause that speaks of both names
+        if t.pos in grammar.clause_tags and t.i not in frame.tokens and _clause_on_a_name(toks, t.i, ends, grammar):
+            return None
+    return frame
+
+
+def _verb_above(toks: Sequence[Tok], i: int, grammar: Grammar) -> Optional[int]:
+    """The verb (or auxiliary) the token belongs to: itself, or the nearest above it. A participle inside a noun's phrase
+    ("majority-owned unit") is none."""
+    return next((a for a in _chain(toks, i) if _heads_a_clause(toks[a], grammar)), None)
+
+
+def _heads_a_clause(t: Tok, grammar: Grammar) -> bool:
+    return t.pos in grammar.clause_tags and t.dep not in grammar.noun_part_labels
+
+
+def _belongs(toks: Sequence[Tok], cue: FrozenSet[int], frame: Frame, grammar: Grammar) -> bool:
+    """Climbing from a token of the cue, is a token of the frame reached before the verb of a clause outside it?"""
+    return any(next((a for a in _chain(toks, i) if a in frame.tokens or _heads_a_clause(toks[a], grammar)), None)
+               in frame.tokens for i in cue)
+
+
+def _names_another(toks: Sequence[Tok], cue: FrozenSet[int], ends: FrozenSet[int], grammar: Grammar) -> bool:
+    """Does the statement the cue makes name somebody who is neither endpoint: in its verb's subject, object or agent,
+    or in what the cue itself governs ("the acquisition of <C>")?"""
+    from kgspin_core.execution._cue_claim import is_proper_noun_shaped
+    known = {toks[i].text.casefold() for i in ends}
+    verbs = {_verb_above(toks, i, grammar) for i in cue}
+    agents = {t.i for t in toks if t.head in verbs and t.dep in grammar.agent_labels}
+    places = {t.i for t in toks if t.i not in cue and t.i not in verbs and (
+        t.head in cue and toks[t.head].pos in grammar.adposition_tags or t.head in agents
+        or t.head in verbs and t.dep in grammar.subject_labels | grammar.object_labels)}
+    return any(places & set(_chain(toks, t.i)) and t.pos in grammar.noun_tags and t.text.casefold() not in known
+               and is_proper_noun_shaped(t.text) for t in toks)
+
+
+def _clause_on_a_name(toks: Sequence[Tok], verb: int, ends: FrozenSet[int], grammar: Grammar
+                      ) -> Optional[Tuple[int, int]]:
+    """``(relative pronoun, other pronoun)`` where ``verb`` stands in a relative clause on an endpoint that speaks of
+    both names (module docstring), else ``None``. The relative pronoun opens the clause, behind a preposition at most."""
+    chain = _chain(toks, verb)
+    head = next((i for i in chain if toks[i].dep in grammar.relative_clause_labels), None)
+    if head is None or toks[head].head not in ends:
+        return None
+    clause = [t for t in toks if head in _chain(toks, t.i)]
+    opening = next((t for t in clause if t.pos not in grammar.adposition_tags), None)
+    if opening is None or opening.pos not in grammar.pronoun_tags:
+        return None
+    if any(name in opening.morph and opening.morph[name] not in values      # silent morphology: the place decides
+           for name, values in grammar.relative_pronoun.items()):
+        return None
+    others = [t.i for t in clause if t.head == verb and t.i != opening.i and t.pos in grammar.pronoun_tags
+              and t.dep in grammar.subject_labels | grammar.object_labels]
+    return (opening.i, others[0]) if len(others) == 1 else None
+
+
+def _frame_on(toks: Sequence[Tok], path: Sequence[int], ends: FrozenSet[int], grammar: Grammar,
+              see_through: FrozenSet[str]) -> Optional[Frame]:
+    """The frame of the tokens on ``path``; ``None`` for an empty one."""
     if not path:
         return None
     members = set(path)
-    ends = _tokens_in(toks, sentence.subject) | _tokens_in(toks, sentence.object)
     members_named = {i for i in members if toks[i].pos in grammar.clause_tags
                      and _names_a_member(toks, i, grammar, see_through, ends)}
     verbs = [i for i in members if toks[i].pos in grammar.clause_tags and i not in members_named]

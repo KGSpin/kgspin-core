@@ -28,7 +28,7 @@ A seat that record leaves unplaced has none, and an edge with an unplaced endpoi
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Callable, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
 
 from kgspin_interface.relationship_fields import (
@@ -103,7 +103,11 @@ def grammar_of(facts: Any) -> Grammar:
                    conjunct_labels=frozenset(facts.dep["conjunct"]),
                    noun_part_labels=frozenset(facts.dep["name_part"]),
                    subject_labels=frozenset(facts.dep["subject"]),
-                   complement_labels=frozenset(facts.dep["statement_complement"]))
+                   complement_labels=frozenset(facts.dep["statement_complement"]),
+                   object_labels=frozenset(facts.dep["object"]), agent_labels=frozenset(facts.dep["passive_agent"]),
+                   relative_clause_labels=frozenset(facts.dep["relative_clause"]),
+                   pronoun_tags=frozenset(facts.dep["pronoun_tags"]),
+                   adposition_tags=frozenset(facts.dep["adposition_tags"]), relative_pronoun=facts.relative_pronoun)
 
 
 def _pair(value: Any) -> Optional[Tuple[int, int]]:
@@ -227,14 +231,15 @@ class _Parser:
 def stamp_admitted(rels: List[Dict[str, Any]], *, bundle: Any, services: Mapping[str, Any], record: str,
                    mark: Mark, parse: Callable[[str], Any], facts: Any, model_by: str,
                    layout: Sequence[LayoutSentence], entities: Sequence[Any] = (),
-                   sentences: Sequence[Tuple[int, int]] = (),
+                   sentences: Sequence[Tuple[int, int]] = (), cues: Mapping[str, Tuple[Tuple[int, int], ...]] = {},
                    doc_id: str = "") -> Tuple[List[Dict[str, Any]], Optional[Dict[str, Any]]]:
     """``(edges, mentions record or None)``: the admitted edges with their ``fields`` written, and the document's
     mentions record when the bundle switches it on. ``mark(mechanism, outcome, reason, **inputs)`` records an event;
     ``parse`` is the run's syntax pipeline; ``facts`` the bound parser facts; ``model_by`` names that model;
     ``layout`` the layout's sentences in document offsets (:func:`layout_sentences`: each edge's stating sentence is
     one of them, or the stretch a formation across sentences covers); ``sentences`` are the document's sentence spans (the mentions record numbers them); ``entities`` the admitted
-    entities (a mention on an admitted entity's span is ``linked`` to it)."""
+    entities (a mention on an admitted entity's span is ``linked`` to it); ``cues`` where the document writes the cues of
+    each relationship that declares any (:func:`_cues_written`), in document offsets."""
     declared = declared_fields(bundle)
     enabled, labels = mentions_settings(bundle)
     if not declared and not enabled:
@@ -254,7 +259,7 @@ def stamp_admitted(rels: List[Dict[str, Any]], *, bundle: Any, services: Mapping
         if any("title" in fs for fs in declared.values()):
             titles = bundle.lists.require("office_titles", reader=FIELDS_MECHANISM)
         out = _stamp_fields(rels, declared=declared, data=data, grammar=grammar, table=table, parser=parser,
-                            titles=titles, document_date=document_date_of(services), mark=mark)
+                            cues=cues, titles=titles, document_date=document_date_of(services), mark=mark)
     mentions = None
     if enabled:
         # the edge verbs see through the field data's membership participles; a run with no field data has none
@@ -262,13 +267,14 @@ def stamp_admitted(rels: List[Dict[str, Any]], *, bundle: Any, services: Mapping
         see_through = (fields_data.folded_words("membership_participles") if isinstance(fields_data, FieldsData)
                        else frozenset())
         mentions = _mentions_record(out, labels=labels, record=record, table=table, parser=parser, grammar=grammar,
-                                    see_through=see_through,
+                                    see_through=see_through, cues=cues,
                                     sentences=sentences, entities=entities, doc_id=doc_id, by=model_by, mark=mark)
     return out, mentions
 
 
 def _stamp_fields(rels: List[Dict[str, Any]], *, declared: Mapping[str, Mapping[str, bool]], data: FieldsData,
-                  grammar: Grammar, table: _Sentences, parser: _Parser, titles: Sequence[str],
+                  grammar: Grammar, table: _Sentences, parser: _Parser,
+                  cues: Mapping[str, Tuple[Tuple[int, int], ...]], titles: Sequence[str],
                   document_date: Optional[str], mark: Mark) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     written = edges = 0
@@ -286,6 +292,7 @@ def _stamp_fields(rels: List[Dict[str, Any]], *, declared: Mapping[str, Mapping[
                  subject=rel.get("subject"), object=rel.get("object"), reason_code=why)
             out.append(rel)
             continue
+        sentence = replace(sentence, cues=cues.get(sentence.predicate))
         result = fill(sentence, parser.tokens(sentence.text, sentence.start), declared=fields, data=data,
                       grammar=grammar, office_titles=titles, document_date=document_date)
         got = sorted({e.field for e in result.entries})
@@ -309,7 +316,8 @@ def _stamp_fields(rels: List[Dict[str, Any]], *, declared: Mapping[str, Mapping[
 
 
 def _mentions_record(rels: Sequence[Mapping[str, Any]], *, labels: Sequence[str], record: str, table: _Sentences,
-                     parser: _Parser, grammar: Grammar, see_through: FrozenSet[str], sentences: Sequence[Tuple[int, int]], entities: Sequence[Any], doc_id: str,
+                     parser: _Parser, grammar: Grammar, see_through: FrozenSet[str],
+                     cues: Mapping[str, Tuple[Tuple[int, int], ...]], sentences: Sequence[Tuple[int, int]], entities: Sequence[Any], doc_id: str,
                      by: str, mark: Mark) -> Optional[Dict[str, Any]]:
     """The document's mentions record (interface ``MentionsRecord``): every span the syntax model labels with a kept
     label in every sentence, and the governing verb of every sentence that carries an admitted edge. A record over any
@@ -338,7 +346,7 @@ def _mentions_record(rels: Sequence[Mapping[str, Any]], *, labels: Sequence[str]
         if sentence is None or not event:
             continue
         toks = parser.tokens(sentence.text, sentence.start)
-        frame = frame_of(toks, sentence, grammar, see_through)
+        frame = frame_of(toks, replace(sentence, cues=cues.get(sentence.predicate)), grammar, see_through)
         if frame is None or frame.verb is None:
             continue
         number = next((n for n, (a, b) in enumerate(sentences) if a <= sentence.start < b), None)
@@ -383,6 +391,23 @@ def _mentions_record(rels: Sequence[Mapping[str, Any]], *, labels: Sequence[str]
          labels=kept, by=by, reason_code="mentions_written")
     return rec.model_dump(mode="json", exclude_none=True)
 
+
+def _cues_written(state: Any, bundle: Any, layout: Mapping[str, Any]) -> Dict[str, Tuple[Tuple[int, int], ...]]:
+    """Where the document writes the cues of each relationship that declares any: the anchor scan's own hits
+    (``rel_signal``), in document offsets. A relationship with no declared cue is not in the result."""
+    found: Dict[str, List[Tuple[int, int]]] = {
+        str(name): [] for name in bundle.relationships if bundle.relationships[name].anchor_scan.get("keywords")}
+    starts = {int(s["index"]): int(s["start"]) for s in layout.get("sentences") or ()}
+    offset_map = LayoutOffsetMap(layout.get("inserted_blocks") or ())
+    for hit in state.get("rel_signal"):
+        at = starts.get(int(hit.sentence_index))
+        if at is None or str(hit.predicate) not in found:
+            continue
+        a = at + int(hit.anchor_start)
+        span = offset_map.to_input(a, a + len(str(hit.anchor_span or "")))
+        if span is not None:
+            found[str(hit.predicate)].append(span)
+    return {name: tuple(sorted(set(spans))) for name, spans in found.items()}
 
 
 def at_admit(state: Any, ctx: Any, bundle: Any, entities: Sequence[Any], rels: List[Dict[str, Any]], *,
@@ -439,7 +464,8 @@ def at_admit(state: Any, ctx: Any, bundle: Any, entities: Sequence[Any], rels: L
         rels, bundle=bundle, services=ctx.services, record=record, mark=mark, parse=parse,
         layout=layout_sentences(layout),
         facts=parser_facts.active(reader=FIELDS_MECHANISM), model_by=f"{model.name}@{model.version}",
-        entities=entities, sentences=sentences, doc_id=str(ctx.services.get("doc_id") or ""))
+        entities=entities, sentences=sentences,
+        cues=_cues_written(state, bundle, layout), doc_id=str(ctx.services.get("doc_id") or ""))
     if mentions is not None:
         state.mentions_record = mentions
     return out

@@ -436,3 +436,8 @@ AS27, AS75 and AS78 hold the same sentences. EV12 moves on `lorem_deep`: "Rather
 loses a `bound_person` edge to Jane Pell, which its ideal graph names as absent. The contrast phrases are written for the whole
 bundle now, so they are asked of the seven relationships that had switched them off, and of `bound_person` with them. No other
 baseline moves.
+
+Baselines recorded on both flows with the passages on the verb a relationship's date and amount are read from (RF66 to RF70).
+All meet their ideal graphs on both flows. On the engine before, the acquisition in RF66, RF67 and RF68 had the date or the amount of
+another verb: of a payment or a suit. RF69 and RF70 are controls. RF52, the same clause behind "regarding", was a miss and gains its
+date, 2019. No other baseline moves.

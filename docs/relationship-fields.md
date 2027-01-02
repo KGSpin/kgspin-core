@@ -87,6 +87,22 @@ with a document date before it, future. A date written in the member's own phras
 group's ("acquired several units in 2019, including X in 2018" gives X 2018); when a date in that phrase is refused
 for any reason ("including X, founded in 2015"), the member's date is unknown and none is written.
 
+**The frame must state the relationship.** The verb between the two names may say something else. In "A paid $5 million in
+2021 to B, which it acquired in 2019" it is "paid", and the acquisition stands in the clause on B. The relationship's own
+cues, where the anchor scan found them in the sentence, tell the two apart. A cue belongs to the verb above it, or to the
+path where it stands in the phrase of a word on it ("Chairman A of B", "A's majority-owned unit is B").
+
+- Where a cue belongs to the path, the path is the frame.
+- Where its verb stands in a relative clause on one of the names, and that clause speaks of both ("which" for the one, its
+  one other pronoun, as subject or object, for the other), that clause is the frame: the acquisition above is dated 2019 and
+  has no amount.
+- A cue in any other clause leaves no frame, and no value is written: "sued B in 2021 after it acquired the company in 2019"
+  gives the acquisition no date. A cue whose statement names somebody else is left aside, so "bought B in 2019 and acquired
+  C in 2021" gives B 2019.
+- Where the sentence writes no cue, the path is the frame, as it is for a relationship that declares no cue. Only a
+  relative clause that speaks of both names takes that away: with no cue, nothing says which verb states the relationship
+  ("paid $5 million to B, which it took over in 2019" gives no value).
+
 **Attachment.** A candidate value belongs to the relationship only when its head tokens reach the frame:
 
 - without passing another verb, auxiliary or noun: a date in a relative clause ("which was founded in 1998") or
@@ -221,9 +237,14 @@ Each is recorded by the lorem passage named with it, except the first, which no 
   operations ("Y"), in 2019", where the defined term names the business acquired, gives the edge to Y no date; nor
   does "when, as and if declared by X, ..." give a tense (RF39 grades the near miss: an edge to the company left out
   gets no date).
-- A relationship stated in a relative clause on an endpoint while the path between the names runs through another
-  verb ("paid $5 million in 2021 regarding X, which it acquired in 2019") is read from the path's verb, so its own
-  date is not read (RF52, missed rather than wrong).
+- A relationship stated in a relative clause is read there only where the clause's own pronouns stand for the two names
+  ("paid $5 million in 2021 to X, which it acquired in 2019": RF66, RF52). "Which the company acquired", "which was acquired by
+  it", "whose shares it acquired", "a valve maker it acquired" and "X, acquired in 2019" behind another verb give no value.
+- Where neither the verb between the names nor the one in such a clause is a cue, no value is written, also where the first
+  one's was right: "bought X, which it had supplied since 2010, in 2019" gives no date, as "bought" is no cue of the lorem
+  bundle; "acquired X, which it had supplied since 2010, in 2019" gives 2019 (RF69).
+- A cue that is a noun belongs to the verb above it. In "paid X $5 million in 2021 after its acquisition of the company in
+  2019" that is "paid", so the acquisition gets the payment's date and amount. No lorem passage grades it.
 - A member named through a see-through participle when the parser hangs the year on the group noun ("acquired in
   2019 several units, including X", where the parse reads "2019 several units" as one phrase): the year reaches the
   relationship at the group noun, so it is the group's and is not read. The parse is the same as "announced in 2018

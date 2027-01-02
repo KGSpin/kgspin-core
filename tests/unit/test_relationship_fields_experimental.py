@@ -80,14 +80,20 @@ GRAMMAR = Grammar(verb_tags=frozenset({"VERB"}), auxiliary_tags=frozenset({"AUX"
                   modifier_labels=frozenset({"acl", "prep"}), conjunct_labels=frozenset({"conj"}),
                   noun_part_labels=frozenset({"compound", "flat", "amod", "nummod", "nmod"}),
                   subject_labels=frozenset({"nsubj", "nsubjpass"}),
-                  complement_labels=frozenset({"xcomp", "ccomp", "csubj"}))
+                  complement_labels=frozenset({"xcomp", "ccomp", "csubj"}),
+                  object_labels=frozenset({"dobj", "obj"}), agent_labels=frozenset({"agent"}),
+                  relative_clause_labels=frozenset({"relcl"}), pronoun_tags=frozenset({"PRON"}),
+                  adposition_tags=frozenset({"ADP"}), relative_pronoun={"PronType": frozenset({"Rel"})})
 SEE_THROUGH = frozenset({"including", "comprising"})
 PROMPT = {"instruction": "Answer in JSON.", "answer_shape": {"fields": []}, "rules": ["only this sentence"],
           "field_guide": {f: f"the {f}" for f in ("when", "tense", "version", "amount", "title")}}
 FACTS = SimpleNamespace(dep={"verb_tags": ["VERB"], "auxiliary_tags": ["AUX"], "noun_tags": ["NOUN", "PROPN"],
                              "preposition": ["prep"], "clausal_modifier": ["acl"], "conjunct": ["conj"],
                              "name_part": ["compound", "flat", "amod", "nummod", "nmod"],
-                             "subject": ["nsubj", "nsubjpass"], "statement_complement": ["xcomp", "ccomp", "csubj"]})
+                             "subject": ["nsubj", "nsubjpass"], "statement_complement": ["xcomp", "ccomp", "csubj"],
+                             "object": ["dobj", "obj"], "passive_agent": ["agent"], "relative_clause": ["relcl"],
+                             "pronoun_tags": ["PRON"], "adposition_tags": ["ADP"]},
+                        relative_pronoun={"PronType": frozenset({"Rel"})})
 ALL = {"when": True, "tense": True, "amount": True, "title": True, "version": True}
 FIN_PAST = {"Tense": "Past", "VerbForm": "Fin"}
 FIN_PRES = {"Tense": "Pres", "VerbForm": "Fin"}
